@@ -1,38 +1,27 @@
 // Sonidos de la interfaz: efectos de un disparo. Cada evento carga su
-// .mp3 desde static/sonidos/ al primer uso y queda en cache. Mientras
-// falten los .mp3, sonar() no-opea en silencio.
+// .mp3 desde static/sonidos/<tema>/ al primer uso y queda en caché. La
+// caché distingue el tema: cambiar de tema no reusa el Audio del otro.
 //
 // Contrato: NUNCA lanza. Archivo ausente, autoplay bloqueado, navegador
 // sin Audio o localStorage no disponible fallan en silencio.
 //
 // `sonidosActivados` es el interruptor maestro (off no suena nada). El
-// volumen es el nivel cuando esta on (volumen 0 no es lo mismo que off).
+// volumen es el nivel cuando está on (volumen 0 no es lo mismo que off).
+// Cada entrada del catálogo (lib/sonido/catalogo.ts) es un segundo
+// interruptor: sonar() solo suena si ambos están encendidos.
 
 import { base } from '$app/paths';
+import { sonidoEncendido, type EventoSonido } from './catalogo';
 
-export type EventoSonido =
-	| 'inicio-app'
-	| 'cambio-pestania'
-	| 'inicio-serie'
-	| 'fin-descanso'
-	| 'sesion-completada'
-	| 'racha'
-	| 'logro'
-	| 'serie-completada'
-	| 'inicio-descanso'
-	| 'error'
-	| 'ejercicio-desbloqueado'
-	| 'navegacion-atras'
-	| 'dolor-registrado'
-	| 'tic'
-	| 'tac'
-	| 'seleccion'
-	| 'papelera'
-	| 're-evaluar';
+export type { EventoSonido } from './catalogo';
+
+export type TemaSonidos = 'efectos' | 'tonos';
 
 const CLAVE_AJUSTE = 'sonidos-activados';
 const CLAVE_VOLUMEN = 'volumen-efectos';
+const CLAVE_TEMA = 'tema-sonidos';
 const VOLUMEN_POR_DEFECTO = 1;
+const TEMA_POR_DEFECTO: TemaSonidos = 'efectos';
 
 export function sonidosActivados(): boolean {
 	try {
@@ -45,6 +34,24 @@ export function sonidosActivados(): boolean {
 export function establecerSonidos(activados: boolean): void {
 	try {
 		localStorage.setItem(CLAVE_AJUSTE, activados ? '1' : '0');
+	} catch {
+		// sin storage la preferencia no persiste
+	}
+}
+
+export function temaSonidos(): TemaSonidos {
+	try {
+		const tema = localStorage.getItem(CLAVE_TEMA);
+		return tema === 'tonos' || tema === 'efectos' ? tema : TEMA_POR_DEFECTO;
+	} catch {
+		return TEMA_POR_DEFECTO;
+	}
+}
+
+export function establecerTemaSonidos(tema: TemaSonidos): void {
+	if (tema !== 'tonos' && tema !== 'efectos') return;
+	try {
+		localStorage.setItem(CLAVE_TEMA, tema);
 	} catch {
 		// sin storage la preferencia no persiste
 	}
@@ -77,13 +84,14 @@ function clamp(n: number, min: number, max: number): number {
 	return n;
 }
 
-// Un Audio por evento; null marca "sin archivo" para no reintentar.
-const cache = new Map<EventoSonido, HTMLAudioElement | null>();
+// Un Audio por tema y evento; null marca "sin archivo" para no reintentar.
+const cache = new Map<string, HTMLAudioElement | null>();
 
 export function sonar(evento: EventoSonido): void {
 	if (typeof Audio === 'undefined') return;
 	if (!sonidosActivados()) return;
-	const audio = obtenerAudio(evento);
+	if (!sonidoEncendido(evento)) return;
+	const audio = obtenerAudio(evento, temaSonidos());
 	if (audio === null) return;
 	try {
 		audio.currentTime = 0;
@@ -97,29 +105,46 @@ export function sonar(evento: EventoSonido): void {
 	}
 }
 
-// Crea y cachea el Audio sin reproducir. La primera reproduccion de un
-// Audio "frio" en la WebView de Capacitor puede perderse; precargar()
-// fuerza la carga para que cuando termine el descanso ya este listo.
-export function precargar(evento: EventoSonido): void {
+// Muestra que la persona pidió en Ajustes: suena aunque el interruptor
+// general o la entrada estén apagados, con el volumen de efectos.
+export function sonarMuestra(evento: EventoSonido, tema: TemaSonidos = temaSonidos()): void {
 	if (typeof Audio === 'undefined') return;
-	obtenerAudio(evento);
+	const audio = obtenerAudio(evento, tema);
+	if (audio === null) return;
+	try {
+		audio.currentTime = 0;
+		audio.volume = volumenEfectos();
+		const promesa = audio.play();
+		if (promesa) void promesa.catch(() => {});
+	} catch {
+		// contrato: nunca lanza
+	}
 }
 
-// Comparte la logica entre sonar() y precargar(). Devuelve null si el
-// evento ya fallo antes (no reintenta) o si no hay Audio en el entorno.
-function obtenerAudio(evento: EventoSonido): HTMLAudioElement | null {
-	let audio = cache.get(evento);
+// Crea y cachea el Audio sin reproducir. La primera reproducción de un
+// Audio "frio" en la WebView de Capacitor puede perderse; precargar()
+// fuerza la carga para que cuando termine el descanso ya esté listo.
+export function precargar(evento: EventoSonido): void {
+	if (typeof Audio === 'undefined') return;
+	obtenerAudio(evento, temaSonidos());
+}
+
+// Comparte la lógica entre sonar() y precargar(). Devuelve null si el
+// evento ya falló antes (no reintenta) o si no hay Audio en el entorno.
+function obtenerAudio(evento: EventoSonido, tema: TemaSonidos): HTMLAudioElement | null {
+	const clave = `${tema}/${evento}`;
+	let audio = cache.get(clave);
 	if (audio !== undefined) return audio;
-	audio = new Audio(`${base}/sonidos/${evento}.mp3`);
+	audio = new Audio(`${base}/sonidos/${tema}/${evento}.mp3`);
 	audio.preload = 'auto';
 	audio.addEventListener('error', () => {
-		cache.set(evento, null);
+		cache.set(clave, null);
 	});
-	cache.set(evento, audio);
+	cache.set(clave, audio);
 	try {
 		audio.load();
 	} catch {
-		// si load() no existe, el Audio queda creado y el cache poblada
+		// si load() no existe, el Audio queda creado y la caché poblada
 	}
 	return audio;
 }

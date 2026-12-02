@@ -7,8 +7,12 @@
 		sonidosActivados,
 		establecerSonidos,
 		establecerVolumenEfectos,
+		establecerTemaSonidos,
+		temaSonidos,
 		volumenEfectos,
-		sonar
+		sonar,
+		sonarMuestra,
+		type TemaSonidos
 	} from '$lib/sonido/reproducir';
 	import {
 		musicaActivada,
@@ -19,21 +23,33 @@
 	import { volumenAPorcentaje, porcentajeAVolumen } from '$lib/a11y/volumen';
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
+	import Boton from '$lib/components/Boton.svelte';
 	import ContadorReps from '$lib/components/ContadorReps.svelte';
+	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Interruptor from '$lib/components/Interruptor.svelte';
 
 	let heading = $state<HTMLElement>();
 
 	// Cada entrada a la ruta remonta el componente: el estado se relee
-	// del almacen, asi si otra parte del sistema lo cambio, la UI no se
+	// del almacén, así si otra parte del sistema lo cambió, la UI no se
 	// desincroniza.
 	let sonidos = $state(sonidosActivados());
 	let musica = $state(musicaActivada());
 	let volumenEfectosPct = $state(volumenAPorcentaje(volumenEfectos()));
 	let volumenMusicaPct = $state(volumenAPorcentaje(volumenMusica()));
+	let tema = $state<TemaSonidos>(temaSonidos());
 
 	$effect(() => {
 		enfocarPrincipal(heading);
+	});
+
+	// Como los ajustes de pantalla de Android: elegir un tema lo guarda
+	// y suena la muestra de ese tema al instante.
+	$effect(() => {
+		const elegido = tema;
+		if (elegido === temaSonidos()) return;
+		establecerTemaSonidos(elegido);
+		sonarMuestra('serie-completada', elegido);
 	});
 
 	function alternarSonidos() {
@@ -48,9 +64,9 @@
 		avisar(musica ? M.configuracion.audio.estadoMusica.activado : M.configuracion.audio.estadoMusica.desactivado, 'exito');
 	}
 
-	// Cada toque es la decision final: persiste y emite la muestra en
+	// Cada toque es la decisión final: persiste y emite la muestra en
 	// el mismo handler. Para efectos, suena un `tic` corto como muestra
-	// audible del nivel (el modulo no lanza si el .mp3 no esta).
+	// audible del nivel (el módulo no lanza si el .mp3 no está).
 	function onCambiarVolumenEfectos() {
 		establecerVolumenEfectos(porcentajeAVolumen(volumenEfectosPct));
 		sonar('tic');
@@ -62,6 +78,10 @@
 
 	function volver() {
 		goto(resolve('/config'));
+	}
+
+	function irAElegirSonidos() {
+		goto(resolve('/config/audio/sonidos'));
 	}
 </script>
 
@@ -81,8 +101,8 @@
 			class="fila-configuracion"
 		>
 			<span>{M.configuracion.audio.efectosDeSonido}</span>
-			<span class="flex items-center gap-2 min-w-0">
-				<span class="text-text-secondary">{sonidos ? M.configuracion.audio.estadoVisibleEfectos.activado : M.configuracion.audio.estadoVisibleEfectos.desactivado}</span>
+			<span class="flex flex-wrap items-center justify-end gap-2 min-w-0">
+				<span class="text-text-secondary break-normal">{sonidos ? M.configuracion.audio.estadoVisibleEfectos.activado : M.configuracion.audio.estadoVisibleEfectos.desactivado}</span>
 				<Interruptor activado={sonidos} />
 			</span>
 		</button>
@@ -103,6 +123,18 @@
 				onCambiar={onCambiarVolumenEfectos}
 			/>
 		</div>
+		<GrupoSeleccion
+			leyenda={M.configuracion.audio.temaSonidos}
+			nombre="tema-sonidos"
+			opciones={[
+				{ valor: 'efectos', etiqueta: M.configuracion.audio.temaEfectos },
+				{ valor: 'tonos', etiqueta: M.configuracion.audio.temaTonos }
+			]}
+			bind:valor={tema}
+		/>
+		<Boton variante="secundario" onclick={irAElegirSonidos}>
+			{M.configuracion.audio.elegirSonidos}
+		</Boton>
 	</div>
 </section>
 
@@ -116,13 +148,13 @@
 			class="fila-configuracion"
 		>
 			<span>{M.configuracion.audio.musicaDeFondo}</span>
-			<span class="flex items-center gap-2 min-w-0">
-				<span class="text-text-secondary">{musica ? M.configuracion.audio.estadoVisibleMusica.activado : M.configuracion.audio.estadoVisibleMusica.desactivado}</span>
+			<span class="flex flex-wrap items-center justify-end gap-2 min-w-0">
+				<span class="text-text-secondary break-normal">{musica ? M.configuracion.audio.estadoVisibleMusica.activado : M.configuracion.audio.estadoVisibleMusica.desactivado}</span>
 				<Interruptor activado={musica} />
 			</span>
 		</button>
-		<!-- El modulo de musica aplica el volumen al Audio sonando en vivo,
-		     asi que el cambio se oye al toque sin muestra extra. -->
+		<!-- El módulo de música aplica el volumen al Audio sonando en vivo,
+		     así que el cambio se oye al toque sin muestra extra. -->
 		<div>
 			<ContadorReps
 				bind:valor={volumenMusicaPct}

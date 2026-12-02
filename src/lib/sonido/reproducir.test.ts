@@ -4,10 +4,14 @@ import {
 	sonar,
 	sonidosActivados,
 	establecerSonidos,
+	establecerTemaSonidos,
 	precargar,
+	sonarMuestra,
+	temaSonidos,
 	volumenEfectos,
 	establecerVolumenEfectos
 } from './reproducir';
+import { fijarSonido } from './catalogo';
 
 beforeEach(() => {
 	localStorage.clear();
@@ -53,7 +57,7 @@ describe('volumen de efectos', () => {
 	});
 
 	it('establecerVolumenEfectos(0) no es lo mismo que sonidos desactivados', () => {
-		// Volumen 0 + on: el modulo sigue intentando reproducir a
+		// Volumen 0 + on: el módulo sigue intentando reproducir a
 		// volumen cero (contrato: on/off es el interruptor maestro;
 		// el volumen es solo el nivel).
 		establecerSonidos(true);
@@ -99,9 +103,9 @@ describe('sonar - eventos del reloj tic-tac', () => {
 });
 
 describe('sonar - asigna el volumen antes de reproducir', () => {
-	// El modulo cachea un Audio por evento. Cada test usa un evento
+	// El módulo cachea un Audio por evento. Cada test usa un evento
 	// distinto (y no usado por el resto del archivo) para que el spy
-	// capture un Audio recien creado y no uno cacheado de un test previo.
+	// capture un Audio recién creado y no uno cacheado de un test previo.
 
 	it('audio.volume refleja volumenEfectos() en el play', () => {
 		establecerVolumenEfectos(0.37);
@@ -122,7 +126,7 @@ describe('sonar - asigna el volumen antes de reproducir', () => {
 		(globalThis as any).Audio = AudioMock;
 		try {
 			// 'sesion-completada' no aparece en otros tests de este archivo:
-			// el cache lo crea de cero y captura el spy de play.
+			// el caché lo crea de cero y captura el spy de play.
 			sonar('sesion-completada');
 			expect(volumenVisto).toBeCloseTo(0.37, 5);
 		} finally {
@@ -163,27 +167,24 @@ describe('sonar - asigna el volumen antes de reproducir', () => {
 });
 
 describe('eventos nuevos del tipo EventoSonido', () => {
-	// 'seleccion', 'papelera' y 're-evaluar' deben compilar como
+	// 'seleccion' y 'papelera' deben compilar como
 	// EventoSonido y sonar() no debe lanzar al dispararlos (los .mp3
-	// llegaran despues; mientras tanto, no-op silencioso).
-	it('seleccion / papelera / re-evaluar son disparables sin lanzar', () => {
+	// llegaron después; mientras tanto, no-op silencioso).
+	it('seleccion / papelera son disparables sin lanzar', () => {
 		expect(() => sonar('seleccion')).not.toThrow();
 		expect(() => sonar('papelera')).not.toThrow();
-		expect(() => sonar('re-evaluar')).not.toThrow();
 	});
 
-	it('los tres nuevos son precargables sin lanzar', () => {
+	it('los dos nuevos son precargables sin lanzar', () => {
 		expect(() => precargar('seleccion')).not.toThrow();
 		expect(() => precargar('papelera')).not.toThrow();
-		expect(() => precargar('re-evaluar')).not.toThrow();
 	});
 });
 
-describe('precargar', () => {
-	// El fin-descanso no suena porque es la primera reproduccion de un
-	// Audio "frio" en la WebView. precargar() debe
+describe('precargar', () => {	// El fin-descanso no suena porque es la primera reproducción de un
+	// Audio "frío" en la WebView. precargar() debe
 	// crear el Audio y pedir la carga sin reproducir, para que cuando
-	// termine el descanso (segundos despues) ya este caliente.
+	// termine el descanso (segundos después) ya esté caliente.
 
 	it('no lanza sin archivo de audio (contrato no-op)', () => {
 		expect(() => precargar('fin-descanso')).not.toThrow();
@@ -196,7 +197,7 @@ describe('precargar', () => {
 
 	it('llama a Audio() y a load() del elemento cacheado', () => {
 		const loadSpy = vi.fn();
-		// Forzamos al spy: el modulo cachea un Audio por evento. Al
+		// Forzamos al spy: el módulo cachea un Audio por evento. Al
 		// pedir precargar de un evento NUEVO (no tocado por tests previos),
 		// debe crear el Audio y llamar a load().
 		const original = globalThis.Audio;
@@ -210,7 +211,7 @@ describe('precargar', () => {
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		(globalThis as any).Audio = AudioMock;
 		try {
-			// 'logro' no aparece en otros tests de este archivo: el cache
+			// 'logro' no aparece en otros tests de este archivo: el caché
 			// lo crea de cero y debe llamar a .load() como parte de la
 			// precarga.
 			precargar('logro');
@@ -218,6 +219,113 @@ describe('precargar', () => {
 		} finally {
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			(globalThis as any).Audio = original;
+		}
+	});
+});
+
+describe('sonar respeta el catálogo y el tema', () => {
+	// Cada test usa eventos que no tocan otros tests del archivo: el
+	// módulo cachea un Audio por tema y evento.
+	function instalarAudio() {
+		const vistos: { src: string; plays: number }[] = [];
+		const original = globalThis.Audio;
+		class AudioMock {
+			preload = '';
+			currentTime = 0;
+			volume = 0;
+			src: string;
+			play = vi.fn(() => {
+				const propio = vistos.find((v) => v.src === this.src);
+				if (propio) propio.plays++;
+				return Promise.resolve();
+			});
+			addEventListener = vi.fn();
+			load = vi.fn();
+			constructor(src: string) {
+				this.src = src;
+				vistos.push({ src, plays: 0 });
+			}
+		}
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		(globalThis as any).Audio = AudioMock;
+		return {
+			vistos,
+			restaurar: () => {
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				(globalThis as any).Audio = original;
+			}
+		};
+	}
+
+	it('no suena con la entrada apagada aunque el interruptor esté encendido', () => {
+		fijarSonido('inicio-descanso', false);
+		const { vistos, restaurar } = instalarAudio();
+		try {
+			sonar('inicio-descanso');
+			expect(vistos.every((v) => v.plays === 0)).toBe(true);
+		} finally {
+			restaurar();
+		}
+	});
+
+	it('suena con la entrada encendida y arma la ruta con efectos de fábrica', () => {
+		const { vistos, restaurar } = instalarAudio();
+		try {
+			sonar('aviso-descanso');
+			expect(vistos.length).toBe(1);
+			expect(vistos[0].plays).toBe(1);
+			expect(vistos[0].src).toContain('/sonidos/efectos/aviso-descanso.mp3');
+		} finally {
+			restaurar();
+		}
+	});
+
+	it('arma la ruta con el tema elegido', () => {
+		establecerTemaSonidos('tonos');
+		expect(temaSonidos()).toBe('tonos');
+		const { vistos, restaurar } = instalarAudio();
+		try {
+			sonar('mitad-tiempo');
+			expect(vistos.length).toBe(1);
+			expect(vistos[0].src).toContain('/sonidos/tonos/mitad-tiempo.mp3');
+		} finally {
+			restaurar();
+		}
+	});
+
+	it('tic y tac callan cuando reloj está apagado', () => {
+		fijarSonido('tic', false);
+		const { vistos, restaurar } = instalarAudio();
+		try {
+			sonar('tic');
+			sonar('tac');
+			expect(vistos.every((v) => v.plays === 0)).toBe(true);
+		} finally {
+			restaurar();
+		}
+	});
+
+	it('sonarMuestra suena con el interruptor general apagado', () => {
+		establecerSonidos(false);
+		const { vistos, restaurar } = instalarAudio();
+		try {
+			sonarMuestra('listo');
+			expect(vistos.length).toBe(1);
+			expect(vistos[0].plays).toBe(1);
+		} finally {
+			restaurar();
+		}
+	});
+
+	it('sonarMuestra suena con la entrada apagada', () => {
+		fijarSonido('dolor-registrado', false);
+		const { vistos, restaurar } = instalarAudio();
+		try {
+			sonarMuestra('dolor-registrado');
+			expect(vistos.length).toBe(1);
+			expect(vistos[0].plays).toBe(1);
+		} finally {
+			restaurar();
 		}
 	});
 });

@@ -16,17 +16,17 @@ beforeEach(() => {
 });
 
 // En jsdom `Audio` existe como constructor pero `play()` no hace nada
-// util. El modulo reusa UN Audio entre tests; lo reseteamos
+// útil. El módulo reusa UN Audio entre tests; lo reseteamos
 // reseteando el flag de "Audio no definido" simulando. Como no
-// podemos resetear la variable de modulo `audio` desde afuera sin
-// exportarla, cada test usa un evento que no se cacheo antes o un
-// spy sobre `play()` del Audio que el modulo va a crear.
+// podemos resetear la variable de módulo `audio` desde afuera sin
+// exportarla, cada test usa un evento que no se cacheó antes o un
+// spy sobre `play()` del Audio que el módulo va a crear.
 //
-// Para que el spy funcione, el modulo debe CREAR un Audio nuevo
-// (cache interno vacio). Como `audio` es module-scoped, la primera
+// Para que el spy funcione, el módulo debe CREAR un Audio nuevo
+// (caché interno vacío). Como `audio` es module-scoped, la primera
 // vez que cualquier consumidor llame `audioLazy()` se crea. Los
-// tests con spy activan la musica antes (`establecerMusicaActivada(true)`):
-// por defecto esta apagada y `reproducirFondo()` sola no crea el
+// tests con spy activan la música antes (`establecerMusicaActivada(true)`):
+// por defecto está apagada y `reproducirFondo()` sola no crea el
 // Audio. Reinstalamos el mock antes de cada uno.
 
 describe('ajuste de musica', () => {
@@ -93,7 +93,7 @@ describe('volumen de musica', () => {
 	});
 
 	it('claves son independientes de las de efectos', () => {
-		// Las claves de musica (musica-activada, volumen-musica) no
+		// Las claves de música (musica-activada, volumen-musica) no
 		// deben pisar las de efectos (sonidos-activados, volumen-efectos).
 		localStorage.setItem('sonidos-activados', '0');
 		localStorage.setItem('volumen-efectos', '0.3');
@@ -130,8 +130,8 @@ describe('contrato "nunca lanza"', () => {
 	});
 
 	it('establecerMusicaActivada no lanza aunque el Audio falle', () => {
-		// No hay forma facil de hacer que `new Audio()` tire en jsdom
-		// sin redefinir la global. El test cubre el camino comun:
+		// No hay forma fácil de hacer que `new Audio()` tire en jsdom
+		// sin redefinir la global. El test cubre el camino común:
 		// tras un reproducir fallido, el toggle sigue funcionando.
 		reproducirFondo();
 		expect(() => establecerMusicaActivada(false)).not.toThrow();
@@ -143,11 +143,11 @@ describe('volumen en vivo al elemento', () => {
 	// Cuando ya hay un Audio creado, un cambio de volumen debe
 	// aplicarse al `audio.volume` del elemento (para que el
 	// deslizador de UI tenga feedback inmediato). jsdom no nos da
-	// una API limpia para acceder al `audio` interno del modulo
-	// (no lo exportamos a proposito: la abstraccion es la API, no
+	// una API limpia para acceder al `audio` interno del módulo
+	// (no lo exportamos a propósito: la abstracción es la API, no
 	// el elemento). Probamos el efecto observable: tras cambiar el
 	// volumen, una nueva llamada que use el Audio (reproducirFondo
-	// con musica activada) no rompe, y el volumen persiste.
+	// con música activada) no rompe, y el volumen persiste.
 
 	it('cambiar el volumen tras haber reproducido no rompe', () => {
 		establecerMusicaActivada(true);
@@ -158,7 +158,7 @@ describe('volumen en vivo al elemento', () => {
 	});
 
 	it('volumen 0 es valido (no es lo mismo que musica desactivada)', () => {
-		// Volumen 0 + on: el modulo sigue intentando reproducir a
+		// Volumen 0 + on: el módulo sigue intentando reproducir a
 		// volumen cero. Es la diferencia entre "nivel" y "on/off",
 		// mismo criterio que `volumenEfectos`.
 		establecerMusicaActivada(true);
@@ -170,12 +170,12 @@ describe('volumen en vivo al elemento', () => {
 });
 
 describe('fallback sesion -> fondo', () => {
-	// Cuando el .mp3 de sesion no existe, el Audio emite 'error' y
-	// el modulo revierte a fondo. No podemos disparar el evento
+	// Cuando el .mp3 de sesión no existe, el Audio emite 'error' y
+	// el módulo revierte a fondo. No podemos disparar el evento
 	// 'error' del Audio real de jsdom con un mock simple sin tocar
-	// la abstraccion; lo que SI probamos es que reproducirSesion
-	// con musica activada no rompe, y que llamar reproducirFondo
-	// inmediatamente despues tampoco.
+	// la abstracción; lo que SÍ probamos es que reproducirSesion
+	// con música activada no rompe, y que llamar reproducirFondo
+	// inmediatamente después tampoco.
 
 	it('reproducirSesion seguido de reproducirFondo no rompe', () => {
 		establecerMusicaActivada(true);
@@ -186,23 +186,23 @@ describe('fallback sesion -> fondo', () => {
 	});
 });
 
-// jsdom no implementa la politica de autoplay, asi que `play()` no
+// jsdom no implementa la política de autoplay, así que `play()` no
 // rechaza por gesto del usuario: el listener de desbloqueo queda
-// sin dispararse nunca en estos tests. Lo que SI cubrimos es que
-// el modulo no registra listeners espurios cuando el play funciona
+// sin dispararse nunca en estos tests. Lo que SÍ cubrimos es que
+// el módulo no registra listeners espurios cuando el play funciona
 // (no se dispara el catch). El escenario real de "autoplay
 // bloqueado" requiere un navegador headless o un mock del
 // play() que rechace: lo dejamos como documentado y fuera de los
 // tests unitarios por fragilidad (jsdom + WebView no son
-// representativos del comportamiento de produccion del autoplay).
+// representativos del comportamiento de producción del autoplay).
 
 afterEach(() => {
 	// Limpiar el Audio module-scoped para que cada test empiece
 	// desde un estado conocido. Como `audio` no se exporta, usamos
-	// el unico efecto observable: el listener de desbloqueo nunca
-	// se registro (porque play() no rechazo en jsdom). Si en algun
-	// test futuro se mockea Audio para que rechace, se debera
-	// exportar un reset de prueba o usar un evento unico por test.
-	// Documentado en el modulo.
+	// el único efecto observable: el listener de desbloqueo nunca
+	// se registró (porque play() no rechazó en jsdom). Si en algún
+	// test futuro se mockea Audio para que rechace, se deberá
+	// exportar un reset de prueba o usar un evento único por test.
+	// Documentado en el módulo.
 	vi.restoreAllMocks();
 });

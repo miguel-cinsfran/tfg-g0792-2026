@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+//
+// Página /config/audio/sonidos: una sección por familia con un
+// GrupoSeleccionMultiple; marcar guarda al instante y suena la muestra,
+// desmarcar guarda sin sonar, y el botón de fábrica restablece.
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { mount, unmount, flushSync } from 'svelte';
+import PaginaSonidos from './+page.svelte';
+import { M } from '$lib/mensajes/ui';
+import { establecerSonidos } from '$lib/sonido/reproducir';
+import { CATALOGO_SONIDOS } from '$lib/sonido/catalogo';
+
+const { muestraMock, gotoMock } = vi.hoisted(() => ({
+	muestraMock: vi.fn(),
+	gotoMock: vi.fn()
+}));
+
+vi.mock('$app/navigation', () => ({
+	goto: (...args: unknown[]) => gotoMock(...args)
+}));
+
+vi.mock('$app/paths', () => ({
+	resolve: (ruta: string) => ruta,
+	base: ''
+}));
+
+vi.mock('$lib/sonido/reproducir', async (importOriginal) => {
+	const mod = await importOriginal<typeof import('$lib/sonido/reproducir')>();
+	return {
+		...mod,
+		sonarMuestra: (...args: unknown[]) => muestraMock(...args)
+	};
+});
+
+function instalarRegiones(): void {
+	const polite = document.createElement('div');
+	polite.id = 'live-polite';
+	document.body.append(polite);
+	const assertive = document.createElement('div');
+	assertive.id = 'live-assertive';
+	document.body.append(assertive);
+}
+
+function campo(nombre: string): HTMLInputElement {
+	const input = Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')).find(
+		(i) => i.labels?.[0]?.textContent?.trim() === nombre
+	);
+	expect(input, `existe la opción ${nombre}`).toBeDefined();
+	return input as HTMLInputElement;
+}
+
+describe('página qué sonidos suenan', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		instalarRegiones();
+		localStorage.clear();
+		muestraMock.mockClear();
+		gotoMock.mockClear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('h1 con el título y un grupo por familia', () => {
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		expect(document.body.querySelector('h1')?.textContent?.trim()).toBe(
+			M.configuracion.audio.sonidosTitulo
+		);
+		const leyendas = Array.from(document.body.querySelectorAll('legend')).map((l) =>
+			l.textContent?.trim()
+		);
+		expect(leyendas).toEqual([
+			M.configuracion.audio.familias.entrenamiento,
+			M.configuracion.audio.familias.logros,
+			M.configuracion.audio.familias.avisos,
+			M.configuracion.audio.familias.confirmaciones,
+			M.configuracion.audio.familias.navegacion
+		]);
+		const total = Array.from(document.body.querySelectorAll('input[type="checkbox"]'));
+		expect(total).toHaveLength(CATALOGO_SONIDOS.length);
+	});
+
+	it('el h1 recibe el foco al entrar', () => {
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		expect(document.activeElement).toBe(document.body.querySelector('h1'));
+	});
+
+	it('marcar guarda al instante y suena la muestra', () => {
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		const opcion = campo(M.configuracion.audio.nombres.seleccion);
+		expect(opcion.checked).toBe(false);
+		opcion.click();
+		flushSync();
+
+		expect(JSON.parse(localStorage.getItem('sonidos-elegidos') ?? '{}')).toEqual({
+			seleccion: true
+		});
+		expect(muestraMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('desmarcar guarda sin sonar', () => {
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		const opcion = campo(M.configuracion.audio.nombres.serieCompletada);
+		expect(opcion.checked).toBe(true);
+		opcion.click();
+		flushSync();
+
+		expect(JSON.parse(localStorage.getItem('sonidos-elegidos') ?? '{}')).toEqual({
+			'serie-completada': false
+		});
+		expect(muestraMock).not.toHaveBeenCalled();
+	});
+
+	it('el botón de fábrica borra lo elegido y avisa', async () => {
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		campo(M.configuracion.audio.nombres.serieCompletada).click();
+		flushSync();
+		expect(localStorage.getItem('sonidos-elegidos')).not.toBeNull();
+
+		const boton = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === M.configuracion.audio.volverAFabrica
+		);
+		expect(boton, 'existe el botón de fábrica').toBeDefined();
+		boton?.click();
+		flushSync();
+
+		expect(localStorage.getItem('sonidos-elegidos')).toBeNull();
+		await vi.waitFor(() => {
+			expect(document.getElementById('live-polite')?.textContent).toBe(
+				M.configuracion.audio.fabricaRestablecida
+			);
+		});
+	});
+
+	it('con el interruptor apagado dice que los efectos están apagados', () => {
+		establecerSonidos(false);
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		expect(document.body.textContent).toContain(M.configuracion.audio.sonidosApagados);
+	});
+
+	it('restablecer con dos apagados no escribe la clave ni suena muestras', () => {
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		campo(M.configuracion.audio.nombres.serieCompletada).click();
+		flushSync();
+		campo(M.configuracion.audio.nombres.inicioSerie).click();
+		flushSync();
+		expect(localStorage.getItem('sonidos-elegidos')).not.toBeNull();
+		muestraMock.mockClear();
+
+		const boton = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === M.configuracion.audio.volverAFabrica
+		);
+		expect(boton, 'existe el botón de fábrica').toBeDefined();
+		boton?.click();
+		flushSync();
+
+		expect(localStorage.getItem('sonidos-elegidos')).toBeNull();
+		expect(muestraMock).not.toHaveBeenCalled();
+	});
+});

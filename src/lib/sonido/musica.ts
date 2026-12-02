@@ -4,7 +4,7 @@ export type ContextoMusica = 'fondo' | 'sesion';
 
 const CLAVE_ACTIVADA = 'musica-activada';
 const CLAVE_VOLUMEN = 'volumen-musica';
-// 15%: al 50% tapaba demasiado. Asi no compite con TalkBack ni con los efectos.
+// 15%: al 50% tapaba demasiado. Así no compite con TalkBack ni con los efectos.
 const VOLUMEN_POR_DEFECTO = 0.15;
 
 function clamp(n: number, min: number, max: number): number {
@@ -70,11 +70,11 @@ export function establecerVolumenMusica(v: number): void {
 	try {
 		audio.volume = n;
 	} catch {
-		// audio.volume readonly en algun navegador exotico
+		// audio.volume readonly en algún navegador exótico
 	}
 }
 
-// Lo que el caller pidio por ultima vez. Persiste aunque la musica este apagada.
+// Lo que el caller pidió por última vez. Persiste aunque la música esté apagada.
 let contextoDeseado: ContextoMusica = 'fondo';
 
 // Contexto ya cargado en el elemento. Evita resetear el src (y reiniciar
@@ -82,8 +82,8 @@ let contextoDeseado: ContextoMusica = 'fondo';
 // devuelve la URL absoluta resuelta, que nunca iguala la ruta relativa.
 let contextoCargado: ContextoMusica | null = null;
 
-// Audio unico, lazy. Reutilizo el mismo elemento para cambiar el src
-// sin destruir el cache del browser.
+// Audio único, lazy. Reutilizo el mismo elemento para cambiar el src
+// sin destruir el caché del browser.
 let audio: HTMLAudioElement | null = null;
 // Ya intentamos play() y el gesto del usuario lo entrego. No re-registramos.
 let desbloqueoRegistrado = false;
@@ -96,7 +96,7 @@ function audioLazy(): HTMLAudioElement | null {
 		a.loop = true;
 		a.preload = 'auto';
 		a.volume = volumenMusica();
-		// Si sesion.mp3 no esta, caemos a fondo. Si fondo tampoco, el evento
+		// Si sesion.mp3 no está, caemos a fondo. Si fondo tampoco, el evento
 		// vuelve a dispararse pero contextoDeseado ya es 'fondo' y no hace nada.
 		a.addEventListener('error', () => {
 			if (contextoDeseado === 'sesion') {
