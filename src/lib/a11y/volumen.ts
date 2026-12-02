@@ -1,4 +1,4 @@
-// Frontera entre el deslizador de la UI (0..100) y los modulos de sonido
+// Frontera entre el deslizador de la UI (0..100) y los módulos de sonido
 // ([0, 1]). Puras: no tocan DOM, no leen storage, no instancian Audio.
 
 export function volumenAPorcentaje(v: number): number {
@@ -11,7 +11,7 @@ export function porcentajeAVolumen(p: number): number {
 	return clamp(p, 0, 100) / 100;
 }
 
-// "50 por ciento" suena natural en espanol (no "50 %" ni "50/100").
+// "50 por ciento" suena natural en español (no "50 %" ni "50/100").
 export function formatoPorcentaje(p: number): string {
 	const n = Math.round(clamp(p, 0, 100));
 	return `${n} por ciento`;

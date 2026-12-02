@@ -5,15 +5,15 @@
 	import { consumirSupresionAnuncioDeRuta, reaplicarFocoPendiente } from './foco';
 
 	afterNavigate(async (nav) => {
-		// Tras el tick la pagina nueva ya aplico su <title>.
+		// Tras el tick la página nueva ya aplicó su <title>.
 		await tick();
-		// El anunciador propio de SvelteKit no se apaga por configuracion y
-		// duplicaria el anuncio en modo assertive: se lo oculta al lector.
+		// El anunciador propio de SvelteKit no se apaga por configuración y
+		// duplicaría el anuncio en modo assertive: se lo oculta al lector.
 		document.getElementById('svelte-announcer')?.setAttribute('aria-hidden', 'true');
-		// En carga en frio SvelteKit resetea el foco despues del $effect de
-		// la pagina; aca ya termino, asi que se reaplica el foco al h1.
+		// En carga en frío SvelteKit resetea el foco después del $effect de
+		// la página; acá ya terminó, así que se reaplica el foco al h1.
 		const focoQuedo = reaplicarFocoPendiente();
-		// Si el foco quedo en el h1, el lector ya leyo el titulo.
+		// Si el foco quedó en el h1, el lector ya leyó el título.
 		if (consumirSupresionAnuncioDeRuta() && focoQuedo) return;
 		const ruta = nav.to?.url.pathname ?? '';
 		const titulo = document.title || `Navegado a ${ruta}`;

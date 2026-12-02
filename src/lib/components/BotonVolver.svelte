@@ -1,11 +1,11 @@
 <!--
-  Boton de retroceso estandar para flujos lineales y sub-vistas. Va
+  Botón de retroceso estándar para flujos lineales y sub-vistas. Va
   arriba a la izquierda, icono-solo con nombre accesible. El handler
-  se provee por prop y la pantalla decide adonde ir (goto explicito,
+  se provee por prop y la pantalla decide adónde ir (goto explícito,
   no history.back).
 
   Sonido: en cada click suena `navegacion-atras`. Un solo disparo por
-  accion; el handler SOLO navega, sin re-sonar.
+  acción; el handler SOLO navega, sin re-sonar.
 -->
 <script lang="ts">
 	import { sonar } from '$lib/sonido/reproducir';
@@ -18,23 +18,23 @@
 		onclick,
 		etiqueta = M.componentes.botonVolver.atras,
 	}: {
-		// Handler que ejecuta la navegacion. El sonido se dispara aca
+		// Handler que ejecuta la navegación. El sonido se dispara acá
 		// antes de llamarlo.
 		onclick: () => void;
-		// Por defecto "Atras"; la sesion lo sobreescribe a "Volver al
-		// inicio" (no es "atras": eso sugeriria el ejercicio anterior).
+		// Por defecto "Atras"; la sesión lo sobreescribe a "Volver al
+		// inicio" (no es "atras": eso sugeriría el ejercicio anterior).
 		etiqueta?: string;
 	} = $props();
 
 	function manejar() {
 		sonar('navegacion-atras');
-		// El goto que sigue es un volver: la transicion desliza al reves.
+		// El goto que sigue es un volver: la transición desliza al revés.
 		marcarProximaComoVolver();
 		onclick();
 	}
 
-	// El atras del telefono ejecuta este mismo manejador: mismo destino
-	// y mismo sonido que el toque. Al desmontar se quita y, si habia
+	// El atrás del teléfono ejecuta este mismo manejador: mismo destino
+	// y mismo sonido que el toque. Al desmontar se quita y, si había
 	// otro debajo, ese vuelve a mandar.
 	$effect(() => {
 		registrarVolver(manejar);
@@ -42,8 +42,8 @@
 	});
 </script>
 
-<!-- Contorno circular: sin el, el icono suelto no se leia como boton
-     (QA 0.6.0). Mismo lenguaje que las filas de configuracion. -->
+<!-- Contorno circular: sin el, el icono suelto no se leía como botón
+     (QA 0.6.0). Mismo lenguaje que las filas de configuración. -->
 <button
 	type="button"
 	aria-label={etiqueta}

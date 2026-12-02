@@ -13,14 +13,14 @@ function bloque(selector: string): string {
 }
 
 describe('estilos globales (app.css)', () => {
-	// A 2x en 360px el h1 de la sesion desbordaba en horizontal: la
+	// A 2x en 360px el h1 de la sesión desbordaba en horizontal: la
 	// palabra "entrenamiento" no tiene punto de quiebre. La propiedad
 	// solo parte palabras cuando hace falta: a 1x no altera el layout.
 	it.each(['h1', 'h2', 'h3', 'p'])('%s declara overflow-wrap: break-word', (selector) => {
 		expect(bloque(selector)).toMatch(/overflow-wrap:\s*break-word/);
 	});
 
-	// Las view transitions de ruta estan declaradas en CSS: sin estas
+	// Las view transitions de ruta están declaradas en CSS: sin estas
 	// reglas, startViewTransition produce el fundido por defecto que se
 	// lee como web. El desplazamiento lateral va en los keyframes.
 	it('declara view transitions laterales para las rutas', () => {

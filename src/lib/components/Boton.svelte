@@ -19,16 +19,16 @@
 		children: Snippet;
 		onclick?: () => void;
 		variante?: 'primario' | 'secundario';
-		// 'grande': la accion principal de una pantalla (ancho completo).
+		// 'grande': la acción principal de una pantalla (ancho completo).
 		tamano?: 'normal' | 'grande';
 		deshabilitado?: boolean;
 		type?: 'button' | 'submit';
 		avance?: boolean;
-		// silencioso evita el sonido de activacion cuando el handler ya
+		// silencioso evita el sonido de activación cuando el handler ya
 		// dispara su propio sonido (ej. sesion-completada, inicio-serie).
 		silencioso?: boolean;
-		// enLinea deja el boton a su medida; solo para controles en linea
-		// (mas y menos del contador). Por defecto ocupa todo el ancho.
+		// enLinea deja el botón a su medida; solo para controles en línea
+		// (más y menos del contador). Por defecto ocupa todo el ancho.
 		enLinea?: boolean;
 		// Nombre accesible cuando el contenido visible no lo da (ej. los
 		// signos del contador, decorativos con aria-hidden).
@@ -37,7 +37,7 @@
 		id?: string;
 	} = $props();
 
-	// `disabled` saca al boton del arbol de accesibilidad y le tira el foco;
+	// `disabled` saca al botón del arbol de accesibilidad y le tira el foco;
 	// con `aria-disabled` el corte del clic es responsabilidad nuestra.
 	function handleClick(event: MouseEvent) {
 		if (deshabilitado) {

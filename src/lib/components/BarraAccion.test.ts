@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync, createRawSnippet } from 'svelte';
 import BarraAccion from './BarraAccion.svelte';
 
-// jsdom no aplica media queries: la condicion de pantalla baja se fija
+// jsdom no aplica media queries: la condición de pantalla baja se fija
 // sobre el texto del componente, no sobre el layout renderizado.
 const fuente = readFileSync('src/lib/components/BarraAccion.svelte', 'utf-8');
 
 // jsdom no trae ResizeObserver, que Svelte usa para bind:clientHeight
-// (la medicion del espaciador). Stub inerte: aca no se mide layout real.
+// (la medición del espaciador). Stub inerte: acá no se mide layout real.
 class ResizeObserverStub {
 	observe() {}
 	unobserve() {}
@@ -140,7 +140,7 @@ describe('BarraAccion', () => {
 });
 
 describe('BarraAccion (estructural: pantalla baja por altura)', () => {
-	// La condicion de la media query se declara sobre la ALTURA, nunca
+	// La condición de la media query se declara sobre la ALTURA, nunca
 	// sobre la anchura: la barra vuelve al flujo en horizontal y con
 	// fuente agrandada, y el vertical queda intacto.
 	it('la barra vuelve al flujo con una media query por max-height', () => {
@@ -220,8 +220,8 @@ describe('BarraAccion (sombra por contenido debajo)', () => {
 describe('BarraAccion (estructural: jerarquia de las acciones)', () => {
 	// La primaria flex-1 crece con el espacio sobrante; si la secundaria
 	// no puede comprimirse (flex-shrink-0), se queda ancha y la primaria
-	// termina mas angosta con texto en dos lineas. Con compresion
-	// permitida, la primaria nunca queda mas chica que la secundaria.
+	// termina más angosta con texto en dos líneas. Con compresión
+	// permitida, la primaria nunca queda más chica que la secundaria.
 	// El orden del DOM lo sigue fijando el caso renderizado de arriba.
 	it('la primaria conserva flex-1 y la secundaria puede comprimirse (sin flex-shrink-0)', () => {
 		expect(fuente).toMatch(/flex-1/);

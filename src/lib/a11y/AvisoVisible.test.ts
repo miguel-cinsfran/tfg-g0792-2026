@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 // Tests del componente AvisoVisible. Cubre:
-// - No renderiza nada cuando el store esta vacio.
+// - No renderiza nada cuando el store está vacío.
 // - Renderiza el mensaje cuando hay un aviso.
 // - El contenedor va aria-hidden="true" (canal visual, NO duplica voz).
-// - Aplica el estilo de exito vs error segun el tipo.
+// - Aplica el estilo de éxito vs error según el tipo.
 // - El temporizador limpia el aviso al expirar (fake timers).
 // - Un aviso nuevo reemplaza al anterior y reinicia el temporizador.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -109,7 +109,7 @@ describe('AvisoVisible', () => {
 
 		vi.advanceTimersByTime(7_999);
 		flushSync();
-		// A 7.999s todavia debe estar
+		// A 7.999s todavía debe estar
 		expect(document.body.querySelector('.aviso-visible')).not.toBeNull();
 
 		vi.advanceTimersByTime(1);
@@ -131,13 +131,13 @@ describe('AvisoVisible', () => {
 		const aviso = document.body.querySelector('.aviso-visible');
 		expect(aviso?.textContent).toContain('Segundo');
 
-		// A los 2s del segundo aviso, el primero ya estaria cerrado
+		// A los 2s del segundo aviso, el primero ya estaría cerrado
 		// (van 4s), pero el nuevo debe seguir.
 		vi.advanceTimersByTime(2_000);
 		flushSync();
 		expect(document.body.querySelector('.aviso-visible')).not.toBeNull();
 
-		// Y al cerrar el ciclo de 4s del segundo, se vacia.
+		// Y al cerrar el ciclo de 4s del segundo, se vacía.
 		vi.advanceTimersByTime(2_000);
 		flushSync();
 		expect(document.body.querySelector('.aviso-visible')).toBeNull();

@@ -1,15 +1,15 @@
 <!--
-  Espejo visual no-modal de la region aria-live. El lector YA recibe
-  el mensaje por ahi; este componente es SOLO para videntes y baja
-  vision. Va aria-hidden porque si no, TalkBack leeria el mensaje dos
-  veces (una por la region, otra por el banner).
+  Espejo visual no-modal de la región aria-live. El lector YA recibe
+  el mensaje por ahí; este componente es SOLO para videntes y baja
+  visión. Va aria-hidden porque si no, TalkBack leería el mensaje dos
+  veces (una por la región, otra por el banner).
 -->
 <script lang="ts">
 	import { obtenerAvisoVisible, limpiarAvisoVisible } from './avisar.svelte';
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
 	import Alerta from '$lib/components/iconos/Alerta.svelte';
 
-	// 'error' espera un poco mas para que un usuario de baja vision
+	// 'error' espera un poco más para que un usuario de baja visión
 	// alcance a leerlo. Cualquier aviso nuevo reinicia el contador: el
 	// `id` del aviso es la clave de reactividad de este $effect.
 	const DURACION_EXITO_MS = 4_000;
@@ -30,7 +30,7 @@
 
 {#if aviso}
 	<!-- role=status NO se usa: aria-hidden=true ya lo aparta del a11y tree,
-	     y aria duplicaria el anuncio. -->
+	     y aria duplicaría el anuncio. -->
 	<div
 		aria-hidden="true"
 		style="bottom: calc(max(var(--alto-barra-pestanas, 0px), var(--alto-barra-accion, 0px), env(safe-area-inset-bottom)) + 0.75rem)"
@@ -52,9 +52,9 @@
 {/if}
 
 <style>
-	/* Mismos tokens que las tarjetas de configuracion. Borde lateral es
-	   la unica senal semantica: sin fondo lleno. Sin box-shadow: la
-	   elevacion se gana con el color del fondo y el borde. */
+	/* Mismos tokens que las tarjetas de configuración. Borde lateral es
+	   la única señal semántica: sin fondo lleno. Sin box-shadow: la
+	   elevación se gana con el color del fondo y el borde. */
 	.aviso-visible {
 		background-color: var(--color-surface-alt);
 		border-color: var(--color-border-strong);

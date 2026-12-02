@@ -33,7 +33,7 @@ describe('esRutaConBarraDePestanas', () => {
 
 	it('OCULTA la barra en sub-rutas de /sesion', () => {
 		// Cualquier sub-ruta que cuelgue de /sesion (no hay hoy, pero el
-		// guard las cubre) tambien oculta la barra por consistencia.
+		// guard las cubre) también oculta la barra por consistencia.
 		expect(esRutaConBarraDePestanas('/sesion/alguna-sub')).toBe(false);
 	});
 

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 //
 // Auditoria axe-core (WCAG 2.x A/AA) de los componentes base montados.
-// Complementa a contraste-tokens.test.ts: axe verifica semantica (roles,
-// nombres accesibles, ARIA valida); el contraste se verifica alla por
-// calculo, porque jsdom no hace layout ni resuelve colores reales. Por
-// esa misma razon se desactivan las reglas que dependen de render real
+// Complementa a contraste-tokens.test.ts: axe verifica semántica (roles,
+// nombres accesibles, ARIA válida); el contraste se verifica allá por
+// cálculo, porque jsdom no hace layout ni resuelve colores reales. Por
+// esa misma razón se desactivan las reglas que dependen de render real
 // (color-contrast, target-size); los targets de 48px son regla de
 // diseño cubierta por las clases min-h-12/min-w-12.
 import { describe, it, expect, afterEach } from 'vitest';
@@ -92,7 +92,7 @@ describe('axe-core sobre componentes montados', () => {
 			AvisoVisible as Component,
 			{},
 		],
-		// AvisoVisible con error se cubre con el caso dinamico de abajo
+		// AvisoVisible con error se cubre con el caso dinámico de abajo
 		// (necesita disparar avisar antes de montar axe para que
 		// renderice contenido, no se puede pasar como prop).
 	];
@@ -107,7 +107,7 @@ describe('axe-core sobre componentes montados', () => {
 	}
 
 	// Control negativo: si axe dejara de detectar problemas (config rota,
-	// jsdom incompatible), este test lo delata. Un boton sin nombre
+	// jsdom incompatible), este test lo delata. Un botón sin nombre
 	// accesible viola button-name (WCAG 4.1.2).
 	it('control: axe detecta un boton sin nombre accesible', async () => {
 		document.body.innerHTML = '<button></button>';
@@ -116,7 +116,7 @@ describe('axe-core sobre componentes montados', () => {
 	});
 
 	// AvisoVisible con aviso de error cargado: como el contenido sale
-	// del store (no de props), el caso dinamico vive aparte.
+	// del store (no de props), el caso dinámico vive aparte.
 	it('AvisoVisible con error: sin violaciones A/AA', async () => {
 		instancia = mount(AvisoVisible, { target: document.body });
 		flushSync();

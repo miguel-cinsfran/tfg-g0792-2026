@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// El script previo al dibujo de app.html duplica la regla de resolucion
+// El script previo al dibujo de app.html duplica la regla de resolución
 // de aspecto.ts: corre antes del bundle y no puede importarlo. Esta
 // prueba ata los dos ejecutando el script en jsdom y comparando el
 // data-tema que deja con lo que devuelve resolverTemaAspecto.

@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 //
-// Tests del control de importacion de respaldo. Cubre: render del
+// Tests del control de importación de respaldo. Cubre: render del
 // control, deshabilitado inicial, happy path con importarDatos mockeado,
-// error de JSON invalido, error de Exporte invalido. La lectura del File
+// error de JSON inválido, error de Exporte inválido. La lectura del File
 // se hace con Object.defineProperty sobre el input ya montado (jsdom no
 // expone DataTransfer y `files` es read-only). importarDatos se mockea
-// para no depender de Dexie en el test del componente (la logica de la
-// funcion vive en su propio test).
+// para no depender de Dexie en el test del componente (la lógica de la
+// función vive en su propio test).
 //
 // El componente migro de `anunciarPolite/Assertive` a `avisar` (un
-// canal unico lector + pantalla). Se mockea `avisar` directamente. El
+// canal único lector + pantalla). Se mockea `avisar` directamente. El
 // aviso visible NO se monta en este test (vive en el layout); la
-// verificacion del canal visible se hace en
+// verificación del canal visible se hace en
 // `src/lib/a11y/AvisoVisible.test.ts`.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
@@ -33,8 +33,8 @@ import { mensajePara } from '$lib/errores/mensajes';
 function instalarSetearArchivos(input: HTMLInputElement): (file: File | null) => void {
 	// jsdom declara `files` como read-only en HTMLInputElement.
 	// Reemplazamos el accessor por uno propio que guarda un array
-	// plano; asi `bind:files` puede asignar y `input.files` queda
-	// legible. Disparamos un `change` sintetico para que Svelte
+	// plano; así `bind:files` puede asignar y `input.files` queda
+	// legible. Disparamos un `change` sintético para que Svelte
 	// re-lea la propiedad.
 	let _files: File[] | null = null;
 	Object.defineProperty(input, 'files', {
@@ -76,7 +76,7 @@ describe('ImportarRespaldo', () => {
 		const input = document.body.querySelector('input[type="file"]') as HTMLInputElement;
 		expect(input).not.toBeNull();
 		// octet-stream: el selector de Android esconde .json con MIME
-		// generico si solo se acepta application/json.
+		// genérico si solo se acepta application/json.
 		expect(input.getAttribute('accept')).toBe('application/json,application/octet-stream,.json');
 		const label = document.body.querySelector(`label[for="${input.id}"]`) as HTMLLabelElement;
 		expect(label).not.toBeNull();
@@ -85,7 +85,7 @@ describe('ImportarRespaldo', () => {
 		const boton = document.body.querySelector('button') as HTMLButtonElement;
 		expect(boton).not.toBeNull();
 		expect(boton.textContent?.trim()).toBe('Importar y reemplazar tus datos');
-		// Siempre pulsable: la validacion de archivo es al pulsar.
+		// Siempre pulsable: la validación de archivo es al pulsar.
 		expect(boton.disabled).toBe(false);
 	});
 
@@ -119,7 +119,7 @@ describe('ImportarRespaldo', () => {
 	});
 
 	it('cada instancia recibe un id unico en el input', () => {
-		// El componente deriva el id con un contador de modulo. Aunque
+		// El componente deriva el id con un contador de módulo. Aunque
 		// los dos casos que existen (config y bienvenida) no coexisten,
 		// verificamos la robustez montando dos instancias en el mismo
 		// tick antes de desmontar.
@@ -166,7 +166,7 @@ describe('ImportarRespaldo', () => {
 
 		boton.click();
 		// esperar a que la promesa del handler se resuelva: hay dos
-		// awaits encadenados (f.text() y luego importarDatos), asi que
+		// awaits encadenados (f.text() y luego importarDatos), así que
 		// necesitamos varios microticks.
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		flushSync();
@@ -176,8 +176,8 @@ describe('ImportarRespaldo', () => {
 		expect(pasado['version']).toBe(1);
 		expect(onImportado).toHaveBeenCalledOnce();
 		expect(avisarMock).toHaveBeenCalledWith('Datos importados', 'exito');
-		// Solo una llamada: la de exito. La region aria-live la usa
-		// internamente `avisar` (el modulo real), asi que no se llama
+		// Solo una llamada: la de éxito. La región aria-live la usa
+		// internamente `avisar` (el módulo real), así que no se llama
 		// `anunciarPolite` ni `anunciarAssertive` directamente desde
 		// este componente.
 		expect(avisarMock).toHaveBeenCalledTimes(1);
@@ -209,7 +209,7 @@ describe('ImportarRespaldo', () => {
 		expect(onImportado).not.toHaveBeenCalled();
 		const errorEsperado = mensajePara('ERR-IMPORT-INVALID');
 		// El error no se renderiza inline: el aviso visible es el
-		// canal unico. Verificamos que `avisar` lo recibio con tipo
+		// canal único. Verificamos que `avisar` lo recibio con tipo
 		// 'error'.
 		expect(avisarMock).toHaveBeenCalledWith(errorEsperado, 'error');
 		expect(avisarMock).toHaveBeenCalledTimes(1);

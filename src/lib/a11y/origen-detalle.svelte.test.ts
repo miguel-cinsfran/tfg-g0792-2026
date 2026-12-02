@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // Store en memoria del origen lista -> detalle (sin persistencia:
-// sobrevive a history.back() dentro de la sesion SPA y nada mas).
+// sobrevive a history.back() dentro de la sesión SPA y nada más).
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import {

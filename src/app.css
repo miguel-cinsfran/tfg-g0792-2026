@@ -143,10 +143,18 @@
 	/* El preflight de Tailwind borra viñetas y numeros; las listas de
 	   contenido (sin clase: disclaimer, descripciones de ejercicio,
 	   cierre de sesion) los recuperan. La nav inferior usa clases
-	   (list-none) y no se ve afectada. */
+	   (list-none) y no se ve afectada. La viñeta va dibujada con
+	   ::before con texto alternativo vacio: la nativa se anuncia como
+	   parada propia y cada punto costaba dos gestos. */
 	ul:where(:not([class])) {
-		list-style: disc;
+		list-style: none;
 		padding-inline-start: 1.5rem;
+	}
+	ul:where(:not([class])) > li::before {
+		content: "•" / "";
+		display: inline-block;
+		width: 1.5rem;
+		margin-inline-start: -1.5rem;
 	}
 	ol:where(:not([class])) {
 		list-style: decimal;

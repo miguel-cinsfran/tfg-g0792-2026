@@ -23,7 +23,7 @@ describe('Modal', () => {
 	});
 
 	it('al abrir, el foco va al h2', () => {
-		// Crear boton externo y enfocarlo
+		// Crear botón externo y enfocarlo
 		const botonExterno = document.createElement('button');
 		botonExterno.id = 'btn-externo';
 		document.body.appendChild(botonExterno);
@@ -35,7 +35,7 @@ describe('Modal', () => {
 		});
 		flushSync();
 
-		// Hacer clic en el boton externo para abrir el modal
+		// Hacer clic en el botón externo para abrir el modal
 		const btnAbrir = document.getElementById('btn-abrir-externo') as HTMLButtonElement;
 		btnAbrir.click();
 		flushSync();
@@ -62,7 +62,7 @@ describe('Modal', () => {
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 		flushSync();
 
-		// Verificar que el modal se cerro: el dialogo ya no esta en el DOM
+		// Verificar que el modal se cerró: el diálogo ya no está en el DOM
 		const dialogo = document.body.querySelector('[role="dialog"]');
 		expect(dialogo).toBeNull();
 	});
@@ -130,8 +130,8 @@ describe('Modal', () => {
 		btnAbrir.click();
 		flushSync();
 
-		// Al abrir, el foco quedo en el h2 (tabindex -1, fuera de la lista
-		// de focusables): Tab debe entrar al primer focusable del dialogo.
+		// Al abrir, el foco quedó en el h2 (tabindex -1, fuera de la lista
+		// de focusables): Tab debe entrar al primer focusable del diálogo.
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
 		flushSync();
 
@@ -150,7 +150,7 @@ describe('Modal', () => {
 		});
 		flushSync();
 
-		// Enfocar el boton externo (que es parte del wrapper)
+		// Enfocar el botón externo (que es parte del wrapper)
 		const btnAbrir = document.getElementById('btn-abrir-externo') as HTMLButtonElement;
 		btnAbrir.focus();
 		flushSync();
@@ -208,6 +208,113 @@ describe('Modal', () => {
 	});
 });
 
+describe('Modal: zona con desplazamiento enfocable con teclado (WCAG 2.1.1)', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	afterEach(() => {
+		if (instancia) {
+			unmount(instancia);
+		}
+	});
+
+	function abrirConTitulo(titulo: string): HTMLElement {
+		instancia = mount(EnvolturaModalTest, {
+			target: document.body,
+			props: { children: contenidoSnippet, titulo },
+		});
+		flushSync();
+
+		const btnAbrir = document.getElementById('btn-abrir-externo') as HTMLButtonElement;
+		btnAbrir.click();
+		flushSync();
+
+		return document.body.querySelector('[role="dialog"]') as HTMLElement;
+	}
+
+	it.each([['Cómo se hace'], ['Elige los días']])(
+		'con título "%s" y contenido que desborda, la zona es enfocable y no lleva nombre',
+		(titulo) => {
+			const dialogo = abrirConTitulo(titulo);
+			const zona = dialogo.querySelector('div.overflow-y-auto') as HTMLElement | null;
+			expect(zona, 'zona con desplazamiento del Modal').not.toBeNull();
+			Object.defineProperty(zona, 'scrollHeight', { value: 500, configurable: true });
+			Object.defineProperty(zona, 'clientHeight', { value: 200, configurable: true });
+			window.dispatchEvent(new Event('resize'));
+			flushSync();
+			expect(zona?.getAttribute('tabindex')).toBe('0');
+			expect(zona?.getAttribute('role')).toBeNull();
+			expect(zona?.getAttribute('aria-labelledby')).toBeNull();
+			zona?.focus();
+			expect(document.activeElement).toBe(zona);
+		}
+	);
+
+	it('sin desborde, la zona no lleva tabindex', () => {
+		const dialogo = abrirConTitulo('Confirmar');
+		const zona = dialogo.querySelector('div.overflow-y-auto') as HTMLElement | null;
+		expect(zona, 'zona con desplazamiento del Modal').not.toBeNull();
+		Object.defineProperty(zona, 'scrollHeight', { value: 200, configurable: true });
+		Object.defineProperty(zona, 'clientHeight', { value: 200, configurable: true });
+		window.dispatchEvent(new Event('resize'));
+		flushSync();
+		expect(zona?.getAttribute('tabindex')).toBeNull();
+		expect(zona?.getAttribute('role')).toBeNull();
+		expect(zona?.getAttribute('aria-labelledby')).toBeNull();
+	});
+
+	it('con el modal abierto, el fondo queda inerte salvo las regiones vivas', () => {
+		instancia = mount(EnvolturaModalTest, {
+			target: document.body,
+			props: { children: contenidoSnippet },
+		});
+		flushSync();
+
+		const viva = document.createElement('div');
+		viva.setAttribute('aria-live', 'polite');
+		document.body.appendChild(viva);
+
+		const btnAbrir = document.getElementById('btn-abrir-externo') as HTMLButtonElement;
+		btnAbrir.click();
+		flushSync();
+
+		expect(btnAbrir.hasAttribute('inert')).toBe(true);
+		expect(viva.hasAttribute('inert')).toBe(false);
+	});
+
+	it('al cerrar, el fondo vuelve y lo previo inerte sigue inerte', () => {
+		instancia = mount(EnvolturaModalTest, {
+			target: document.body,
+			props: { children: contenidoSnippet },
+		});
+		flushSync();
+
+		const viva = document.createElement('div');
+		viva.setAttribute('aria-live', 'polite');
+		document.body.appendChild(viva);
+
+		const previo = document.createElement('button');
+		previo.id = 'btn-previo-inerte';
+		previo.setAttribute('inert', '');
+		document.body.appendChild(previo);
+
+		const btnAbrir = document.getElementById('btn-abrir-externo') as HTMLButtonElement;
+		btnAbrir.click();
+		flushSync();
+		expect(btnAbrir.hasAttribute('inert')).toBe(true);
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+		flushSync();
+
+		expect(btnAbrir.hasAttribute('inert')).toBe(false);
+		expect(viva.hasAttribute('inert')).toBe(false);
+		expect(previo.hasAttribute('inert')).toBe(true);
+	});
+});
+
 describe('Modal montado dentro de un {#if} (como en produccion)', () => {
 	let instancia: ReturnType<typeof mount>;
 
@@ -236,11 +343,31 @@ describe('Modal montado dentro de un {#if} (como en produccion)', () => {
 		expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
 
 		// Cerrar con Escape: el {#if} destruye el Modal, no le alcanza
-		// la transicion de abierto = false.
+		// la transición de abierto = false.
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 		flushSync();
 
 		expect(document.activeElement).toBe(btnAbrir);
+	});
+
+	it('destruido abierto, no deja inert puesto por el modal', () => {
+		instancia = mount(EnvolturaModalCondicionalTest, {
+			target: document.body,
+			props: { children: contenidoSnippet },
+		});
+		flushSync();
+
+		const btnAbrir = document.getElementById('btn-abrir-condicional') as HTMLButtonElement;
+		btnAbrir.click();
+		flushSync();
+		expect(btnAbrir.hasAttribute('inert')).toBe(true);
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+		flushSync();
+
+		expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+		expect(btnAbrir.hasAttribute('inert')).toBe(false);
+		expect(document.body.querySelectorAll('[inert]').length).toBe(0);
 	});
 
 	it('con el boton fuera del documento, al cerrar no mueve el foco a ese huerfano', () => {

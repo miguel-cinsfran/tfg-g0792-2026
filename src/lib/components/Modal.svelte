@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onDestroy, type Snippet } from 'svelte';
 	import Boton from './Boton.svelte';
 	import Equis from './iconos/Equis.svelte';
 	import { M } from '$lib/mensajes/ui';
@@ -15,7 +15,7 @@
 		titulo: string;
 		alCerrar: () => void;
 		children: Snippet;
-		// Botones propios del dialogo (confirmar/cancelar). Si no se
+		// Botones propios del diálogo (confirmar/cancelar). Si no se
 		// proveen, queda el "Volver" de siempre.
 		acciones?: Snippet;
 	} = $props();
@@ -24,8 +24,52 @@
 	let abiertoAnterior = $state(false);
 	const idDialogo = crypto.randomUUID();
 	let zonaContenido = $state<HTMLElement>();
+	let fondo = $state<HTMLElement>();
+	let puestosInertes: HTMLElement[] = [];
+
+	const selectorViva = '[aria-live], [role="alert"], [role="status"]';
+
+	function ponerInerteA(elemento: HTMLElement): void {
+		if (elemento.hasAttribute('inert')) return;
+		if (elemento.matches(selectorViva)) return;
+		if (elemento.querySelector(selectorViva) !== null) {
+			for (const hijo of Array.from(elemento.children)) {
+				if (hijo instanceof HTMLElement) ponerInerteA(hijo);
+			}
+			return;
+		}
+		elemento.setAttribute('inert', '');
+		puestosInertes.push(elemento);
+	}
+
+	// Lo de afuera queda inerte para que el lector no escape al
+	// fondo; las regiones vivas se salvan para seguir anunciando.
+	function aplicarFondoInerte(): void {
+		const dialogo = document.getElementById(idDialogo);
+		if (!dialogo) return;
+		let nodo: HTMLElement | null = dialogo;
+		while (nodo !== null && nodo !== document.body) {
+			const padre: HTMLElement | null = nodo.parentElement;
+			if (padre === null) break;
+			for (const hijo of Array.from(padre.children)) {
+				if (hijo === nodo || hijo === fondo) continue;
+				if (hijo instanceof HTMLElement) ponerInerteA(hijo);
+			}
+			nodo = padre;
+		}
+	}
+
+	function quitarFondoInerte(): void {
+		for (const elemento of puestosInertes) {
+			elemento.removeAttribute('inert');
+		}
+		puestosInertes = [];
+	}
 	// true cuando queda contenido sin mostrar debajo: el pie lleva sombra.
 	let hayMasAbajo = $state(false);
+	// true cuando el contenido supera lo visible: solo entonces la zona
+	// entra en el orden de Tab.
+	let hayDesborde = $state(false);
 
 	function actualizarSombra(): void {
 		const zona = zonaContenido;
@@ -37,8 +81,26 @@
 		hayMasAbajo = zona.scrollHeight - zona.scrollTop - zona.clientHeight > 4;
 	}
 
+	function actualizarDesborde(): void {
+		const zona = zonaContenido;
+		if (!zona) {
+			hayDesborde = false;
+			return;
+		}
+		// Tolerancia de 4 px: el redondeo de subpixeles no es desborde.
+		hayDesborde = zona.scrollHeight - zona.clientHeight > 4;
+	}
+
+	function manejarRedimension(): void {
+		actualizarSombra();
+		actualizarDesborde();
+	}
+
 	$effect(() => {
-		if (abierto) actualizarSombra();
+		if (abierto) {
+			actualizarSombra();
+			actualizarDesborde();
+		}
 	});
 
 	function manejarTeclado(e: KeyboardEvent): void {
@@ -62,8 +124,8 @@
 		const indice = Array.prototype.indexOf.call(focusables, document.activeElement);
 
 		// Trap solo en los bordes: en el medio decide el navegador con su
-		// Tab nativo. indice -1 = foco en el h2 (tabindex -1): hacia
-		// adelante fuerza el primero, hacia atras envuelve al ultimo.
+		// Tab nativo. índice -1 = foco en el h2 (tabindex -1): hacia
+		// adelante fuerza el primero, hacia atrás envuelve al último.
 		if (e.shiftKey) {
 			if (indice <= 0) {
 				e.preventDefault();
@@ -75,8 +137,8 @@
 		}
 	}
 
-	// Boton atras de Android (lo emite el layout como evento cancelable):
-	// con el modal abierto, atras cierra el modal en vez de navegar.
+	// Botón atrás de Android (lo emite el layout como evento cancelable):
+	// con el modal abierto, atrás cierra el modal en vez de navegar.
 	$effect(() => {
 		const manejarVolverAtras = (e: Event): void => {
 			if (!abierto) return;
@@ -87,39 +149,44 @@
 		return () => window.removeEventListener('volveratras', manejarVolverAtras);
 	});
 
-	// Solo actuar en transiciones, no en cada re-run. El cleanup cubre el
-	// cierre por DESTRUCCION: las pantallas montan el Modal dentro de un
-	// {#if}, asi que al cerrar el componente muere sin recibir
-	// abierto = false. Se restaura solo si el elemento previo sigue en el
-	// documento: si la pantalla entera navego, el foco de la pantalla
-	// nueva gana, y pelear con el seria robarle el foco al recien llegado.
+	// Solo actuar en transiciones, no en cada re-run. La destrucción
+	// cubre el cierre sin abierto = false: las pantallas montan el Modal
+	// dentro de un {#if}. Se restaura solo si el elemento previo sigue
+	// en el documento: si la pantalla entera navegó, el foco de la
+	// pantalla nueva gana.
 	$effect(() => {
 		if (abierto && !abiertoAnterior) {
 			elementoPrevio = document.activeElement as HTMLElement;
+			// Lo inerte no recibe foco: se aplica antes de ir al h2.
+			aplicarFondoInerte();
 			const h2 = document.getElementById(idDialogo)?.querySelector('h2');
 			h2?.focus();
 		} else if (!abierto && abiertoAnterior) {
+			// Se quita antes de volver: el previo estaba inerte.
+			quitarFondoInerte();
 			elementoPrevio?.focus();
 			elementoPrevio = null;
 		}
 		abiertoAnterior = abierto;
-		return () => {
-			if (abierto && elementoPrevio?.isConnected) {
-				elementoPrevio.focus();
-			}
-		};
+	});
+
+	onDestroy(() => {
+		quitarFondoInerte();
+		if (elementoPrevio?.isConnected) {
+			elementoPrevio.focus();
+		}
 	});
 </script>
 
-<svelte:window onkeydown={manejarTeclado} onresize={actualizarSombra} />
+<svelte:window onkeydown={manejarTeclado} onresize={manejarRedimension} />
 
 {#if abierto}
 	<!-- Overlay -->
-	<div class="fixed inset-0 bg-black/60 z-40" aria-hidden="true"></div>
+	<div bind:this={fondo} class="fixed inset-0 bg-black/60 z-40" aria-hidden="true"></div>
 
 	<!-- Dialog: columna fija (encabezado + pie siempre visibles) con el
-	     contenido scrolleando en el medio. El alto maximo deja libre la
-	     zona de la barra de accion, que publica su medida en
+	     contenido scrolleando en el medio. El alto máximo deja libre la
+	     zona de la barra de acción, que publica su medida en
 	     --alto-barra-accion (0 px donde no hay barra). -->
 	<div
 		id={idDialogo}
@@ -143,9 +210,17 @@
 				<Equis tamano="1.25em" />
 			</button>
 		</div>
-		<div class="overflow-y-auto px-6" bind:this={zonaContenido} onscroll={actualizarSombra}>
-			{@render children()}
-		</div>
+	<!-- La zona lleva foco de teclado solo cuando hay algo que desplazar:
+	     sin desborde, el foco propio solo repite el contenido en el lector.
+	     Sin nombre: con nombre TalkBack la anuncia como un bloque y no entra. -->
+	<div
+		class="overflow-y-auto px-6"
+		bind:this={zonaContenido}
+		onscroll={actualizarSombra}
+		tabindex={hayDesborde ? 0 : undefined}
+	>
+		{@render children()}
+	</div>
 		<div class="px-6 pt-4 pb-6 bg-surface-alt {hayMasAbajo ? 'sombra-pie-modal' : ''}">
 			{#if acciones}
 				<div class="flex flex-col gap-2">

@@ -41,13 +41,11 @@
 		target?.scrollIntoView?.({ block: 'nearest' });
 	}
 
-	onMount(async () => {
-		sonar('inicio-app');
-
-		// Dentro del APK los archivos ya estan en el telefono: el SW no
-		// aporta nada y al actualizar sirve la copia vieja hasta
-		// activarse. En nativo no se registra y se limpia lo que haya
-		// quedado de versiones anteriores.
+	// Dentro del APK los archivos ya están en el teléfono: el SW no
+	// aporta nada y al actualizar sirve la copia vieja hasta
+	// activarse. En nativo no se registra y se limpia lo que haya
+	// quedado de versiones anteriores.
+	async function limpiarServiceWorkerNativo() {
 		if (Capacitor.isNativePlatform()) {
 			const contenedor = navigator as Navigator & { serviceWorker?: ServiceWorkerContainer };
 			if (contenedor.serviceWorker !== undefined) {
@@ -63,70 +61,89 @@
 			const { registerSW } = await import('virtual:pwa-register');
 			registerSW({ immediate: true });
 		}
+	}
 
-		// Arranca apenas se monta el layout. El modulo maneja el desbloqueo
-		// por gesto si el autoplay esta bloqueado.
+	async function prepararArranque() {
+		// Arranca apenas se monta el layout. El módulo maneja el desbloqueo
+		// por gesto si el autoplay está bloqueado.
 		reproducirFondo();
 
 		// El tema sigue la preferencia guardada y tiñe la barra de estado
 		// nativa con su color; mientras sea "sistema" se re-aplica al
-		// cambiar el ajuste del telefono.
+		// cambiar el ajuste del teléfono.
 		void aplicarPreferenciaAspecto();
 		detenerEscuchaAspecto = iniciarEscuchaSistema();
+	}
 
-		// Sin manejador, Capacitor cierra la app con un solo atras (modal
-		// abierto incluido). Primero se ofrece a los modales via evento
-		// cancelable; si nadie lo consume, la politica depende de la ruta.
-		if (Capacitor.isNativePlatform()) {
-			const { App } = await import('@capacitor/app');
-			void App.addListener('backButton', ({ canGoBack }) => {
-				const ev = new CustomEvent('volveratras', { cancelable: true });
-				window.dispatchEvent(ev);
-				if (ev.defaultPrevented) return;
-				const ruta = page.url.pathname;
-				const esPestana = esRutaConBarraDePestanas(ruta);
-				const esInicio = ruta === '/';
-				// Solo las rutas sin pestanas miran el registro: con barra
-				// el telefono siempre va a Inicio o minimiza.
-				const volver = esPestana ? null : obtenerVolver();
-				const accion = decidirAccionAtras(ruta, dobleAtrasArmado, esPestana, esInicio, volver !== null);
-				if (accion.tipo === 'volver-pantalla') {
-					volver?.();
-					return;
-				}
-				if (accion.tipo === 'ir-a-inicio') {
-					void goto(resolve('/'));
-					return;
-				}
-				if (accion.tipo === 'armar-doble-atras') {
-					dobleAtrasArmado = 'armado';
-					avisar(M.navegacion.avisoSalir);
-					if (timerDobleAtras !== null) clearTimeout(timerDobleAtras);
-					timerDobleAtras = setTimeout(() => {
-						dobleAtrasArmado = 'desarmado';
-						timerDobleAtras = null;
-					}, PLAZO_DOBLE_ATRAS_MS);
-					return;
-				}
-				if (accion.tipo === 'minimizar') {
-					if (timerDobleAtras !== null) {
-						clearTimeout(timerDobleAtras);
-						timerDobleAtras = null;
-					}
+	// Sin manejador, Capacitor cierra la app con un solo atrás (modal
+	// abierto incluido). Primero se ofrece a los modales via evento
+	// cancelable; si nadie lo consume, la política depende de la ruta.
+	async function registrarAtrasDelSistema() {
+		if (!Capacitor.isNativePlatform()) return;
+		const { App } = await import('@capacitor/app');
+		void App.addListener('backButton', ({ canGoBack }) => {
+			const ev = new CustomEvent('volveratras', { cancelable: true });
+			window.dispatchEvent(ev);
+			if (ev.defaultPrevented) return;
+			const ruta = page.url.pathname;
+			const esPestana = esRutaConBarraDePestanas(ruta);
+			const esInicio = ruta === '/';
+			// Solo las rutas sin pestañas miran el registro: con barra
+			// el teléfono siempre va a Inicio o minimiza.
+			const volver = esPestana ? null : obtenerVolver();
+			const accion = decidirAccionAtras(ruta, dobleAtrasArmado, esPestana, esInicio, volver !== null);
+			if (accion.tipo === 'volver-pantalla') {
+				volver?.();
+				return;
+			}
+			if (accion.tipo === 'ir-a-inicio') {
+				void goto(resolve('/'));
+				return;
+			}
+			if (accion.tipo === 'armar-doble-atras') {
+				dobleAtrasArmado = 'armado';
+				avisar(M.navegacion.avisoSalir, 'exito', null);
+				if (timerDobleAtras !== null) clearTimeout(timerDobleAtras);
+				timerDobleAtras = setTimeout(() => {
 					dobleAtrasArmado = 'desarmado';
-					void App.minimizeApp();
-					return;
+					timerDobleAtras = null;
+				}, PLAZO_DOBLE_ATRAS_MS);
+				return;
+			}
+			if (accion.tipo === 'minimizar') {
+				if (timerDobleAtras !== null) {
+					clearTimeout(timerDobleAtras);
+					timerDobleAtras = null;
 				}
-				if (canGoBack) history.back();
-				else void App.minimizeApp();
-			});
-			// Pausar/reanudar musica al pasar a background/volver.
-			const handle = await App.addListener('appStateChange', ({ isActive }) => {
-				if (isActive) reanudarMusica();
-				else pausarMusica();
-			});
-			appStateListener = handle;
-		}
+				dobleAtrasArmado = 'desarmado';
+				void App.minimizeApp();
+				return;
+			}
+			if (canGoBack) history.back();
+			else void App.minimizeApp();
+		});
+	}
+
+	// Pausar/reanudar música al pasar a background/volver.
+	async function registrarPausaMusica() {
+		if (!Capacitor.isNativePlatform()) return;
+		const { App } = await import('@capacitor/app');
+		const handle = await App.addListener('appStateChange', ({ isActive }) => {
+			if (isActive) reanudarMusica();
+			else pausarMusica();
+		});
+		appStateListener = handle;
+	}
+
+	onMount(async () => {
+		sonar('inicio-app');
+
+		await limpiarServiceWorkerNativo();
+
+		await prepararArranque();
+
+		await registrarAtrasDelSistema();
+		await registrarPausaMusica();
 
 		document.addEventListener('focusin', onFocusIn);
 	});
@@ -146,7 +163,7 @@
 
 	// Fundido breve entre rutas (View Transitions). Solo visual: el foco y
 	// los anuncios siguen en manos de RouteAnnouncer/enfocarPrincipal.
-	// Entre pestanas el cambio es directo; volver desliza al reves (el
+	// Entre pestañas el cambio es directo; volver desliza al revés (el
 	// sentido viaja en <html> y las reglas CSS lo leen). Se omite si el
 	// sistema pide reducir movimiento.
 	onNavigate((navigation) => {
@@ -163,9 +180,9 @@
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
 				resolve();
-				// Si otra navegacion la supersede (cadena de redirects del
+				// Si otra navegación la supersede (cadena de redirects del
 				// bootstrap), complete rechaza: se traga para no ensuciar la
-				// consola; la transicion simplemente se corta.
+				// consola; la transición simplemente se corta.
 				await navigation.complete.catch(() => {});
 			});
 		});
@@ -192,14 +209,14 @@
 		rutaAnterior = actual;
 		if (transicion === 'entrar') void aplicarAlEntrarSesion();
 		else if (transicion === 'salir') void aplicarAlSalirSesion();
-	});	// La barra solo se muestra en rutas "normales". Onboarding y sesion
-	// son flujos lineales: la accion de avance vive en BarraAccion al pie.
+	});	// La barra solo se muestra en rutas "normales". Onboarding y sesión
+	// son flujos lineales: la acción de avance vive en BarraAccion al pie.
 	let mostrarBarraPestanas = $derived(esRutaConBarraDePestanas(currentPath));
 	let routed = $state(false);
 
 	// Altura real de la barra de pestañas, medida en vivo: con la letra
 	// del sistema agrandada el pb-24 fijo no alcanzaba y el final del
-	// contenido quedaba tapado. Mismo patron que BarraAccion.
+	// contenido quedaba tapado. Mismo patrón que BarraAccion.
 	let altoBarra = $state(0);
 	let rellenoInferior = $derived(
 		mostrarBarraPestanas && altoBarra > 0 ? `calc(${altoBarra}px + 1.5rem)` : '6rem',
@@ -207,7 +224,7 @@
 
 	// El control enfocado por el lector tampoco debe quedar tapado: el
 	// scroll-padding de html usa ese mismo espacio (6rem si no hay barra).
-	// La altura cruda tambien se publica: el aviso visible flota por
+	// La altura cruda también se publica: el aviso visible flota por
 	// encima de la barra que haya.
 	$effect(() => {
 		if (mostrarBarraPestanas && altoBarra > 0) {
@@ -229,7 +246,7 @@
 			goto(resolve('/onboarding'), { replaceState: true });
 		} else if (page.url.pathname.startsWith('/onboarding')) {
 			// Con perfil no queda alta que terminar: entrar a un paso del
-			// onboarding reabreria la bienvenida; se vuelve al inicio.
+			// onboarding reabriría la bienvenida; se vuelve al inicio.
 			goto(resolve('/'), { replaceState: true });
 		}
 	});
@@ -237,7 +254,7 @@
 
 {#if data?.error}
 	<!-- Error fatal: no se montan las regiones globales; esta pantalla
-	     lleva su propia region assertive inline. -->
+	     lleva su propia región assertive inline. -->
 	<main class="p-4">
 		<h1>{M.navegacion.tituloError}</h1>
 		<div role="alert" aria-live="assertive" class="sr-only">
@@ -258,7 +275,7 @@
 
 	<!-- Franja opaca sobre la zona de la barra de estado: con la ventana
 	     bajo la barra (SDK 36) el contenido scrolleado pasaba por detrás.
-	     Nombre propio de transicion: no viaja con la pagina. -->
+	     Nombre propio de transición: no viaja con la página. -->
 	<div aria-hidden="true" style="view-transition-name: franja-arriba" class="fixed top-0 left-0 right-0 z-10 bg-surface h-[env(safe-area-inset-top)]"></div>
 
 	<main class="mx-auto max-w-lg px-4 pt-[calc(1.5rem+env(safe-area-inset-top))]" style:padding-bottom={rellenoInferior}>
@@ -267,13 +284,13 @@
 
 	{#if !mostrarBarraPestanas}
 		<!-- Gemela de la franja superior para la barra de gestos. Nombre
-		     propio de transicion: no viaja con la pagina. -->
+		     propio de transición: no viaja con la página. -->
 		<div aria-hidden="true" style="view-transition-name: franja-abajo" class="fixed bottom-0 left-0 right-0 z-10 bg-surface h-[env(safe-area-inset-bottom)]"></div>
 	{/if}
 
 	{#if mostrarBarraPestanas}
-		<!-- El patron WAI de tabs (role=tablist + aria-selected) no funciona
-		     en TalkBack sobre WebView: lee "tab" en ingles y no anuncia el
+		<!-- El patrón WAI de tabs (role=tablist + aria-selected) no funciona
+		     en TalkBack sobre WebView: lee "tab" en inglés y no anuncia el
 		     estado. El estado se codifica en el aria-label. La <ul>/<li>
 		     nativa da el "N de 4" gratis. aria-roledescription="pestaña"
 		     reemplaza la palabra "boton" que TalkBack agrega al <button>;
@@ -297,10 +314,10 @@
 							class="flex flex-col items-center justify-center gap-1 w-full px-2 py-2 min-h-12 text-center no-underline border-t-4 transition-colors hover:text-acento active:text-acento text-xs {activo ? 'text-acento font-bold border-acento' : 'text-text-secondary border-transparent'}"
 						>
 							<tab.Icono tamano="2em" relleno={activo} />
-							<!-- El nombre accesible completo va en aria-label del boton;
-							     esta etiqueta puede recortarse con el texto agrandado sin
-							     que el lector pierda la palabra entera. -->
-							<span class="block max-w-full truncate">{tab.label}</span>
+							<!-- El nombre accesible completo va en el aria-label del botón;
+							     la etiqueta visible pasa de renglon con el texto agrandado
+							     en vez de recortarse. -->
+						<span class="block max-w-full text-center [overflow-wrap:anywhere]">{tab.label}</span>
 						</button>
 					</li>
 				{/each}

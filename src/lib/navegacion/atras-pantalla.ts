@@ -1,7 +1,7 @@
-// La pantalla visible registra aca su manejador de volver para que el
-// atras del telefono ejecute lo mismo que el boton visible (mismo
+// La pantalla visible registra acá su manejador de volver para que el
+// atrás del teléfono ejecute lo mismo que el botón visible (mismo
 // destino y mismo sonido) en vez de retroceder a ciegas por historial.
-// Pila por si dos botones conviven: manda el ultimo montado y al
+// Pila por si dos botones conviven: manda el último montado y al
 // desmontarse vuelve el anterior.
 export type ManejadorVolver = () => void;
 
@@ -20,7 +20,7 @@ export function obtenerVolver(): ManejadorVolver | null {
 	return pila.length > 0 ? pila[pila.length - 1] : null;
 }
 
-/** Solo para tests: vacia la pila entre casos. */
+/** Solo para tests: vacía la pila entre casos. */
 export function reiniciarVolver(): void {
 	pila.length = 0;
 }

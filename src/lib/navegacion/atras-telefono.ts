@@ -1,4 +1,4 @@
-// Logica pura del boton ATRAS de Android. La funcion ("que hago dado
+// Lógica pura del botón ATRÁS de Android. La función ("que hago dado
 // ruta + estado") se testea aislada; el wiring con setTimeout/clearTimeout,
 // App.minimizeApp y el dispatch del evento cancelable vive en +layout.svelte.
 export type AccionAtras =
@@ -24,10 +24,10 @@ export function decidirAccionAtras(
 		}
 		return { tipo: 'ir-a-inicio' };
 	}
-	// Con boton visible registrado, el telefono ejecuta su manejador
+	// Con botón visible registrado, el teléfono ejecuta su manejador
 	// (mismo destino que el toque); sin el, lo de siempre.
 	if (hayManejador) return { tipo: 'volver-pantalla' };
-	// history.back vs minimize lo decide el caller segun canGoBack.
+	// history.back vs minimize lo decide el caller según canGoBack.
 	return { tipo: 'atras-lineal' };
 }
 

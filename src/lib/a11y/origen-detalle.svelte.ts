@@ -1,7 +1,7 @@
 // Origen del detalle en memoria (ADR-0007): al navegar lista -> detalle
 // se guarda el id del ejercicio de origen; al volver a la lista se
 // consume y se limpia. Sin persistencia: la memoria sobrevive a
-// history.back() dentro de la sesion SPA (adapter-static) y nada mas.
+// history.back() dentro de la sesión SPA (adapter-static) y nada más.
 
 let origen = $state<string | null>(null);
 

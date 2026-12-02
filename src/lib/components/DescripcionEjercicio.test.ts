@@ -4,8 +4,8 @@ import { mount, unmount, flushSync } from 'svelte';
 import type { DescripcionPropioceptiva } from '$lib/motor/schema';
 import DescripcionEjercicio from './DescripcionEjercicio.svelte';
 
-// Datos minimos: solo importa la FORMA (cuantas listas/secciones), no el
-// copy. El total de items (9) sirve para confirmar que toda seccion
+// Datos mínimos: solo importa la FORMA (cuantas listas/secciones), no el
+// copy. El total de items (9) sirve para confirmar que toda sección
 // renderiza, sin fijar texto de los datos.
 const descripcion: DescripcionPropioceptiva = {
 	posicion_inicial: ['p1', 'p2'],
@@ -33,7 +33,7 @@ describe('DescripcionEjercicio', () => {
 		flushSync();
 
 		expect(document.querySelector('details')).toBeNull();
-		// Posicion inicial + Ejecucion + Referencias + Errores.
+		// Posición inicial + Ejecución + Referencias + Errores.
 		expect(document.querySelectorAll('h3').length).toBe(4);
 		expect(document.querySelectorAll('li').length).toBe(9);
 	});
@@ -53,7 +53,7 @@ describe('DescripcionEjercicio', () => {
 
 		const adentro = Array.from(details!.querySelectorAll('h3'));
 		const afuera = todas.filter((h) => !details!.contains(h));
-		// Solo las dos ultimas secciones (referencias, errores) se pliegan.
+		// Solo las dos últimas secciones (referencias, errores) se pliegan.
 		expect(adentro.length).toBe(2);
 		expect(afuera.length).toBe(2);
 

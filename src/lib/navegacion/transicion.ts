@@ -1,7 +1,7 @@
-// Sentido del desplazamiento entre rutas. Entre pestanas el cambio es
-// directo; volver desliza al reves. La marca la pone BotonVolver: su
-// goto es un volver aunque el tipo de navegacion sea 'goto' (el atras
-// del telefono tambien pasa por ese manejador).
+// Sentido del desplazamiento entre rutas. Entre pestañas el cambio es
+// directo; volver desliza al revés. La marca la pone BotonVolver: su
+// goto es un volver aunque el tipo de navegación sea 'goto' (el atrás
+// del teléfono también pasa por ese manejador).
 export type SentidoTransicion = 'ninguna' | 'adelante' | 'atras';
 
 const PESTANAS_RAIZ: readonly string[] = ['/', '/biblioteca', '/progreso', '/perfil'];

@@ -1,10 +1,10 @@
 <!--
   DescripcionEjercicio: presenta una DescripcionPropioceptiva completa.
-  Los pasos (posicion inicial, ejecucion) van en lista ordenada; las
+  Los pasos (posición inicial, ejecución) van en lista ordenada; las
    claves sueltas (referencias, errores) en lista con viñetas. Listas
    nativas sin clase: el lector anuncia "lista, N elementos" y app.css
-   les devuelve numeros y viñetas. En la evaluacion el usuario necesita
-   lo minimo para ejecutar: con plegarClaves las claves finas quedan en
+   les devuelve números y viñetas. En la evaluación el usuario necesita
+   lo mínimo para ejecutar: con plegarClaves las claves finas quedan en
    un desplegable a un toque; el resto de la app las ve todas de una.
  -->
 <script lang="ts">
@@ -17,9 +17,9 @@
 		plegarClaves = false
 	}: {
 		descripcion: DescripcionPropioceptiva;
-		/** Nivel de titulo de cada seccion, segun la jerarquia de la pagina. */
+		/** Nivel de título de cada sección, según la jerarquía de la página. */
 		encabezado?: 'h2' | 'h3';
-		/** Pliega referencias y errores en un desplegable (evaluacion). */
+		/** Pliega referencias y errores en un desplegable (evaluación). */
 		plegarClaves?: boolean;
 	} = $props();
 </script>

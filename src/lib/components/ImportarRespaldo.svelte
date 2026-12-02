@@ -1,11 +1,11 @@
 <!--
-  Control de importacion de respaldo (.json), reutilizado por config y
+  Control de importación de respaldo (.json), reutilizado por config y
   por la bienvenida del onboarding. Encapsula SOLO el control; el
-  parrafo de contexto lo pone cada pantalla. Tras exito, llama a
-  `onImportado` y el host decide adonde ir.
+  párrafo de contexto lo pone cada pantalla. Tras éxito, llama a
+  `onImportado` y el host decide adónde ir.
 -->
 <script module lang="ts">
-	// Cada instancia recibe un id unico para el input.
+	// Cada instancia recibe un id único para el input.
 	let contadorInstancias = 0;
 </script>
 
@@ -20,7 +20,7 @@
 		onImportado,
 		etiquetaBoton = M.componentes.importarRespaldo.etiquetaBoton
 	}: {
-		// Llamado tras exito. El host decide a donde ir.
+		// Llamado tras éxito. El host decide a dónde ir.
 		onImportado: () => void;
 		etiquetaBoton?: string;
 	} = $props();
@@ -33,7 +33,7 @@
 
 	async function manejarImportar() {
 		const f = archivo?.[0];
-		// Validacion al pulsar, no al deshabilitar: un boton disabled no
+		// Validación al pulsar, no al deshabilitar: un botón disabled no
 		// da feedback al toque (y TalkBack lo salta).
 		if (!f) {
 			avisar(M.componentes.importarRespaldo.eligeArchivo, 'error');
@@ -64,13 +64,16 @@
 
 <label class="block py-2" for={idInput}>{M.componentes.importarRespaldo.etiquetaArchivo}</label>
 <!-- accept incluye octet-stream: el selector de Android esconde los
-     .json que quedaron con MIME generico (descargas, apps de chat) si
+     .json que quedaron con MIME genérico (descargas, apps de chat) si
      solo se pide application/json. El contenido se valida igual. -->
+<!-- Sin ancho máximo el navegador le da su ancho natural y desborda
+     en pantallas angostas o con la letra agrandada. -->
 <input
 	id={idInput}
 	type="file"
 	accept="application/json,application/octet-stream,.json"
 	bind:files={archivo}
+	class="max-w-full"
 />
 <!-- El error se muestra via el aviso visible: una sola llamada a
      `avisar` cubre lector + pantalla, no se renderiza inline. -->

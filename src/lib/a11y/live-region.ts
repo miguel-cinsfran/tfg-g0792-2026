@@ -2,7 +2,7 @@
 // en +layout.svelte.
 
 const YIELD_MS = 50;
-// El mensaje se borra un rato despues: si queda en el DOM, TalkBack lo
+// El mensaje se borra un rato después: si queda en el DOM, TalkBack lo
 // encuentra al explorar por tacto arriba del contenido y engorda el arbol
 // de accesibilidad que el WebView reprocesa en cada gesto.
 const LIMPIEZA_MS = 10_000;
@@ -23,12 +23,12 @@ function anunciar(id: string, msg: string): void {
 	timers.set(id, [escritura, limpieza]);
 }
 
-/** Anuncia un mensaje en la region aria-live polite. */
+/** Anuncia un mensaje en la región aria-live polite. */
 export function anunciarPolite(msg: string): void {
 	anunciar('live-polite', msg);
 }
 
-/** Anuncia un mensaje en la region aria-live assertive (role=alert). */
+/** Anuncia un mensaje en la región aria-live assertive (role=alert). */
 export function anunciarAssertive(msg: string): void {
 	anunciar('live-assertive', msg);
 }

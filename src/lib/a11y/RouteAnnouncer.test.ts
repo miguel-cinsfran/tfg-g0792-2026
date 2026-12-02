@@ -2,9 +2,9 @@
 //
 // En layout.test.ts el doble de $app/navigation devuelve el callback de
 // afterNavigate y no lo llama nunca: el cuerpo de RouteAnnouncer (el
-// cableado de reaplicarFocoPendiente y el anuncio del titulo) no corria
-// en ninguna prueba del repositorio. Aca el doble GUARDA el callback para
-// disparar una navegacion a mano y fijar el efecto que la persona percibe.
+// cableado de reaplicarFocoPendiente y el anuncio del título) no corría
+// en ninguna prueba del repositorio. Acá el doble GUARDA el callback para
+// disparar una navegación a mano y fijar el efecto que la persona percibe.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
@@ -105,7 +105,7 @@ describe('RouteAnnouncer: cableado de reaplicarFocoPendiente', () => {
 		await expect(estadoMock.dispararNavegacion(navegacion())).resolves.toBeUndefined();
 		vi.advanceTimersByTime(50);
 
-		// El anuncio sigue saliendo por la region propia.
+		// El anuncio sigue saliendo por la región propia.
 		expect(region.textContent).toBe(document.title);
 	});
 
@@ -118,18 +118,18 @@ describe('RouteAnnouncer: cableado de reaplicarFocoPendiente', () => {
 		const h1 = h1EnElDocumento();
 		enfocarPrincipal(h1);
 		h1.blur();
-		// La pagina nueva no tiene el h1: reaplicar no puede devolver el
-		// foco y sin el anuncio la persona quedaria en silencio.
+		// La página nueva no tiene el h1: reaplicar no puede devolver el
+		// foco y sin el anuncio la persona quedaría en silencio.
 		h1.remove();
 
 		montarAnunciador();
 
 		await estadoMock.dispararNavegacion(navegacion());
-		// La region se escribe con un retardo de 50 ms.
+		// La región se escribe con un retardo de 50 ms.
 		vi.advanceTimersByTime(50);
 
-		// El anuncio es exactamente el titulo del documento: lo que la
-		// persona escucha por la region polite.
+		// El anuncio es exactamente el título del documento: lo que la
+		// persona escucha por la región polite.
 		expect(region.textContent).toBe(document.title);
 	});
 });
