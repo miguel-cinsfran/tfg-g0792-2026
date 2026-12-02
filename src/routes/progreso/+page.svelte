@@ -25,8 +25,8 @@
 	let heading = $state<HTMLElement>();
 	let errorLectura = $state<string | null>(null);
 
-	// Lecturas reactivas de Dexie (ADR-0006), mismo patron del dashboard.
-	// obtenerHistorial y obtenerHistorialDolor ya devuelven mas reciente
+	// Lecturas reactivas de Dexie (ADR-0006), mismo patrón del dashboard.
+	// obtenerHistorial y obtenerHistorialDolor ya devuelven más reciente
 	// primero (orderBy fecha reverse en la capa db).
 	let perfil = $state<Awaited<ReturnType<typeof obtenerPerfil>> | null | undefined>(undefined);
 	let historial = $state<Awaited<ReturnType<typeof obtenerHistorial>> | undefined>(undefined);

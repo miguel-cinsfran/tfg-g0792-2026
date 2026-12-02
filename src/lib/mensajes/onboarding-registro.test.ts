@@ -220,7 +220,7 @@ function recogerConsejos(): Entrada[] {
 
 
 // Las tres reglas viven en un solo lugar: con una lista por bloque, las
-// copias se separan y una primera persona pasa en verde segun el bloque
+// copias se separan y una primera persona pasa en verde según el bloque
 // donde caiga.
 const PRIMERA_PERSONA = ['ajusto', 'te haré', 'te doy', 'te muestro', 'nuestro', 'nuestra'];
 
@@ -242,17 +242,17 @@ const GLOSARIO: [string, string][] = [
 	['app', 'la aplicación'],
 ];
 
-// Lo que NO puede entrar en ninguna lista: "para", que es la preposicion y
+// Lo que NO puede entrar en ninguna lista: "para", que es la preposición y
 // aparece decenas de veces de forma legitima.
 
-// Excepciones al glosario, una por clave y con su motivo. Se declaran aca y
-// no se resuelven sacando el termino de la lista: sacarlo apaga la regla
-// para toda la aplicacion y nadie se entera.
+// Excepciones al glosario, una por clave y con su motivo. Se declaran acá y
+// no se resuelven sacando el término de la lista: sacarlo apaga la regla
+// para toda la aplicación y nadie se entera.
 const EXCEPCIONES: Record<string, string> = {
 	// El glosario destierra el VERBO seleccionar, que es lo que hace el
 	// usuario al elegir. Este es el ADJETIVO de estado de una pestaña
 	// activa, que es la palabra que el lector de pantalla usa de forma
-	// nativa para aria-selected. Cambiarla sonaria peor, no mejor.
+	// nativa para aria-selected. Cambiarla sonaría peor, no mejor.
 	'M.navegacion.seleccionada': 'selecci',
 };
 
@@ -268,9 +268,9 @@ function revisarBloque(nombre: string, recolectar: () => Entrada[]): void {
 				}
 				// La lista de palabras solo caza las que alguien penso en
 				// escribir: "armamos" estaba y "eliminamos" se colaba. La
-				// primera persona del plural tiene forma propia en espanol, asi
+				// primera persona del plural tiene forma propia en español, así
 				// que se busca la forma y no el ejemplo. Medido el 26-08-2026:
-				// cero coincidencias legitimas en ui.ts y cero en el catalogo.
+				// cero coincidencias legitimas en ui.ts y cero en el catálogo.
 				expect(
 					/[aeio]mos\b/i.test(valor),
 					`clave ${clave} habla en primera persona del plural: "${valor}"`
@@ -347,6 +347,10 @@ describe('M.componentes - textos que se fijan', () => {
 		expect(M.componentes.cronometro.detener).toBe('Detener');
 		expect(M.componentes.cronometro.tiempo('1 minuto')).toBe('Tiempo: 1 minuto');
 		expect(M.componentes.temporizador.faltan('30 segundos')).toBe('Faltan 30 segundos');
+		expect(M.componentes.temporizador.faltan('1 segundo')).toBe('Falta 1 segundo');
+		expect(M.componentes.temporizador.faltan('1 minuto')).toBe('Falta 1 minuto');
+		expect(M.componentes.temporizador.faltan('1 minuto 30 segundos')).toBe('Falta 1 minuto 30 segundos');
+		expect(M.componentes.temporizador.faltan('2 minutos')).toBe('Faltan 2 minutos');
 		expect(M.componentes.importarRespaldo.etiquetaBoton).toBe('Importar y reemplazar tus datos');
 	});
 });
@@ -367,7 +371,9 @@ describe('M.configuracion - textos que se fijan', () => {
 describe('M.perfil - textos que se fijan', () => {
 	it('conserva las cadenas acordadas', () => {
 		expect(M.perfil.resumen.diasSemana(1)).toBe('Días por semana: 1');
-		expect(M.perfil.resumen.imcNoDisponibleSinAltura).toBe('No disponible. Carga tu altura en el registro para ver el IMC.');
+		expect(M.perfil.resumen.imcFaltaPeso).toBe('No disponible. Carga tu peso para ver el IMC.');
+		expect(M.perfil.resumen.imcFaltaAltura).toBe('No disponible. Carga tu altura para ver el IMC.');
+		expect(M.perfil.resumen.imcFaltaAmbos).toBe('No disponible. Carga tu peso y tu altura para ver el IMC.');
 	});
 });
 

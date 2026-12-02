@@ -1,5 +1,5 @@
-// Medicion de latencia RNF09. Gated por import.meta.env.DEV: en build
-// de produccion Vite reemplaza el flag por false y el minificador
+// Medición de latencia RNF09. Gated por import.meta.env.DEV: en build
+// de producción Vite reemplaza el flag por false y el minificador
 // elimina los cuerpos como dead code.
 
 export function marcar(): number {

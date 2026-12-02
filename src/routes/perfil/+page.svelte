@@ -134,7 +134,7 @@
 				<p class="m-0">{frase}</p>
 			{/each}
 		</Card>
-		{#if perfil.altura_cm != null}
+		{#if perfil.peso_kg != null && perfil.altura_cm != null}
 			{@const imc = calcularImc(perfil.peso_kg, perfil.altura_cm)}
 			{#if imc !== null}
 				<Card titulo={M.perfil.resumen.imcTitulo}>
@@ -144,12 +144,20 @@
 				</Card>
 			{:else}
 				<Card titulo={M.perfil.resumen.imcTitulo}>
-					<p class="m-0">{M.perfil.resumen.imcNoDisponibleFaltaAltura}</p>
+					<p class="m-0">{M.perfil.resumen.imcFaltaAmbos}</p>
 				</Card>
 			{/if}
+		{:else if perfil.peso_kg == null && perfil.altura_cm == null}
+			<Card titulo={M.perfil.resumen.imcTitulo}>
+				<p class="m-0">{M.perfil.resumen.imcFaltaAmbos}</p>
+			</Card>
+		{:else if perfil.peso_kg == null}
+			<Card titulo={M.perfil.resumen.imcTitulo}>
+				<p class="m-0">{M.perfil.resumen.imcFaltaPeso}</p>
+			</Card>
 		{:else}
 			<Card titulo={M.perfil.resumen.imcTitulo}>
-				<p class="m-0">{M.perfil.resumen.imcNoDisponibleSinAltura}</p>
+				<p class="m-0">{M.perfil.resumen.imcFaltaAltura}</p>
 			</Card>
 		{/if}
 	</div>

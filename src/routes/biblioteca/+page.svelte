@@ -1,9 +1,9 @@
 <script lang="ts">
-	// Lista de la biblioteca: un boton por ejercicio que navega al
+	// Lista de la biblioteca: un botón por ejercicio que navega al
 	// detalle a pantalla completa (/biblioteca/[id]). El acordeon
 	// details/summary anterior resulto confuso en la prueba con
 	// TalkBack en el Redmi: el detalle quedaba intercalado entre los
-	// demas ejercicios.
+	// demás ejercicios.
 	import { liveQuery } from 'dexie';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -31,7 +31,7 @@
 
 	let heading = $state<HTMLElement>();
 	// El origen se lee sin seguimiento: limpiarlo tras restaurar el foco
-	// no debe re-ejecutar el efecto y arrebatarle el foco al boton.
+	// no debe re-ejecutar el efecto y arrebatarle el foco al botón.
 	$effect(() => {
 		const id = untrack(leerOrigenDetalle);
 		if (id !== null) {
@@ -67,9 +67,9 @@
 		return () => sub.unsubscribe();
 	});
 
-	// Segunda linea de la fila: si el perfil deja el ejercicio fuera se
+	// Segunda línea de la fila: si el perfil deja el ejercicio fuera se
 	// muestra la causa; si no, el nivel como siempre. El bloqueo por
-	// dolor de la sesion manda sobre ambas: es temporal y se revisa.
+	// dolor de la sesión manda sobre ambas: es temporal y se revisa.
 	function segundaLinea(ej: EjercicioValidado, bloqueado: boolean): string {
 		// Local para el narrowing: `perfil` es state mutable y TS no lo
 		// angosta dentro del callback del filter.

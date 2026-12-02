@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Detalle de un ejercicio. La barra de pestanas la pone el layout.
-	// Tambien vive aca la reactivacion de un ejercicio bloqueado por
+	// Detalle de un ejercicio. La barra de pestañas la pone el layout.
+	// También vive acá la reactivación de un ejercicio bloqueado por
 	// dolor.
 	import { liveQuery } from 'dexie';
 	import { goto } from '$app/navigation';
@@ -46,8 +46,8 @@
 
 	let confirmando = $state(false);
 
-	// Cambio de variante: vive aca y no en la sesion porque afecta la
-	// PROXIMA sesion, no la de hoy.
+	// Cambio de variante: vive acá y no en la sesión porque afecta la
+	// PRÓXIMA sesión, no la de hoy.
 	let perfil = $state<Perfil | null>(null);
 	$effect(() => {
 		obtenerPerfil().then(
@@ -99,7 +99,7 @@
 	}
 
 	function volver(): void {
-		// El sonido lo dispara el BotonVolver. Aca solo navegamos para
+		// El sonido lo dispara el BotonVolver. Acá solo navegamos para
 		// evitar el doble sonido. Con origen registrado, history.back()
 		// (no goto: el navegador restaura el scroll y la lista enfoca
 		// el ejercicio de origen); sin origen, el comportamiento de
@@ -152,7 +152,7 @@
 				<Boton variante="secundario" onclick={() => proponerCambio('retroceder')}>{M.biblioteca.botonVarianteFacil}</Boton>
 			{/if}
 		</div>
-		<!-- Confirmacion en dialogo modal, no inline: el reemplazo de
+		<!-- Confirmación en diálogo modal, no inline: el reemplazo de
 		     botones bajo el dedo desorientaba (QA 0.6.0). -->
 		{#if propuesta?.tipo === 'cambio'}
 			{@const destino = propuesta.destino}

@@ -3,7 +3,7 @@
 // Lista de la biblioteca: cada fila lleva un id estable `ej-{id}` para
 // poder localizar el origen al volver del detalle; al tocar una fila se
 // registra el origen (origen-detalle) y al montar con origen registrado
-// el foco y el scroll vuelven al boton del ejercicio de origen.
+// el foco y el scroll vuelven al botón del ejercicio de origen.
 
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -158,5 +158,56 @@ describe('Biblioteca - fuera del plan', () => {
 			expect(botonesCon('No entra en tu plan: carga muñecas').length).toBeGreaterThan(0);
 		});
 		expect(botonesCon('No entra en tu plan: necesita barra o anclaje')).toHaveLength(0);
+	});
+});
+
+describe('Biblioteca: segunda línea de la fila', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function normalizar(texto: string | null | undefined): string {
+		return (texto ?? '').replace(/\s+/g, ' ').trim();
+	}
+
+	function segundaLinea(ejercicioId: string): string {
+		const boton = document.getElementById(`ej-${ejercicioId}`);
+		expect(boton, `botón para ${ejercicioId} presente`).not.toBeNull();
+		const lineas = boton?.querySelectorAll('span');
+		expect(lineas?.length, 'nombre y segunda línea presentes').toBe(2);
+		return normalizar(lineas?.[1]?.textContent);
+	}
+
+	beforeEach(async () => {
+		document.body.innerHTML = '';
+		popularCatalogo(catalogoRaw);
+		await Promise.all(db.tables.map((t) => t.clear()));
+	});
+
+	afterEach(async () => {
+		if (instancia) unmount(instancia);
+		await Promise.all(db.tables.map((t) => t.clear()));
+	});
+
+	it('compara la segunda línea entera con bloqueo y sin bloqueo', async () => {
+		// Perfil sin filtros: la segunda línea sale del nivel.
+		await guardarPerfil(perfilBase({ tiene_anclaje: true, zonas_dolor_preexistente: [] }));
+		await db.estado_ejercicios.put({
+			ejercicio_id: primerEjercicio.id,
+			series_objetivo: 3,
+			reps_objetivo: 10,
+			bloqueado: true,
+			razon_bloqueo: 'Dolor en hombros',
+			fecha_bloqueo: Date.UTC(2026, 5, 10, 12, 0, 0),
+			fecha_revision: Date.UTC(2026, 5, 10, 12, 0, 0),
+			fecha_ultimo_uso: null,
+		});
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		const segundoId = (ejercicioCatalogo[1] as { id: string }).id;
+		await vi.waitFor(() => {
+			expect(segundaLinea(primerEjercicio.id)).toContain('bloqueado por dolor');
+		});
+		expect(segundaLinea(primerEjercicio.id)).toBe('Nivel principiante, bloqueado por dolor');
+		expect(segundaLinea(segundoId)).toBe('Nivel principiante');
 	});
 });

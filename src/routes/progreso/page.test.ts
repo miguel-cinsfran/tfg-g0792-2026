@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
-// Fecha del historial en numeros: el summary de
-// cada sesion muestra DD/MM/AAAA, no la fecha en letras. Dos casos con
-// fechas distintas, uno con dia y mes de un digito.
+// Fecha del historial en números: el summary de
+// cada sesión muestra DD/MM/AAAA, no la fecha en letras. Dos casos con
+// fechas distintas, uno con día y mes de un dígito.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';

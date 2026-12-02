@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import config from '../capacitor.config';
 
-// Smoke de la configuracion de Capacitor: el arranque en frio declara
+// Smoke de la configuración de Capacitor: el arranque en frío declara
 // el fondo de ventana con el color de superficie para no pintar oscuro
 // antes del primer pintado web.
 

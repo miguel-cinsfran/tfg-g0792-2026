@@ -2,16 +2,16 @@
 //
 // Barrido de accesibilidad de TODAS las pantallas. Para
 // cada +page.svelte descubierto bajo src/routes/ se monta la pantalla y
-// se verifican las mismas reglas mecanicas: exactamente un h1, encabezados
+// se verifican las mismas reglas mecánicas: exactamente un h1, encabezados
 // sin salto de nivel, controles con nombre accesible y axe A/AA con la
-// misma configuracion de axe-componentes.test.ts.
+// misma configuración de axe-componentes.test.ts.
 //
 // La lista de pantallas se descubre del sistema de archivos
 // (import.meta.glob): agregar una ruta nueva la cubre sola, sin editar
 // esta lista. Las pantallas que no pueden montarse o que hoy no pasan
-// van a EXCLUIDOS con un motivo de una linea. El caso final compara lo
-// descubierto contra lo cubierto mas lo excluido: si manana aparece una
-// pantalla que no esta en ninguno de los dos, se pone en rojo nombrandola.
+// van a EXCLUIDOS con un motivo de una línea. El caso final compara lo
+// descubierto contra lo cubierto más lo excluido: si mañana aparece una
+// pantalla que no está en ninguno de los dos, se pone en rojo nombrandola.
 //
 // Una pantalla cuenta como "cubierta" cuando supera la regla del h1 (el
 // contrato base de toda pantalla). Las reglas 2-4 tienen su propio caso
@@ -28,7 +28,7 @@ import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { AHORA } from '$lib/../../tests/fixtures/ahora';
 
 // jsdom no trae ResizeObserver, que Svelte usa para bind:clientHeight en
-// BarraAccion (presente en las pantallas de sesion y onboarding).
+// BarraAccion (presente en las pantallas de sesión y onboarding).
 class ResizeObserverStub {
 	observe() {}
 	unobserve() {}
@@ -91,6 +91,9 @@ vi.mock('$lib/sonido/reproducir', () => ({
 	establecerSonidos: () => {},
 	volumenEfectos: () => 1,
 	establecerVolumenEfectos: () => {},
+	temaSonidos: () => 'efectos',
+	establecerTemaSonidos: () => {},
+	sonarMuestra: (...args: unknown[]) => estadoMock.sonarMock(...args),
 }));
 
 vi.mock('$lib/sonido/musica', () => ({
@@ -129,7 +132,7 @@ vi.mock('@capacitor-community/keep-awake', () => ({
 }));
 
 // Fuentes de datos: mockeadas para que cada pantalla rinda su estado
-// estable (perfil valido, historial vacio) sin tocar Dexie real.
+// estable (perfil válido, historial vacío) sin tocar Dexie real.
 vi.mock('$lib/db/perfil', () => ({
 	obtenerPerfil: () => Promise.resolve(estadoMock.perfil),
 	guardarPerfil: () => Promise.resolve(1),
@@ -168,9 +171,9 @@ vi.mock('$lib/db/sesion-en-curso', () => ({
 	guardarSesionEnCurso: () => Promise.resolve(),
 }));
 
-// La maquina de sesion es logica viva en page.test.ts de /sesion; aca el
+// La máquina de sesión es lógica viva en page.test.ts de /sesion; acá el
 // barrido solo necesita que la pantalla rinda un estado estable (plan
-// vacio -> REQ-RUT-003) sin transiciones.
+// vacío -> REQ-RUT-003) sin transiciones.
 vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => null,
 	comenzar: () => {},
@@ -195,7 +198,7 @@ const MODULOS = import.meta.glob<Component>('./**/+page.svelte', { import: 'defa
 
 type Pantalla = { nombre: string; cargar: CargadorPantalla };
 
-// './ayuda/+page.svelte' -> 'ayuda'; la raiz ('./+page.svelte') -> '/'.
+// './ayuda/+page.svelte' -> 'ayuda'; la raíz ('./+page.svelte') -> '/'.
 function nombreDeClave(clave: string): string {
 	const sinPrefijo = clave.replace(/^\.\//, '').replace(/\/\+page\.svelte$/, '');
 	return sinPrefijo === '' ? '/' : sinPrefijo;
@@ -206,7 +209,7 @@ const PANTALLAS: Pantalla[] = Object.entries(MODULOS).map(([clave, cargar]) => (
 	cargar,
 }));
 
-// Pantallas fuera del barrido. Cada una con su motivo de una linea;
+// Pantallas fuera del barrido. Cada una con su motivo de una línea;
 // salen de la lista cuando el motivo desaparezca.
 const EXCLUIDOS = new Set<string>([]);
 
@@ -253,7 +256,7 @@ for (const nombre of [
 
 const CUBIERTAS = new Set<string>();
 
-// Misma configuracion que axe-componentes.test.ts: un solo criterio de
+// Misma configuración que axe-componentes.test.ts: un solo criterio de
 // "accesible" en el repositorio. color-contrast y target-size dependen
 // de layout real y jsdom no hace layout (el contraste se verifica aparte
 // en contraste-tokens.test.ts; el target de 48px via min-h-12/min-w-12).
@@ -299,7 +302,7 @@ const SELECTOR_INTERACTIVO = [
 	'[role="option"]',
 ].join(', ');
 
-// Catalogo real en memoria (popularCatalogo valida el JSON): asi la lista
+// Catálogo real en memoria (popularCatalogo valida el JSON): así la lista
 // /biblioteca y el detalle /biblioteca/[id] rinden contenido de verdad.
 popularCatalogo(catalogoRaw);
 
@@ -368,11 +371,11 @@ describe('barrido de accesibilidad de todas las pantallas', () => {
 
 			// Roles interactivos con regla de nombre en axe-core. Se salta
 			// lo que axe considera oculto (dentro de un <details> colapsado,
-			// aria-hidden, display:none): fuera del arbol no exige nombre.
+			// aria-hidden, display:none): fuera del árbol no exige nombre.
 			// Los nativos deshabilitados tampoco son operables.
-			// getFlattenedTree puebla el cache de virtual nodes que
+			// getFlattenedTree puebla el caché de virtual nodes que
 			// accessibleText y isVisibleToScreenReaders necesitan (sin el,
-			// devuelven null y crashean). No estan en los tipos: se usa la
+			// devuelven null y crashean). No están en los tipos: se usa la
 			// firma real del runtime.
 			(axe.utils as unknown as { getFlattenedTree: (raiz: Node) => unknown[] }).getFlattenedTree(document.body);
 			const visibleALector = (axe.commons.dom as unknown as { isVisibleToScreenReaders: (el: Element) => boolean })

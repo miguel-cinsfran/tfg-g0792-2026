@@ -1,4 +1,4 @@
-// mensajesPara: traduce un codigo ERR-* a mensaje para el usuario.
+// mensajesPara: traduce un código ERR-* a mensaje para el usuario.
 // Fallback: incluye el code para que pueda reportarlo.
 
 const mensajes: Record<string, string> = {
@@ -20,8 +20,8 @@ const mensajes: Record<string, string> = {
 		'El archivo no es una copia de seguridad de la aplicación. Elige el archivo que generaste desde Exportar mis datos.',
 };
 
-// Codigos de fallback que las rutas usan al traducir un error: la
-// constante es la fuente unica, no el string repetido en cada ruta.
+// Códigos de fallback que las rutas usan al traducir un error: la
+// constante es la fuente única, no el string repetido en cada ruta.
 export const CODIGO_LECTURA_FALLIDA = 'ERR-DB-READ';
 export const CODIGO_ESCRITURA_FALLIDA = 'ERR-DB-WRITE';
 

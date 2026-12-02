@@ -1,6 +1,6 @@
 // Progreso de la semana en curso. Pura: no toca Dexie, DOM ni red.
-// Cuenta dias DISTINTOS con sesion (no cancelada por dolor), misma
-// semantica que la racha. Devuelve `meta` para que la UI muestre "X de N"
+// Cuenta días DISTINTOS con sesión (no cancelada por dolor), misma
+// semántica que la racha. Devuelve `meta` para que la UI muestre "X de N"
 // sin recalcular.
 
 import { inicioSemana } from '$lib/motor/racha';
@@ -11,14 +11,14 @@ export interface ProgresoSemanal {
 	meta: number;
 }
 
-// Mismo criterio que inicioSemana. Copiado aca: el helper no se exporta
-// del motor y la duplicacion es trivial.
+// Mismo criterio que inicioSemana. Copiado acá: el helper no se exporta
+// del motor y la duplicación es trivial.
 function claveDia(ts: number): number {
 	const fecha = new Date(ts);
 	return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()).getTime();
 }
 
-/** Cuenta dias distintos con sesion (no cancelada por dolor) en la semana de `ahora`. */
+/** Cuenta días distintos con sesión (no cancelada por dolor) en la semana de `ahora`. */
 export function contarProgresoSemana(
 	sesiones: SesionCompletada[],
 	dias_semana: number,

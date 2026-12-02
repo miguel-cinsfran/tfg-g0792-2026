@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // Pantalla de perfil: "Tu plan" en formato Etiqueta: valor sin punto
-// final, mas las frases de fuera del plan del resumen cuando aplican.
+// final, más las frases de fuera del plan del resumen cuando aplican.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
@@ -11,6 +11,7 @@ import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import type { Perfil } from '$lib/motor/schema';
+import { M } from '$lib/mensajes/ui';
 
 // jsdom no trae ResizeObserver; stub inerte por si un hijo lo usa.
 class ResizeObserverStub {
@@ -83,6 +84,53 @@ describe('Perfil - Tu plan', () => {
 		expect(texto()).toContain('Equipo: con barra o anclaje');
 		expect(texto()).not.toContain('barra o un anclaje');
 		expect(texto()).not.toContain('deja fuera');
+	});
+
+	it('con peso y altura muestra el valor del IMC', async () => {
+		estadoMock.perfil = perfilBase({ peso_kg: 70, altura_cm: 175 });
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain(M.perfil.resumen.imcTitulo);
+		});
+		expect(texto()).toContain(M.perfil.resumen.imcValor(22.9));
+	});
+
+	it('sin peso dice que falta el peso sin nombrar la altura', async () => {
+		const sinPeso = { ...perfilBase({ altura_cm: 175 }) };
+		delete sinPeso.peso_kg;
+		estadoMock.perfil = sinPeso;
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain(M.perfil.resumen.imcFaltaPeso);
+		});
+		expect(texto().toLowerCase()).not.toContain('altura');
+	});
+
+	it('sin altura dice que falta la altura sin nombrar el peso', async () => {
+		estadoMock.perfil = perfilBase();
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain(M.perfil.resumen.imcFaltaAltura);
+		});
+		expect(texto().toLowerCase()).not.toContain('peso');
+	});
+
+	it('sin peso ni altura dice que faltan los dos', async () => {
+		const sinAmbos = { ...perfilBase() };
+		delete sinAmbos.peso_kg;
+		estadoMock.perfil = sinAmbos;
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain(M.perfil.resumen.imcFaltaAmbos);
+		});
 	});
 
 	it('sin anclaje: equipo y frase de fuera del plan', async () => {

@@ -113,13 +113,7 @@ describe('Pantalla de tema de ayuda', () => {
 
 		const cuerpo = document.body.textContent ?? '';
 		for (const bloque of bloques) {
-			if ('texto' in bloque) {
-				expect(cuerpo).toContain(bloque.texto);
-			} else {
-				for (const paso of bloque.pasos) {
-					expect(cuerpo).toContain(paso);
-				}
-			}
+			expect(cuerpo).toContain(bloque.texto);
 		}
 	});
 
@@ -143,14 +137,7 @@ describe('Manual de uso completo', () => {
 			expect(tema.titulo.trim().length, `título de ${id}`).toBeGreaterThan(0);
 			expect(tema.bloques.length, `bloques de ${id}`).toBeGreaterThan(0);
 			for (const bloque of tema.bloques) {
-				if ('texto' in bloque) {
-					expect(bloque.texto.trim().length, `párrafo de ${id}`).toBeGreaterThan(0);
-				} else {
-					expect(bloque.pasos.length, `pasos de ${id}`).toBeGreaterThan(0);
-					for (const paso of bloque.pasos) {
-						expect(paso.trim().length, `paso de ${id}`).toBeGreaterThan(0);
-					}
-				}
+				expect(bloque.texto.trim().length, `párrafo de ${id}`).toBeGreaterThan(0);
 			}
 		}
 	});
@@ -165,22 +152,22 @@ describe('Manual de uso completo', () => {
 	});
 
 	it('dolor ordena detenerse ante un dolor agudo', () => {
-		const textos = M.ayuda.temas['dolor'].bloques.map((b) => ('texto' in b ? b.texto : '')).join(' ');
+		const textos = M.ayuda.temas['dolor'].bloques.map((b) => b.texto).join(' ');
 		expect(textos).toContain('Detente ante un dolor agudo.');
 	});
 
 	it('copia no cambia nada si el archivo no es válido', () => {
-		const textos = M.ayuda.temas['copia'].bloques.map((b) => ('texto' in b ? b.texto : '')).join(' ');
+		const textos = M.ayuda.temas['copia'].bloques.map((b) => b.texto).join(' ');
 		expect(textos).toContain('si no es una copia válida, no cambia nada.');
 	});
 
 	it('salir descarta sin guardar si no hay series', () => {
-		const textos = M.ayuda.temas['salir'].bloques.map((b) => ('texto' in b ? b.texto : '')).join(' ');
+		const textos = M.ayuda.temas['salir'].bloques.map((b) => b.texto).join(' ');
 		expect(textos).toContain('Si todavía no hiciste ninguna, la sesión se descarta sin guardar nada.');
 	});
 
 	it('pausa deja la pregunta para después con Más tarde', () => {
-		const textos = M.ayuda.temas['pausa'].bloques.map((b) => ('texto' in b ? b.texto : '')).join(' ');
+		const textos = M.ayuda.temas['pausa'].bloques.map((b) => b.texto).join(' ');
 		expect(textos).toContain('«Más tarde» deja la pregunta para después.');
 	});
 });

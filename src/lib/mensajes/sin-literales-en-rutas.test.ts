@@ -5,8 +5,8 @@ import { describe, it, expect } from 'vitest';
 const RAIZ_RUTAS = 'src/routes';
 const RAIZ_COMPONENTES = 'src/lib/components';
 
-// Lista de exclusion explicita, vacia: todas las rutas toman su texto
-// del modulo de mensajes.
+// Lista de exclusión explícita, vacía: todas las rutas toman su texto
+// del módulo de mensajes.
 const EXCLUIDOS = new Set<string>([]);
 
 function* enlistarRutas(raiz: string): Generator<string> {
@@ -57,12 +57,12 @@ function plantillaDe(limpio: string): string {
 
 const RE_LITERAL = />\s*([A-Za-zÁÉÍÓÚáéíóú¿¡][^<>{}]{6,})</g;
 
-// Cifras, espacios y simbolos comunes sin mas letras: no es una
+// Cifras, espacios y símbolos comunes sin más letras: no es una
 // frase, es un dato. La primera letra la exige el regex.
 const RE_EXENTO = /^[\d\s.,:/°%+\-×]*$/;
 
-// Un codigo de error (ERR-{DOMINIO}-{CAUSA}, ADR-0010) es un
-// identificador tecnico, no texto al usuario.
+// Un código de error (ERR-{DOMINIO}-{CAUSA}, ADR-0010) es un
+// identificador técnico, no texto al usuario.
 const RE_CODIGO_ERROR = /^ERR-[A-Z0-9-]+$/;
 
 function esCadenaViolable(texto: string, minimo = 6): boolean {
@@ -88,7 +88,7 @@ const RE_REGION_TEXTO = /(?<!=)>([^<>]*?)(?=<)/g;
 
 // Cadenas literales dentro de <script> pasadas a funciones que llevan
 // texto al usuario o al lector. Solo se captura la cadena del primer
-// argumento que sea literal. mensajePara recibe codigos de error: el
+// argumento que sea literal. mensajePara recibe códigos de error: el
 // RE_CODIGO_ERROR los exime.
 const FUNCIONES_ANUNCIO = [
 	'anunciarPolite',
@@ -96,7 +96,7 @@ const FUNCIONES_ANUNCIO = [
 	'avisar',
 	'mensajePara',
 ];
-// En el regex, \x60 representa el backtick (escapa el caracter para
+// En el regex, \x60 representa el backtick (escapa el carácter para
 // no cerrar el template literal del new RegExp).
 const RE_FUNCIONES_ANUNCIO = new RegExp(
 	`\\b(${FUNCIONES_ANUNCIO.join('|')})\\s*\\(\\s*(['"\\x60])([A-Za-zÁÉÍÓÚáéíóú¿¡][^'"\\x60\\n]{5,})\\2`,
@@ -109,8 +109,8 @@ const RE_FUNCIONES_ANUNCIO = new RegExp(
 // que matchean por INICIO de nombre (prefijo). Solo `etiqueta` lleva
 // prefijo, porque la app tiene `etiquetaGrupo`, `etiquetaMenos` y
 // `etiquetaMas` como compuestos por camelCase. Los `aria-*` son
-// exactos: si fueran prefijos, `aria-label` matchearia
-// `aria-labelledby` (cuyo valor es un id tecnico, no texto al
+// exactos: si fueran prefijos, `aria-label` matchearía
+// `aria-labelledby` (cuyo valor es un id técnico, no texto al
 // usuario).
 const ATRIBUTOS_CON_TEXTO_EXACTO = [
 	'titulo',
@@ -139,7 +139,7 @@ const RE_ATRIBUTO_PREFIJO = new RegExp(
 
 // (a) Valor por defecto de una propiedad de texto en el <script>.
 // Los nombres de prop de texto son los mismos de ATRIBUTOS_CON_TEXTO
-// mas el prefijo `etiqueta`. La minlongitud es 4 para no dejar pasar
+// más el prefijo `etiqueta`. La minlongitud es 4 para no dejar pasar
 // palabras cortas como "Atrás" o "Parar".
 const RE_PROPS_TEXTO = new RegExp(
 	`\\b(etiqueta\\w*|titulo|subtitulo|leyenda|descripcion|mensaje|placeholder|title|alt)(?:\\?)?\\s*=\\s*(['"\\x60])([A-Za-zÁÉÍÓÚáéíóú¿¡][^'"\\x60\\n]{3,})\\2`,
@@ -159,21 +159,21 @@ const RE_VALOR_OBJETO = /([\w$]+)\s*:\s*(?:[\w$.]+\s*\?\?\s*)?(['"`])([A-Za-zÁ�
 const RE_OBJETO_LIBRE = /(?<![?:])\s*\{([^{}]*)\}/g;
 
 // (e) Arreglo literal de cadenas: cualquier [...] que contenga al
-// menos una cadena rodeada de comillas. El indice `array[i]` no entra
+// menos una cadena rodeada de comillas. El índice `array[i]` no entra
 // porque la cadena adentro es un identificador, no un literal.
 const RE_ARREGLO = /\[([^[\]]*)\]/g;
 const RE_CADENA_ARREGLO = /(['"`])([A-Za-zÁÉÍÓÚáéíóú¿¡][^'"`\n]{3,})\1/g;
 
-// (f) Asignacion de literal a una variable o a una propiedad con punto,
-// con o sin const/let/var delante. Sin ancla de linea: la asignacion
-// puede vivir tras un if o un else en la misma linea. La etiqueta de
+// (f) Asignación de literal a una variable o a una propiedad con punto,
+// con o sin const/let/var delante. Sin ancla de línea: la asignación
+// puede vivir tras un if o un else en la misma línea. La etiqueta de
 // apertura del <script> se quita antes de escanear (ver escanear), o un
-// generics="V extends string" entraria como si fuera una asignacion.
+// generics="V extends string" entraría como si fuera una asignación.
 const RE_ASIGNACION =
 	/(?:(?:const|let|var)\s+)?([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*=\s*(['"`])([A-Za-zÁÉÍÓÚáéíóú¿¡][^'"`\n]{3,})\2/g;
 
 // Vocabulario de claves que ya usa RE_PROPS_TEXTO: prefijo `etiqueta`
-// y nombres exactos. La funcion se usa solo para el discriminador de
+// y nombres exactos. La función se usa solo para el discriminador de
 // (d); sin clave no aplica.
 const KEYS_TEXTO_EXACTO = new Set([
 	'titulo',
@@ -208,8 +208,8 @@ function escanear(relativa: string, src: string, violaciones: Violacion[]): void
 	}
 
 	// (c) Texto suelto que convive con expresiones: el fragmento que
-	// queda antes de una llave es texto al usuario aunque sea mas corto
-	// que el minimo de RE_LITERAL.
+	// queda antes de una llave es texto al usuario aunque sea más corto
+	// que el mínimo de RE_LITERAL.
 	for (const match of sinDirectivas.matchAll(RE_REGION_TEXTO)) {
 		const region = match[1];
 		for (const exp of region.matchAll(/\{([^{}]*)\}/g)) {
@@ -221,7 +221,7 @@ function escanear(relativa: string, src: string, violaciones: Violacion[]): void
 			}
 		}
 
-		// Cadenas literales dentro de llaves en posicion de texto.
+		// Cadenas literales dentro de llaves en posición de texto.
 		for (const llaves of region.matchAll(RE_LLAVES)) {
 			for (const cadenaMatch of llaves[1].matchAll(RE_CADENA)) {
 				const texto = cadenaMatch[1];
@@ -245,9 +245,9 @@ function escanear(relativa: string, src: string, violaciones: Violacion[]): void
 	}
 
 	// Cadenas literales en <script>. Los comentarios // y /* */ se
-	// quitan antes: una cadena dentro de un comentario no es codigo.
-	// La etiqueta de apertura se quita tambien: un generics="..." en el
-	// tag tiene texto con espacio y la (f) lo leeria como asignacion.
+	// quitan antes: una cadena dentro de un comentario no es código.
+	// La etiqueta de apertura se quita también: un generics="..." en el
+	// tag tiene texto con espacio y la (f) lo leería como asignación.
 	for (const bloque of bloquesScript) {
 		const sinComentarios = bloque
 			.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -280,9 +280,9 @@ function escanear(relativa: string, src: string, violaciones: Violacion[]): void
 			}
 		}
 
-		// (d) Valores string dentro de objetos que NO estan en un ternario.
+		// (d) Valores string dentro de objetos que NO están en un ternario.
 		// Discriminador doble: clave del vocabulario de texto, o cadena con
-		// espacio interior (dos palabras o mas). El primer criterio no
+		// espacio interior (dos palabras o más). El primer criterio no
 		// depende del largo; el segundo atrapa el resto.
 		for (const objeto of sinComentarios.matchAll(RE_OBJETO_LIBRE)) {
 			for (const valor of objeto[1].matchAll(RE_VALOR_OBJETO)) {
@@ -296,7 +296,7 @@ function escanear(relativa: string, src: string, violaciones: Violacion[]): void
 		}
 
 		// (e) Cadenas dentro de arreglos literales. Sin clave, solo el
-		// criterio de espacio. Una sola palabra tecnica (`primario`,
+		// criterio de espacio. Una sola palabra técnica (`primario`,
 		// `button`, `polite`) queda fuera sola.
 		for (const arreglo of sinComentarios.matchAll(RE_ARREGLO)) {
 			for (const cadena of arreglo[1].matchAll(RE_CADENA_ARREGLO)) {
@@ -309,10 +309,10 @@ function escanear(relativa: string, src: string, violaciones: Violacion[]): void
 
 		// (f) Asignaciones de literal a variable o propiedad. Mismo
 		// discriminador que (d) y (e): espacio interior (dos palabras o
-		// mas), medido sin las interpolaciones: lo que rodea a un ${...}
+		// más), medido sin las interpolaciones: lo que rodea a un ${...}
 		// es lo que la persona escucha. Un id como
-		// `archivo-importar-${n}` queda fuera: su unico espacio vive
-		// dentro de la interpolacion. La clave `clase*` son listas de
+		// `archivo-importar-${n}` queda fuera: su único espacio vive
+		// dentro de la interpolación. La clave `clase*` son listas de
 		// clases CSS: el usuario no lee ni escucha identificadores de
 		// estilo.
 		for (const match of sinComentarios.matchAll(RE_ASIGNACION)) {
@@ -348,8 +348,8 @@ describe('invariante: sin literales visibles o audibles fuera del modulo', () =>
 });
 
 // Las dos formas del defecto medido: un objeto literal suelto y un
-// arreglo literal de cadenas. El escaneo previo no las veia porque (b)
-// exige el objeto detras de ? o :, y no existia regex para arreglos.
+// arreglo literal de cadenas. El escaneo previo no las veía porque (b)
+// exige el objeto detrás de ? o :, y no existía regex para arreglos.
 describe('invariante: formas adicionales de literal en <script>', () => {
 	it('(d) objeto literal fuera de un ternario', () => {
 		const violaciones: Violacion[] = [];
@@ -365,7 +365,7 @@ describe('invariante: formas adicionales de literal en <script>', () => {
 		});
 	});
 
-	// Borde: clave fuera del vocabulario de texto y valor tecnico de
+	// Borde: clave fuera del vocabulario de texto y valor técnico de
 	// una sola palabra. El discriminador no debe marcarla: no es texto
 	// al usuario aunque viva dentro de un objeto literal.
 	it('(d) no marca cadena tecnica de una sola palabra en objeto plano', () => {
@@ -393,7 +393,7 @@ describe('invariante: formas adicionales de literal en <script>', () => {
 	});
 
 	// Borde: cadenas de una sola palabra en un arreglo. Son valores
-	// tecnicos (etiquetas de tipo, clases, eventos), no texto al usuario.
+	// técnicos (etiquetas de tipo, clases, eventos), no texto al usuario.
 	it('(e) no marca arreglo de cadenas tecnicas de una sola palabra', () => {
 		const violaciones: Violacion[] = [];
 		const src =
@@ -418,7 +418,7 @@ describe('invariante: formas adicionales de literal en <script>', () => {
 		});
 	});
 
-	// Borde: cadena tecnica de una sola palabra asignada a una variable.
+	// Borde: cadena técnica de una sola palabra asignada a una variable.
 	// Sin espacio interior el discriminador no la ve: es un valor, no
 	// texto al usuario.
 	it('(f) no marca asignacion de cadena tecnica de una sola palabra', () => {
@@ -476,7 +476,7 @@ describe('invariante: formas adicionales de literal en <script>', () => {
 	});
 
 	// Borde: el atributo generics de la etiqueta de apertura lleva texto
-	// con espacio pero no es codigo; la (f) no debe leerlo. Es el mismo
+	// con espacio pero no es código; la (f) no debe leerlo. Es el mismo
 	// caso real de GrupoSeleccion y GrupoSeleccionMultiple.
 	it('(f) no marca generics de la etiqueta de apertura del script', () => {
 		const violaciones: Violacion[] = [];
@@ -488,9 +488,9 @@ describe('invariante: formas adicionales de literal en <script>', () => {
 		expect(violaciones).toEqual([]);
 	});
 
-	// Borde: template cuyo unico espacio vive dentro de la interpolacion.
+	// Borde: template cuyo único espacio vive dentro de la interpolación.
 	// Es el caso real de ImportarRespaldo: un id de DOM, no texto al
-	// usuario. Sin la interpolacion no queda ningun espacio.
+	// usuario. Sin la interpolación no queda ningún espacio.
 	it('(f) no marca template cuyo espacio vive solo en la interpolacion', () => {
 		const violaciones: Violacion[] = [];
 		const src =

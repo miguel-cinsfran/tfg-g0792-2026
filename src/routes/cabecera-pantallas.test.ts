@@ -3,22 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { M } from '$lib/mensajes/ui';
 
 // Recorrido estructural de las 23 pantallas con cabecera: lee cada
-// archivo de ruta como texto (patron de contraste-tokens.test.ts) y
+// archivo de ruta como texto (patrón de contraste-tokens.test.ts) y
 // fija el contrato de la cabecera unificada. El orden real del DOM lo
-// cubre Cabecera.test.ts; aca se fija que la pantalla usa el componente
+// cubre Cabecera.test.ts; acá se fija que la pantalla usa el componente
 // con el h1 dentro, sin cambios de texto, foco ni encabezados.
 
 type Pantalla = {
 	ruta: string;
-	// Contenido esperado del h1: el literal o la interpolacion {M.x.y}
-	// tal cual aparece en el archivo. Mas de un valor = ramas
+	// Contenido esperado del h1: el literal o la interpolación {M.x.y}
+	// tal cual aparece en el archivo. Más de un valor = ramas
 	// {#if}/{:else} excluyentes (un solo h1 renderizado).
 	titulos: string[];
 	// El h1 no lleva bind:this (el foco va a una subvista, como en la
-	// sesion, que enfoca el h2 del cierre).
+	// sesión, cuyo componente de cierre enfoca su h2).
 	sinBinding?: boolean;
 	// La rama de cierre queda fuera de la Cabecera: en CIERRE no hay
-	// boton de salida a proposito.
+	// botón de salida a propósito.
 	soloPrimeraRamaConCabecera?: boolean;
 };
 
@@ -148,7 +148,7 @@ describe('cabecera unificada en las pantallas con cabecera', () => {
 		it(`${pantalla.ruta} usa la cabecera unificada sin cambiar texto, foco ni encabezados`, () => {
 			const archivo = readFileSync(`src/routes/${pantalla.ruta}/+page.svelte`, 'utf-8');
 
-			// El componente compartido esta presente (patron de barra).
+			// El componente compartido está presente (patrón de barra).
 			expect(archivo).toMatch(/<\s*Cabecera\b/);
 
 			// Contenido y cantidad de h1: el texto no cambio y las ramas
@@ -187,9 +187,12 @@ describe('cabecera unificada en las pantallas con cabecera', () => {
 				}
 			}
 
-			// El foco a la pantalla sigue vivo aunque el h1 no se bindee.
+			// El foco a la pantalla sigue vivo aunque el h1 no se bindee:
+			// el componente del cierre enfoca su h2 y la página lo monta.
 			if (pantalla.sinBinding) {
-				expect(archivo).toMatch(/bind:this=\{refCierre\}/);
+				const componente = readFileSync('src/lib/components/CierreSesion.svelte', 'utf-8');
+				expect(componente).toMatch(/bind:this=\{refCierre\}/);
+				expect(archivo).toMatch(/<\s*CierreSesion\b/);
 			}
 		});
 	}

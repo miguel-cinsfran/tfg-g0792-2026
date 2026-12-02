@@ -6,6 +6,13 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { M } from '$lib/mensajes/ui';
 
+// Delegados: rinden parte de una pantalla pero viven fuera de su
+// +page.svelte, así sus claves cuentan como usadas en esa pantalla.
+const DELEGADOS: ReadonlySet<string> = new Set<string>([
+	'src/routes/config/SeccionesAjustes.svelte',
+	'src/routes/onboarding/evaluacion/PruebaRepeticiones.svelte',
+]);
+
 function* listarSvelteComponentes(raiz: string): Generator<string> {
 	for (const entrada of readdirSync(raiz)) {
 		const completa = join(raiz, entrada);
@@ -25,9 +32,9 @@ function* listarArchivosSrc(raiz: string): Generator<string> {
 		if (stat.isDirectory()) {
 			yield* listarArchivosSrc(completa);
 		} else if ((completa.endsWith('.svelte') || completa.endsWith('.ts')) && !completa.includes('.test.')) {
-			// Las pruebas quedan fuera a proposito: un componente que solo
-			// importa su propia prueba esta huerfano igual, y contarlas
-			// hacia que la guarda lo diera por usado.
+			// Las pruebas quedan fuera a propósito: un componente que solo
+			// importa su propia prueba está huérfano igual, y contarlas
+			// hacía que la guarda lo diera por usado.
 			yield completa;
 		}
 	}
@@ -73,7 +80,7 @@ describe('guarda de huérfanos', () => {
 	it('ninguna clave de M queda sin renderizar en una pantalla', () => {
 		const mapa = new Map<string, unknown>();
 		colectarClaves(M, 'M', mapa);
-		const pantallas = [...listarArchivosSrc('src/routes')].filter((p) => p.endsWith('+page.svelte') || p.endsWith('+layout.svelte'));
+		const pantallas = [...listarArchivosSrc('src/routes').filter((p) => p.endsWith('+page.svelte') || p.endsWith('+layout.svelte')), ...DELEGADOS];
 		const componentes = [...listarArchivosSrc('src/lib/components')];
 		const huerfanas: string[] = [];
 		for (const [clave, valor] of mapa.entries()) {

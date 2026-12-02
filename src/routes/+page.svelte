@@ -34,14 +34,14 @@
 	let perfil = $state<Awaited<ReturnType<typeof obtenerPerfil>> | null | undefined>(undefined);
 	let estados = $state<Awaited<ReturnType<typeof obtenerEstadosTodos>> | undefined>(undefined);
 	let historial = $state<Awaited<ReturnType<typeof obtenerHistorial>> | undefined>(undefined);
-	// null = 'sin sesiones' (convencion de obtenerVistaPrevia); undefined = cargando.
-	// Sin el mapeo v ?? null, un usuario nuevo (tabla vacia) queda en
+	// null = 'sin sesiones' (convención de obtenerVistaPrevia); undefined = cargando.
+	// Sin el mapeo v ?? null, un usuario nuevo (tabla vacía) queda en
 	// 'Cargando...' para siempre: la query emite undefined, igual al inicial.
 	let ultimaSesion = $state<Awaited<ReturnType<typeof obtenerUltimaSesion>> | null | undefined>(undefined);
 	let pospuestoLocal = $state<boolean>(false);
 	let recomendacionMedica = $state<boolean>(false);
 	let cargando = $state(false);
-	// Aviso de sesion sin terminar: se consulta UNA vez al entrar, como
+	// Aviso de sesión sin terminar: se consulta UNA vez al entrar, como
 	// el respaldo de /sesion. La marca de tiempo es la misma Date.now()
 	// que usa el resto de la pantalla.
 	let sesionEnCurso = $state(false);
@@ -88,7 +88,7 @@
 		enfocarPrincipal(heading);
 	});
 
-	// Se anuncia UNA vez por montaje: sin la guarda, cada emision de los
+	// Se anuncia UNA vez por montaje: sin la guarda, cada emisión de los
 	// liveQuery re-dispara el anuncio (ruido para el lector de pantalla).
 	let dashboardAnunciado = false;
 	$effect(() => {
@@ -98,7 +98,7 @@
 		}
 	});
 
-	// La seleccion vive en el modulo (estable por arranque): $derived la
+	// La selección vive en el módulo (estable por arranque): $derived la
 	// lee una vez y queda fija para la visita.
 	let consejo = $derived(consejoDelArranque());
 	// 1,5 s dejan pasar la lectura del h1 y el anuncio de "Inicio listo".

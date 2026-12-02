@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { M } from './ui';
 
 describe('M.progreso - línea del historial', () => {
-	// La unica entrada del historial con logica real: compone nombre,
+	// La única entrada del historial con lógica real: compone nombre,
 	// series y valores unidos; no nombra la unidad (no siempre son
 	// repeticiones, hay segundos).
 	it('lineaHistorial: "Flexiones: 3 de 3 series. Cada serie: 8, 8, 7"', () => {
@@ -13,7 +13,7 @@ describe('M.progreso - línea del historial', () => {
 });
 
 describe('M.sesion.objetivo - camino isometrico', () => {
-	// Para isometrico el margen RIR no aplica: se muestra solo
+	// Para isométrico el margen RIR no aplica: se muestra solo
 	// "Sostén X segundos" sin la parte del margen.
 	it('isometrico: omite el margen y dice "Sostén 30 segundos"', () => {
 		const resultado = M.sesion.objetivo(30, 'segundos', 2);
@@ -226,7 +226,7 @@ describe('M.sesion.errorPlanVacio - plan vacio', () => {
 });
 
 describe('M.configuracion.datos.avisoValidacion - validacion de Mis datos', () => {
-	// El aviso se escucha tambien cuando el campo esta completo pero el
+	// El aviso se escucha también cuando el campo está completo pero el
 	// valor es imposible (ej. edad 999): la frase no puede hablar de
 	// "campos por completar".
 	it('texto exacto del contrato', () => {
@@ -235,8 +235,8 @@ describe('M.configuracion.datos.avisoValidacion - validacion de Mis datos', () =
 });
 
 describe('M.ayuda.titulo - nombre de la pantalla de ayuda', () => {
-	// "Ayuda" en el h1 y en el titulo del documento, igual que el boton
-	// que lleva hasta ahi.
+	// "Ayuda" en el h1 y en el título del documento, igual que el botón
+	// que lleva hasta ahí.
 	it('texto exacto del contrato', () => {
 		expect(M.ayuda.titulo).toBe('Ayuda');
 	});

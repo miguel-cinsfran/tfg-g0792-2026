@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 //
-// Tests del contrato accesible de la barra inferior de pestanas en
+// Tests del contrato accesible de la barra inferior de pestañas en
 // +layout.svelte. El HTML y el orden de la lista los
-// cubre el lector al barrer; lo que se fija aca es el NOMBRE ACCESIBLE y
-// la PALABRA DE ROL, que son los unicos canales que TalkBack honra en
+// cubre el lector al barrer; lo que se fija acá es el NOMBRE ACCESIBLE y
+// la PALABRA DE ROL, que son los únicos canales que TalkBack honra en
 // WebView.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import type { ComponentProps } from 'svelte';
 
-// `vi.hoisted` se evalua ANTES de los `vi.mock` (que se hoistean al
-// top del archivo). Asi el estado del mock vive en una unica variable
+// `vi.hoisted` se evalúa ANTES de los `vi.mock` (que se hoistean al
+// top del archivo). Así el estado del mock vive en una única variable
 // que el test puede mutar entre casos.
 const estadoMock = vi.hoisted(() => ({
 	pathname: '/',
@@ -27,7 +27,8 @@ const estadoMock = vi.hoisted(() => ({
 	registerSWMock: vi.fn(),
 	statusBarMock: vi.fn(),
 	statusBarStyleMock: vi.fn(),
-	listenerAtras: null as null | ((ev: { canGoBack: boolean }) => void)
+	listenerAtras: null as null | ((ev: { canGoBack: boolean }) => void),
+	listenerEstadoApp: null as null | ((ev: { isActive: boolean }) => void)
 }));
 
 vi.mock('$app/state', () => ({
@@ -35,8 +36,8 @@ vi.mock('$app/state', () => ({
 	// `import { page } from '$app/state'`. El proxy reactivo de SvelteKit
 	// expone `url.pathname`; usamos getters para que mutar
 	// `estadoMock.pathname` antes del mount tome efecto en el siguiente
-	// render (los mocks de vi.mock se hoistean y un valor literal quedaria
-	// congelado al momento de la primera importacion).
+	// render (los mocks de vi.mock se hoistean y un valor literal quedaría
+	// congelado al momento de la primera importación).
 	page: {
 		get url() {
 			return {
@@ -48,12 +49,12 @@ vi.mock('$app/state', () => ({
 	}
 }));
 
-// En `$app/state` real `page` es un $state, asi que mutar `pathname`
+// En `$app/state` real `page` es un $state, así que mutar `pathname`
 // desde el test dispara la reactividad. El mock de arriba no es $state
 // porque Svelte 5 lo trata como objeto literal: el layout hace
-// `$derived(page.url.pathname)` y lee la propiedad en cada ejecucion
-// del efecto, asi que la mutacion antes del mount basta. Re-montamos
-// en cada test para que la derivacion tome el valor nuevo.
+// `$derived(page.url.pathname)` y lee la propiedad en cada ejecución
+// del efecto, así que la mutación antes del mount basta. Re-montamos
+// en cada test para que la derivación tome el valor nuevo.
 
 vi.mock('$app/paths', () => ({
 	resolve: (ruta: string) => ruta
@@ -63,13 +64,13 @@ vi.mock('$app/navigation', () => ({
 	goto: (...args: unknown[]) => estadoMock.gotoMock(...args),
 	onNavigate: (...args: unknown[]) => estadoMock.onNavigateMock(...args),
 	// RouteAnnouncer (montado dentro del layout) usa afterNavigate para
-	// anunciar el titulo de la pagina; sin este export el mock revienta
+	// anunciar el título de la página; sin este export el mock revienta
 	// el componente.
 	afterNavigate: (fn: (nav: unknown) => void) => fn
 }));
 
 // Los modulos de sonido se llaman en onMount; en tests no se monta el
-// WebView ni se carga el .mp3, asi que silenciamos todo.
+// WebView ni se carga el .mp3, así que silenciamos todo.
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
 	precargar: (...args: unknown[]) => estadoMock.precargarMock(...args)
@@ -85,15 +86,15 @@ vi.mock('$lib/sonido/musica', () => ({
 
 // Capacitor.isNativePlatform() = false evita que onMount monte el
 // listener de backButton (depende del plugin nativo, no testeable en
-// jsdom sin mas mocks). El bloque `if (Capacitor.isNativePlatform())`
-// del layout ya esta pensado para ese cortocircuito.
+// jsdom sin más mocks). El bloque `if (Capacitor.isNativePlatform())`
+// del layout ya está pensado para ese cortocircuito.
 vi.mock('@capacitor/core', () => ({
 	Capacitor: { isNativePlatform: () => estadoMock.esPlataformaNativa }
 }));
 
-// El layout importa ambos plugins con import() dinamico DENTRO del
-// bloque nativo: sin estos mocks, el modulo real intentaria el bridge
-// nativo de la WebView y fallaria en jsdom.
+// El layout importa ambos plugins con import() dinámico DENTRO del
+// bloque nativo: sin estos mocks, el módulo real intentaría el bridge
+// nativo de la WebView y fallaría en jsdom.
 vi.mock('@capacitor/status-bar', () => ({
 	StatusBar: {
 		setBackgroundColor: (...args: unknown[]) =>
@@ -107,6 +108,11 @@ vi.mock('@capacitor/app', () => ({
 	App: {
 		addListener: (evento: string, fn: (ev: { canGoBack: boolean }) => void) => {
 			if (evento === 'backButton') estadoMock.listenerAtras = fn;
+			// appStateChange entrega { isActive }: se guarda el manejador
+			// para simular el paso a segundo plano en tests.
+			if (evento === 'appStateChange')
+				estadoMock.listenerEstadoApp =
+					fn as unknown as (ev: { isActive: boolean }) => void;
 			return Promise.resolve({ remove: () => Promise.resolve() });
 		},
 		minimizeApp: () => Promise.resolve()
@@ -114,7 +120,7 @@ vi.mock('@capacitor/app', () => ({
 }));
 
 // virtual:pwa-register lo importa el layout dentro de onMount con
-// import() dinamico; sin el mock el build del modulo virtual falla en
+// import() dinámico; sin el mock el build del módulo virtual falla en
 // el entorno de Vitest.
 vi.mock('virtual:pwa-register', () => ({
 	registerSW: (...args: unknown[]) => estadoMock.registerSWMock(...args)
@@ -141,11 +147,11 @@ import {
 	reiniciarVolver
 } from '$lib/navegacion/atras-pantalla';
 
-// Perfil valido cualquiera: el $effect del layout redirige a /onboarding
+// Perfil válido cualquiera: el $effect del layout redirige a /onboarding
 // cuando no hay perfil; con perfil conserva la URL (los deep links llegan
 // a su destino) salvo en las rutas de /onboarding, que con perfil ya no
-// tienen alta que terminar y se devuelven al inicio. El shape minimo es
-// lo unico que el layout mira (testea `data?.perfil`); el contenido real
+// tienen alta que terminar y se devuelven al inicio. El shape mínimo es
+// lo único que el layout mira (testea `data?.perfil`); el contenido real
 // se valida en bootstrap.test.ts.
 const perfilMinimo = {
 	id: 1 as const,
@@ -186,13 +192,13 @@ function montar(
 ) {
 	// Mutar pathname antes del mount: el layout hace
 	// `currentPath = $derived(page.url.pathname)` y el objeto `page` se
-	// evalua en el momento del mount. Re-montamos en cada test (no
+	// evalúa en el momento del mount. Re-montamos en cada test (no
 	// cambiamos el pathname sobre la misma instancia) para que la
-	// derivacion tome el valor actualizado.
+	// derivación tome el valor actualizado.
 	(estadoMock as { pathname: string }).pathname = pathname;
 
 	// children es un Snippet obligatorio en el layout (renderea el slot).
-	// Pasamos un noop: solo nos interesa la barra de pestanas.
+	// Pasamos un noop: solo nos interesa la barra de pestañas.
 	const children = (() => {}) as unknown as ComponentProps<
 		typeof Layout
 	>['children'];
@@ -493,7 +499,7 @@ describe('Tinte de la barra de estado (+layout.svelte)', () => {
 	it('en plataforma nativa tine la barra con el color de superficie', async () => {
 		estadoMock.esPlataformaNativa = true;
 		instancia = montar('/');
-		// onMount es async: el import dinamico del plugin resuelve en un
+		// onMount es async: el import dinámico del plugin resuelve en un
 		// tick posterior al flushSync, por eso se espera el mock.
 		await vi.waitFor(() => {
 			expect(estadoMock.statusBarMock).toHaveBeenCalledWith({
@@ -822,5 +828,45 @@ describe('Atrás del teléfono (+layout.svelte)', () => {
 		(await listener())({ canGoBack: true });
 		expect(volver).not.toHaveBeenCalled();
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/');
+	});
+});
+
+// En nativo, pasar a segundo plano pausa la música y volver la reanuda.
+// El layout registra el listener en onMount; acá se dispara a mano.
+describe('Pausa de la música (+layout.svelte)', () => {
+	let instancia: ReturnType<typeof mount> | null = null;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.pausarMusicaMock.mockReset();
+		estadoMock.reanudarMusicaMock.mockReset();
+		estadoMock.listenerEstadoApp = null;
+		estadoMock.esPlataformaNativa = true;
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = null;
+		estadoMock.esPlataformaNativa = false;
+		estadoMock.listenerEstadoApp = null;
+	});
+
+	async function listenerEstado() {
+		await vi.waitFor(() =>
+			expect(estadoMock.listenerEstadoApp).toBeTypeOf('function')
+		);
+		return estadoMock.listenerEstadoApp as (ev: { isActive: boolean }) => void;
+	}
+
+	it('en nativo, appStateChange pausa al pasar a segundo plano y reanuda al volver', async () => {
+		instancia = montar('/');
+		const alCambiarEstado = await listenerEstado();
+
+		alCambiarEstado({ isActive: false });
+		expect(estadoMock.pausarMusicaMock).toHaveBeenCalledOnce();
+		expect(estadoMock.reanudarMusicaMock).not.toHaveBeenCalled();
+
+		alCambiarEstado({ isActive: true });
+		expect(estadoMock.reanudarMusicaMock).toHaveBeenCalledOnce();
 	});
 });

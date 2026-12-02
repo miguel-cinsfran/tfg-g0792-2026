@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 //
-// Pantalla de inicio: el boton "Empezar entrenamiento" avisa cuando hay
-// una sesion sin terminar. Con sesion guardada se llama "Continuar
-// sesion" (M.inicio.botonEmpezarEntrenamientoSesion); sin sesion,
-// conserva el nombre de siempre. La asercion va sobre el nombre
+// Pantalla de inicio: el botón "Empezar entrenamiento" avisa cuando hay
+// una sesión sin terminar. Con sesión guardada se llama "Continuar
+// sesión" (M.inicio.botonEmpezarEntrenamientoSesion); sin sesión,
+// conserva el nombre de siempre. La aserción va sobre el nombre
 // accesible, nunca sobre clases ni sobre la presencia del SVG.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

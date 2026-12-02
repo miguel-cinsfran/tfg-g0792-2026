@@ -19,10 +19,12 @@ import {
 	leerOrigenDetalle,
 	limpiarOrigenDetalle,
 } from '$lib/a11y/origen-detalle.svelte';
+import type { EstadoEjercicio } from '$lib/motor/schema';
 
 const estadoMock = vi.hoisted(() => ({
 	// id del ejercicio bajo prueba; getter para poder cambiarlo entre tests.
 	id: 'ej-001-push-h-flexion-pared',
+	bloqueos: [] as EstadoEjercicio[],
 	gotoMock: vi.fn(),
 	sonarMock: vi.fn(),
 	anunciarPoliteMock: vi.fn(),
@@ -64,7 +66,7 @@ vi.mock('$lib/sonido/reproducir', () => ({
 // cuelga a fake-indexeddb (transacción de escritura que nunca cierra).
 // El mock mantiene el foco del test en la navegación, no en Dexie.
 vi.mock('$lib/db/estado', () => ({
-	obtenerEstadosBloqueados: () => Promise.resolve([]),
+	obtenerEstadosBloqueados: () => Promise.resolve(estadoMock.bloqueos),
 	marcarResuelto: () => Promise.resolve(),
 	guardarEstado: () => Promise.resolve(),
 }));
@@ -78,6 +80,7 @@ describe('Detalle de ejercicio', () => {
 		limpiarOrigenDetalle();
 		estadoMock.gotoMock.mockReset();
 		estadoMock.id = 'ej-001-push-h-flexion-pared';
+		estadoMock.bloqueos = [];
 	});
 
 	afterEach(() => {
@@ -151,5 +154,119 @@ describe('Detalle de ejercicio', () => {
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/biblioteca/ej-002-push-h-flexion-inclinada');
 		// El origen sobrevive al push: el siguiente volver() vuelve acá.
 		expect(leerOrigenDetalle()).toBe('ej-001-push-h-flexion-pared');
+	});
+});
+
+describe('Detalle de ejercicio: texto renderizado', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	// Mediodía UTC: el día no cambia con el huso horario local.
+	const FECHA_REVISION = Date.UTC(2026, 5, 10, 12, 0, 0);
+
+	function normalizar(texto: string | null | undefined): string {
+		return (texto ?? '').replace(/\s+/g, ' ').trim();
+	}
+
+	function lineaNivel(): string {
+		const parrafo = Array.from(document.body.querySelectorAll('p')).find((p) =>
+			normalizar(p.textContent).includes('nivel')
+		);
+		expect(parrafo, 'línea de patrón y nivel presente').toBeDefined();
+		return normalizar(parrafo?.textContent);
+	}
+
+	function parrafoBloqueo(): string {
+		const parrafo = Array.from(document.body.querySelectorAll('p')).find((p) =>
+			normalizar(p.textContent).includes('bloqueado por dolor')
+		);
+		expect(parrafo, 'párrafo de bloqueo presente').toBeDefined();
+		return normalizar(parrafo?.textContent);
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		popularCatalogo(catalogoRaw);
+		limpiarOrigenDetalle();
+		estadoMock.id = 'ej-001-push-h-flexion-pared';
+		estadoMock.bloqueos = [];
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('muestra la línea de patrón y nivel entera', () => {
+		instancia = mount(PaginaDetalle, { target: document.body });
+		flushSync();
+
+		expect(lineaNivel()).toBe('Empujar hacia delante, nivel principiante');
+	});
+
+	it('bloqueo con razón y fecha muestra las dos oraciones con un espacio', async () => {
+		estadoMock.bloqueos = [
+			{
+				ejercicio_id: 'ej-001-push-h-flexion-pared',
+				series_objetivo: 3,
+				reps_objetivo: 10,
+				bloqueado: true,
+				razon_bloqueo: 'Dolor en hombros',
+				fecha_bloqueo: FECHA_REVISION,
+				fecha_revision: FECHA_REVISION,
+				fecha_ultimo_uso: null,
+			},
+		];
+		instancia = mount(PaginaDetalle, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(parrafoBloqueo()).toContain('bloqueado por dolor');
+		});
+		expect(parrafoBloqueo()).toBe(
+			'Este ejercicio está bloqueado por dolor (dolor en hombros). La aplicación te pregunta si mejoró el 10 de junio.'
+		);
+	});
+
+	it('bloqueo con razón y sin fecha muestra solo la primera oración', async () => {
+		estadoMock.bloqueos = [
+			{
+				ejercicio_id: 'ej-001-push-h-flexion-pared',
+				series_objetivo: 3,
+				reps_objetivo: 10,
+				bloqueado: true,
+				razon_bloqueo: 'Dolor en hombros',
+				fecha_bloqueo: FECHA_REVISION,
+				fecha_revision: null,
+				fecha_ultimo_uso: null,
+			},
+		];
+		instancia = mount(PaginaDetalle, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(parrafoBloqueo()).toContain('bloqueado por dolor');
+		});
+		expect(parrafoBloqueo()).toBe('Este ejercicio está bloqueado por dolor (dolor en hombros).');
+	});
+
+	it('bloqueo sin razón muestra la frase genérica', async () => {
+		estadoMock.bloqueos = [
+			{
+				ejercicio_id: 'ej-001-push-h-flexion-pared',
+				series_objetivo: 3,
+				reps_objetivo: 10,
+				bloqueado: true,
+				razon_bloqueo: null,
+				fecha_bloqueo: FECHA_REVISION,
+				fecha_revision: null,
+				fecha_ultimo_uso: null,
+			},
+		];
+		instancia = mount(PaginaDetalle, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(parrafoBloqueo()).toContain('bloqueado por dolor');
+		});
+		expect(parrafoBloqueo()).toBe('Este ejercicio está bloqueado por dolor.');
 	});
 });

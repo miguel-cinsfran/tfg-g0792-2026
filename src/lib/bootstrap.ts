@@ -40,7 +40,7 @@ export async function iniciarApp(): Promise<ResultadoBootstrap> {
 		throw crearError('ERR-BOOT-DEXIE', 'No se pudo leer el perfil', e);
 	}
 
-	// Sin perfil: null es la senal de "primera vez" para el caller.
+	// Sin perfil: null es la señal de "primera vez" para el caller.
 	perfilCache = resultado ?? null;
 	prepararConsejoDelArranque(perfilCache);
 	iniciada = true;
