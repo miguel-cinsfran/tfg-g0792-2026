@@ -238,8 +238,8 @@ describe('validarPeso', () => {
 		expect(validarPeso('abc')).toBe(false);
 	});
 
-	it('"" es invalido (vacio)', () => {
-		expect(validarPeso('')).toBe(false);
+	it('"" es valido (vacio, opcional)', () => {
+		expect(validarPeso('')).toBe(true);
 	});
 });
 
@@ -397,10 +397,10 @@ describe('validarDatosEditados (sub-pantalla Cambiar mis datos)', () => {
 describe('mensajes de validación (fuente única)', () => {
 	// Identidad, no redacción: si la constante cambia, este test no se
 	// actualiza solo; lo que fija es que el error SIEMPRE sea la
-	// constante exportada (la pagina consume desde aca).
+	// constante exportada (la página consume desde acá).
 	it('los errores de validarDatosEditados son las constantes exportadas', () => {
-		// Altura vacia es VALIDA (opcional): el caso con cuatro errores
-		// usa valores invalidos en los cuatro campos.
+		// Altura vacía es VÁLIDA (opcional): el caso con cuatro errores
+		// usa valores inválidos en los cuatro campos.
 		const r = validarDatosEditados('', '13', '19', '99');
 		expect(r.errores.nombre).toBe(MENSAJE_NOMBRE_VACIO);
 		expect(r.errores.edad).toBe(MENSAJE_EDAD_INVALIDA);
@@ -430,10 +430,10 @@ describe('armarParcheDatos', () => {
 		expect(parche.nombre).toBe('Miguel Insfran');
 	});
 
-	it('altura omitida del parche cuando esta vacia (Dexie conserva el valor previo)', () => {
+	it('altura vacia deja la clave en undefined para que Dexie la borre', () => {
 		const parche = armarParcheDatos('Miguel', '30', '70', '', anio);
 		expect(parche.altura_cm).toBeUndefined();
-		expect('altura_cm' in parche).toBe(false);
+		expect('altura_cm' in parche).toBe(true);
 	});
 
 	it('anio_nacimiento = anioActual - edad (caso borde: 30 anios en 2026 -> 1996)', () => {
@@ -496,7 +496,7 @@ describe('flujo integrado: guardar datos actualiza perfil e IMC', () => {
 	// El parche de armarParcheDatos se le pasa a actualizarPerfil, que
 	// hace merge con el perfil actual. El IMC se recalcula con los
 	// nuevos peso/altura via `calcularImc`. Este test demuestra el
-	// contrato end-to-end de la logica del ITEM 4 (sin tocar UI).
+	// contrato end-to-end de la lógica del ITEM 4 (sin tocar UI).
 	it('un parche valido se aplica a Dexie y el IMC refleja los nuevos peso/altura', async () => {
 		// Sembrar perfil con peso 70 y altura 175 (IMC 22.9, normal).
 		await guardarPerfil(perfilBase({ peso_kg: 70, altura_cm: 175 }));
@@ -513,7 +513,7 @@ describe('flujo integrado: guardar datos actualiza perfil e IMC', () => {
 
 		const imc = calcularImc(perfilActualizado!.peso_kg, perfilActualizado!.altura_cm);
 		expect(imc).not.toBeNull();
-		// 80 / (1.75^2) = 26.12 -> categoria sobrepeso
+		// 80 / (1.75^2) = 26.12 -> categoría sobrepeso
 		expect(imc!.categoria).toBe('sobrepeso');
 	});
 });

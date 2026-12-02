@@ -96,6 +96,11 @@ describe('estado de onboarding', () => {
 			expect(pasoPendiente()).toBe('/onboarding/objetivo');
 		});
 
+		it('avanza a objetivo sin peso: el peso es opcional', () => {
+			actualizar({ disclaimer_aceptado: true, nombre: 'Ana', anio_nacimiento: 1990 });
+			expect(pasoPendiente()).toBe('/onboarding/objetivo');
+		});
+
 		it('avanza a equipamiento tras objetivo', () => {
 			actualizar({
 				disclaimer_aceptado: true,
@@ -336,9 +341,9 @@ describe('estado de onboarding', () => {
 
 // El alta no puede reiniciarse al recargar: el sistema mata la WebView
 // en segundo plano. El estado debe sobrevivir
-// a la recreacion del modulo; `vi.resetModules()` + re-import simula la
-// recarga. Los pasos se prueban sobre la instancia fresca del modulo,
-// no sobre el import estatico de arriba.
+// a la recreación del módulo; `vi.resetModules()` + re-import simula la
+// recarga. Los pasos se prueban sobre la instancia fresca del módulo,
+// no sobre el import estático de arriba.
 describe('persistencia del alta', () => {
 	beforeEach(() => {
 		localStorage.clear();
@@ -363,7 +368,7 @@ describe('persistencia del alta', () => {
 	});
 
 	it('con basura en la clave, inicializar arranca del estado inicial sin lanzar', async () => {
-		// JSON invalido: el parse lanza y el modulo no rompe.
+		// JSON inválido: el parse lanza y el módulo no rompe.
 		localStorage.setItem(CLAVE_PERSISTIDA, '{no-es-json');
 
 		vi.resetModules();
@@ -371,7 +376,7 @@ describe('persistencia del alta', () => {
 		expect(modulo.pasoPendiente()).toBe('/onboarding/disclaimer');
 		expect(modulo.obtener().nombre).toBeNull();
 
-		// JSON valido con forma equivocada: la validacion lo descarta.
+		// JSON valido con forma equivocada: la validación lo descarta.
 		localStorage.setItem(CLAVE_PERSISTIDA, JSON.stringify({ foo: 1 }));
 
 		vi.resetModules();
@@ -389,5 +394,35 @@ describe('persistencia del alta', () => {
 		vi.resetModules();
 		const segundo = await import('./estado');
 		expect(segundo.obtener().nombre).toBeNull();
+	});
+
+	it('un registro guardado con perdida_peso se lee como resistencia y sigue en su paso', async () => {
+		// Alta a medias con el objetivo viejo: al retomar, el objetivo
+		// es resistencia y el pendiente sigue donde estaba.
+		localStorage.setItem(
+			CLAVE_PERSISTIDA,
+			JSON.stringify({
+				disclaimer_aceptado: true,
+				fecha_aceptacion_disclaimer: 1000,
+				nombre: 'Ana',
+				anio_nacimiento: 1990,
+				peso_kg: null,
+				altura_cm: null,
+				objetivo: 'perdida_peso',
+				tiene_anclaje: true,
+				zonas_dolor_preexistente: null,
+				dias_semana: null,
+				duracion_sesion_min: null,
+				reps_push: null,
+				reps_pull: null,
+				reps_legs: null,
+				segundos_core: null,
+			}),
+		);
+
+		vi.resetModules();
+		const modulo = await import('./estado');
+		expect(modulo.obtener().objetivo).toBe('resistencia');
+		expect(modulo.pasoPendiente()).toBe('/onboarding/dolor-preexistente');
 	});
 });

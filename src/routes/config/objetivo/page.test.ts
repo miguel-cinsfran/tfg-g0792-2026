@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Pagina /config/objetivo: elegir una opcion la aplica al instante, sin
+// Página /config/objetivo: elegir una opción la aplica al instante, sin
 // Guardar ni Cancelar. El aviso nombra el objetivo nuevo.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

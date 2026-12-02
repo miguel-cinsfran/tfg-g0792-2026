@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Pagina /config/equipamiento: misma pregunta y explicación que el alta,
+// Página /config/equipamiento: misma pregunta y explicación que el alta,
 // pero elegir solo guarda tiene_anclaje al instante, sin Guardar ni
 // Cancelar y sin repetir la evaluación.
 

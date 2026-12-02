@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Pagina /config/aspecto: mismo diseño que Objetivo (GrupoSeleccion) y
+// Página /config/aspecto: mismo diseño que Objetivo (GrupoSeleccion) y
 // elegir aplica al instante con aviso, sin Guardar ni Cancelar. Cada
 // radio se anuncia con su etiqueta y su descripción.
 

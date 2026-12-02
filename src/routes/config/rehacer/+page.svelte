@@ -14,7 +14,7 @@
 	});
 
 	function continuar() {
-		precargar('re-evaluar');
+		precargar('listo');
 		goto(resolve('/config/rehacer/confirmar'));
 	}
 

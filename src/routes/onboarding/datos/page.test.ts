@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 //
-// Pagina de datos del onboarding: el anuncio assertive del PRIMER campo
+// Página de datos del onboarding: el anuncio assertive del PRIMER campo
 // con error corre en el mismo tick del click (antes del flushSync que
-// nace el parrafo) y el foco va a ese campo, en el orden nombre -> edad
-// -> peso -> altura. El parrafo de error no lleva role propio
-// que duplique el anuncio por region global. Las aserciones comparan
-// contra las constantes del modulo validacion-datos (identidad, no
-// redaccion).
+// nace el párrafo) y el foco va a ese campo, en el orden nombre -> edad
+// -> peso -> altura. El párrafo de error no lleva role propio
+// que duplique el anuncio por región global. Las aserciones comparan
+// contra las constantes del módulo validacion-datos (identidad, no
+// redacción).
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaDatos from './+page.svelte';
-import { MENSAJE_NOMBRE_VACIO, MENSAJE_EDAD_INVALIDA } from '$lib/onboarding/validacion-datos';
+import { MENSAJE_NOMBRE_VACIO, MENSAJE_EDAD_INVALIDA, MENSAJE_PESO_INVALIDO } from '$lib/onboarding/validacion-datos';
 
 // jsdom no trae ResizeObserver, que Svelte usa para bind:clientHeight
 // (el espaciador de BarraAccion). Stub inerte, como en BarraAccion.test.ts.
@@ -36,14 +36,14 @@ vi.mock('$app/navigation', () => ({
 	goto: (...args: unknown[]) => estadoMock.gotoMock(...args)
 }));
 
-// resolve se usa en el boton atras; en jsdom no hay rutas.
+// resolve se usa en el botón atrás; en jsdom no hay rutas.
 vi.mock('$app/paths', () => ({
 	resolve: (ruta: string) => ruta
 }));
 
-// Estado del flujo: en memoria, sin reactividad; la pagina lo lee via
+// Estado del flujo: en memoria, sin reactividad; la página lo lee via
 // obtener() en un efecto. puedeVisitar true fija el foco del test en la
-// validacion, no en la redireccion de progreso.
+// validación, no en la redirección de progreso.
 vi.mock('$lib/onboarding/estado', () => ({
 	obtener: () => estadoMock.obtenerMock(),
 	actualizar: (...args: unknown[]) => estadoMock.actualizarMock(...args),
@@ -51,8 +51,8 @@ vi.mock('$lib/onboarding/estado', () => ({
 	puedeVisitar: () => true
 }));
 
-// Spy del canal assertivo: la pagina anuncia
-// por la region global y no por rol propio del parrafo.
+// Spy del canal assertivo: la página anuncia
+// por la región global y no por rol propio del párrafo.
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: (...args: unknown[]) => estadoMock.anunciarPoliteMock(...args),
 	anunciarAssertive: (...args: unknown[]) => estadoMock.anunciarAssertiveMock(...args)
@@ -107,7 +107,7 @@ describe('Pagina de datos', () => {
 
 		clickContinuar();
 
-		// Mismo tick: el anuncio corre sin esperar el flush que nace el parrafo.
+		// Mismo tick: el anuncio corre sin esperar el flush que nace el párrafo.
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(1);
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(MENSAJE_NOMBRE_VACIO);
 
@@ -124,7 +124,7 @@ describe('Pagina de datos', () => {
 		clickContinuar();
 
 		// El primer error en orden nombre -> edad -> peso -> altura: con
-		// los dos vacios, el anunciado es el de nombre, no el de edad.
+		// los dos vacíos, el anunciado es el de nombre, no el de edad.
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(1);
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(MENSAJE_NOMBRE_VACIO);
 		expect(estadoMock.anunciarAssertiveMock).not.toHaveBeenCalledWith(MENSAJE_EDAD_INVALIDA);
@@ -133,7 +133,7 @@ describe('Pagina de datos', () => {
 
 		const parrafo = document.body.querySelector('#error-nombre');
 		expect(parrafo?.textContent).toBe(MENSAJE_NOMBRE_VACIO);
-		// Sin role propio: el anuncio va por la region global.
+		// Sin role propio: el anuncio va por la región global.
 		expect(parrafo?.getAttribute('role')).toBeNull();
 		expect(document.getElementById('nombre')).toBe(document.activeElement);
 	});
@@ -211,5 +211,62 @@ describe('Pagina de datos - altura en centimetros', () => {
 			expect.objectContaining({ altura_cm: 175 })
 		);
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/siguiente');
+	});
+
+	it('el peso no es obligatorio: sin required y sin aria-required; nombre y edad sí', () => {
+		estadoMock.obtenerMock.mockReturnValue(estadoBase());
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		const peso = document.getElementById('peso') as HTMLInputElement;
+		expect(peso.hasAttribute('required')).toBe(false);
+		expect(peso.getAttribute('aria-required')).not.toBe('true');
+		expect((document.getElementById('nombre') as HTMLInputElement).hasAttribute('required')).toBe(true);
+		expect((document.getElementById('edad') as HTMLInputElement).hasAttribute('required')).toBe(true);
+	});
+
+	it('sin peso el paso avanza y guarda peso_kg null', () => {
+		estadoMock.obtenerMock.mockReturnValue(estadoBase());
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		escribir('nombre', 'Ana');
+		escribir('edad', '30');
+		escribir('peso', '');
+		escribir('altura', '');
+		flushSync();
+
+		const boton = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === 'Continuar'
+		);
+		(boton as HTMLButtonElement).click();
+		flushSync();
+
+		expect(estadoMock.actualizarMock).toHaveBeenCalledWith(
+			expect.objectContaining({ peso_kg: null })
+		);
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/siguiente');
+	});
+
+	it('peso 5: anuncia el mensaje del peso y enfoca el peso sin avanzar', () => {
+		estadoMock.obtenerMock.mockReturnValue(estadoBase());
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		escribir('nombre', 'Ana');
+		escribir('edad', '30');
+		escribir('peso', '5');
+		escribir('altura', '');
+		flushSync();
+
+		const boton = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === 'Continuar'
+		);
+		(boton as HTMLButtonElement).click();
+		flushSync();
+
+		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(MENSAJE_PESO_INVALIDO);
+		expect(document.getElementById('peso')).toBe(document.activeElement);
+		expect(estadoMock.gotoMock).not.toHaveBeenCalled();
 	});
 });

@@ -1,4 +1,4 @@
-// Tests de importacion/exportacion (ADR-0003: Zod antes de escribir).
+// Tests de importación/exportación (ADR-0003: Zod antes de escribir).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
 import { db } from '$lib/db/db';
@@ -7,6 +7,7 @@ import { mensajePara } from '$lib/errores/mensajes';
 import { VERSION_EXPORTE } from './schema';
 import { perfilBase } from '../../../tests/fixtures/perfil-base';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
+import { estadoBase } from '../../../tests/fixtures/estado-base';
 
 beforeEach(async () => {
 	if (!db.isOpen()) await db.open();
@@ -44,7 +45,7 @@ describe('validarExporte', () => {
 		);
 	});
 
-	// Un archivo sin campo de version no es una copia de una version
+	// Un archivo sin campo de versión no es una copia de una versión
 	// anterior: no es una copia de seguridad. Dos casos distintos, dos
 	// mensajes distintos (el texto vive en lib/errores/mensajes.ts).
 	it('sin campo de version lanza ERR-IMPORT-NO-BACKUP y muestra el mensaje nuevo', () => {
@@ -87,7 +88,7 @@ describe('validarExporte', () => {
 
 describe('importar y exportar (round-trip)', () => {
 	it('importar reemplaza los cuatro almacenes y exportar devuelve lo mismo', async () => {
-		// Dato preexistente que la importacion debe pisar.
+		// Dato preexistente que la importación debe pisar.
 		await db.sesiones.put(sesionBase({ id: 'sesion-vieja', fecha: 500 }));
 
 		const exporte = exporteValido();
@@ -102,8 +103,42 @@ describe('importar y exportar (round-trip)', () => {
 		expect(reExportado.version).toBe(VERSION_EXPORTE);
 		expect(reExportado.sesiones).toHaveLength(1);
 		expect(reExportado.perfil?.nombre).toBe(perfilBase().nombre);
-		// El round-trip valida: lo exportado vuelve a pasar la importacion.
+		// El round-trip valida: lo exportado vuelve a pasar la importación.
 		await importarDatos(reExportado);
+	});
+
+	it('importar conserva reintroduccion_sesiones_restantes con numero y con null', async () => {
+		await importarDatos({
+			...exporteValido(),
+			estado_ejercicios: [
+				estadoBase({ ejercicio_id: 'ej-a', reintroduccion_sesiones_restantes: 2 }),
+				estadoBase({ ejercicio_id: 'ej-b', reintroduccion_sesiones_restantes: null }),
+			],
+		});
+		const estados = await db.estado_ejercicios.toArray();
+		expect(estados.find((e) => e.ejercicio_id === 'ej-a')?.reintroduccion_sesiones_restantes).toBe(2);
+		expect(estados.find((e) => e.ejercicio_id === 'ej-b')?.reintroduccion_sesiones_restantes).toBeNull();
+	});
+
+	it('un respaldo viejo sin el campo se sigue importando', async () => {
+		await importarDatos({
+			...exporteValido(),
+			estado_ejercicios: [estadoBase({ ejercicio_id: 'ej-viejo' })],
+		});
+		expect(await db.estado_ejercicios.count()).toBe(1);
+		expect((await db.estado_ejercicios.toArray())[0].ejercicio_id).toBe('ej-viejo');
+	});
+
+	it('un respaldo sin peso_kg se importa y el perfil queda sin peso', async () => {
+		const perfilSinPeso = { ...perfilBase() };
+		delete perfilSinPeso.peso_kg;
+		await importarDatos({ ...exporteValido(), perfil: perfilSinPeso });
+		expect((await db.perfil.get(1))?.peso_kg).toBeUndefined();
+	});
+
+	it('un respaldo con peso_kg se importa igual que hoy', async () => {
+		await importarDatos(exporteValido());
+		expect((await db.perfil.get(1))?.peso_kg).toBe(perfilBase().peso_kg);
 	});
 
 	it('exportar sin perfil devuelve perfil null y eso re-importa limpio', async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Pagina /config/datos: conserva Guardar y Cancelar porque se escribe.
+// Página /config/datos: conserva Guardar y Cancelar porque se escribe.
 // Cancelar no guarda lo escrito; Cancelar va a la izquierda de Guardar.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -13,7 +13,8 @@ const estadoMock = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
 	actualizarPerfilMock: vi.fn(),
 	anunciarPoliteMock: vi.fn(),
-	anunciarAssertiveMock: vi.fn()
+	anunciarAssertiveMock: vi.fn(),
+	perfil: null as Perfil | null
 }));
 
 const perfilBase: Perfil = {
@@ -52,7 +53,7 @@ vi.mock('$app/paths', () => ({
 
 vi.mock('$lib/db/consultas', () => ({
 	suscribirPerfil: (alRecibir: (perfil: Perfil | null) => void) => {
-		alRecibir(perfilBase);
+		alRecibir(estadoMock.perfil);
 		return () => {};
 	}
 }));
@@ -101,6 +102,7 @@ describe('Pagina de configuracion de datos personales', () => {
 		estadoMock.actualizarPerfilMock.mockReset().mockResolvedValue(1);
 		estadoMock.anunciarPoliteMock.mockReset();
 		estadoMock.anunciarAssertiveMock.mockReset();
+		estadoMock.perfil = { ...perfilBase };
 	});
 
 	afterEach(() => {
@@ -169,6 +171,65 @@ describe('Pagina de configuracion de datos personales', () => {
 		expect(estadoMock.actualizarPerfilMock).not.toHaveBeenCalled();
 		expect(estadoMock.gotoMock).not.toHaveBeenCalled();
 	});
+	it('el peso no es obligatorio: sin required; nombre y edad sí', () => {
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		expect((document.getElementById('datos-peso') as HTMLInputElement).hasAttribute('required')).toBe(false);
+		expect((document.getElementById('datos-nombre') as HTMLInputElement).hasAttribute('required')).toBe(true);
+		expect((document.getElementById('datos-edad') as HTMLInputElement).hasAttribute('required')).toBe(true);
+	});
+
+	it('guardar con el peso vacío borra el peso y al volver el campo está vacío', async () => {
+		estadoMock.perfil = { ...perfilBase, peso_kg: 70 };
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		expect((document.getElementById('datos-peso') as HTMLInputElement).value).toBe('70');
+		escribir('datos-peso', '');
+		enviarFormulario();
+
+		await vi.waitFor(() => {
+			expect(estadoMock.actualizarPerfilMock).toHaveBeenCalledOnce();
+		});
+		const parche = estadoMock.actualizarPerfilMock.mock.calls[0][0] as Record<string, unknown>;
+		expect('peso_kg' in parche).toBe(true);
+		expect(parche.peso_kg).toBeUndefined();
+		await vi.waitFor(() => {
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config');
+		});
+
+		// Al volver con el perfil ya sin peso, el campo aparece vacío.
+		const sinPeso = { ...perfilBase };
+		delete sinPeso.peso_kg;
+		estadoMock.perfil = sinPeso;
+		unmount(instancia);
+		document.body.innerHTML = '';
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+		expect((document.getElementById('datos-peso') as HTMLInputElement).value).toBe('');
+	});
+
+	it('guardar con la altura vacía borra la altura y conserva el resto', async () => {
+		estadoMock.perfil = { ...perfilBase, peso_kg: 80, altura_cm: 175 };
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		escribir('datos-altura', '');
+		enviarFormulario();
+
+		await vi.waitFor(() => {
+			expect(estadoMock.actualizarPerfilMock).toHaveBeenCalledOnce();
+		});
+		const parche = estadoMock.actualizarPerfilMock.mock.calls[0][0] as Record<string, unknown>;
+		expect('altura_cm' in parche).toBe(true);
+		expect(parche.altura_cm).toBeUndefined();
+		expect(parche.peso_kg).toBe(80);
+		await vi.waitFor(() => {
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config');
+		});
+	});
+
 	it('Cancelar va antes que Guardar en el DOM (izquierda en fila)', () => {
 		instancia = mount(PaginaDatos, { target: document.body });
 		flushSync();

@@ -1,9 +1,9 @@
 // Descripciones propioceptivas para las 4 evaluaciones de F-01.7.
 // Cada campo es una lista de pasos o claves cortas (mismo formato que el
-// catalogo). Registro corto y no-visual, en tuteo neutro. El remo se hace en
-// suspension, no bajo una mesa.
-// PROVISIONAL: redaccion propia coherente con catalogo.json; falta la
-// validacion del profesional de actividad fisica adaptada (deuda).
+// catálogo). Registro corto y no-visual, en tuteo neutro. El remo se hace en
+// suspensión, no bajo una mesa.
+// PROVISIONAL: redacción propia coherente con catalogo.json; falta la
+// validación del profesional de actividad física adaptada (deuda).
 
 import type { DescripcionPropioceptiva } from '$lib/motor/schema';
 

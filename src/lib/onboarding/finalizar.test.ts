@@ -1,6 +1,6 @@
 // Tests de finalizar(estado, ahora): cierre del onboarding.
 // ADR-0001: nunca Date.now() en tests; usar AHORA del fixture.
-// ADR-0012: vecino al codigo, fake-indexeddb para integracion con Dexie.
+// ADR-0012: vecino al código, fake-indexeddb para integración con Dexie.
 
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
@@ -12,7 +12,7 @@ import { AHORA } from '../../../tests/fixtures/ahora';
 import { estadoOnboardingCompleto } from '../../../tests/fixtures/onboarding-base';
 import { evaluarNivelInicial } from '$lib/motor/evaluacion';
 
-// Se importa al final del archivo porque finalizar.ts no existe aun (RED).
+// Se importa al final del archivo porque finalizar.ts no existe aún (RED).
 // Descomentar cuando exista:
 import { finalizar } from './finalizar';
 import { establecerCatalogo } from '$lib/catalogo/estado';
@@ -65,7 +65,7 @@ describe('finalizar', () => {
 		expect(perfil.ajuste_desbalance_activo).toEqual(resultadoMotor.ajuste_desbalance_activo);
 		expect(perfil.fecha_evaluacion).toBe(AHORA);
 
-		// Perfil tambien persiste en Dexie
+		// Perfil también persiste en Dexie
 		const persistido = await obtenerPerfil();
 		expect(persistido).toEqual(perfil);
 
@@ -102,6 +102,20 @@ describe('finalizar', () => {
 		expect('altura_cm' in perfil).toBe(false);
 	});
 
+	it('peso_kg null: finaliza igual y key omitida del Perfil', async () => {
+		const estado = estadoOnboardingCompleto({ peso_kg: null });
+		const perfil = await finalizar(estado, AHORA);
+
+		expect('peso_kg' in perfil).toBe(false);
+	});
+
+	it('con peso_kg: el Perfil conserva el peso', async () => {
+		const estado = estadoOnboardingCompleto({ peso_kg: 70 });
+		const perfil = await finalizar(estado, AHORA);
+
+		expect(perfil.peso_kg).toBe(70);
+	});
+
 	it('zonas_dolor_preexistente null: array vacio en Perfil', async () => {
 		const estado = estadoOnboardingCompleto({ zonas_dolor_preexistente: null });
 		const perfil = await finalizar(estado, AHORA);
@@ -124,7 +138,7 @@ describe('finalizar', () => {
 
 	it('guardarPerfil rechaza: ERR-DB-WRITE propaga sin reiniciar estado', async () => {
 		const estado = estadoOnboardingCompleto();
-		// Poblar el estado del modulo para verificar que no se reinicia
+		// Poblar el estado del módulo para verificar que no se reinicia
 		actualizar(estado);
 
 		// Forzar error en Dexie cerrando la conexion
@@ -150,7 +164,7 @@ describe('finalizar', () => {
 		await expect(
 			finalizar(estadoOnboardingCompleto({ segundos_core: null }), AHORA),
 		).rejects.toThrow('segundos_core');
-		// Con mesa, reps_pull tambien es obligatorio (sin mesa cae a 0).
+		// Con mesa, reps_pull también es obligatorio (sin mesa cae a 0).
 		await expect(
 			finalizar(estadoOnboardingCompleto({ tiene_anclaje: true, reps_pull: null }), AHORA),
 		).rejects.toThrow('reps_pull');

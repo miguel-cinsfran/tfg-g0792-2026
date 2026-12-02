@@ -1,10 +1,10 @@
-// Tests de la rama de exportacion como ARCHIVO.
+// Tests de la rama de exportación como ARCHIVO.
 // Mockeamos @capacitor/filesystem y @capacitor/share para no depender
 // de la capa nativa en Node; spy en document.createElement y
 // URL.createObjectURL para la rama navegador.
 //
-// La decision de product: en APK el JSON sale como archivo adjunto
-// (no como texto pegado), nombre segun docs/tecnico.md, en navegador
+// La decisión de product: en APK el JSON sale como archivo adjunto
+// (no como texto pegado), nombre según docs/tecnico.md, en navegador
 // se conserva la descarga como blob.
 
 // @vitest-environment jsdom
@@ -104,12 +104,12 @@ describe('manejarExportar - rama APK (archivo + share)', () => {
 			url: string;
 			text: string;
 		};
-		// title lleva el nombre del archivo (asi el chooser del sistema
+		// title lleva el nombre del archivo (así el chooser del sistema
 		// muestra algo legible al usuario).
 		expect(opciones.title).toBe('calistenia-miguel-2026-06-20.json');
-		// url lleva la URI que devolvio writeFile: asi llega como adjunto.
+		// url lleva la URI que devolvió writeFile: así llega como adjunto.
 		expect(opciones.url).toBe(uri);
-		// text vacio: el JSON va como archivo, no como cuerpo.
+		// text vacío: el JSON va como archivo, no como cuerpo.
 		expect(opciones.text).toBe('');
 	});
 
@@ -132,8 +132,8 @@ describe('manejarExportar - rama navegador (blob + descarga)', () => {
 	beforeEach(() => {
 		vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
 		// jsdom ya existe por el archivo adyacente (este test corre en
-		// jsdom via @vitest-environment de los demas tests; lo dejamos
-		// explicito aca).
+		// jsdom via @vitest-environment de los demás tests; lo dejamos
+		// explícito acá).
 	});
 
 	it('crea un blob application/json, un enlace con download y dispara click', async () => {
@@ -143,9 +143,9 @@ describe('manejarExportar - rama navegador (blob + descarga)', () => {
 
 		// Capturamos el enlace creado por la rama de descarga para
 		// inspeccionarlo. Reemplazamos `document.createElement('a')`
-		// por un mock que devuelve un objeto con la API minima que el
-		// codigo usa (href, download, click). Capturamos la referencia
-		// original ANTES de instalar el spy para no entrar en recursion.
+		// por un mock que devuelve un objeto con la API mínima que el
+		// código usa (href, download, click). Capturamos la referencia
+		// original ANTES de instalar el spy para no entrar en recursión.
 		const originalCreateElement = document.createElement.bind(document);
 		const enlaceCapturado: { href: string; download: string; click: () => void } = {
 			href: '',

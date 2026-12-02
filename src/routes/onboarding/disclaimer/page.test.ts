@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 //
-// Pagina de disclaimer: el parrafo visible y el anuncio assertive salen
-// de la misma constante MENSAJE_CASILLA (fuente unica). Sin la casilla
+// Página de disclaimer: el párrafo visible y el anuncio assertive salen
+// de la misma constante MENSAJE_CASILLA (fuente única). Sin la casilla
 // marcada, el error anuncia, se muestra y el foco va a la casilla.
 //
 // El spy sobre anunciarAssertive se aserta ANTES del flushSync: el
-// anuncio corre en el mismo tick del click, cuando el parrafo de error
-// todavia no nacio en el DOM (la carrera que el anuncio por region
+// anuncio corre en el mismo tick del click, cuando el párrafo de error
+// todavía no nació en el DOM (la carrera que el anuncio por región
 // global resuelve).
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -42,9 +42,9 @@ vi.mock('$app/paths', () => ({
 	resolve: (ruta: string) => ruta
 }));
 
-// Estado del flujo: en memoria, sin reactividad; la pagina lo lee via
+// Estado del flujo: en memoria, sin reactividad; la página lo lee via
 // obtener() al montar. puedeVisitar true fija el foco del test en la
-// validacion, no en la redireccion de progreso.
+// validación, no en la redirección de progreso.
 vi.mock('$lib/onboarding/estado', () => ({
 	obtener: () => estadoMock.obtenerMock(),
 	actualizar: (...args: unknown[]) => estadoMock.actualizarMock(...args),
@@ -52,8 +52,8 @@ vi.mock('$lib/onboarding/estado', () => ({
 	puedeVisitar: () => true
 }));
 
-// Spy del canal assertivo: el contrato del cambio es que la pagina
-// anuncia por la region global y no por rol propio del parrafo.
+// Spy del canal assertivo: el contrato del cambio es que la página
+// anuncia por la región global y no por rol propio del párrafo.
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: (...args: unknown[]) => estadoMock.anunciarPoliteMock(...args),
 	anunciarAssertive: (...args: unknown[]) => estadoMock.anunciarAssertiveMock(...args)
@@ -64,9 +64,9 @@ vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args)
 }));
 
-// ImportarRespaldo vive en la pagina pero no se toca en este escenario.
+// ImportarRespaldo vive en la página pero no se toca en este escenario.
 // Su cadena llega a Dexie; el test del componente ya la aísla igual
-// (ImportarRespaldo.test.ts), asi que este test de pagina no depende de
+// (ImportarRespaldo.test.ts), así que este test de página no depende de
 // la base local.
 vi.mock('$lib/importar/importar', () => ({
 	importarDatos: (...args: unknown[]) => estadoMock.actualizarMock(...args)
@@ -113,7 +113,7 @@ describe('Pagina de disclaimer', () => {
 		expect(botonAceptar).toBeDefined();
 		botonAceptar?.click();
 
-		// Mismo tick: el anuncio corre sin esperar el flush que nace el parrafo.
+		// Mismo tick: el anuncio corre sin esperar el flush que nace el párrafo.
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(1);
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
 			'Marca la casilla para continuar.'

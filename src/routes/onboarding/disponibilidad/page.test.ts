@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 //
-// Pagina de disponibilidad: con dias y duracion vacios, el anuncio
-// assertive es del PRIMER campo con error (dias, antes que duracion) y
-// el foco va a ese mismo grupo. Los demas sitios (objetivo,
+// Página de disponibilidad: con días y duración vacíos, el anuncio
+// assertive es del PRIMER campo con error (días, antes que duración) y
+// el foco va a ese mismo grupo. Los demás sitios (objetivo,
 // equipamiento) ya tienen tests separados; este fija el orden del
 // primer error y su foco, que los tests de componente no ven.
 //
 // El spy sobre anunciarAssertive se aserta ANTES del flushSync: el
-// anuncio corre en el mismo tick del click, cuando el parrafo de error
-// todavia no nacio en el DOM (la carrera que el anuncio por region
+// anuncio corre en el mismo tick del click, cuando el párrafo de error
+// todavía no nació en el DOM (la carrera que el anuncio por región
 // global resuelve).
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -38,9 +38,9 @@ vi.mock('$app/navigation', () => ({
 	goto: (...args: unknown[]) => estadoMock.gotoMock(...args)
 }));
 
-// Estado del flujo: en memoria, sin reactividad; la pagina lo lee via
+// Estado del flujo: en memoria, sin reactividad; la página lo lee via
 // obtener() en un efecto. puedeVisitar true fija el foco del test en la
-// validacion, no en la redireccion de progreso.
+// validación, no en la redirección de progreso.
 vi.mock('$lib/onboarding/estado', () => ({
 	obtener: () => estadoMock.obtenerMock(),
 	actualizar: (...args: unknown[]) => estadoMock.actualizarMock(...args),
@@ -48,8 +48,8 @@ vi.mock('$lib/onboarding/estado', () => ({
 	puedeVisitar: () => true
 }));
 
-// Spy del canal assertivo: el contrato del cambio es que la pagina
-// anuncia por la region global y no por rol propio del parrafo.
+// Spy del canal assertivo: el contrato del cambio es que la página
+// anuncia por la región global y no por rol propio del párrafo.
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: (...args: unknown[]) => estadoMock.anunciarPoliteMock(...args),
 	anunciarAssertive: (...args: unknown[]) => estadoMock.anunciarAssertiveMock(...args)
@@ -100,7 +100,7 @@ describe('Pagina de disponibilidad', () => {
 		expect(botonContinuar).toBeDefined();
 		botonContinuar?.click();
 
-		// Mismo tick: el anuncio corre sin esperar el flush que nace el parrafo.
+		// Mismo tick: el anuncio corre sin esperar el flush que nace el párrafo.
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(1);
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
 			'Elige cuántos días por semana.'

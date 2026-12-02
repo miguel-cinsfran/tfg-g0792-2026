@@ -38,8 +38,8 @@
 		enfocarPrincipal(heading);
 	});
 
-	// Como los ajustes de pantalla de Android: elegir una opcion la
-	// aplica y la guarda al instante, sin botones de confirmacion.
+	// Como los ajustes de pantalla de Android: elegir una opción la
+	// aplica y la guarda al instante, sin botones de confirmación.
 	$effect(() => {
 		const elegido = seleccionado;
 		if (elegido === leerAspecto()) return;

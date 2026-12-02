@@ -46,7 +46,7 @@
 
 	// Zonas declaradas que tocan ejercicios del grupo, en minusculas
 	// para la frase ("el dolor en muñecas"). Si ninguna toca (no pasa
-	// con el catalogo real), caen todas las declaradas.
+	// con el catálogo real), caen todas las declaradas.
 	function zonasDelGrupo(
 		grupo: GrupoEvaluable,
 		declaradas: Zona[],
@@ -64,22 +64,114 @@
 		return base.map((z) => etiquetaZona(z).toLowerCase()).join(', ');
 	}
 
+	function calcularEvaluacion(
+		estado: ReturnType<typeof obtener>,
+		ahora: number,
+	): ResultadoEvaluacion {
+		return evaluarNivelInicial(
+			{
+				reps_push: estado.reps_push!,
+				reps_pull: estado.reps_pull ?? 0,
+				reps_legs: estado.reps_legs!,
+				segundos_core: estado.segundos_core!,
+				tiene_anclaje: estado.tiene_anclaje!,
+			},
+			ahora,
+		);
+	}
+
+	function calcularLineasPruebas(
+		estado: ReturnType<typeof obtener>,
+		evaluacion: ResultadoEvaluacion['evaluacion_por_patron'],
+		declaradas: Zona[],
+		catalogo: ReturnType<typeof obtenerCatalogo>,
+	): { lineas: string[]; hechas: number } {
+		const valores: Record<GrupoEvaluable, number | null> = {
+			PUSH: estado.reps_push,
+			PULL: estado.tiene_anclaje ? estado.reps_pull : null,
+			LEGS: estado.reps_legs,
+			CORE: estado.segundos_core,
+		};
+		const lineas: string[] = [];
+		let hechas = 0;
+		for (const grupo of GRUPOS) {
+			const valor = valores[grupo];
+			if (valor !== null) {
+				hechas++;
+				lineas.push(
+					M.onboarding.resumen.lineaPrueba(
+						grupo,
+						valor,
+						evaluacion[grupo],
+					),
+				);
+			} else if (grupo === 'PULL' && !estado.tiene_anclaje) {
+				lineas.push(M.onboarding.resumen.pruebaSinAnclaje);
+			} else {
+				lineas.push(
+					M.onboarding.resumen.pruebaSalteadaDolor(
+						grupo,
+						zonasDelGrupo(grupo, declaradas, catalogo),
+					),
+				);
+			}
+		}
+		return { lineas, hechas };
+	}
+
+	function calcularFrasesFuera(
+		tieneAnclaje: ReturnType<typeof obtener>['tiene_anclaje'],
+		fuera: ReturnType<typeof obtenerVistaPrevia>['patrones_fuera_del_plan'],
+		declaradas: Zona[],
+	): string[] {
+		const frases: string[] = [];
+		if (
+			!tieneAnclaje &&
+			fuera.some((p) => p === 'PULL_H' || p === 'PULL_V')
+		) {
+			frases.push(M.onboarding.resumen.fraseFueraPorAnclaje);
+		}
+		const restoFuera = tieneAnclaje
+			? fuera
+			: fuera.filter((p) => p !== 'PULL_H' && p !== 'PULL_V');
+		if (declaradas.length > 0 && restoFuera.length > 0) {
+			frases.push(
+				M.onboarding.resumen.fraseFueraPorDolor(
+					declaradas.map((z) => etiquetaZona(z).toLowerCase()).join(', '),
+				),
+			);
+		}
+		return frases;
+	}
+
+	function calcularResumenPlan(diasSemana: number, duracionMin: number): string {
+		return M.onboarding.resumen.planResumen(
+			diasSemana,
+			formatearTiempo(duracionMin * 60),
+		);
+	}
+
+	function calcularLineaPrimeraSesion(
+		vista: ReturnType<typeof obtenerVistaPrevia>,
+	): string | null {
+		const nombres = vista.plan.map(
+			(item) => obtenerEjercicio(item.ejercicio_id)?.nombre ?? item.ejercicio_id,
+		);
+		return nombres.length > 0
+			? M.onboarding.resumen.primeraSesion(
+					etiquetaTipoSesion(vista.tipo).toLowerCase(),
+					nombres.join(', '),
+				)
+			: null;
+	}
+
 	// El nivel se recalcula en cada montaje con el estado actual: si la
-	// persona volvio atras y corrigio un dato, la re-entrada lo refleja.
+	// persona volvió atrás y corrigió un dato, la re-entrada lo refleja.
 	$effect(() => {
 		const e = obtener();
 		// Local y no `resultado`: el efecto ESCRIBE ese state y leerlo
-		// aca mismo seria un loop de actualizaciones.
-		const res = evaluarNivelInicial(
-			{
-				reps_push: e.reps_push!,
-				reps_pull: e.reps_pull ?? 0,
-				reps_legs: e.reps_legs!,
-				segundos_core: e.segundos_core!,
-				tiene_anclaje: e.tiene_anclaje!,
-			},
-			Date.now(),
-		);
+		// acá mismo sería un loop de actualizaciones.
+		const res = calcularEvaluacion(e, Date.now());
 		resultado = res;
 		// Estado incompleto (llegada directa): la guarda redirige; sin
 		// resumen parcial que parpadee antes.
@@ -87,37 +179,7 @@
 			const { perfil, omitidos } = construirPerfil(e, Date.now());
 			const catalogo = [...obtenerCatalogo()];
 			const declaradas = e.zonas_dolor_preexistente ?? [];
-
-			const valores: Record<GrupoEvaluable, number | null> = {
-				PUSH: e.reps_push,
-				PULL: e.tiene_anclaje ? e.reps_pull : null,
-				LEGS: e.reps_legs,
-				CORE: e.segundos_core,
-			};
-			const lineas: string[] = [];
-			let hechas = 0;
-			for (const grupo of GRUPOS) {
-				const valor = valores[grupo];
-				if (valor !== null) {
-					hechas++;
-					lineas.push(
-						M.onboarding.resumen.lineaPrueba(
-							grupo,
-							valor,
-							res.evaluacion_por_patron[grupo],
-						),
-					);
-				} else if (grupo === 'PULL' && !e.tiene_anclaje) {
-					lineas.push(M.onboarding.resumen.pruebaSinAnclaje);
-				} else {
-					lineas.push(
-						M.onboarding.resumen.pruebaSalteadaDolor(
-							grupo,
-							zonasDelGrupo(grupo, declaradas, catalogo),
-						),
-					);
-				}
-			}
+			const { lineas, hechas } = calcularLineasPruebas(e, res.evaluacion_por_patron, declaradas, catalogo);
 			lineasPruebas = lineas;
 			pruebasHechas = hechas;
 			void omitidos;
@@ -132,40 +194,9 @@
 				catalogo,
 				Date.now(),
 			);
-			const frases: string[] = [];
-			const fuera = vista.patrones_fuera_del_plan;
-			if (
-				!e.tiene_anclaje &&
-				fuera.some((p) => p === 'PULL_H' || p === 'PULL_V')
-			) {
-				frases.push(M.onboarding.resumen.fraseFueraPorAnclaje);
-			}
-			const restoFuera = e.tiene_anclaje
-				? fuera
-				: fuera.filter((p) => p !== 'PULL_H' && p !== 'PULL_V');
-			if (declaradas.length > 0 && restoFuera.length > 0) {
-				frases.push(
-					M.onboarding.resumen.fraseFueraPorDolor(
-						declaradas.map((z) => etiquetaZona(z).toLowerCase()).join(', '),
-					),
-				);
-			}
-			frasesFuera = frases;
-
-			resumenPlan = M.onboarding.resumen.planResumen(
-				e.dias_semana!,
-				formatearTiempo(e.duracion_sesion_min! * 60),
-			);
-			const nombres = vista.plan.map(
-				(item) => obtenerEjercicio(item.ejercicio_id)?.nombre ?? item.ejercicio_id,
-			);
-			lineaPrimeraSesion =
-				nombres.length > 0
-					? M.onboarding.resumen.primeraSesion(
-							etiquetaTipoSesion(vista.tipo).toLowerCase(),
-							nombres.join(', '),
-						)
-					: null;
+			frasesFuera = calcularFrasesFuera(e.tiene_anclaje, vista.patrones_fuera_del_plan, declaradas);
+			resumenPlan = calcularResumenPlan(e.dias_semana!, e.duracion_sesion_min!);
+			lineaPrimeraSesion = calcularLineaPrimeraSesion(vista);
 		} catch {
 			lineasPruebas = [];
 			pruebasHechas = 0;

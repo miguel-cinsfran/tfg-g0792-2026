@@ -4,7 +4,7 @@ import { grupoVaciadoPorDolor, PATRONES_POR_GRUPO } from '$lib/motor/evaluacion'
 import type { GrupoEvaluable } from '$lib/motor/evaluacion';
 import { obtenerCatalogo } from '$lib/catalogo/estado';
 
-// Estado del flujo de onboarding F-01. Modulo plano sin runes ni store.
+// Estado del flujo de onboarding F-01. Módulo plano sin runes ni store.
 // El alta tiene diez pasos y el sistema puede matar la WebView en
 // segundo plano; por eso el estado se persiste en localStorage tras
 // cada cambio y se lee al inicializar. Lectura sincrona: las guardas de
@@ -79,6 +79,13 @@ function leerPersistido(): EstadoOnboarding {
 		if (crudo === null) return { ...ESTADO_INICIAL };
 		const parseado: unknown = JSON.parse(crudo);
 		if (!esEstadoValido(parseado)) return { ...ESTADO_INICIAL };
+		// El objetivo `perdida_peso` ya no existe: un registro a medias
+		// con ese valor se lee como `resistencia`, sin error y sin
+		// pedirle nada a la persona.
+		const objetivoGuardado: string | null = parseado.objetivo;
+		if (objetivoGuardado === 'perdida_peso') {
+			return { ...parseado, objetivo: 'resistencia' };
+		}
 		return parseado;
 	} catch {
 		return { ...ESTADO_INICIAL };
@@ -137,8 +144,8 @@ const ORDEN_PASOS = [
 	'/onboarding/resumen'
 ] as const;
 
-// Grupos cuya prueba el dolor declarado deja sin sentido: vacia el
-// pool de todos sus patrones. Sin catalogo cargado no se omite nada.
+// Grupos cuya prueba el dolor declarado deja sin sentido: vacía el
+// pool de todos sus patrones. Sin catálogo cargado no se omite nada.
 export function gruposOmitidosPorDolor(): GrupoEvaluable[] {
 	const zonas = estado.zonas_dolor_preexistente;
 	const catalogo = obtenerCatalogo();
@@ -155,14 +162,13 @@ const RUTA_POR_GRUPO = {
 	CORE: '/onboarding/evaluacion/core',
 } as const;
 
-// Salta evaluacion/pull cuando tiene_anclaje === false.
+// Salta evaluación/pull cuando tiene_anclaje === false.
 export function pasoPendiente(): string {
 	const e = estado;
 	const omitidos = gruposOmitidosPorDolor();
 
 	if (!e.disclaimer_aceptado) return '/onboarding/disclaimer';
-	if (e.nombre === null || e.anio_nacimiento === null || e.peso_kg === null)
-		return '/onboarding/datos';
+	if (e.nombre === null || e.anio_nacimiento === null) return '/onboarding/datos';
 	if (e.objetivo === null) return '/onboarding/objetivo';
 	if (e.tiene_anclaje === null) return '/onboarding/equipamiento';
 	if (e.zonas_dolor_preexistente === null) return '/onboarding/dolor-preexistente';
@@ -176,8 +182,8 @@ export function pasoPendiente(): string {
 	return '/onboarding/resumen';
 }
 
-// Orden efectivo: excluye evaluacion/pull cuando tiene_anclaje === false.
-// Antes de equipamiento (tiene_anclaje null), pull esta incluido por defecto.
+// Orden efectivo: excluye evaluación/pull cuando tiene_anclaje === false.
+// Antes de equipamiento (tiene_anclaje null), pull está incluido por defecto.
 function ordenEfectivo(): readonly string[] {
 	let orden = [...ORDEN_PASOS];
 	if (estado.tiene_anclaje === false) {
@@ -189,8 +195,8 @@ function ordenEfectivo(): readonly string[] {
 	return orden;
 }
 
-// Paso anterior real segun el orden efectivo: null si la ruta es la
-// primera o ajena al flujo. Las paginas del alta lo usan en su Atras.
+// Paso anterior real según el orden efectivo: null si la ruta es la
+// primera o ajena al flujo. Las páginas del alta lo usan en su Atrás.
 export function pasoAnterior(ruta: string): string | null {
 	const efectivo = ordenEfectivo();
 	const idx = efectivo.indexOf(ruta);
@@ -215,7 +221,7 @@ export function progresoOnboarding(
 	return { paso: idx + 1, total: progreso.length };
 }
 
-// Indica si una ruta es accesible segun el progreso actual.
+// Indica si una ruta es accesible según el progreso actual.
 export function puedeVisitar(ruta: string): boolean {
 	const efectivo = ordenEfectivo();
 	const idxRuta = efectivo.indexOf(ruta);

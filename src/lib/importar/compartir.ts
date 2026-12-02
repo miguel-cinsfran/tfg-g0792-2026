@@ -1,6 +1,6 @@
-// Logica de exportacion como archivo. Modulo puro en su mayor parte: arma
+// Lógica de exportación como archivo. Módulo puro en su mayor parte: arma
 // el nombre del archivo y expone dos funciones para las dos ramas
-// (nativa / navegador). El handler de Configuracion las orquesta.
+// (nativa / navegador). El handler de Configuración las orquesta.
 //
 // Nombre: `calistenia-{nombre}-{YYYY-MM-DD}.json`, fecha UTC, `ahora`
 // por argumento para tests deterministas.
@@ -65,7 +65,7 @@ export function descargarComoBlob(json: string, nombreArchivo: string): void {
 	URL.revokeObjectURL(url);
 }
 
-// Detecta plataforma y delega. Permanece aca para que el handler de la
+// Detecta plataforma y delega. Permanece acá para que el handler de la
 // UI sea un one-liner.
 export async function manejarExportar(
 	json: string,

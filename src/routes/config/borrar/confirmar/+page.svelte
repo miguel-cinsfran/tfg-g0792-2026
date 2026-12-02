@@ -6,7 +6,6 @@
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { mensajePara, CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
 	import { restablecerBase } from '$lib/db/perfil';
-	import { sonar } from '$lib/sonido/reproducir';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
@@ -23,12 +22,11 @@
 		guardando = true;
 		errorEscritura = null;
 		try {
-			// Borra las cinco tablas en una sola transaccion. La
-			// preferencia de sonido (localStorage) no es dato del usuario
-			// y queda fuera.
-			await restablecerBase();
-			sonar('papelera');
-			avisar(M.configuracion.borrarConfirmar.avisoBorrado, 'exito');
+			// Borra las cinco tablas en una sola transacción. La
+		// preferencia de sonido (localStorage) no es dato del usuario
+		// y queda fuera.
+		await restablecerBase();
+		avisar(M.configuracion.borrarConfirmar.avisoBorrado, 'exito', 'papelera');
 			goto(resolve('/onboarding'));
 		} catch (e) {
 			errorEscritura = mensajePara((e as { code?: string }).code ?? CODIGO_ESCRITURA_FALLIDA);

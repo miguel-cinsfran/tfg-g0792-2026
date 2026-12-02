@@ -77,7 +77,7 @@
 		errorAlturaEdit = alturaOk ? null : M.onboarding.datos.errorAlturaCm;
 
 		if (!nombreOk || !edadOk || !pesoOk || !alturaOk) {
-			// Foco al primer campo con error; el boton siempre es pulsable
+			// Foco al primer campo con error; el botón siempre es pulsable
 			// (un disabled no recibe foco y TalkBack lo salta).
 			anunciarAssertive(M.configuracion.datos.avisoValidacion);
 			const id = !nombreOk
@@ -181,7 +181,6 @@
 								bind:value={pesoEdit}
 								aria-invalid={errorPesoEdit !== null ? 'true' : undefined}
 								aria-describedby={errorPesoEdit !== null ? M.configuracion.datos.campos.unidadPeso + ' ' + M.configuracion.datos.campos.errorPeso : M.configuracion.datos.campos.unidadPeso}
-								required
 							/>
 							<span id="unidad-datos-peso" class="text-text-secondary shrink-0">kg</span>
 						</div>

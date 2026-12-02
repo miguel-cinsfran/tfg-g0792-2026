@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// Indice de configuracion: la fila Aspecto muestra la etiqueta guardada,
-// y las filas de dias y duracion abren una ventana de opciones donde
+// Índice de configuración: la fila Aspecto muestra la etiqueta guardada,
+// y las filas de días y duración abren una ventana de opciones donde
 // elegir aplica al instante. Sin mock de avisar: el canal real escribe
 // en las regiones globales, que el test instala en el DOM y lee.
 
@@ -10,6 +10,7 @@ import { mount, unmount, flushSync } from 'svelte';
 import IndiceConfig from './+page.svelte';
 import type { Perfil, EstadoEjercicio, Zona } from '$lib/motor/schema';
 import { guardarAspecto } from '$lib/aspecto/aspecto';
+import { mensajePara } from '$lib/errores/mensajes';
 import { M } from '$lib/mensajes/ui';
 
 const estadoMock = vi.hoisted(() => ({
@@ -19,6 +20,8 @@ const estadoMock = vi.hoisted(() => ({
 	alRecibirBloqueados: null as null | ((b: EstadoEjercicio[]) => void),
 	bloqueados: [] as EstadoEjercicio[],
 	zonas: [] as Zona[],
+	exportarFalla: false,
+	anunciarAssertiveMock: vi.fn(),
 	perfil: {
 		id: 1,
 		nombre: 'Ada',
@@ -54,7 +57,7 @@ vi.mock('$app/paths', () => ({
 }));
 
 // Imita Dexie + liveQuery: cada escritura re-emite el perfil nuevo a la
-// suscripcion, asi las filas muestran el valor aplicado.
+// suscripción, así las filas muestran el valor aplicado.
 vi.mock('$lib/db/consultas', () => ({
 	suscribirPerfil: (alRecibir: (perfil: Perfil | null) => void) => {
 		estadoMock.alRecibirPerfil = alRecibir;
@@ -80,6 +83,33 @@ vi.mock('$lib/db/perfil', () => ({
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: () => {}
 }));
+
+// La escritura del respaldo falla a pedido: exportarDatos tira antes de
+// tocar el archivo, así el error vuelve por el callback a la página.
+vi.mock('$lib/importar/importar', () => ({
+	exportarDatos: async () => {
+		if (estadoMock.exportarFalla) throw { code: 'ERR-DB-READ' };
+		return { perfil: { nombre: 'Ada' } };
+	}
+}));
+
+// El archivo en sí no se toca en jsdom: el intento cuenta igual.
+vi.mock('$lib/importar/compartir', () => ({
+	manejarExportar: async () => {}
+}));
+
+// Espía el anuncio sin cambiar lo que oye la persona: llama a la
+// implementación real después de anotar.
+vi.mock('$lib/a11y/live-region', async (importOriginal) => {
+	const real = await importOriginal<typeof import('$lib/a11y/live-region')>();
+	return {
+		...real,
+		anunciarAssertive: (mensaje: string) => {
+			estadoMock.anunciarAssertiveMock(mensaje);
+			real.anunciarAssertive(mensaje);
+		}
+	};
+});
 
 function instalarRegiones(): void {
 	const polite = document.createElement('div');
@@ -152,6 +182,8 @@ describe('Indice de configuracion', () => {
 		estadoMock.perfil.tiene_anclaje = false;
 		estadoMock.zonas = [];
 		estadoMock.bloqueados = [];
+		estadoMock.exportarFalla = false;
+		estadoMock.anunciarAssertiveMock.mockReset();
 		estadoMock.gotoMock.mockReset();
 		estadoMock.actualizarPerfilMock.mockReset();
 	});
@@ -403,5 +435,50 @@ describe('Indice de configuracion', () => {
 		});
 		expect(antes.getAttribute('role')).toBeNull();
 		expect(antes.querySelector('span[aria-hidden="true"]')).not.toBeNull();
+	});
+
+	it('si exportar falla, el error se muestra en el párrafo y se anuncia una vez', async () => {
+		estadoMock.exportarFalla = true;
+		instancia = mount(IndiceConfig, { target: document.body });
+		flushSync();
+
+		const fila = [...document.querySelectorAll('button.fila-configuracion')].find((b) =>
+			(b.textContent ?? '').includes(M.configuracion.indice.tusDatos.exportarTusDatos)
+		);
+		expect(fila, 'existe la fila Exportar').not.toBeUndefined();
+		(fila as HTMLButtonElement).click();
+
+		const esperado = mensajePara('ERR-DB-READ');
+		await vi.waitFor(() => {
+			expect([...document.querySelectorAll('p')].some((p) => p.textContent === esperado)).toBe(true);
+		});
+		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(1);
+		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(esperado);
+	});
+
+	it('si un exportar falla y el siguiente sale bien, el párrafo del error desaparece y no se anuncia nada más', async () => {
+		estadoMock.exportarFalla = true;
+		instancia = mount(IndiceConfig, { target: document.body });
+		flushSync();
+
+		const fila = [...document.querySelectorAll('button.fila-configuracion')].find((b) =>
+			(b.textContent ?? '').includes(M.configuracion.indice.tusDatos.exportarTusDatos)
+		);
+		expect(fila, 'existe la fila Exportar').not.toBeUndefined();
+		(fila as HTMLButtonElement).click();
+
+		const esperado = mensajePara('ERR-DB-READ');
+		await vi.waitFor(() => {
+			expect([...document.querySelectorAll('p')].some((p) => p.textContent === esperado)).toBe(true);
+		});
+		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(1);
+
+		estadoMock.exportarFalla = false;
+		(fila as HTMLButtonElement).click();
+
+		await vi.waitFor(() => {
+			expect([...document.querySelectorAll('p')].some((p) => p.textContent === esperado)).toBe(false);
+		});
+		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(1);
 	});
 });

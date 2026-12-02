@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Pagina /config/dolor: marcar o desmarcar una zona la aplica al
+// Página /config/dolor: marcar o desmarcar una zona la aplica al
 // instante, sin Guardar ni Cancelar. El aviso nombra las zonas nuevas.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

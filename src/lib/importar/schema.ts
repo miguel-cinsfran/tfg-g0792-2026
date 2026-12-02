@@ -1,5 +1,5 @@
-// Schema Zod del JSON de exportacion/importacion. Se exportan SOLO
-// los cuatro almacenes. El catalogo NO viaja: vive en static/data.
+// Schema Zod del JSON de exportación/importación. Se exportan SOLO
+// los cuatro almacenes. El catálogo NO viaja: vive en static/data.
 
 import { z } from 'zod';
 import { OBJETIVOS, NIVELES, SPLITS, ZONAS, TIPOS_SESION } from '$lib/motor/schema';
@@ -19,11 +19,13 @@ const PerfilSchema = z.object({
 	id: z.literal(1),
 	nombre: z.string().min(1),
 	anio_nacimiento: z.number(),
-	peso_kg: z.number(),
+	peso_kg: z.number().optional(),
 	altura_cm: z.number().optional(),
 	disclaimer_aceptado: z.boolean(),
 	fecha_aceptacion_disclaimer: z.number(),
-	objetivo: z.enum(OBJETIVOS),
+	// El objetivo `perdida_peso` ya no existe: una copia vieja se lee
+	// como `resistencia`, sin error y sin pedirle nada a la persona.
+	objetivo: z.preprocess((v) => (v === 'perdida_peso' ? 'resistencia' : v), z.enum(OBJETIVOS)),
 	nivel_experiencia: z.enum(NIVELES),
 	evaluacion_por_patron: z.record(z.enum(PATRONES_EVALUABLES), z.enum(NIVELES)),
 	grupos_desde_base: z.array(z.enum(PATRONES_EVALUABLES)).optional(),
@@ -46,6 +48,9 @@ const EstadoEjercicioSchema = z.object({
 	fecha_bloqueo: z.number().nullable(),
 	fecha_revision: z.number().nullable(),
 	fecha_ultimo_uso: z.number().nullable(),
+	// Reintroducción gradual post-dolor (ALG-08, ver app/motor/schema.ts):
+	// un respaldo viejo sin el campo se sigue importando.
+	reintroduccion_sesiones_restantes: z.number().nullable().optional(),
 });
 
 const EjercicioEjecutadoSchema = z.object({

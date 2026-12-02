@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Pagina de evaluacion/core: "No puedo sostenerla" no navega (igual que
+// Página de evaluacion/core: "No puedo sostenerla" no navega (igual que
 // en push/pull/legs): anota 0, anuncia y manda el foco al Continuar,
 // que es el que avanza.
 

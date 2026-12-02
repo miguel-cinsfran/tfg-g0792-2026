@@ -40,7 +40,7 @@ export function guardarAspecto(preferencia: PreferenciaAspecto): void {
 	}
 }
 
-/** Etiqueta visible de la preferencia guardada (la fila del indice la muestra). */
+/** Etiqueta visible de la preferencia guardada (la fila del índice la muestra). */
 export function etiquetaAspecto(preferencia: PreferenciaAspecto): string {
 	switch (preferencia) {
 		case 'claro':
@@ -54,7 +54,7 @@ export function etiquetaAspecto(preferencia: PreferenciaAspecto): string {
 	}
 }
 
-/** La preferencia "sistema" se resuelve segun el telefono; el resto es directa. */
+/** La preferencia "sistema" se resuelve según el teléfono; el resto es directa. */
 export function resolverTemaAspecto(preferencia: PreferenciaAspecto, sistemaEnOscuro: boolean): TemaAspecto {
 	if (preferencia === 'claro' || preferencia === 'oscuro' || preferencia === 'contraste') {
 		return preferencia;
@@ -91,10 +91,10 @@ async function aplicarBarraNativa(tema: TemaAspecto): Promise<void> {
 		const { StatusBar, Style } = await import('@capacitor/status-bar');
 		await StatusBar.setBackgroundColor({ color: COLOR_TEMA[tema] });
 		// Style.Light es texto oscuro para fondos claros (definitions.d.ts
-		// de @capacitor/status-bar, lineas 54 a 58): solo el claro lo usa.
+		// de @capacitor/status-bar, líneas 54 a 58): solo el claro lo usa.
 		await StatusBar.setStyle({ style: tema === 'claro' ? Style.Light : Style.Dark });
 	} catch {
-		// Web o puente no disponible: la web ya quedo con el tema.
+		// Web o puente no disponible: la web ya quedó con el tema.
 	}
 }
 
@@ -105,7 +105,7 @@ export async function aplicarPreferenciaAspecto(): Promise<void> {
 
 /**
  * Mientras la preferencia sea "sistema", re-aplica al cambiar el ajuste
- * del telefono; con preferencia explicita no hace nada. Devuelve como
+ * del teléfono; con preferencia explícita no hace nada. Devuelve cómo
  * detener la escucha.
  */
 export function iniciarEscuchaSistema(): () => void {

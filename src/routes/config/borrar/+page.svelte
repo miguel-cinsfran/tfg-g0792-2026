@@ -59,7 +59,7 @@
 {/if}
 <div class="mt-6 flex flex-col gap-2">
 	<Boton variante="secundario" onclick={seguirSinExportar} deshabilitado={guardando}>{M.configuracion.borrar.botonSeguirSinExportar}</Boton>
-	<!-- Reusa el handler de Exportar: APK abre el sheet de share con
+	<!-- Reúsa el handler de Exportar: APK abre el sheet de share con
 	     el archivo adjunto, navegador descarga el blob. -->
 	<Boton variante="primario" onclick={exportarPrimero} deshabilitado={guardando}>{M.configuracion.borrar.botonExportarPrimero}</Boton>
 </div>

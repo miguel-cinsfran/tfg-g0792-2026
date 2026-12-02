@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
-// El indice de configuracion lleva boton Atras antes del h1 en sus
-// cuatro ramas y ese boton navega a /perfil (con la T1, el atras del
-// telefono tambien llega ahi).
+// El índice de configuración lleva botón Atrás antes del h1 en sus
+// cuatro ramas y ese botón navega a /perfil (con la T1, el atrás del
+// teléfono también llega ahí).
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
@@ -23,7 +23,7 @@ vi.mock('$app/paths', () => ({
 	resolve: (ruta: string) => ruta,
 }));
 
-// El clic en Atras suena; en jsdom no hay audio ni base real.
+// El clic en Atrás suena; en jsdom no hay audio ni base real.
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: () => {},
 }));

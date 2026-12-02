@@ -138,7 +138,7 @@
 						class="fila-configuracion"
 					>
 						<span class="min-w-0">
-							<span class="block truncate">{obtenerEjercicio(b.ejercicio_id)?.nombre ?? b.ejercicio_id}</span>
+							<span class="block">{obtenerEjercicio(b.ejercicio_id)?.nombre ?? b.ejercicio_id}</span>
 							{#if b.fecha_revision !== null}
 								<span class="block text-sm text-text-secondary">{M.configuracion.dolor.fechaRevision(FORMATO_FECHA.format(b.fecha_revision))}</span>
 							{/if}

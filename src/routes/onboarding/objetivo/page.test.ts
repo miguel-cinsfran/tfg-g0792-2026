@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 //
-// Pagina representativa del anuncio assertive de errores de validacion
-// (los otros ocho sitios se cubren por inspeccion y por los tests de
+// Página representativa del anuncio assertive de errores de validación
+// (los otros ocho sitios se cubren por inspección y por los tests de
 // componente). El spy sobre anunciarAssertive se aserta ANTES del
 // flushSync: el anuncio corre en el mismo tick del click, cuando el
-// parrafo de error todavia no nacio en el DOM (la carrera que el
-// anuncio por region global resuelve).
+// párrafo de error todavía no nació en el DOM (la carrera que el
+// anuncio por región global resuelve).
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
@@ -89,7 +89,7 @@ describe('Pagina de objetivo', () => {
 		expect(botonContinuar).toBeDefined();
 		botonContinuar?.click();
 
-		// Mismo tick: el anuncio corre sin esperar el flush que nace el parrafo.
+		// Mismo tick: el anuncio corre sin esperar el flush que nace el párrafo.
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
 			'Elige un objetivo para continuar.'
 		);

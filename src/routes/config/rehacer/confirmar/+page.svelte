@@ -6,7 +6,6 @@
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { mensajePara, CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
 	import { borrarPerfil } from '$lib/db/perfil';
-	import { sonar } from '$lib/sonido/reproducir';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
@@ -23,9 +22,8 @@
 		guardando = true;
 		errorEscritura = null;
 		try {
-			await borrarPerfil();
-			sonar('re-evaluar');
-			avisar(M.configuracion.rehacerConfirmar.avisoBorrado, 'exito');
+		await borrarPerfil();
+		avisar(M.configuracion.rehacerConfirmar.avisoBorrado, 'exito');
 			goto(resolve('/onboarding'));
 		} catch (e) {
 			errorEscritura = mensajePara((e as { code?: string }).code ?? CODIGO_ESCRITURA_FALLIDA);

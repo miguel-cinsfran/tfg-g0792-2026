@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
-// El resumen, como el resto del alta, tiene boton Atras para volver a
-// corregir un dato. La asercion va sobre el rol y el nombre accesible ('Atras', el mismo de
-// las demas pantallas), nunca sobre clases de CSS.
+// El resumen, como el resto del alta, tiene botón Atrás para volver a
+// corregir un dato. La aserción va sobre el rol y el nombre accesible ('Atras', el mismo de
+// las demás pantallas), nunca sobre clases de CSS.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';

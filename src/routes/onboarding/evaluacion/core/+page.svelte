@@ -19,10 +19,10 @@
 	let heading = $state<HTMLElement>();
 	let input = $state<HTMLInputElement>();
 	// Texto + inputmode=numeric (no type=number): con TalkBack el valor
-	// tecleado se perdia y el campo se anunciaba como spinner.
+	// tecleado se perdía y el campo se anunciaba como spinner.
 	let valor = $state('');
 	let error = $state<string | null>(null);
-	// El campo manual vive en un <details> colapsado. Si la validacion
+	// El campo manual vive en un <details> colapsado. Si la validación
 	// falla, lo abrimos antes de enfocar para que el control no quede
 	// visualmente cerrado.
 	let anotarAbierto = $state(false);
@@ -61,9 +61,9 @@
 		goto(pasoPendiente());
 	}
 
-	// "No puedo" es una respuesta mas: anota 0 y manda al Continuar
-	// sin navegar, como las demas respuestas. Un toque accidental se
-	// corrige escribiendo otro numero antes de continuar.
+	// "No puedo" es una respuesta más: anota 0 y manda al Continuar
+	// sin navegar, como las demás respuestas. Un toque accidental se
+	// corrige escribiendo otro número antes de continuar.
 	function noPuedo() {
 		actualizar({ [CAMPO]: 0 });
 		valor = '0';
@@ -139,7 +139,7 @@
 </BarraAccion>
 
 <style>
-	/* Mismo patron que la Ayuda: <details>/<summary> nativo, el lector
+	/* Mismo patrón que la Ayuda: <details>/<summary> nativo, el lector
 	   anuncia "expandible/contraible" sin ARIA custom. */
 	.clase-tema-anotar {
 		background-color: var(--color-surface-alt);

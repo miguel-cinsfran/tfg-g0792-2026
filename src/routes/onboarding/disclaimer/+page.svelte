@@ -98,7 +98,7 @@
 <!-- Acceso discreto a recuperar una copia de seguridad. El <details>
      colapsado mantiene la bienvenida y "Aceptar y continuar" al frente:
      el usuario nuevo, que no tiene archivo, lo ve cerrado y lo ignora;
-     el que reinstalo lo abre. Importar no exige la casilla de
+     el que reinstaló lo abre. Importar no exige la casilla de
      consentimiento: el respaldo restaura el perfil completo, que ya
      trae el consentimiento aceptado antes; re-importar los propios
      datos no es un nuevo evento de consentimiento. Tras importar, se

@@ -33,7 +33,7 @@
 	let estado = $state(obtener());
 	let nombre = $state(estado.nombre ?? '');
 	// Numericos como texto + inputmode=numeric: type=number emite cadena
-	// vacia cuando el navegador no valida lo tecleado y se anuncia como
+	// vacía cuando el navegador no valida lo tecleado y se anuncia como
 	// spinner.
 	let edad = $state(
 		estado.anio_nacimiento !== null
@@ -41,7 +41,7 @@
 			: ''
 	);
 	let peso = $state(estado.peso_kg?.toString() ?? '');
-	// La altura se escribe en centimetros enteros, como se dice.
+	// La altura se escribe en centímetros enteros, como se dice.
 	let altura = $state(estado.altura_cm != null ? String(estado.altura_cm) : '');
 
 	let errorNombre = $state<string | null>(null);
@@ -64,7 +64,7 @@
 		}
 	});
 
-	// Limpia el error individual cuando el campo se vuelve valido
+	// Limpia el error individual cuando el campo se vuelve válido
 	$effect(() => {
 		if (errorNombre !== null && validarNombre(nombre)) errorNombre = null;
 	});
@@ -89,9 +89,7 @@
 		enfocarPrincipal(heading);
 	});
 
-	function manejarEnvio(e?: Event) {
-		e?.preventDefault();
-
+	function validarCampos() {
 		errorNombre = null;
 		errorEdad = null;
 		errorPeso = null;
@@ -107,11 +105,19 @@
 		if (!pesoValido) errorPeso = MENSAJE_PESO_INVALIDO;
 		if (!alturaValida) errorAltura = M.onboarding.datos.errorAlturaCm;
 
+		return { nombreValido, edadValida, pesoValido, alturaValida };
+	}
+
+	function manejarEnvio(e?: Event) {
+		e?.preventDefault();
+
+		const { nombreValido, edadValida, pesoValido, alturaValida } = validarCampos();
+
 		if (nombreValido && edadValida && pesoValido && alturaValida) {
 			const patch: Parameters<typeof actualizar>[0] = {
 				nombre: normalizarNombre(nombre),
 				anio_nacimiento: anioDesdeEdad(entero(edad) as number, anioActual),
-				peso_kg: decimalUnaCifra(peso) as number
+				peso_kg: peso.trim() === '' ? null : (decimalUnaCifra(peso) as number)
 			};
 			if (altura.trim() !== '') {
 				patch.altura_cm = alturaCmDesdeTexto(altura) as number;
@@ -215,7 +221,6 @@
 							bind:value={peso}
 							aria-invalid={errorPeso !== null ? 'true' : undefined}
 							aria-describedby={'unidad-peso' + (errorPeso !== null ? ' error-peso' : '')}
-							required
 						/>
 						<span id="unidad-peso" class="text-text-secondary shrink-0">kg</span>
 					</div>
@@ -257,7 +262,7 @@
 <BarraAccion>
 	{#snippet primaria()}
 		<!-- type="button" porque vive fuera del <form> (la barra va al
-		     final del DOM). La validacion y la navegacion van por
+		     final del DOM). La validación y la navegación van por
 		     manejarEnvio. El form sigue existiendo para soportar submit
 		     con Enter desde cualquier input. -->
 		<Boton variante="primario" tamano="grande" type="button" onclick={manejarEnvio} avance>

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 //
-// Pagina de evaluacion/push: el error de conteo anuncia assertive (ya
-// no polite) con el mismo MENSAJE_INVALIDO que muestra el parrafo, y el
+// Página de evaluacion/push: el error de conteo anuncia assertive (ya
+// no polite) con el mismo MENSAJE_INVALIDO que muestra el párrafo, y el
 // foco va al input. El cero en anunciarPolite fija el cambio de canal:
-// antes de este cambio el error iba por la region polite.
+// antes de este cambio el error iba por la región polite.
 //
 // El spy sobre anunciarAssertive se aserta ANTES del flushSync: el
-// anuncio corre en el mismo tick del click, cuando el parrafo de error
-// todavia no nacio en el DOM (la carrera que el anuncio por region
+// anuncio corre en el mismo tick del click, cuando el párrafo de error
+// todavía no nació en el DOM (la carrera que el anuncio por región
 // global resuelve).
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -38,14 +38,14 @@ vi.mock('$app/navigation', () => ({
 	goto: (...args: unknown[]) => estadoMock.gotoMock(...args)
 }));
 
-// resolve se usa en el boton atras; en jsdom no hay rutas.
+// resolve se usa en el botón atrás; en jsdom no hay rutas.
 vi.mock('$app/paths', () => ({
 	resolve: (ruta: string) => ruta
 }));
 
-// Estado del flujo: en memoria, sin reactividad; la pagina lo lee via
+// Estado del flujo: en memoria, sin reactividad; la página lo lee via
 // obtener() en un efecto. puedeVisitar true fija el foco del test en la
-// validacion, no en la redireccion de progreso.
+// validación, no en la redirección de progreso.
 vi.mock('$lib/onboarding/estado', () => ({
 	obtener: () => estadoMock.obtenerMock(),
 	actualizar: (...args: unknown[]) => estadoMock.actualizarMock(...args),
@@ -66,7 +66,7 @@ vi.mock('$lib/sonido/reproducir', () => ({
 }));
 
 // validarConteo y DESCRIPCION_FLEXIONES quedan reales: funciones puras
-// y dato estatico, sin I/O ni estado compartido.
+// y dato estático, sin I/O ni estado compartido.
 
 describe('Pagina de evaluacion push', () => {
 	let instancia: ReturnType<typeof mount>;
@@ -110,7 +110,7 @@ describe('Pagina de evaluacion push', () => {
 		expect(botonContinuar).toBeDefined();
 		botonContinuar?.click();
 
-		// Mismo tick: el anuncio corre sin esperar el flush que nace el parrafo.
+		// Mismo tick: el anuncio corre sin esperar el flush que nace el párrafo.
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(1);
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
 			'Escribe cuántas repeticiones hiciste, o usa «No puedo hacer ninguna».'

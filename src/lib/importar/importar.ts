@@ -1,5 +1,5 @@
-// Importacion y exportacion de los cuatro almacenes. La importacion
-// valida con Zod ANTES de escribir y reemplaza todo en una transaccion:
+// Importación y exportación de los cuatro almacenes. La importación
+// valida con Zod ANTES de escribir y reemplaza todo en una transacción:
 // o entra el archivo completo o no entra nada.
 
 import { db } from '$lib/db/db';
@@ -11,8 +11,8 @@ export function validarExporte(datos: unknown): Exporte {
 		throw crearError('ERR-IMPORT-INVALID', 'El archivo no es un JSON de exportacion');
 	}
 	const version = (datos as { version?: unknown }).version;
-	// Sin campo de version, o con una forma que no es numerica: no es
-	// una copia de seguridad, no una version anterior del exporte.
+	// Sin campo de versión, o con una forma que no es numérica: no es
+	// una copia de seguridad, no una versión anterior del exporte.
 	if (typeof version !== 'number') {
 		throw crearError('ERR-IMPORT-NO-BACKUP', 'El archivo no parece una copia de seguridad');
 	}
