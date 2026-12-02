@@ -8,7 +8,7 @@
 		return n % 2 === 0 ? 'tic' : 'tac';
 	}
 
-	// Segundos para ponerse en posicion antes de que el conteo arranque.
+	// Segundos para ponerse en posición antes de que el conteo arranque.
 	const CUENTA_ATRAS_SEG = 5;
 
 	let {
@@ -40,15 +40,15 @@
 
 	let corriendo = $state(false);
 	let segundos = $state(0);
-	// Cuenta atras previa: el cronometro NO marcha hasta que llega a
+	// Cuenta atrás previa: el cronometro NO marcha hasta que llega a
 	// cero. Cancelarla vuelve al estado inicial sin registrar nada.
 	let enCuentaAtras = $state(false);
 	let restantesCuenta = $state(0);
 	let pulsoCuenta = 0;
 
 	// Conteo 1 Hz. Anuncia el tiempo cada 5s con formato humano. Es un
-	// cronometro ABIERTO (cuenta hacia arriba, sin tope), asi que no hay
-	// "ultimos 5 segundos" como en la cuenta atras del Temporizador.
+	// cronómetro ABIERTO (cuenta hacia arriba, sin tope), así que no hay
+	// "últimos 5 segundos" como en la cuenta atrás del Temporizador.
 	$effect(() => {
 		if (!corriendo) return;
 		const id = setInterval(() => {
@@ -58,9 +58,9 @@
 		return () => clearInterval(id);
 	});
 
-	// Cuenta atras a 1 Hz, con su propio intervalo: un sonido corto y el
-	// numero por la region viva cada segundo. Al llegar a cero suena el
-	// inicio, se anuncia "Ya" y RECIEN ahi arranca el conteo.
+	// Cuenta atrás a 1 Hz, con su propio intervalo: un sonido corto y el
+	// número por la región viva cada segundo. Al llegar a cero suena el
+	// inicio, se anuncia "Ya" y RECIÉN ahí arranca el conteo.
 	$effect(() => {
 		if (!enCuentaAtras) return;
 		const id = setInterval(() => {

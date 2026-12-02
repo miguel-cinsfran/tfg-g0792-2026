@@ -1,6 +1,6 @@
-// Store reactivo de sesion en curso. Estado privado con $state,
+// Store reactivo de sesión en curso. Estado privado con $state,
 // transiciones puras que delegan al motor. Sin clase, sin setters
-// directos. Cero logica de negocio aqui.
+// directos. Cero lógica de negocio aquí.
 
 import { crearEstadoInicial, cancelarSesionEnCurso, cerrarSesionEnCurso } from '$lib/motor/cierre';
 import { aplicarSerieCompletada, pasarSiguienteEjercicio, corregirUltimaSerie as corregirUltimaSerieMotor } from '$lib/motor/serie';
@@ -14,7 +14,7 @@ let estado = $state<SesionEnCurso | null>(null);
 
 const SIN_SESION = 'No hay sesión activa';
 
-// Respaldo tras cada transicion: fire-and-forget y best-effort (nunca
+// Respaldo tras cada transición: fire-and-forget y best-effort (nunca
 // lanza). Snapshot porque a IndexedDB no viajan proxies de Svelte 5.
 function respaldar(ahora: number): void {
 	if (estado === null) return;
@@ -30,8 +30,8 @@ export function comenzar(plan: EjercicioPlanificado[], tipo: TipoSesion, ahora: 
 	respaldar(ahora);
 }
 
-// Reanudacion: vuelve a memoria un respaldo leido por la pantalla de
-// sesion. No re-respalda: ya esta guardado.
+// Reanudación: vuelve a memoria un respaldo leído por la pantalla de
+// sesión. No re-respalda: ya está guardado.
 export function restaurar(sesion: SesionEnCurso): void {
 	estado = sesion;
 }
@@ -48,9 +48,9 @@ export function siguienteEjercicio(ahora: number): void {
 	respaldar(ahora);
 }
 
-// Corrige la cantidad de la ultima serie ya registrada (caso comun: el
+// Corrige la cantidad de la última serie ya registrada (caso común: el
 // usuario hizo distinto del objetivo y lo arregla desde el descanso).
-// `rir_declarado` queda intacto: la correccion es de cantidad, no de esfuerzo.
+// `rir_declarado` queda intacto: la corrección es de cantidad, no de esfuerzo.
 export function corregirUltimaSerie(reps: number, ahora: number): void {
 	if (estado === null) throw new Error(SIN_SESION);
 	estado = corregirUltimaSerieMotor(estado, reps, ahora);
@@ -63,9 +63,9 @@ export function registrarDolor(zonas: Zona[], ahora: number): void {
 	respaldar(ahora);
 }
 
-// Segunda confirmacion del mismo reporte de dolor ("Revisar mis zonas"):
-// corrige lo que ese reporte habia marcado en vez de acumular (que
-// conservaria las zonas quitadas).
+// Segunda confirmación del mismo reporte de dolor ("Revisar mis zonas"):
+// corrige lo que ese reporte había marcado en vez de acumular (que
+// conservaría las zonas quitadas).
 export function corregirDolor(zonasPrevias: Zona[], zonas: Zona[], ahora: number): void {
 	if (estado === null) throw new Error(SIN_SESION);
 	estado = corregirZonasDolor(estado, zonasPrevias, zonas);

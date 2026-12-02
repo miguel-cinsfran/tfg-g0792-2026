@@ -2,8 +2,8 @@
 import Dexie from 'dexie';
 import type { SchemaDB, SesionEnCurso } from '$lib/motor/schema';
 
-// Respaldo de la sesion en curso: Android mata el WebView en background
-// y la sesion vive solo en memoria. Un solo registro con id = 1. La
+// Respaldo de la sesión en curso: Android mata el WebView en background
+// y la sesión vive solo en memoria. Un solo registro con id = 1. La
 // fuente de verdad sigue siendo el store en memoria; esto es solo el
 // respaldo para reanudar.
 export interface SesionEnCursoGuardada {

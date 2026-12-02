@@ -172,7 +172,7 @@ describe('restablecerBase', () => {
 	});
 
 	it('borrarPerfil (rehacer evaluacion) sigue borrando SOLO el perfil', async () => {
-		// Contrato que NO cambia con el nuevo flujo: "Rehacer evaluacion"
+		// Contrato que NO cambia con el nuevo flujo: "Rehacer evaluación"
 		// conserva historial, estados, dolor y respaldo.
 		await borrarPerfil();
 		expect(await db.perfil.count()).toBe(0);
@@ -183,11 +183,11 @@ describe('restablecerBase', () => {
 	});
 
 	it('rollback atomico: si algo falla, ninguna tabla queda vacia', async () => {
-		// Forzamos un fallo en medio de la transaccion: el clear de
+		// Forzamos un fallo en medio de la transacción: el clear de
 		// historial_dolor se mockea para lanzar.
 		vi.spyOn(db.historial_dolor, 'clear').mockRejectedValue(new Error('falla forzada'));
 		await expect(restablecerBase()).rejects.toMatchObject({ code: 'ERR-DB-WRITE' });
-		// Ninguna tabla quedo parcialmente vaciada: la transaccion hizo rollback.
+		// Ninguna tabla quedó parcialmente vaciada: la transacción hizo rollback.
 		expect(await db.perfil.count()).toBe(1);
 		expect(await db.estado_ejercicios.count()).toBe(1);
 		expect(await db.sesiones.count()).toBe(1);
@@ -196,10 +196,10 @@ describe('restablecerBase', () => {
 	});
 
 	it('restablecerBase() vacia TODO; borrarPerfil() solo el perfil (contrato de las dos destructivas)', async () => {
-		// El "Rehacer evaluacion" (borrarPerfil) y el "Restablecer todo"
+		// El "Rehacer evaluación" (borrarPerfil) y el "Restablecer todo"
 		// (restablecerBase) son dos acciones destructivas DISTINTAS de
-		// Configuracion. Este test demuestra que sus efectos son
-		// diferentes: el usuario elige segun quiera conservar o no su
+		// Configuración. Este test demuestra que sus efectos son
+		// diferentes: el usuario elige según quiera conservar o no su
 		// historia.
 		const antes = {
 			perfil: await db.perfil.count(),
@@ -216,7 +216,7 @@ describe('restablecerBase', () => {
 			respaldo: 1
 		});
 
-		// Escenario A: "Rehacer evaluacion" -> solo el perfil.
+		// Escenario A: "Rehacer evaluación" -> solo el perfil.
 		await borrarPerfil();
 		expect(await db.perfil.count()).toBe(0);
 		expect(await db.estado_ejercicios.count()).toBe(1);
@@ -316,7 +316,7 @@ describe('bloquearEjercicio', () => {
 		expect(estado?.bloqueado).toBe(true);
 		expect(estado?.razon_bloqueo).toBe('Dolor en hombros, codos');
 		expect(estado?.fecha_bloqueo).toBe(10000);
-		// RULE-DOLOR-BLOQUEO-DIAS real de rules.json: 28 dias.
+		// RULE-DOLOR-BLOQUEO-DIAS real de rules.json: 28 días.
 		expect(estado?.fecha_revision).toBe(10000 + 28 * 24 * 60 * 60 * 1000);
 		const historial = await db.historial_dolor.where('ejercicio_id').equals('ej-001').toArray();
 		expect(historial).toHaveLength(1);
@@ -404,8 +404,8 @@ describe('marcarResuelto', () => {
 		await marcarResuelto('ej-001', 20000);
 		const estado = await obtenerEstado('ej-001');
 		expect(estado?.reintroduccion_sesiones_restantes).toBe(2);
-		// fecha_bloqueo tambien se limpia: al desbloquear no tiene
-		// sentido conservar cuando empezo el bloqueo.
+		// fecha_bloqueo también se limpia: al desbloquear no tiene
+		// sentido conservar cuando empezó el bloqueo.
 		expect(estado?.fecha_bloqueo).toBeNull();
 	});
 

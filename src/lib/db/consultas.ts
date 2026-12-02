@@ -1,6 +1,6 @@
 // Consultas reactivas de la UI: centralizan el wiring de liveQuery y el
-// mapeo de error que cada ruta repetia a mano. Sin runes: cada
-// consumidor conserva su $effect y la funcion de desuscripcion (ADR-0006).
+// mapeo de error que cada ruta repetía a mano. Sin runes: cada
+// consumidor conserva su $effect y la función de desuscripción (ADR-0006).
 import { liveQuery } from 'dexie';
 import { obtenerPerfil } from './perfil';
 import { obtenerEstadosBloqueados } from './estado';

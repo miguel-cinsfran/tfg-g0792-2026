@@ -44,7 +44,7 @@ describe('Temporizador - hitos de voz', () => {
 		// Avanzar a restantes = 60 (90 - 30 = 60)
 		vi.advanceTimersByTime(30_000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 1 minuto');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Falta 1 minuto');
 
 		// Avanzar a restantes = 30 (60 - 30 = 30)
 		vi.advanceTimersByTime(30_000);
@@ -56,8 +56,8 @@ describe('Temporizador - hitos de voz', () => {
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 10 segundos');
 
-		// Finalizar: alTerminar se dispara. Los ultimos 5s (5,4,3,2,1)
-		// SI se anuncian, pero NO se anuncia "0 segundos" ni "1 minuto"
+		// Finalizar: alTerminar se dispara. Los últimos 5s (5,4,3,2,1)
+		// SÍ se anuncian, pero NO se anuncia "0 segundos" ni "1 minuto"
 		// al pisar 0. El "Siguiente serie" del descanso lo emite el
 		// padre, no el componente.
 		anunciarPoliteMock.mockClear();
@@ -78,12 +78,12 @@ describe('Temporizador - hitos de voz', () => {
 		// restantes = 90 (120 - 30 = 90)
 		vi.advanceTimersByTime(30_000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 1 minuto 30 segundos');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Falta 1 minuto 30 segundos');
 
 		// restantes = 60 (90 - 30 = 60)
 		vi.advanceTimersByTime(30_000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 1 minuto');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Falta 1 minuto');
 
 		// restantes = 30 (60 - 30 = 30)
 		vi.advanceTimersByTime(30_000);
@@ -171,7 +171,7 @@ describe('Temporizador - ultimos 5 segundos anunciados de a uno', () => {
 		// Con segundos=10, el conteo arranca en 10; el primer tick
 		// decrementa a 9, y la regla del componente chequea hitos
 		// contra el nuevo valor. Por lo tanto "Faltan 10 segundos" no
-		// se anuncia (arrancamos en 10, no "quedan 10"). Lo que SI se
+		// se anuncia (arrancamos en 10, no "quedan 10"). Lo que SÍ se
 		// anuncia es la cuenta final de a uno.
 		vi.advanceTimersByTime(5_000);
 		flushSync();
@@ -194,7 +194,7 @@ describe('Temporizador - ultimos 5 segundos anunciados de a uno', () => {
 
 		vi.advanceTimersByTime(1_000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 1 segundo');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Falta 1 segundo');
 	});
 
 	it('descanso de 30s: cada anuncio de los ultimos 5s aparece UNA sola vez (sin duplicar)', () => {
@@ -212,7 +212,7 @@ describe('Temporizador - ultimos 5 segundos anunciados de a uno', () => {
 
 		const llamadas = anunciarPoliteMock.mock.calls.map((c) => c[0]);
 		for (const n of [10, 5, 4, 3, 2, 1]) {
-			const texto = n === 1 ? 'Faltan 1 segundo' : `Faltan ${n} segundos`;
+			const texto = n === 1 ? 'Falta 1 segundo' : `Faltan ${n} segundos`;
 			expect(llamadas.filter((m) => m === texto).length).toBe(1);
 		}
 	});
@@ -244,7 +244,7 @@ describe('Temporizador - ultimos 5 segundos anunciados de a uno', () => {
 
 		vi.advanceTimersByTime(1_000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 1 segundo');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Falta 1 segundo');
 	});
 });
 
@@ -286,8 +286,8 @@ describe('Temporizador - cadencia del reloj', () => {
 		flushSync();
 
 		// 2 segundos a 500ms = 4 pulsos (mismo conteo del descanso en 2s
-		// de Reloj seria 2 pulsos). Documenta el contrato: con 500ms el
-		// reloj pulsa el doble de rapido que con 1000ms.
+		// de Reloj sería 2 pulsos). Documenta el contrato: con 500ms el
+		// reloj pulsa el doble de rápido que con 1000ms.
 		vi.advanceTimersByTime(2_000);
 		flushSync();
 		expect(sonarMock).toHaveBeenCalledTimes(4);
@@ -318,9 +318,9 @@ describe('Temporizador - cadencia del reloj', () => {
 		sonarMock.mockClear();
 
 		// Con segundos=3: el conteo decrementa a 2, 1, 0. En cada paso
-		// el conteo corre antes que el reloj (orden de creacion de los
-		// setInterval), asi que en t=3000 el conteo ya puso
-		// `corriendo=false` cuando el reloj evalua el tick. El pulso
+		// el conteo corre antes que el reloj (orden de creación de los
+		// setInterval), así que en t=3000 el conteo ya puso
+		// `corriendo=false` cuando el reloj evalúa el tick. El pulso
 		// suena 2 veces (t=1000 con restantes=2, t=2000 con
 		// restantes=1) y se silencia a partir de t=3000.
 		vi.advanceTimersByTime(2_000);
@@ -402,5 +402,79 @@ describe('Temporizador - agregarSegundos', () => {
 		expect(instancia.agregarSegundos(30)).toBe(110);
 		flushSync();
 		expect(document.body.textContent).toContain('Descanso: 110 segundos');
+	});
+});
+
+describe('Temporizador - mitad de un ejercicio por tiempo', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		vi.useFakeTimers();
+		anunciarPoliteMock.mockClear();
+		sonarMock.mockClear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		vi.useRealTimers();
+	});
+
+	it('con mitad suena mitad-tiempo una sola vez al llegar a la mitad', () => {
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 20, mitad: true, reloj: false },
+		});
+		flushSync();
+
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		const llamadas = sonarMock.mock.calls.filter((c) => c[0] === 'mitad-tiempo');
+		expect(llamadas.length).toBe(1);
+
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		expect(sonarMock.mock.calls.filter((c) => c[0] === 'mitad-tiempo').length).toBe(1);
+	});
+
+	it('la mitad se redondea hacia abajo (11 segundos suena en 5)', () => {
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 11, mitad: true, reloj: false },
+		});
+		flushSync();
+
+		vi.advanceTimersByTime(5_000);
+		flushSync();
+		expect(sonarMock).not.toHaveBeenCalledWith('mitad-tiempo');
+
+		vi.advanceTimersByTime(1_000);
+		flushSync();
+		expect(sonarMock).toHaveBeenCalledWith('mitad-tiempo');
+		expect(sonarMock.mock.calls.filter((c) => c[0] === 'mitad-tiempo').length).toBe(1);
+	});
+
+	it('con menos de 10 segundos no suena aunque mitad sea true', () => {
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 8, mitad: true, reloj: false },
+		});
+		flushSync();
+
+		vi.advanceTimersByTime(8_000);
+		flushSync();
+		expect(sonarMock).not.toHaveBeenCalledWith('mitad-tiempo');
+	});
+
+	it('sin mitad no suena mitad-tiempo', () => {
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 20, reloj: false },
+		});
+		flushSync();
+
+		vi.advanceTimersByTime(20_000);
+		flushSync();
+		expect(sonarMock).not.toHaveBeenCalledWith('mitad-tiempo');
 	});
 });

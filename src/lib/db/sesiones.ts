@@ -1,4 +1,4 @@
-// Consultas de solo lectura para el almacen sesiones.
+// Consultas de solo lectura para el almacén sesiones.
 import type { SesionCompletada, EstadoEjercicio } from '$lib/motor/schema';
 import { db } from './db';
 import { crearError } from '$lib/errores/crear';
@@ -22,7 +22,7 @@ export async function obtenerUltimaSesion(): Promise<SesionCompletada | undefine
 	}
 }
 
-// Cierre atomico de sesion: escribe la sesion, actualiza estados y
+// Cierre atómico de sesión: escribe la sesión, actualiza estados y
 // (si es la primera vez) marca fecha_primera_sesion.
 export async function cerrarSesion(
 	sesion: SesionCompletada,
@@ -45,8 +45,8 @@ export async function cerrarSesion(
 				if (perfil && perfil.fecha_primera_sesion === null) {
 					await db.perfil.update(1, { fecha_primera_sesion: ahora });
 				}
-				// El respaldo de reanudacion muere con el cierre: si quedara,
-				// la proxima visita ofreceria retomar una sesion ya cerrada.
+				// El respaldo de reanudación muere con el cierre: si quedara,
+				// la próxima visita ofrecería retomar una sesión ya cerrada.
 				await db.sesion_en_curso.delete(1);
 			}
 		);

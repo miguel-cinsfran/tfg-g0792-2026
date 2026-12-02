@@ -1,11 +1,22 @@
-// Operaciones CRUD para el almacen perfil (singleton id=1).
-import type { Perfil } from '$lib/motor/schema';
+// Operaciones CRUD para el almacén perfil (singleton id=1).
+import type { Objetivo, Perfil } from '$lib/motor/schema';
 import { db } from './db';
 import { crearError } from '$lib/errores/crear';
 
+// El objetivo `perdida_peso` ya no existe: un perfil con ese valor se
+// lee como `resistencia`, sin error y sin pedirle nada a la persona.
+function normalizarObjetivo(objetivo: Objetivo | 'perdida_peso'): Objetivo {
+	return objetivo === 'perdida_peso' ? 'resistencia' : objetivo;
+}
+
 export async function obtenerPerfil(): Promise<Perfil | undefined> {
 	try {
-		return await db.perfil.get(1);
+		const perfil = await db.perfil.get(1);
+		if (!perfil) return undefined;
+		if ((perfil.objetivo as string) === 'perdida_peso') {
+			return { ...perfil, objetivo: normalizarObjetivo(perfil.objetivo as 'perdida_peso') };
+		}
+		return perfil;
 	} catch (error) {
 		throw crearError('ERR-DB-READ', 'Error al obtener perfil', error);
 	}
@@ -27,8 +38,8 @@ export async function actualizarPerfil(parche: Partial<Omit<Perfil, 'id'>>): Pro
 	}
 }
 
-// "Rehacer evaluacion" (Configuracion): borra SOLO el perfil. Historial,
-// estados y dolor quedan (el usuario rehace su evaluacion, no su historia).
+// "Rehacer evaluación" (Configuración): borra SOLO el perfil. Historial,
+// estados y dolor quedan (el usuario rehace su evaluación, no su historia).
 export async function borrarPerfil(): Promise<void> {
 	try {
 		await db.perfil.delete(1);
@@ -37,10 +48,10 @@ export async function borrarPerfil(): Promise<void> {
 	}
 }
 
-// "Restablecer todo / empezar de cero" (Configuracion): borra todas
-// las tablas persistidas del usuario en una sola transaccion. La
+// "Restablecer todo / empezar de cero" (Configuración): borra todas
+// las tablas persistidas del usuario en una sola transacción. La
 // preferencia de sonido (localStorage) NO es dato del usuario y queda
-// fuera: conserva su eleccion de audio tras un borrado.
+// fuera: conserva su elección de audio tras un borrado.
 export async function restablecerBase(): Promise<void> {
 	try {
 		await db.transaction(

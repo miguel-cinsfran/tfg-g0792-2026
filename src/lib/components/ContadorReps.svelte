@@ -30,7 +30,7 @@
 		etiquetaMenos?: string;
 		etiquetaMas?: string;
 		// Llamado SOLO cuando el valor efectivamente cambia (los toques
-		// contra los limites no disparan). Util para persistir o sonar.
+		// contra los límites no disparan). Útil para persistir o sonar.
 		onCambiar?: (nuevo: number) => void;
 	} = $props();
 
@@ -60,11 +60,11 @@
 						}
 	);
 
-	// Para repeticiones/segundos, el numero crudo. Para porcentaje, "N%".
+	// Para repeticiones/segundos, el número crudo. Para porcentaje, "N%".
 	const visible = $derived(unidad === 'porcentaje' ? `${valor}%` : `${valor}`);
 
 	// Anuncio: porcentaje -> "N por ciento"; rep/seg -> "N unidad".
-	// Sale por la region global; el consumer no deberia duplicarlo.
+	// Sale por la región global; el consumer no debería duplicarlo.
 	function anunciar(): void {
 		if (unidad === 'porcentaje') {
 			const n = Math.round(Math.min(100, Math.max(0, valor)));
@@ -84,10 +84,15 @@
 	}
 </script>
 
-<!-- Ambos extremos con el mismo Boton secundario en linea: mismo estilo,
-     signos grandes y conjunto centrado. En los limites, aria-disabled en
-     vez de disabled para que el lector siga encontrando el control. -->
-<div class="flex items-center justify-center gap-4" role="group" aria-label={etiquetas.grupo}>
+<!-- Ambos extremos con el mismo Botón secundario en línea: mismo estilo,
+     signos grandes y conjunto centrado. En los límites, aria-disabled en
+     vez de disabled para que el lector siga encontrando el control. El
+     espacio entre botones y valor es chico y el valor puede ceder hasta
+     cero para que la fila entre siempre en su contenedor con la letra
+     agrandada; los botones conservan su mínimo táctil (min-w-12). Sin
+     piso fijo: el ancho sigue al número y los botones se reacomodan al
+     cambiar los digitos. -->
+<div class="flex w-full max-w-full items-center justify-center gap-1" role="group" aria-label={etiquetas.grupo}>
 	<Boton
 		variante="secundario"
 		enLinea
@@ -98,10 +103,10 @@
 	>
 		<span class="text-3xl leading-none" aria-hidden="true">−</span>
 	</Boton>
-	<!-- Sin aria-live aca: el anuncio sale por la region global via anunciarPolite.
-	     Ancho minimo por unidad para el peor caso ("100%", "600"): si el ancho
-	     siguiera al numero, los botones +/- se moverian al cambiar los digitos. -->
-	<span class="text-3xl font-bold tabular-nums font-mono text-text-primary {unidad === 'porcentaje' ? 'min-w-20' : 'min-w-16'} text-center">
+	<!-- Sin aria-live acá: el anuncio sale por la región global via anunciarPolite.
+	     Sin ancho mínimo: con la letra agrandada el valor cede y parte en
+	     otro renglon en vez de empujar la fila fuera de la pantalla. -->
+	<span class="max-w-full min-w-0 shrink text-3xl font-bold tabular-nums font-mono text-text-primary text-center [overflow-wrap:anywhere]">
 		{visible}
 	</span>
 	<Boton

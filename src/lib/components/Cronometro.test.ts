@@ -48,8 +48,8 @@ describe('Cronometro', () => {
 
 		botonPorTexto('Empezar a contar').click();
 		flushSync();
-		// 5 s de cuenta atras para ponerse en posicion; el conteo nace
-		// en el flush posterior, asi que se avanza en dos fases.
+		// 5 s de cuenta atrás para ponerse en posición; el conteo nace
+		// en el flush posterior, así que se avanza en dos fases.
 		vi.advanceTimersByTime(5_000);
 		flushSync();
 		vi.advanceTimersByTime(23_000);
@@ -244,7 +244,7 @@ describe('Cronometro - tic-tac del reloj', () => {
 		botonPorTexto('Empezar a contar').click();
 		flushSync();
 
-		// Pasar la cuenta atras (5 sonidos cortos) y entrar en marcha.
+		// Pasar la cuenta atrás (5 sonidos cortos) y entrar en marcha.
 		vi.advanceTimersByTime(5_000);
 		flushSync();
 		sonarMock.mockClear();
@@ -252,14 +252,14 @@ describe('Cronometro - tic-tac del reloj', () => {
 		vi.advanceTimersByTime(4_000);
 		flushSync();
 
-		// Con reloj=false, en marcha no hay pulsos: el Boton ya sono en
+		// Con reloj=false, en marcha no hay pulsos: el Botón ya sono en
 		// el click (anterior al clear) y el conteo no suena.
 		expect(sonarMock).not.toHaveBeenCalled();
 	});
 
 	it('reloj activo a 1 Hz: seleccion del boton + un pulso por segundo alternando tic/tac', () => {
 		// El pulso corre en su PROPIO setInterval, desacoplado del
-		// conteo. Tras la cuenta atras (limpiada), 4 segundos en marcha
+		// conteo. Tras la cuenta atrás (limpiada), 4 segundos en marcha
 		// emiten 4 pulsos alternados.
 		const alParar = vi.fn();
 		instancia = mount(Cronometro, {
@@ -279,16 +279,16 @@ describe('Cronometro - tic-tac del reloj', () => {
 		flushSync();
 
 		expect(sonarMock).toHaveBeenCalledTimes(4);
-		// El contador propio del pulso siguio corriendo (en silencio)
-		// durante la cuenta atras: 5 ticks lo dejan impar y el primer
+		// El contador propio del pulso siguió corriendo (en silencio)
+		// durante la cuenta atrás: 5 ticks lo dejan impar y el primer
 		// pulso en marcha es 'tac'. Lo que importa es la alternancia.
 		const llamadas = sonarMock.mock.calls.map((c) => c[0]);
 		expect(llamadas).toEqual(['tac', 'tic', 'tac', 'tic']);
 	});
 
 	it('cadenciaRelojMs=500 duplica la cantidad de pulsos (sostener, 2/seg)', () => {
-		// Plancha de evaluacion: cadencia 500 ms = 2 pulsos por
-		// segundo. Tras la cuenta atras, en 2 segundos emite 4 pulsos.
+		// Plancha de evaluación: cadencia 500 ms = 2 pulsos por
+		// segundo. Tras la cuenta atrás, en 2 segundos emite 4 pulsos.
 		const alParar = vi.fn();
 		instancia = mount(Cronometro, {
 			target: document.body,
@@ -307,7 +307,7 @@ describe('Cronometro - tic-tac del reloj', () => {
 		flushSync();
 		expect(sonarMock).toHaveBeenCalledTimes(4);
 
-		// La alternancia tic/tac sigue siendo valida (la paridad la lleva
+		// La alternancia tic/tac sigue siendo válida (la paridad la lleva
 		// el contador propio del pulso, no los segundos).
 		const llamadas = sonarMock.mock.calls.map((c) => c[0]);
 		expect(llamadas).toEqual(['tic', 'tac', 'tic', 'tac']);
@@ -356,9 +356,9 @@ describe('Cronometro - tic-tac del reloj', () => {
 		flushSync();
 		vi.advanceTimersByTime(3_000);
 		flushSync();
-		// 'seleccion' (1) + cuenta atras (5) + inicio-serie (1) + 3 s en
-		// marcha (3) = 10. A t=5 el pulso del reloj aun no ve el arranque
-		// (su callback corre antes que el de la cuenta), asi que no suena.
+		// 'seleccion' (1) + cuenta atrás (5) + inicio-serie (1) + 3 s en
+		// marcha (3) = 10. A t=5 el pulso del reloj aún no ve el arranque
+		// (su callback corre antes que el de la cuenta), así que no suena.
 		expect(sonarMock).toHaveBeenCalledTimes(10);
 
 		botonPorTexto('Detener').click();

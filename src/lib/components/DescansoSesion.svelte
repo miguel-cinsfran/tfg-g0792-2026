@@ -1,0 +1,127 @@
+<script lang="ts">
+	import { anunciarPolite } from '$lib/a11y/live-region';
+	import { obtenerEjercicio } from '$lib/catalogo/consultas';
+	import { corregirUltimaSerie } from '$lib/stores/sesion.svelte';
+	import { vibrar } from '$lib/haptica/vibrar';
+	import { sonar } from '$lib/sonido/reproducir';
+	import { M } from '$lib/mensajes/ui';
+	import type { SesionEnCurso } from '$lib/motor/schema';
+	import BarraAccion from '$lib/components/BarraAccion.svelte';
+	import Boton from '$lib/components/Boton.svelte';
+	import Card from '$lib/components/Card.svelte';
+	import ContadorReps from '$lib/components/ContadorReps.svelte';
+	import Temporizador from '$lib/components/Temporizador.svelte';
+	import Alerta from '$lib/components/iconos/Alerta.svelte';
+	import Saltar from '$lib/components/iconos/Saltar.svelte';
+
+	let {
+		sesion,
+		modoAjusteDescanso = $bindable(false),
+		repsReales = $bindable(0),
+		onFinDescanso,
+		onAbrirReporteDolor,
+	}: {
+		sesion: SesionEnCurso;
+		modoAjusteDescanso?: boolean;
+		repsReales?: number;
+		onFinDescanso: () => void;
+		onAbrirReporteDolor: () => void;
+	} = $props();
+
+	let refTemporizador = $state<{ agregarSegundos: (n: number) => number } | null>(null);
+
+	let slot = $derived(sesion.plan[sesion.indice_ejercicio]);
+	let unidad = $derived(obtenerEjercicio(slot.ejercicio_id)?.medido_en ?? 'repeticiones');
+
+	// Lo que viene tras el descanso en curso: la serie siguiente del
+	// mismo ejercicio, o el final si era la última serie de la sesión
+	// (no pasa en el flujo normal, pero el texto lo contempla).
+	let lineaDespuesTexto = $derived.by(() => {
+		const s = sesion;
+		if (s === null) return '';
+		const actual = s.plan[s.indice_ejercicio];
+		if (!actual) return '';
+		const esUltimoEjercicio = s.indice_ejercicio >= s.plan.length - 1;
+		const esUltimaSerie = s.indice_serie + 1 >= actual.series;
+		if (esUltimoEjercicio && esUltimaSerie) {
+			return M.sesion.lineaDespues(null, 0, 0);
+		}
+		const nombre = obtenerEjercicio(actual.ejercicio_id)?.nombre ?? actual.ejercicio_id;
+		return M.sesion.lineaDespues(nombre, s.indice_serie + 1, actual.series);
+	});
+
+	function manejarAvisoDescanso() {
+		vibrar('descanso-aviso');
+		sonar('aviso-descanso');
+	}
+
+	function manejarSumarDescanso() {
+		const nuevo = refTemporizador?.agregarSegundos(30);
+		if (nuevo !== null && nuevo !== undefined) {
+			// El Boton ya suena 'seleccion'; el anuncio dice el restante.
+			anunciarPolite(M.sesion.anuncioDescansoExtendido(nuevo));
+		}
+	}
+
+	function confirmarCorreccionDescanso() {
+		const actual = sesion?.plan[sesion.indice_ejercicio];
+		const medida = obtenerEjercicio(actual?.ejercicio_id ?? '')?.medido_en ?? 'repeticiones';
+		corregirUltimaSerie(repsReales, Date.now());
+		anunciarPolite(M.sesion.confirmacionPostSerie(repsReales, medida));
+		modoAjusteDescanso = false;
+	}
+</script>
+
+{#if modoAjusteDescanso}
+	<p>{M.sesion.confirmacionPostSerie(repsReales, unidad)}</p>
+	<ContadorReps bind:valor={repsReales} min={0} max={unidad === 'segundos' ? 600 : 99} {unidad} />
+	<BarraAccion>
+		{#snippet primaria()}
+			<Boton variante="primario" tamano="grande" onclick={confirmarCorreccionDescanso}>{M.sesion.botonConfirmar}</Boton>
+		{/snippet}
+		{#snippet secundaria()}
+			<Boton variante="secundario" onclick={() => modoAjusteDescanso = false}>{M.sesion.botonVolverDescanso}</Boton>
+		{/snippet}
+	</BarraAccion>
+{:else}
+	<!-- {#key} remonta el Temporizador al volver del modo ajuste.
+	     Decidido así para evitar condición de carrera con el setInterval. -->
+	<Card>
+		<div class="text-center my-4">
+			{#key sesion.indice_ejercicio + '-' + sesion.indice_serie + '-' + (modoAjusteDescanso ? 'a' : 'b')}
+				<Temporizador
+					bind:this={refTemporizador}
+					segundos={slot.descanso_segundos}
+					alTerminar={onFinDescanso}
+					alAviso={manejarAvisoDescanso}
+					aviso_segundos={3}
+				/>
+			{/key}
+		</div>
+		<p class="m-0 mt-2 text-center text-text-secondary">{lineaDespuesTexto}</p>
+	</Card>
+	<!-- Herramientas: sumar descanso, corregir cantidad, reportar dolor. Viven en el contenido. -->
+	<div class="mt-4 flex flex-col gap-2">
+		<Boton variante="secundario" onclick={manejarSumarDescanso}>{M.sesion.botonSumarDescanso}</Boton>
+		<Boton variante="secundario" onclick={() => modoAjusteDescanso = true}>{M.sesion.botonAjustarReps}</Boton>
+		<Boton variante="secundario" onclick={onAbrirReporteDolor}>
+			<span class="inline-flex items-center gap-2">
+				<Alerta tamano="1.25em" />
+				{M.sesion.botonReportarDolor}
+			</span>
+		</Boton>
+	</div>
+	<BarraAccion>
+		{#snippet primaria()}
+			<!-- Siempre "Saltar descanso"; al llegar a 0 la sesión
+			     avanza sola, no se convierte en "Continuar": ese cambio
+			     de copia no se alcanzaba a ver y confundía. -->
+			<Boton variante="primario" tamano="grande" onclick={onFinDescanso} silencioso>
+				<span class="inline-flex items-center gap-2">
+					<Saltar tamano="1.25em" />
+					{M.sesion.botonSaltarDescanso}
+				</span>
+			</Boton>
+		{/snippet}
+	</BarraAccion>
+{/if}

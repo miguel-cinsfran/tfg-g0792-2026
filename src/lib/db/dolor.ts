@@ -1,4 +1,4 @@
-// Consultas de solo lectura para el almacen historial_dolor.
+// Consultas de solo lectura para el almacén historial_dolor.
 import type { RegistroDolor } from '$lib/motor/schema';
 import { db } from './db';
 import { crearError } from '$lib/errores/crear';

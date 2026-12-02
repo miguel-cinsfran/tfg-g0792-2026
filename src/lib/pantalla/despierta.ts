@@ -1,10 +1,10 @@
 // Mantener la pantalla encendida solo durante el entrenamiento.
-// Preferencia de dispositivo en localStorage (misma excepcion que el
+// Preferencia de dispositivo en localStorage (misma excepción que el
 // audio: debe sobrevivir a "borrar todo"). Sin clave guardada viene
 // activada: el entrenamiento se mira con las manos ocupadas. Quien la
-// apago (clave '0') conserva su eleccion. El plugin puede no estar
+// apagó (clave '0') conserva su elección. El plugin puede no estar
 // disponible (web, WebView vieja): todas las llamadas son best-effort
-// y nunca lanzan. Metodos segun definitions.d.ts de
+// y nunca lanzan. Métodos según definitions.d.ts de
 // @capacitor-community/keep-awake: keepAwake() impide el atenuado,
 // allowSleep() lo permite.
 
@@ -20,7 +20,7 @@ export function pantallaEncendidaActivada(): boolean {
 	}
 }
 
-/** Persiste la eleccion sin tocar el plugin: el efecto vive solo en /sesion. */
+/** Persiste la elección sin tocar el plugin: el efecto vive solo en /sesion. */
 export function establecerPantallaEncendida(activada: boolean): void {
 	try {
 		localStorage.setItem(CLAVE_AJUSTE, activada ? '1' : '0');
@@ -39,7 +39,7 @@ export async function aplicarAlEntrarSesion(): Promise<void> {
 	}
 }
 
-/** Salida de /sesion: libera siempre, vuelva o no a pedirse despues. */
+/** Salida de /sesion: libera siempre, vuelva o no a pedirse después. */
 export async function aplicarAlSalirSesion(): Promise<void> {
 	try {
 		await KeepAwake.allowSleep();
@@ -48,7 +48,7 @@ export async function aplicarAlSalirSesion(): Promise<void> {
 	}
 }
 
-/** Entrar, salir o nada segun el cambio de ruta. Pura para probarla. */
+/** Entrar, salir o nada según el cambio de ruta. Pura para probarla. */
 export function transicionSesion(
 	anterior: string | null,
 	actual: string

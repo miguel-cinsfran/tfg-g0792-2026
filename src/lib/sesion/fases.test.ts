@@ -23,7 +23,7 @@ describe('siguienteSubvista', () => {
 
 	describe('cerrarSerie', () => {
 		it('EJERCICIO con pregunta de esfuerzo -> POST_SERIE', () => {
-			// Caso del chequeo semanal: la pregunta solo sale en la ultima
+			// Caso del chequeo semanal: la pregunta solo sale en la última
 			// serie del ejercicio, no ejercitable hoy desde el navegador.
 			expect(
 				siguienteSubvista('EJERCICIO', {
@@ -110,8 +110,8 @@ describe('siguienteSubvista', () => {
 
 	describe('confirmarZonas', () => {
 		it('DOLOR_ZONAS con sustituto -> DOLOR_SUSTITUTO', () => {
-			// El flujo actual no llega a DOLOR_SUSTITUTO en la practica:
-			// el pool nunca devuelve un sustituto hoy, pero la maquina
+			// El flujo actual no llega a DOLOR_SUSTITUTO en la práctica:
+			// el pool nunca devuelve un sustituto hoy, pero la máquina
 			// modela la rama completa del inventario.
 			expect(
 				siguienteSubvista('DOLOR_ZONAS', { tipo: 'confirmarZonas', haySustituto: true }),
@@ -360,8 +360,8 @@ describe('siguienteSubvista', () => {
 });
 
 describe('armarEventoCerrarSerie', () => {
-	// Plan de 3 ejercicios (indices 0, 1, 2), cada uno de 2 series.
-	// El ejercicio "intermedio" es el de indice 1; el "ultimo" es el 2.
+	// Plan de 3 ejercicios (índices 0, 1, 2), cada uno de 2 series.
+	// El ejercicio "intermedio" es el de índice 1; el "último" es el 2.
 	it('primera serie de un ejercicio intermedio, sesion normal', () => {
 		expect(
 			armarEventoCerrarSerie({

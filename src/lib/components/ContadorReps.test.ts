@@ -3,8 +3,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import ContadorReps from './ContadorReps.svelte';
 
-// `anunciarPolite` se mockea aca para que el test no dependa de la
-// region live global ni del orden de imports del modulo real.
+// `anunciarPolite` se mockea acá para que el test no dependa de la
+// región live global ni del orden de imports del módulo real.
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: vi.fn(),
 	anunciarAssertive: vi.fn()
@@ -194,7 +194,7 @@ describe('ContadorReps', () => {
 			instancia = undefined as unknown as ReturnType<typeof mount>;
 			document.body.innerHTML = '';
 
-			// valor=100: el mas no debe hacer nada.
+			// valor=100: el más no debe hacer nada.
 			instancia = mount(ContadorReps, {
 				target: document.body,
 				props: {

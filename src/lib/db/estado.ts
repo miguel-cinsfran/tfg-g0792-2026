@@ -8,8 +8,8 @@ import { obtenerEjercicio } from '$lib/catalogo/consultas';
 
 const DIA_MS = 86_400_000;
 
-// Prefijo tecnico de razon_bloqueo; la portada lo recorta al mostrar
-// la zona (la constante es la fuente unica del string).
+// Prefijo técnico de razon_bloqueo; la portada lo recorta al mostrar
+// la zona (la constante es la fuente única del string).
 export const PREFIJO_RAZON_DOLOR = 'Dolor en ';
 
 export async function obtenerEstadosTodos(): Promise<EstadoEjercicio[]> {
@@ -45,7 +45,7 @@ export async function actualizarFechaUltimoUso(ejercicio_id: string, ahora: numb
 }
 
 // Persiste el estado de la variante destino al confirmar una
-// progresion/regresion manual. El origen no se toca (ambos en el pool).
+// progresión/regresión manual. El origen no se toca (ambos en el pool).
 export async function guardarEstado(estado: EstadoEjercicio): Promise<void> {
 	try {
 		await db.estado_ejercicios.put(estado);
@@ -54,9 +54,9 @@ export async function guardarEstado(estado: EstadoEjercicio): Promise<void> {
 	}
 }
 
-// Transaccion atomica: bloquea ejercicio y registra dolor. El upsert
+// Transacción atómica: bloquea ejercicio y registra dolor. El upsert
 // cubre el caso de dolor en un ejercicio sin fila previa (un update()
-// de Dexie seria no-op silencioso y el bloqueo se perderia).
+// de Dexie sería no-op silencioso y el bloqueo se perdería).
 export async function bloquearEjercicio(ejercicio_id: string, zonas: Zona[], ahora: number): Promise<void> {
 	try {
 		await db.transaction('rw', db.estado_ejercicios, db.historial_dolor, async () => {
@@ -71,7 +71,7 @@ export async function bloquearEjercicio(ejercicio_id: string, zonas: Zona[], aho
 				await db.estado_ejercicios.put({ ...fila, ...bloqueo });
 			} else {
 				// Primer contacto: la fila nace bloqueada. Fallback 0 solo
-				// ocurre en tests sin catalogo cargado.
+				// ocurre en tests sin catálogo cargado.
 				await db.estado_ejercicios.put({
 					ejercicio_id,
 					series_objetivo: 3,
@@ -93,12 +93,12 @@ export async function bloquearEjercicio(ejercicio_id: string, zonas: Zona[], aho
 	}
 }
 
-// Transaccion atomica: amplia el bloqueo ya registrado con el conjunto
-// completo de zonas. Reescribe razon_bloqueo y actualiza la ultima
+// Transacción atómica: amplia el bloqueo ya registrado con el conjunto
+// completo de zonas. Reescribe razon_bloqueo y actualiza la última
 // entrada del historial del ejercicio en vez de agregar otra: una sola
-// entrada por episodio, no una por confirmacion. Si no hubiera entrada
-// previa, la crea (misma razon que el upsert de bloquearEjercicio: un
-// update de Dexie seria no-op silencioso y se perderia el registro).
+// entrada por episodio, no una por confirmación. Si no hubiera entrada
+// previa, la crea (misma razón que el upsert de bloquearEjercicio: un
+// update de Dexie sería no-op silencioso y se perdería el registro).
 export async function ampliarBloqueo(ejercicio_id: string, zonas: Zona[], ahora: number): Promise<void> {
 	try {
 		await db.transaction('rw', db.estado_ejercicios, db.historial_dolor, async () => {
@@ -139,11 +139,11 @@ export async function reprogramarRevision(ejercicio_id: string, ahora: number): 
 	}
 }
 
-// Transaccion atomica: desbloquea y registra resolucion. La pura
-// `reactivarEjercicio` del motor calcula los campos de reintroduccion;
+// Transacción atómica: desbloquea y registra resolución. La pura
+// `reactivarEjercicio` del motor calcula los campos de reintroducción;
 // la db solo lee, aplica con `ahora` para `fecha_revision` y persiste.
-// La fecha se sobreescribe aca (la pura la pone en null) para que la
-// pantalla muestre cuando se resolvio el bloqueo.
+// La fecha se sobreescribe acá (la pura la pone en null) para que la
+// pantalla muestre cuando se resolvió el bloqueo.
 export async function marcarResuelto(ejercicio_id: string, ahora: number): Promise<void> {
 	try {
 		await db.transaction('rw', db.estado_ejercicios, db.historial_dolor, async () => {

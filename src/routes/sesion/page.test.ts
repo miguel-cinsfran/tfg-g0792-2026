@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// Plan vacio en /sesion (REQ-RUT-003): cuando generarSesion devuelve un
-// plan vacio, la ruta muestra el mensaje del contrato (M.sesion.
+// Plan vacío en /sesion (REQ-RUT-003): cuando generarSesion devuelve un
+// plan vacío, la ruta muestra el mensaje del contrato (M.sesion.
 // errorPlanVacio, sin literal), lo anuncia assertive UNA vez, ofrece
 // como primaria "Revisar mis zonas con dolor" -> /config/dolor y deja
 // una sola "Volver al inicio" (el BotonVolver superior). No llama a
@@ -38,20 +38,24 @@ const estadoMock = vi.hoisted(() => ({
 	comenzarMock: vi.fn(),
 	registrarDolorMock: vi.fn(),
 	corregirDolorMock: vi.fn(),
+	siguienteEjercicioMock: vi.fn(),
+	sustituirMock: vi.fn(),
 	obtenerSesionEnCursoMock: vi.fn(),
 	borrarSesionEnCursoMock: vi.fn(),
 	obtenerHistorialMock: vi.fn(),
 	progresarMock: vi.fn(),
+	retrocederMock: vi.fn(),
 	evaluarMock: vi.fn(),
 	guardarEstadoMock: vi.fn(),
-	// null salvo en el describe de resumen de cierre: ahi simula una
-	// sesion en curso ya cargada, sin pasar por comenzar()/generarSesion.
+	// null salvo en el describe de resumen de cierre: ahí simula una
+	// sesión en curso ya cargada, sin pasar por comenzar()/generarSesion.
 	sesionActual: null as SesionEnCurso | null,
 	cerrarResultado: {} as SesionCompletada,
 	cerrarMock: vi.fn(),
 	restaurarMock: vi.fn(),
 	descartarMock: vi.fn(),
 	cancelarMock: vi.fn(),
+	completarSerieMock: vi.fn(),
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -67,7 +71,7 @@ vi.mock('$lib/a11y/live-region', () => ({
 	anunciarAssertive: (...args: unknown[]) => estadoMock.anunciarAssertiveMock(...args),
 }));
 
-// Sonido, haptica y musica: fuera del foco del test.
+// Sonido, háptica y música: fuera del foco del test.
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
 	precargar: (...args: unknown[]) => estadoMock.precargarMock(...args),
@@ -100,10 +104,12 @@ vi.mock('$lib/db/estado', () => ({
 
 vi.mock('$lib/motor/progresion', () => ({
 	progresar: (...args: unknown[]) => estadoMock.progresarMock(...args),
+	retroceder: (...args: unknown[]) => estadoMock.retrocederMock(...args),
 }));
 
 vi.mock('$lib/motor/progresion-sugerida', () => ({
 	evaluarProgresionesSugeridas: (...args: unknown[]) => estadoMock.evaluarMock(...args),
+	evaluarSugerenciasDeCierre: (...args: unknown[]) => estadoMock.evaluarMock(...args),
 }));
 
 vi.mock('$lib/db/sesiones', () => ({
@@ -120,12 +126,12 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: (...args: unknown[]) => estadoMock.comenzarMock(...args),
 	restaurar: (...args: unknown[]) => estadoMock.restaurarMock(...args),
-	completarSerie: () => {},
+	completarSerie: (...args: unknown[]) => estadoMock.completarSerieMock(...args),
 	corregirUltimaSerie: () => {},
-	siguienteEjercicio: () => {},
+	siguienteEjercicio: (...args: unknown[]) => estadoMock.siguienteEjercicioMock(...args),
 	registrarDolor: (...args: unknown[]) => estadoMock.registrarDolorMock(...args),
 	corregirDolor: (...args: unknown[]) => estadoMock.corregirDolorMock(...args),
-	sustituir: () => {},
+	sustituir: (...args: unknown[]) => estadoMock.sustituirMock(...args),
 	cancelar: (...args: unknown[]) => estadoMock.cancelarMock(...args),
 	descartar: (...args: unknown[]) => estadoMock.descartarMock(...args),
 	cerrar: async (...args: unknown[]) => {
@@ -134,7 +140,7 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	},
 }));
 
-// El generador: el test decide el plan (vacio para REQ-RUT-003).
+// El generador: el test decide el plan (vacío para REQ-RUT-003).
 vi.mock('$lib/motor/generador', () => ({
 	generarSesion: (...args: unknown[]) => estadoMock.generarSesionMock(...args),
 }));
@@ -221,9 +227,9 @@ describe('Plan vacio en /sesion', () => {
 
 	it('otro error de generacion (Dexie): conserva el boton inline a / y no genera', async () => {
 		// La rama {:else} del bloque de error (otra causa que el plan
-		// vacio) debe conservar su comportamiento actual: boton inline
+		// vacío) debe conservar su comportamiento actual: botón inline
 		// "Volver al inicio" -> '/'. El caso "sin perfil" no es
-		// alcanzable aca: la guarda !perfil corta antes y el layout
+		// alcanzable acá: la guarda !perfil corta antes y el layout
 		// redirige a /onboarding; el error de Dexie es la "otra causa"
 		// viva del escenario REQ-RUT-016.
 		estadoMock.obtenerHistorialMock.mockRejectedValue({ code: 'ERR-DB-READ' });
@@ -255,10 +261,10 @@ describe('Resumen de cierre: ejercicios sin series completadas', () => {
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
 		estadoMock.obtenerHistorialMock.mockReset();
 		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
-		// Una sesion en curso ya cargada en memoria, en su ultimo (unico)
+		// Una sesión en curso ya cargada en memoria, en su último (único)
 		// ejercicio: alcanza con completar esa serie para que el cierre
-		// dispare. Sin catalogo cargado, la pantalla cae al id crudo por
-		// ejercicio; sirve igual para distinguir cual entro a la lista.
+		// dispare. Sin catálogo cargado, la pantalla cae al id crudo por
+		// ejercicio; sirve igual para distinguir cuál entró a la lista.
 		estadoMock.sesionActual = {
 			tipo: 'FULL_BODY',
 			fecha_inicio: Date.now(),
@@ -270,7 +276,7 @@ describe('Resumen de cierre: ejercicios sin series completadas', () => {
 			ejecutados: [],
 			cancelada_por_dolor: false,
 		};
-		// Lo que devuelve el cierre no depende de la sesion de arriba (esta
+		// Lo que devuelve el cierre no depende de la sesión de arriba (está
 		// mockeado): incluye el ejecutado sin series que dejo registrarZonasDolor
 		// (dolor.ts) junto a uno hecho de verdad.
 		estadoMock.cerrarResultado = {
@@ -381,11 +387,11 @@ describe('Foco al arrancar el sosten de un ejercicio en segundos', () => {
 	});
 });
 
-// La segunda confirmacion del reporte de dolor ("Revisar mis zonas")
+// La segunda confirmación del reporte de dolor ("Revisar mis zonas")
 // corrige las zonas, no las acumula: si no, el registro de la serie
 // contradice la razon del bloqueo. El cableado
 // correcto es corregirDolor (no registrarDolor) con las zonas previas
-// de ESE reporte. Este test rompe si la pagina vuelve a acumular.
+// de ESE reporte. Este test rompe si la página vuelve a acumular.
 describe('Segunda confirmacion de zonas de dolor', () => {
 	let instancia: ReturnType<typeof mount>;
 
@@ -446,7 +452,7 @@ describe('Segunda confirmacion de zonas de dolor', () => {
 		reportar.click();
 		flushSync();
 
-		// Primera confirmacion: hombros. Acumula (registrarDolor).
+		// Primera confirmación: hombros. Acumula (registrarDolor).
 		checkboxZona('hombros').click();
 		flushSync();
 		buscarBoton(M.sesion.botonConfirmar)?.click();
@@ -454,7 +460,7 @@ describe('Segunda confirmacion de zonas de dolor', () => {
 		expect(estadoMock.registrarDolorMock).toHaveBeenCalledTimes(1);
 
 		// Sin sustituto disponible el flujo va a DOLOR_POOL; "Revisar mis
-		// zonas" reabre el selector con la seleccion previa.
+		// zonas" reabre el selector con la selección previa.
 		const revisar = await vi.waitFor(() => {
 			const b = buscarBoton(M.sesion.botonRevisarZonas);
 			expect(b).toBeDefined();
@@ -479,14 +485,60 @@ describe('Segunda confirmacion de zonas de dolor', () => {
 				expect.any(Number),
 			);
 		});
-		// La segunda confirmacion corrige, no vuelve a acumular.
+		// La segunda confirmación corrige, no vuelve a acumular.
 		expect(estadoMock.registrarDolorMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('la segunda confirmacion con otras zonas vuelve a anunciar el bloqueo sin sonido nuevo', async () => {
+		estadoMock.anunciarAssertiveMock.mockReset();
+		estadoMock.sonarMock.mockReset();
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await new Promise((r) => setTimeout(r, 0));
+		flushSync();
+
+		const reportar = await vi.waitFor(() => {
+			const b = buscarBoton(M.sesion.botonReportarDolor);
+			expect(b).toBeDefined();
+			return b as HTMLButtonElement;
+		});
+		reportar.click();
+		flushSync();
+
+		checkboxZona('hombros').click();
+		flushSync();
+		buscarBoton(M.sesion.botonConfirmar)?.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
+				M.sesion.anuncioBloqueadoPorDolor,
+			);
+		});
+		expect(estadoMock.sonarMock).toHaveBeenCalledWith('dolor-registrado');
+
+		buscarBoton(M.sesion.botonRevisarZonas)?.click();
+		flushSync();
+		checkboxZona('hombros').click();
+		checkboxZona('codos').click();
+		flushSync();
+		buscarBoton(M.sesion.botonConfirmar)?.click();
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(2);
+		});
+		expect(estadoMock.anunciarAssertiveMock).toHaveBeenLastCalledWith(
+			M.sesion.anuncioBloqueadoPorDolor,
+		);
+		expect(
+			estadoMock.sonarMock.mock.calls.filter((c) => c[0] === 'dolor-registrado'),
+		).toHaveLength(1);
 	});
 });
 
-// Omitir un patron anuncia que se salto el ejercicio. El anuncio es
+// Omitir un patrón anuncia que se saltó el ejercicio. El anuncio es
 // POLITE: el foco cae en el ejercicio
-// siguiente y el lector lo lee primero; assertive interrumpiria esa
+// siguiente y el lector lo lee primero; assertive interrumpiría esa
 // lectura. El texto exacto vive en M.sesion.patronOmitido.
 describe('Omitir patron desde DOLOR_POOL', () => {
 	let instancia: ReturnType<typeof mount>;
@@ -561,10 +613,10 @@ describe('Omitir patron desde DOLOR_POOL', () => {
 	});
 });
 
-// Al reanudar una sesion que quedo en el descanso (la app se cerro
+// Al reanudar una sesión que quedó en el descanso (la app se cerró
 // entre series), la pantalla pasa a la serie siguiente y dice que el
-// descanso ya concluyo. Polite, igual que el
-// anuncio de omitir: el foco lee el ejercicio y el anuncio llega despues.
+// descanso ya concluyó. Polite, igual que el
+// anuncio de omitir: el foco lee el ejercicio y el anuncio llega después.
 describe('Reanudar sesion guardada', () => {
 	let instancia: ReturnType<typeof mount>;
 
@@ -572,7 +624,7 @@ describe('Reanudar sesion guardada', () => {
 		return { id: 1, sesion, guardada_en: Date.now() };
 	}
 
-	// Serie 1 completada de 3: la app se cerro durante el descanso.
+	// Serie 1 completada de 3: la app se cerró durante el descanso.
 	function sesionEnDescanso(): SesionEnCurso {
 		return {
 			tipo: 'FULL_BODY',
@@ -663,9 +715,9 @@ describe('Reanudar sesion guardada', () => {
 	});
 });
 
-// Sugerencia de progresion: canal assertive para errores.
+// Sugerencia de progresión: canal assertive para errores.
 // La rama sin cambio (motor responde extremo) y la del catch deben anunciar
-// por la region global; el parrafo no lleva role propio.
+// por la región global; el párrafo no lleva role propio.
 describe('Sugerencia de progresion: anuncio de error', () => {
 	let instancia: ReturnType<typeof mount>;
 
@@ -692,7 +744,7 @@ describe('Sugerencia de progresion: anuncio de error', () => {
 		estadoMock.progresarMock.mockReset();
 		estadoMock.guardarEstadoMock.mockReset();
 		estadoMock.evaluarMock.mockReset();
-		// usar implementacion real con retardo para probar #live-assertive
+		// usar implementación real con retardo para probar #live-assertive
 		estadoMock.anunciarAssertiveMock.mockImplementation((msg: string) => {
 			const region = document.getElementById('live-assertive');
 			if (!region) return;
@@ -787,7 +839,7 @@ describe('Sugerencia de progresion: anuncio de error', () => {
 	});
 });
 
-// Terminar la sesion antes de su final.
+// Terminar la sesión antes de su final.
 describe('Terminar la sesion', () => {
 	let instancia: ReturnType<typeof mount>;
 
@@ -964,6 +1016,137 @@ describe('Terminar la sesion', () => {
 	});
 });
 
+// Cierre con sugerencia de bajar (ALG-13): la sugerencia
+// de bajar muestra sus textos propios, al aceptar aplica `retroceder`
+// (no `progresar`) y al rechazar avanza sin guardar hasta el
+// "Continuar" final. Espejo de la de subir.
+describe('Sugerencias de cierre con bajar', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	const EJ_DURO = { id: 'ej-duro', nombre: 'Fondo difícil', regresion_id: 'ej-facil' };
+	const EJ_FACIL_SUBE = { id: 'ej-facil-sube', nombre: 'Flexión fácil', progresion_id: 'ej-dificil' };
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		estadoMock.obtenerHistorialMock.mockReset();
+		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
+		estadoMock.anunciarPoliteMock.mockReset();
+		estadoMock.progresarMock.mockReset();
+		estadoMock.retrocederMock.mockReset();
+		estadoMock.guardarEstadoMock.mockReset();
+		estadoMock.evaluarMock.mockReset();
+		estadoMock.guardarEstadoMock.mockResolvedValue(undefined);
+		establecerCatalogo([
+			ejercicioBase({ id: 'ej-duro', nombre: 'Fondo difícil', regresion_id: 'ej-facil' }),
+			ejercicioBase({ id: 'ej-facil', nombre: 'Fondo fácil' }),
+		]);
+		estadoMock.sesionActual = {
+			tipo: 'FULL_BODY',
+			fecha_inicio: Date.now(),
+			plan: [{ ejercicio_id: 'ej-duro', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 }],
+			indice_ejercicio: 0,
+			indice_serie: 0,
+			ejecutados: [],
+			cancelada_por_dolor: false,
+		};
+		estadoMock.cerrarResultado = {
+			id: 'sesion-test-cierre-bajar',
+			fecha: Date.now(),
+			tipo: 'FULL_BODY',
+			duracion_minutos: 5,
+			cancelada_por_dolor: false,
+			ejercicios: [{ ejercicio_id: 'ej-duro', series_planificadas: 1, series_completadas: 1, reps_planificadas: 10, reps_reales: [7], rir_declarado: [1], zonas_dolor_reportadas: [] }],
+		};
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		estadoMock.sesionActual = null;
+		establecerCatalogo([]);
+	});
+
+	function buscarBoton(texto: string): HTMLButtonElement | undefined {
+		return Array.from(document.body.querySelectorAll('button')).find(
+			(el) => el.textContent?.trim() === texto,
+		);
+	}
+
+	async function llevarACierreCon(sugerencias: unknown[]): Promise<void> {
+		estadoMock.evaluarMock.mockReturnValue(sugerencias);
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		const boton = await vi.waitFor(() => {
+			const b = buscarBoton(M.sesion.botonSerieTerminada);
+			expect(b).toBeDefined();
+			return b as HTMLButtonElement;
+		});
+		boton.click();
+		flushSync();
+	}
+
+	it('la sugerencia de bajar muestra sus textos y se anuncia por la region polite', async () => {
+		await llevarACierreCon([{ ejercicio: EJ_DURO, destino_id: 'ej-facil', sentido: 'bajar' }]);
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.sesion.sugerenciaRegresionTitulo);
+		});
+		expect(document.body.textContent).toContain(M.sesion.sugerenciaRegresionPregunta('Fondo difícil'));
+		expect(buscarBoton(M.sesion.sugerenciaRegresionBotonSi)).toBeDefined();
+		expect(buscarBoton(M.sesion.sugerenciaProgresionBotonNo)).toBeDefined();
+		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
+			M.sesion.anuncioRegresion('Fondo difícil'),
+		);
+	});
+
+	it('aceptar la sugerencia de bajar aplica retroceder y guarda el estado nuevo', async () => {
+		estadoMock.retrocederMock.mockReturnValue({
+			tipo: 'cambio',
+			destino: { id: 'ej-facil', nombre: 'Fondo fácil' },
+			estado_nuevo: { ejercicio_id: 'ej-facil' },
+		});
+		await llevarACierreCon([{ ejercicio: EJ_DURO, destino_id: 'ej-facil', sentido: 'bajar' }]);
+		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.sugerenciaRegresionBotonSi)).toBeDefined();
+		});
+		buscarBoton(M.sesion.sugerenciaRegresionBotonSi)?.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(estadoMock.guardarEstadoMock).toHaveBeenCalledWith({ ejercicio_id: 'ej-facil' });
+		});
+		expect(estadoMock.retrocederMock).toHaveBeenCalledTimes(1);
+		expect((estadoMock.retrocederMock.mock.calls[0] as unknown[])[0]).toEqual(EJ_DURO);
+		expect(estadoMock.progresarMock).not.toHaveBeenCalled();
+		await vi.waitFor(() => {
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
+				M.sesion.anuncioProgresionAplicada('Fondo fácil'),
+			);
+		});
+	});
+
+	it('rechazar pasa a la sugerencia siguiente sin guardar y en la ultima deja el Continuar', async () => {
+		await llevarACierreCon([
+			{ ejercicio: EJ_DURO, destino_id: 'ej-facil', sentido: 'bajar' },
+			{ ejercicio: EJ_FACIL_SUBE, destino_id: 'ej-dificil', sentido: 'subir' },
+		]);
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.sesion.sugerenciaRegresionTitulo);
+		});
+		buscarBoton(M.sesion.sugerenciaProgresionBotonNo)?.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.sesion.sugerenciaProgresionTitulo);
+		});
+		expect(estadoMock.guardarEstadoMock).not.toHaveBeenCalled();
+		buscarBoton(M.sesion.sugerenciaProgresionBotonNo)?.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.botonContinuar)).toBeDefined();
+		});
+		expect(estadoMock.guardarEstadoMock).not.toHaveBeenCalled();
+	});
+});
 // Rótulo en DESCANSO: en descanso normal dice "Descanso"; al tocar
 // "Corregir cantidad" pasa a "Corregir cantidad" (M.sesion.corregirTitulo).
 describe('Rótulo al corregir en DESCANSO', () => {
@@ -1002,7 +1185,7 @@ describe('Rótulo al corregir en DESCANSO', () => {
 		);
 	}
 
-	// El h1 dice donde estas: en descanso es Descanso, al corregir
+	// El h1 dice dónde estás: en descanso es Descanso, al corregir
 	// es Corregir cantidad.
 	function rotulo(): string {
 		return document.body.querySelector('h1')?.textContent?.trim() ?? '';
@@ -1040,7 +1223,7 @@ describe('Rótulo al corregir en DESCANSO', () => {
 	it('debajo del tiempo dice que viene despues: ejercicio y serie', async () => {
 		await llegarADescanso();
 		// El store mockeado no avanza indice_serie al cerrar (en la app
-		// real ya avanzo): con indice 0, la siguiente es la serie 1 de 2.
+		// real ya avanzó): con índice 0, la siguiente es la serie 1 de 2.
 		expect(document.body.textContent).toContain('Después: Ejercicio de prueba, serie 1 de 2');
 	});
 
@@ -1053,7 +1236,7 @@ describe('Rótulo al corregir en DESCANSO', () => {
 	});
 });
 
-// El h1 dice donde estas: nombre del ejercicio, Descanso, Reportar
+// El h1 dice dónde estás: nombre del ejercicio, Descanso, Reportar
 // dolor o Corregir cantidad. El progreso sigue debajo como siempre.
 describe('h1 de fase en /sesion', () => {
 	let instancia: ReturnType<typeof mount>;
@@ -1119,5 +1302,535 @@ describe('h1 de fase en /sesion', () => {
 			expect(h1()).toBe(M.sesion.botonReportarDolor);
 		});
 		expect(document.activeElement).toBe(document.body.querySelector('h1'));
+	});
+});
+
+// Los tres botones del reporte de dolor tienen que estar cableados a
+// sus manejadores: sin ese cableado la pantalla se ve igual pero no
+// hace nada al pulsarlos. Cada prueba rompe si su callback pasa a
+// () => {} en +page.svelte.
+describe('Botones del reporte de dolor', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		estadoMock.obtenerHistorialMock.mockReset();
+		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
+		estadoMock.registrarDolorMock.mockReset();
+		estadoMock.corregirDolorMock.mockReset();
+		estadoMock.sustituirMock.mockReset();
+		estadoMock.cancelarMock.mockReset();
+		estadoMock.cerrarMock.mockReset();
+		estadoMock.anunciarPoliteMock.mockReset();
+		estadoMock.anunciarAssertiveMock.mockReset();
+		// El cierre pide la vista previa, que usa el generador mockeado:
+		// valor propio para no depender del orden de los describes.
+		estadoMock.generarSesionMock.mockReset();
+		estadoMock.generarSesionMock.mockReturnValue({ plan: [], patrones_sin_pool: [], patrones_fuera_del_plan: [] });
+		estadoMock.cerrarResultado = {} as SesionCompletada;
+		estadoMock.sesionActual = {
+			tipo: 'FULL_BODY',
+			fecha_inicio: Date.now(),
+			plan: [
+				{ ejercicio_id: 'ej-a', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+			],
+			indice_ejercicio: 0,
+			indice_serie: 0,
+			ejecutados: [],
+			cancelada_por_dolor: false,
+		};
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		estadoMock.sesionActual = null;
+		establecerCatalogo([]);
+	});
+
+	function buscarBoton(texto: string): HTMLButtonElement | undefined {
+		return Array.from(document.body.querySelectorAll('button')).find(
+			(el) => el.textContent?.trim() === texto,
+		);
+	}
+
+	async function abrirReporte(): Promise<void> {
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await new Promise((r) => setTimeout(r, 0));
+		flushSync();
+		const reportar = await vi.waitFor(() => {
+			const b = buscarBoton(M.sesion.botonReportarDolor);
+			expect(b).toBeDefined();
+			return b as HTMLButtonElement;
+		});
+		reportar.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.sesion.dolorZonasLeyenda);
+		});
+	}
+
+	async function confirmarZona(zona: string): Promise<void> {
+		(document.querySelector(`input[name="zonas-dolor"][value="${zona}"]`) as HTMLInputElement).click();
+		flushSync();
+		buscarBoton(M.sesion.botonConfirmar)?.click();
+		flushSync();
+	}
+
+	it('con sustituto propuesto, Continuar con el cambio sustituye, anuncia y vuelve al ejercicio', async () => {
+		establecerCatalogo([
+			ejercicioBase({ id: 'ej-a', nombre: 'Ej A', patron: 'PUSH_H', zonas_involucradas: ['hombros', 'codos'] }),
+			ejercicioBase({ id: 'ej-b', nombre: 'Ej B', patron: 'PUSH_H', zonas_involucradas: ['cuello'] }),
+		]);
+		await abrirReporte();
+		await confirmarZona('hombros');
+
+		const continuar = await vi.waitFor(() => {
+			const b = buscarBoton(M.sesion.botonContinuarCambio);
+			expect(b).toBeDefined();
+			return b as HTMLButtonElement;
+		});
+		continuar.click();
+		flushSync();
+
+		expect(estadoMock.sustituirMock).toHaveBeenCalledTimes(1);
+		expect(estadoMock.sustituirMock).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'ej-b' }),
+			expect.any(Array),
+			expect.any(Number),
+		);
+		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
+			M.sesion.anuncioContinuarSustituto('Ej B'),
+		);
+		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.botonReportarDolor)).toBeDefined();
+			expect(document.body.textContent).not.toContain(M.sesion.dolorZonasLeyenda);
+		});
+	});
+
+	it('en elegir zonas abierto desde el ejercicio, Cancelar vuelve al ejercicio sin registrar dolor', async () => {
+		establecerCatalogo([ejercicioBase({ id: 'ej-a' })]);
+		await abrirReporte();
+
+		buscarBoton(M.sesion.botonCancelar)?.click();
+		flushSync();
+
+		expect(estadoMock.registrarDolorMock).not.toHaveBeenCalled();
+		expect(estadoMock.corregirDolorMock).not.toHaveBeenCalled();
+		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.botonReportarDolor)).toBeDefined();
+			expect(document.body.textContent).not.toContain(M.sesion.dolorZonasLeyenda);
+		});
+	});
+
+	it('Interrumpir la sesión llama a cancelar y lleva al cierre', async () => {
+		establecerCatalogo([ejercicioBase({ id: 'ej-a' })]);
+		estadoMock.cerrarResultado = {
+			id: 'sesion-test-interrumpir',
+			fecha: Date.now(),
+			tipo: 'FULL_BODY',
+			duracion_minutos: 5,
+			cancelada_por_dolor: true,
+			ejercicios: [],
+		};
+		await abrirReporte();
+		await confirmarZona('hombros');
+
+		const interrumpir = await vi.waitFor(() => {
+			const b = buscarBoton(M.sesion.botonInterrumpirSesion);
+			expect(b).toBeDefined();
+			return b as HTMLButtonElement;
+		});
+		interrumpir.click();
+		flushSync();
+
+		expect(estadoMock.cancelarMock).toHaveBeenCalledTimes(1);
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCancelada);
+		});
+	});
+});
+
+// Cableado con EjercicioSesion y PostSerieSesion: la página delega el
+// marcado pero conserva la máquina y el registro. Cada prueba rompe si
+// su conexión (callback o bind) pasa a noop o a unidireccional.
+describe('Cableado con los componentes de ejercicio y post-serie', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function sesionDe(plan: SesionEnCurso['plan']): SesionEnCurso {
+		return {
+			tipo: 'FULL_BODY',
+			fecha_inicio: Date.now(),
+			plan,
+			indice_ejercicio: 0,
+			indice_serie: 0,
+			ejecutados: [],
+			cancelada_por_dolor: false,
+		};
+	}
+
+	function buscarBoton(texto: string): HTMLButtonElement | undefined {
+		return Array.from(document.body.querySelectorAll('button')).find(
+			(el) => el.textContent?.trim() === texto,
+		);
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.sesionActual = null;
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		estadoMock.obtenerHistorialMock.mockReset();
+		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
+		estadoMock.completarSerieMock.mockReset();
+		estadoMock.generarSesionMock.mockReset();
+		estadoMock.generarSesionMock.mockReturnValue({ plan: [], patrones_sin_pool: [] });
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		estadoMock.sesionActual = null;
+		establecerCatalogo([]);
+	});
+
+	// Sesión de chequeo (pregunta de esfuerzo en la última serie de cada
+	// ejercicio): el historial trae una sesión real de la semana pasada.
+	// El liveQuery entrega el historial en diferido: sin la espera, la
+	// serie cierra sin pregunta y no se llega a POST_SERIE.
+	async function montarEnChequeo(plan: SesionEnCurso['plan']): Promise<void> {
+		const ahora = Date.now();
+		estadoMock.obtenerHistorialMock.mockResolvedValue([
+			{
+				id: 'sesion-semana-pasada',
+				fecha: ahora - 8 * 24 * 60 * 60 * 1000,
+				tipo: 'FULL_BODY',
+				duracion_minutos: 30,
+				cancelada_por_dolor: false,
+				ejercicios: [],
+			},
+		]);
+		establecerCatalogo([ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla de prueba' })]);
+		estadoMock.sesionActual = sesionDe(plan);
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await new Promise((r) => setTimeout(r, 0));
+		flushSync();
+	}
+
+	async function llegarAPostSerie(): Promise<void> {
+		const serie = await vi.waitFor(() => {
+			const boton = buscarBoton(M.sesion.botonSerieTerminada);
+			expect(boton).toBeDefined();
+			return boton as HTMLButtonElement;
+		});
+		serie.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.botonContinuar)).toBeDefined();
+		});
+	}
+
+	function elegirEsfuerzo(valor: string): void {
+		(document.querySelector(`input[name="esfuerzo"][value="${valor}"]`) as HTMLInputElement).click();
+		flushSync();
+	}
+
+	it('sostén: Empezar muestra el Temporizador y al terminar registra los segundos y avanza', async () => {
+		establecerCatalogo([ejercicioBase({ id: 'ej-plancha', nombre: 'Plancha', medido_en: 'segundos' })]);
+		estadoMock.sesionActual = sesionDe([
+			{ ejercicio_id: 'ej-plancha', series: 2, reps_objetivo: 2, rir_objetivo: 2, descanso_segundos: 60 },
+		]);
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		const empezar = await vi.waitFor(() => {
+			const boton = buscarBoton(M.sesion.sostenerEmpezar);
+			expect(boton).toBeDefined();
+			return boton as HTMLButtonElement;
+		});
+		empezar.click();
+		flushSync();
+		expect(document.body.textContent).toContain(M.sesion.sostenerEtiqueta);
+		await vi.waitFor(
+			() => {
+				expect(estadoMock.completarSerieMock).toHaveBeenCalledWith(2, null, expect.any(Number));
+			},
+			{ timeout: 8000 },
+		);
+		flushSync();
+		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
+		});
+	});
+
+	it('corregir la cantidad y continuar registra la cantidad corregida', async () => {
+		await montarEnChequeo([
+			{ ejercicio_id: 'ej-a', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+		]);
+		await llegarAPostSerie();
+		buscarBoton(M.sesion.botonAjustarReps)?.click();
+		flushSync();
+		const mas = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === '+',
+		) as HTMLButtonElement;
+		expect(mas).toBeDefined();
+		mas.click();
+		flushSync();
+		elegirEsfuerzo('3');
+		buscarBoton(M.sesion.botonContinuar)?.click();
+		flushSync();
+		expect(estadoMock.completarSerieMock).toHaveBeenCalledWith(11, 3, expect.any(Number));
+	});
+
+	it('elegir esfuerzo y continuar registra ese esfuerzo', async () => {
+		await montarEnChequeo([
+			{ ejercicio_id: 'ej-a', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+		]);
+		await llegarAPostSerie();
+		elegirEsfuerzo('3');
+		buscarBoton(M.sesion.botonContinuar)?.click();
+		flushSync();
+		expect(estadoMock.completarSerieMock).toHaveBeenCalledWith(10, 3, expect.any(Number));
+		expect(document.body.textContent).not.toContain(M.sesion.errorPostSerieSinEsfuerzo);
+	});
+
+	it('continuar sin esfuerzo muestra el error y no registra', async () => {
+		await montarEnChequeo([
+			{ ejercicio_id: 'ej-a', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+		]);
+		await llegarAPostSerie();
+		buscarBoton(M.sesion.botonContinuar)?.click();
+		flushSync();
+		expect(document.body.textContent).toContain(M.sesion.errorPostSerieSinEsfuerzo);
+		expect(estadoMock.completarSerieMock).not.toHaveBeenCalled();
+	});
+
+	it('volver al ejercicio regresa a la fase de ejercicio', async () => {
+		await montarEnChequeo([
+			{ ejercicio_id: 'ej-a', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+		]);
+		await llegarAPostSerie();
+		buscarBoton(M.sesion.botonVolverAlEjercicio)?.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.botonSerieTerminada)).toBeDefined();
+		});
+		expect(buscarBoton(M.sesion.botonContinuar)).toBeUndefined();
+	});
+
+	it('continuar con esfuerzo elegido avanza a la fase de ejercicio', async () => {
+		await montarEnChequeo([
+			{ ejercicio_id: 'ej-a', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+			{ ejercicio_id: 'ej-b', series: 1, reps_objetivo: 8, rir_objetivo: 2, descanso_segundos: 60 },
+		]);
+		await llegarAPostSerie();
+		elegirEsfuerzo('1');
+		buscarBoton(M.sesion.botonContinuar)?.click();
+		flushSync();
+		expect(estadoMock.completarSerieMock).toHaveBeenCalledWith(10, 1, expect.any(Number));
+		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.botonSerieTerminada)).toBeDefined();
+		});
+	});
+});
+
+// Continuar desde POST_SERIE avanza un solo ejercicio: el anuncio nombra
+// el segundo como siguiente. Si el avance corriera dos veces, la sesión
+// saltaría al tercero y el anuncio lo nombraría a él.
+describe('Continuar desde POST_SERIE avanza un ejercicio', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function buscarBoton(texto: string): HTMLButtonElement | undefined {
+		return Array.from(document.body.querySelectorAll('button')).find(
+			(el) => el.textContent?.trim() === texto,
+		);
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.sesionActual = null;
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		estadoMock.obtenerHistorialMock.mockReset();
+		estadoMock.obtenerHistorialMock.mockResolvedValue([
+			{
+				id: 'sesion-semana-pasada',
+				fecha: Date.now() - 8 * 24 * 60 * 60 * 1000,
+				tipo: 'FULL_BODY',
+				duracion_minutos: 30,
+				cancelada_por_dolor: false,
+				ejercicios: [],
+			},
+		]);
+		estadoMock.siguienteEjercicioMock.mockReset();
+		estadoMock.siguienteEjercicioMock.mockImplementation(() => {
+			if (estadoMock.sesionActual) estadoMock.sesionActual.indice_ejercicio += 1;
+		});
+		estadoMock.anunciarPoliteMock.mockReset();
+		establecerCatalogo([
+			ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla' }),
+			ejercicioBase({ id: 'ej-b', nombre: 'Fondo' }),
+			ejercicioBase({ id: 'ej-c', nombre: 'Remo' }),
+		]);
+		estadoMock.sesionActual = {
+			tipo: 'FULL_BODY',
+			fecha_inicio: Date.now(),
+			plan: [
+				{ ejercicio_id: 'ej-a', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+				{ ejercicio_id: 'ej-b', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+				{ ejercicio_id: 'ej-c', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+			],
+			indice_ejercicio: 0,
+			indice_serie: 0,
+			ejecutados: [],
+			cancelada_por_dolor: false,
+		};
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		estadoMock.sesionActual = null;
+		estadoMock.siguienteEjercicioMock.mockReset();
+		establecerCatalogo([]);
+	});
+
+	it('elegir esfuerzo y continuar avanza una vez y anuncia el segundo ejercicio', async () => {
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await new Promise((r) => setTimeout(r, 0));
+		flushSync();
+
+		const serie = await vi.waitFor(() => {
+			const boton = buscarBoton(M.sesion.botonSerieTerminada);
+			expect(boton).toBeDefined();
+			return boton as HTMLButtonElement;
+		});
+		serie.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.botonContinuar)).toBeDefined();
+		});
+		(document.querySelector('input[name="esfuerzo"][value="3"]') as HTMLInputElement).click();
+		flushSync();
+		buscarBoton(M.sesion.botonContinuar)?.click();
+		flushSync();
+
+		expect(estadoMock.siguienteEjercicioMock).toHaveBeenCalledTimes(1);
+		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
+			M.sesion.anuncioEjercicioCompletado('Sentadilla', 0, 3, 'Fondo'),
+		);
+	});
+});
+
+// Vibración al empezar: la sesión nueva vibra `inicio` una vez al
+// presentar el primer ejercicio, antes de la primera serie; retomar una
+// guardada vibra una sola vez (no dos). Sin esta llamada la pantalla se
+// ve igual pero el primer ejercicio arranca en silencio.
+describe('Vibración al empezar la sesión', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function sesionCon(plan: SesionEnCurso['plan']): SesionEnCurso {
+		return {
+			tipo: 'FULL_BODY',
+			fecha_inicio: Date.now(),
+			plan,
+			indice_ejercicio: 0,
+			indice_serie: 0,
+			ejecutados: [],
+			cancelada_por_dolor: false,
+		};
+	}
+
+	function inicios(): unknown[][] {
+		return estadoMock.vibrarMock.mock.calls.filter((c) => c[0] === 'inicio');
+	}
+
+	function buscarBoton(texto: string): HTMLButtonElement | undefined {
+		return Array.from(document.body.querySelectorAll('button')).find(
+			(el) => el.textContent?.trim() === texto,
+		);
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.sesionActual = null;
+		estadoMock.vibrarMock.mockReset();
+		estadoMock.sonarMock.mockReset();
+		estadoMock.anunciarPoliteMock.mockReset();
+		estadoMock.completarSerieMock.mockReset();
+		estadoMock.restaurarMock.mockReset();
+		estadoMock.restaurarMock.mockImplementation((s: SesionEnCurso) => {
+			estadoMock.sesionActual = s;
+		});
+		// comenzar deja la sesión en el store: la guarda de creación solo
+		// pasa una vez, como en la aplicación real.
+		estadoMock.comenzarMock.mockReset();
+		estadoMock.comenzarMock.mockImplementation(
+			(plan: SesionEnCurso['plan'], tipo: SesionEnCurso['tipo'], ahora: number) => {
+				estadoMock.sesionActual = { ...sesionCon(plan), tipo, fecha_inicio: ahora };
+			},
+		);
+		estadoMock.generarSesionMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		estadoMock.obtenerHistorialMock.mockReset();
+		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		estadoMock.sesionActual = null;
+		estadoMock.comenzarMock.mockReset();
+		estadoMock.restaurarMock.mockReset();
+		establecerCatalogo([]);
+	});
+
+	it('sesión nueva: vibra inicio una vez antes de la primera serie', async () => {
+		establecerCatalogo([ejercicioBase({ id: 'ej-nuevo', nombre: 'Sentadilla nueva' })]);
+		estadoMock.generarSesionMock.mockReturnValue({
+			plan: [
+				{ ejercicio_id: 'ej-nuevo', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+			],
+			patrones_sin_pool: [],
+		});
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await vi.waitFor(() => {
+			expect(estadoMock.comenzarMock).toHaveBeenCalledTimes(1);
+		});
+		await vi.waitFor(() => {
+			expect(inicios()).toHaveLength(1);
+		});
+		expect(estadoMock.completarSerieMock).not.toHaveBeenCalled();
+	});
+
+	it('retomar guardada: vibra inicio una sola vez', async () => {
+		establecerCatalogo([ejercicioBase({ id: 'ej-guardado', nombre: 'Fondo guardado' })]);
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue({
+			id: 1,
+			sesion: sesionCon([
+				{ ejercicio_id: 'ej-guardado', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+			]),
+			guardada_en: Date.now(),
+		});
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		const boton = await vi.waitFor(() => {
+			const b = buscarBoton(M.sesion.botonReanudar);
+			expect(b).toBeDefined();
+			return b as HTMLButtonElement;
+		});
+		boton.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(estadoMock.restaurarMock).toHaveBeenCalledTimes(1);
+		});
+		expect(inicios()).toHaveLength(1);
+		expect(estadoMock.comenzarMock).not.toHaveBeenCalled();
 	});
 });

@@ -15,7 +15,7 @@ const DURACIONES: Record<TipoVibracion, keyof typeof rules.haptica> = {
 };
 
 // El aviso a 3 segundos es el pulso corto repetido 3 veces; el resto
-// son pulsos unicos.
+// son pulsos únicos.
 const REPETICIONES: Record<TipoVibracion, number> = {
 	inicio: 1,
 	fin: 1,

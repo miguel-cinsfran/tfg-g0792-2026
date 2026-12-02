@@ -1,6 +1,6 @@
-// Tests del store de sesion en curso (ADR-0007).
+// Tests del store de sesión en curso (ADR-0007).
 // ADR-0001: nunca Date.now() en tests; usar timestamp literal AHORA.
-// ADR-0012: vecino al codigo, fake-indexeddb para integracion con Dexie.
+// ADR-0012: vecino al código, fake-indexeddb para integración con Dexie.
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
@@ -133,7 +133,7 @@ describe('sesion store - dolor del ejercicio en curso', () => {
 	it('corregirDolor quita las zonas que el reporte ya no confirma y agrega las nuevas', () => {
 		comenzar(plan3Ejercicios(), 'FULL_BODY' as TipoSesion, AHORA);
 		registrarDolor(['hombros', 'codos'], AHORA);
-		// Segunda confirmacion del mismo reporte: quita codos, agrega rodillas.
+		// Segunda confirmación del mismo reporte: quita codos, agrega rodillas.
 		corregirDolor(['hombros', 'codos'], ['hombros', 'rodillas'], AHORA);
 		const sesion = obtenerSesion()!;
 		expect(sesion.ejecutados[0].zonas_dolor_reportadas).toEqual(['hombros', 'rodillas']);
@@ -190,18 +190,18 @@ describe('sesion store - cerrar con Dexie', () => {
 		expect(resultado.ejercicios).toHaveLength(1);
 		expect(obtenerSesion()).toBeNull();
 
-		// Verificar que la sesion se persistio en Dexie.
+		// Verificar que la sesión se persistio en Dexie.
 		const sesiones = await db.sesiones.toArray();
 		expect(sesiones).toHaveLength(1);
 		expect(sesiones[0].id).toBe(resultado.id);
 	});
 });
 
-// F-03.2 registro por excepcion: en el caso comun (fuera de la sesion de
-// chequeo, o series previas a la ultima de cada ejercicio dentro de ella)
+// F-03.2 registro por excepción: en el caso común (fuera de la sesión de
+// chequeo, o series previas a la última de cada ejercicio dentro de ella)
 // la serie se cierra con reps_reales = reps_objetivo y rir_declarado = null
-// sin pedir confirmacion. La accion "Registrar otra cantidad" en el
-// descanso permite corregir el valor recien registrado.
+// sin pedir confirmación. La acción "Registrar otra cantidad" en el
+// descanso permite corregir el valor recién registrado.
 describe('sesion store - registro por excepcion (F-03.2)', () => {
 	it('caso comun: serie completada registra reps=objetivo y rir=null', () => {
 		comenzar(plan3Ejercicios(), 'FULL_BODY' as TipoSesion, AHORA);
@@ -224,16 +224,16 @@ describe('sesion store - registro por excepcion (F-03.2)', () => {
 
 	it('"Registrar otra cantidad" corrige la ultima serie sin afectar a las demas', () => {
 		comenzar(plan3Ejercicios(), 'FULL_BODY' as TipoSesion, AHORA);
-		// Tres series comunes (caso por excepcion).
+		// Tres series comunes (caso por excepción).
 		completarSerie(8, null, AHORA);
 		completarSerie(8, null, AHORA);
 		completarSerie(8, null, AHORA);
-		// El usuario hizo 6 en la ultima; corrige desde el descanso.
+		// El usuario hizo 6 en la última; corrige desde el descanso.
 		corregirUltimaSerie(6, AHORA);
 		const sesion = obtenerSesion()!;
 		expect(sesion.ejecutados[0].reps_reales).toEqual([8, 8, 6]);
 		expect(sesion.ejecutados[0].rir_declarado).toEqual([null, null, null]);
-		// El indice de serie NO se mueve: la correccion es in-place.
+		// El índice de serie NO se mueve: la corrección es in-place.
 		expect(sesion.indice_serie).toBe(3);
 	});
 
@@ -251,9 +251,9 @@ describe('sesion store - registro por excepcion (F-03.2)', () => {
 
 	it('caso chequeo: la serie de esfuerzo guarda el rir y reps_reales (no null)', () => {
 		comenzar(plan3Ejercicios(), 'FULL_BODY' as TipoSesion, AHORA);
-		// En sesion de chequeo la ultima serie del ejercicio guarda esfuerzo.
+		// En sesión de chequeo la última serie del ejercicio guarda esfuerzo.
 		completarSerie(8, null, AHORA); // primera serie: sin pregunta
-		completarSerie(7, 3, AHORA);    // ultima: con pregunta de esfuerzo
+		completarSerie(7, 3, AHORA);    // última: con pregunta de esfuerzo
 		const sesion = obtenerSesion()!;
 		expect(sesion.ejecutados[0].reps_reales).toEqual([8, 7]);
 		expect(sesion.ejecutados[0].rir_declarado).toEqual([null, 3]);

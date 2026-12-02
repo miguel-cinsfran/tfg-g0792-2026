@@ -2,7 +2,7 @@
 //
 // Wiring de las consultas reactivas de la UI (suscribirPerfil /
 // suscribirBloqueados): centralizan el liveQuery y el mapeo de error
-// que cada ruta repetia a mano.
+// que cada ruta repetía a mano.
 
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
