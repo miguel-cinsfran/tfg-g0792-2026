@@ -112,7 +112,7 @@ describe('corregirUltimaSerie (F-03.2 registro por excepcion)', () => {
 		const s5 = corregirUltimaSerie(s4, 4, AHORA);
 		// ej-a queda como estaba
 		expect(s5.ejecutados[0].reps_reales).toEqual([10, 9]);
-		// ej-b recibe la correccion en su ultima serie
+		// ej-b recibe la corrección en su última serie
 		expect(s5.ejecutados[1].reps_reales).toEqual([4]);
 		expect(s5.ejecutados[1].rir_declarado).toEqual([2]);
 	});

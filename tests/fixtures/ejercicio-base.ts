@@ -1,5 +1,5 @@
 // Builder de Ejercicio para tests del motor (ADR-0012 regla 3).
-// Devuelve un ejercicio valido y completo; cada test ajusta solo lo
+// Devuelve un ejercicio válido y completo; cada test ajusta solo lo
 // que le importa via overrides.
 
 import type { Ejercicio } from '$lib/motor/schema';

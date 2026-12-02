@@ -1,9 +1,9 @@
 // Procesar serie completada y avance al siguiente ejercicio. Cubre el
-// progreso DENTRO de la sesion; el ciclo de vida vive en cierre.ts.
+// progreso DENTRO de la sesión; el ciclo de vida vive en cierre.ts.
 
 import type { EjercicioEjecutado, SesionEnCurso } from './schema.js';
 
-// Entrada nueva en ejecutados para el slot actual. Tambien la usa
+// Entrada nueva en ejecutados para el slot actual. También la usa
 // dolor.ts cuando el dolor llega antes de la primera serie.
 export function crearEjecutado(sesion: SesionEnCurso): EjercicioEjecutado {
 	const slot = sesion.plan[sesion.indice_ejercicio];
@@ -24,7 +24,7 @@ function indiceEjecutadoActual(sesion: SesionEnCurso): number {
 }
 
 // Acumula la serie sin tocar IndexedDB (solo se escribe al cerrar).
-// `rir_declarado` entra como numero o null si la serie no pregunto
+// `rir_declarado` entra como número o null si la serie no preguntó
 // esfuerzo. `_ahora` queda reservado: la marca por serie no se persiste
 // en MVP.
 export function aplicarSerieCompletada(
@@ -52,7 +52,7 @@ export function aplicarSerieCompletada(
 	return { ...sesion, ejecutados, indice_serie: sesion.indice_serie + 1 };
 }
 
-// Posiciona los indices en el siguiente del plan.
+// Posiciona los índices en el siguiente del plan.
 export function pasarSiguienteEjercicio(sesion: SesionEnCurso, _ahora: number): SesionEnCurso {
 	if (sesion.indice_ejercicio >= sesion.plan.length) {
 		throw new Error('pasarSiguienteEjercicio: la sesion ya no tiene ejercicio en curso');
@@ -60,8 +60,8 @@ export function pasarSiguienteEjercicio(sesion: SesionEnCurso, _ahora: number): 
 	return { ...sesion, indice_ejercicio: sesion.indice_ejercicio + 1, indice_serie: 0 };
 }
 
-// Reemplaza el ultimo `reps_reales` por un valor corregido, manteniendo
-// `rir_declarado` intacto (la correccion es de la cantidad, no del esfuerzo).
+// Reemplaza el último `reps_reales` por un valor corregido, manteniendo
+// `rir_declarado` intacto (la corrección es de la cantidad, no del esfuerzo).
 export function corregirUltimaSerie(
 	sesion: SesionEnCurso,
 	reps_reales: number,

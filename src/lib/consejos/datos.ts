@@ -4,13 +4,13 @@ export interface Consejo {
 	id: string;
 	familia: FamiliaConsejo;
 	texto: string;
-	// Solo en la familia tecnica: id del ejercicio de catalogo.json cuya
-	// descripcion respalda el texto.
+	// Solo en la familia técnica: id del ejercicio de catalogo.json cuya
+	// descripción respalda el texto.
 	fuente?: string;
 }
 
-// Regla dura: los textos de tecnica repiten literalmente una afirmacion de
-// la descripcion del ejercicio citado en fuente; los de uso_app se
+// Regla dura: los textos de técnica repiten literalmente una afirmación de
+// la descripción del ejercicio citado en fuente; los de uso_app se
 // verifican leyendo la app. La salud queda fuera del pool.
 export const CONSEJOS: Consejo[] = [
 	{

@@ -1,13 +1,13 @@
 // Cierra el hueco del cast de templates.json en reglas.ts: el compilador
-// no puede verificar literales de union en un import JSON (de ahi el
-// `as TemplatesShape`), asi que este test valida en runtime lo que el
+// no puede verificar literales de unión en un import JSON (de ahí el
+// `as TemplatesShape`), así que este test valida en runtime lo que el
 // cast silencia (ADR-0003 regla 3). rules y objetivos no lo necesitan:
-// su asignacion tipada si la verifica el compilador.
+// su asignación tipada si la verifica el compilador.
 import { describe, it, expect } from 'vitest';
 import { templates } from './reglas';
 import { PATRONES, SUBPATRONES_CORE, TIPOS_SESION } from './schema';
 
-// Se itera por TIPOS_SESION y no por Object.entries: el JSON ademas
+// Se itera por TIPOS_SESION y no por Object.entries: el JSON además
 // trae claves de metadata (_meta, _prioridad_series) que no son templates.
 describe('templates.json contra el contrato', () => {
 	it('cada slot usa un patron de PATRONES y un subpatron de SUBPATRONES_CORE', () => {

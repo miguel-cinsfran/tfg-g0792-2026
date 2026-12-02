@@ -1,10 +1,10 @@
 // Modelo de Datos del MVP
 //
 // Esquema completo de los almacenes IndexedDB.
-// Es la fuente de verdad unica del schema. Sustituye al motor-biomecanico-00-schema.md.
+// Es la fuente de verdad única del schema. Sustituye al motor-biomecanico-00-schema.md.
 //
 // Solo almacenes del MVP. Panteon, paquetes de sonido, trofeos
-// y todo lo relacionado con gamificacion avanzada se añade cuando
+// y todo lo relacionado con gamificación avanzada se añade cuando
 // se implemente (v1.3).
 
 // ============================================================
@@ -21,7 +21,7 @@
 export const NIVELES = ["principiante", "intermedio", "avanzado"] as const;
 export type Nivel = (typeof NIVELES)[number];
 
-export const OBJETIVOS = ["fuerza", "hipertrofia", "resistencia", "perdida_peso"] as const;
+export const OBJETIVOS = ["fuerza", "hipertrofia", "resistencia"] as const;
 export type Objetivo = (typeof OBJETIVOS)[number];
 
 export const SPLITS = ["FULL_BODY", "UPPER_LOWER"] as const;
@@ -40,14 +40,14 @@ export const ZONAS = ["hombros", "codos", "muñecas", "lumbar", "rodillas", "tob
 export type Zona = (typeof ZONAS)[number];
 
 // ============================================================
-// Almacen: Perfil (singleton, id = 1)
+// Almacén: Perfil (singleton, id = 1)
 // ============================================================
 
 export interface Perfil {
   id: 1;
   nombre: string;
   anio_nacimiento: number;
-  peso_kg: number;
+  peso_kg?: number;
   altura_cm?: number;
 
   disclaimer_aceptado: boolean;
@@ -60,7 +60,7 @@ export interface Perfil {
   // (ejercicios sin regresion_id). Ausente en perfiles viejos = [].
   grupos_desde_base?: ("PUSH" | "PULL" | "LEGS" | "CORE")[];
 
-  // Solo se compensa el patron mas debil. Si hay mas de uno debil,
+  // Solo se compensa el patrón más débil. Si hay más de uno débil,
   // se toma el de mayor diferencia con el nivel global.
   ajuste_desbalance_activo: AjusteDesbalance | null;
 
@@ -71,7 +71,7 @@ export interface Perfil {
   split: Split;
 
   zonas_dolor_preexistente: Zona[];
-  // Barra o anclaje de suspension para el patron de traccion.
+  // Barra o anclaje de suspensión para el patrón de tracción.
   tiene_anclaje: boolean;
 
   fecha_primera_sesion: number | null;
@@ -85,28 +85,28 @@ export interface AjusteDesbalance {
 }
 
 // ============================================================
-// Almacen: Ejercicios (catalogo inmutable)
+// Almacén: Ejercicios (catálogo inmutable)
 // ============================================================
 
 export interface Ejercicio {
-  id: string;                // slug estable del catalogo, ej. "ej-001-push-h-flexion-pared"
+  id: string;                // slug estable del catálogo, ej. "ej-001-push-h-flexion-pared"
   nombre: string;
   patron: Patron;
   subpatron?: SubpatronCore; // solo para CORE
   nivel_requerido: Nivel;
   zonas_involucradas: Zona[];
-  // Solo traccion (PULL_H y PULL_V) pide barra o anclaje.
+  // Solo tracción (PULL_H y PULL_V) pide barra o anclaje.
   requiere_anclaje: boolean;
 
   reps_iniciales: number;    // cuando el usuario llega a esta variante por primera vez
 
   // Unidad de medida del ejercicio. Ausente = 'repeticiones'. Para
-  // 'segundos' (isometricos: planchas, dead hang, hollow) los campos
+  // 'segundos' (isométricos: planchas, dead hang, hollow) los campos
   // reps_* de todo el sistema cuentan segundos sostenidos; el motor es
-  // agnostico a la unidad, solo la UI cambia cronometro y rotulos.
+  // agnóstico a la unidad, solo la UI cambia cronómetro y rótulos.
   medido_en?: 'repeticiones' | 'segundos';
 
-  // Cadena de progresion lineal: cada ejercicio apunta al siguiente y al anterior.
+  // Cadena de progresión lineal: cada ejercicio apunta al siguiente y al anterior.
   // null si es el extremo de la cadena.
   progresion_id: string | null;
   regresion_id: string | null;
@@ -128,12 +128,12 @@ export interface DescripcionPropioceptiva {
 }
 
 // ============================================================
-// Sesion en curso: plan generado por ALG-04
+// Sesión en curso: plan generado por ALG-04
 // ============================================================
 // EjercicioPlanificado es lo que devuelve `generarSesion` (ALG-04)
 // y lo que consume el store `lib/stores/sesion.svelte.ts` (ADR-0007)
-// como entrada para crear la sesion en memoria. No se persiste como
-// tal; se transforma en `EjercicioEjecutado` al cerrar la sesion.
+// como entrada para crear la sesión en memoria. No se persiste como
+// tal; se transforma en `EjercicioEjecutado` al cerrar la sesión.
 // Justificacion: docs/arquitectura.md ADR-0007.
 
 export interface EjercicioPlanificado {
@@ -145,24 +145,24 @@ export interface EjercicioPlanificado {
 }
 
 // ============================================================
-// Sesion en curso: estado volatil del flujo F-03 (ADR-0007)
+// Sesión en curso: estado volátil del flujo F-03 (ADR-0007)
 // ============================================================
 // Vive solo en memoria, dentro del store lib/stores/sesion.svelte.ts.
-// NO se persiste: si el usuario recarga, se pierde (contrato explicito
+// NO se persiste: si el usuario recarga, se pierde (contrato explícito
 // del MVP, ADR-0007 regla 3). Al terminar (completa o cancelada por
 // dolor) se convierte en SesionCompletada via cerrarSesionEnCurso
-// (src/lib/motor/cierre.ts), que tambien devuelve los EstadoEjercicio
+// (src/lib/motor/cierre.ts), que también devuelve los EstadoEjercicio
 // actualizados para que la capa db los persista juntos.
 
 export interface SesionEnCurso {
   tipo: TipoSesion;
   fecha_inicio: number;
 
-  // Plan generado por ALG-04. Una sustitucion por dolor (ALG-06)
+  // Plan generado por ALG-04. Una sustitución por dolor (ALG-06)
   // reemplaza la entrada del ejercicio actual por la del sustituto.
   plan: EjercicioPlanificado[];
 
-  indice_ejercicio: number;  // posicion del ejercicio actual en plan, desde 0
+  indice_ejercicio: number;  // posición del ejercicio actual en plan, desde 0
   indice_serie: number;      // serie en curso del ejercicio actual, desde 0
 
   // Resultados acumulados: una entrada por ejercicio iniciado, en el
@@ -173,7 +173,7 @@ export interface SesionEnCurso {
 }
 
 // ============================================================
-// Almacen: Estado de Ejercicios (estado actual por ejercicio)
+// Almacén: Estado de Ejercicios (estado actual por ejercicio)
 // ============================================================
 
 export interface EstadoEjercicio {
@@ -186,17 +186,17 @@ export interface EstadoEjercicio {
   fecha_revision: number | null;
   fecha_ultimo_uso: number | null;
 
-  // Reintroduccion gradual post-dolor (ALG-08). null = no esta en
-  // reintroduccion (volumen normal). N > 0 = quedan N sesiones a volumen
+  // Reintroducción gradual post-dolor (ALG-08). null = no está en
+  // reintroducción (volumen normal). N > 0 = quedan N sesiones a volumen
   // reducido (RULE-DOLOR-REINTRO-PORCENTAJE) antes de volver al completo;
-  // se decrementa cada sesion en que el ejercicio se usa, hasta llegar a 0
-  // (que se normaliza a null). Los EstadoEjercicio previos a esta version no
+  // se decrementa cada sesión en que el ejercicio se usa, hasta llegar a 0
+  // (que se normaliza a null). Los EstadoEjercicio previos a esta versión no
   // tienen el campo: tratar `undefined` igual que `null`.
   reintroduccion_sesiones_restantes?: number | null;
 }
 
 // ============================================================
-// Almacen: Sesiones Completadas (historial inmutable)
+// Almacén: Sesiones Completadas (historial inmutable)
 // ============================================================
 
 export interface SesionCompletada {
@@ -214,18 +214,18 @@ export interface EjercicioEjecutado {
   series_completadas: number;
   reps_planificadas: number;
   reps_reales: number[];     // una entrada por serie completada
-  // Una entrada por serie completada. null = en esa serie no se pregunto
-  // el esfuerzo (la pregunta sale solo en la sesion de chequeo semanal,
-  // ultima serie de cada ejercicio; ver src/lib/motor/chequeo.ts).
+  // Una entrada por serie completada. null = en esa serie no se preguntó
+  // el esfuerzo (la pregunta sale solo en la sesión de chequeo semanal,
+  // última serie de cada ejercicio; ver src/lib/motor/chequeo.ts).
   rir_declarado: (number | null)[];
   // Si hubo reporte de dolor durante este ejercicio, las zonas reportadas.
-  // Lista vacia si no hubo. El registro completo del evento (con fecha,
+  // Lista vacía si no hubo. El registro completo del evento (con fecha,
   // estado bloqueado/resuelto, etc.) vive en historial_dolor.
   zonas_dolor_reportadas: Zona[];
 }
 
 // ============================================================
-// Almacen: Historial de Dolor (registro inmutable)
+// Almacén: Historial de Dolor (registro inmutable)
 // ============================================================
 
 export interface RegistroDolor {
@@ -239,13 +239,13 @@ export interface RegistroDolor {
 // ============================================================
 // Resumen de almacenes Dexie
 // ============================================================
-// CUATRO almacenes. El catalogo de ejercicios NO es un almacen Dexie:
+// CUATRO almacenes. El catálogo de ejercicios NO es un almacén Dexie:
 // vive en static/data/catalogo.json y se carga en memoria al iniciar
-// la app. Decision tomada para mantener una sola fuente de verdad del
-// contenido (el JSON) y evitar desincronizacion al actualizar la app.
+// la app. Decisión tomada para mantener una sola fuente de verdad del
+// contenido (el JSON) y evitar desincronización al actualizar la app.
 // Los IDs de ejercicios que aparecen en EstadoEjercicio, EjercicioEjecutado
-// y RegistroDolor son referencias al catalogo en memoria, resueltas en
-// codigo (no son foreign keys de Dexie).
+// y RegistroDolor son referencias al catálogo en memoria, resueltas en
+// código (no son foreign keys de Dexie).
 
 export interface SchemaDB {
   perfil: Perfil;             // un solo registro con id=1
@@ -254,7 +254,7 @@ export interface SchemaDB {
   historial_dolor: RegistroDolor;
 }
 
-// Los indices que Dexie necesita:
+// Los índices que Dexie necesita:
 // perfil:           id (siempre 1)
 // estado_ejercicios: ejercicio_id, bloqueado
 // sesiones:         id, fecha

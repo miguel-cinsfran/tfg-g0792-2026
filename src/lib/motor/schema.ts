@@ -1,4 +1,4 @@
-// Re-export desde motor/schema.ts (raiz) para que el codigo importe
+// Re-export desde motor/schema.ts (raíz) para que el código importe
 // desde $lib/motor/schema sin rutas relativas largas.
 
 export type {

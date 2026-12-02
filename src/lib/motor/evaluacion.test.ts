@@ -77,14 +77,14 @@ describe('evaluarNivelInicial (ALG-01)', () => {
 			AHORA,
 		);
 		expect(r.evaluacion_por_patron.PULL).toBe('principiante');
-		// global intermedio (PUSH/LEGS/CORE intermedio) -> PULL es el debil.
+		// global intermedio (PUSH/LEGS/CORE intermedio) -> PULL es el débil.
 		expect(r.nivel_global).toBe('intermedio');
 		expect(r.ajuste_desbalance_activo?.patron).toBe('PULL');
 	});
 
 	it('el patron mas debil es el de mayor diferencia con el global', () => {
 		// PUSH/PULL/LEGS avanzado, CORE principiante -> global avanzado,
-		// CORE dif 2 es el mas debil.
+		// CORE dif 2 es el más débil.
 		const r = evaluarNivelInicial(
 			entrada({ reps_push: 20, reps_pull: 12, reps_legs: 50, segundos_core: 10 }),
 			AHORA,
@@ -97,9 +97,9 @@ describe('evaluarNivelInicial (ALG-01)', () => {
 		// Global avanzado (PUSH y PULL avanzado, count 2 sin empate),
 		// LEGS intermedio (dif 1) y CORE principiante (dif 2) -> CORE.
 		// Nota: el empate exacto de diferencias es inalcanzable con 4
-		// patrones y moda conservadora (dos debiles al mismo nivel
+		// patrones y moda conservadora (dos débiles al mismo nivel
 		// empatan la moda y bajan el global); la prioridad PULL > PUSH >
-		// LEGS > CORE del codigo queda como rama defensiva fiel a la spec.
+		// LEGS > CORE del código queda como rama defensiva fiel a la spec.
 		const r = evaluarNivelInicial(
 			entrada({ reps_push: 20, reps_pull: 12, reps_legs: 20, segundos_core: 10 }),
 			AHORA,

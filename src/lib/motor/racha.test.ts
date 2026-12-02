@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { calcularRacha, calcularMejorRacha } from './racha';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
 
-// AHORA del proyecto es miercoles 10 jun 2026 12:00 local. Para que los
-// limites de semana (lunes a domingo, hora local) queden explicitos,
-// aqui las fechas se construyen directamente con el constructor local.
-const AHORA = new Date(2026, 5, 10, 12).getTime(); // miercoles 10 jun
+// AHORA del proyecto es miércoles 10 jun 2026 12:00 local. Para que los
+// límites de semana (lunes a domingo, hora local) queden explícitos,
+// aquí las fechas se construyen directamente con el constructor local.
+const AHORA = new Date(2026, 5, 10, 12).getTime(); // miércoles 10 jun
 
 function sesionEl(anio: number, mesIndice: number, dia: number, hora = 10) {
 	return sesionBase({
@@ -36,7 +36,7 @@ describe('calcularRacha (ALG-11)', () => {
 			sesionEl(2026, 5, 1),
 			sesionEl(2026, 5, 3),
 			sesionEl(2026, 5, 5),
-			// Semana actual: solo una sesion todavia.
+			// Semana actual: solo una sesión todavía.
 			sesionEl(2026, 5, 9),
 		];
 		expect(calcularRacha(sesiones, 3, AHORA)).toBe(2);
@@ -56,11 +56,11 @@ describe('calcularRacha (ALG-11)', () => {
 
 	it('una semana incumplida en el medio corta la racha', () => {
 		const sesiones = [
-			// Semana del 25 al 31 de mayo: cumplida pero queda detras del hueco.
+			// Semana del 25 al 31 de mayo: cumplida pero queda detrás del hueco.
 			sesionEl(2026, 4, 25),
 			sesionEl(2026, 4, 27),
 			sesionEl(2026, 4, 29),
-			// Semana del 1 al 7 de junio: solo 1 sesion (incumplida).
+			// Semana del 1 al 7 de junio: solo 1 sesión (incumplida).
 			sesionEl(2026, 5, 3),
 			// Semana actual cumplida.
 			sesionEl(2026, 5, 8),
@@ -94,14 +94,14 @@ describe('calcularRacha (ALG-11)', () => {
 		expect(() => calcularRacha([], 0, AHORA)).toThrow();
 	});
 
-	// El conteo es por DIAS DISTINTOS, no por sesiones. El perfil
-	// declara `dias_semana` (cuantos dias por semana entrena el usuario)
-	// y dos turnos el mismo dia no deben contar doble.
+	// El conteo es por DÍAS DISTINTOS, no por sesiones. El perfil
+	// declara `dias_semana` (cuántos días por semana entrena el usuario)
+	// y dos turnos el mismo día no deben contar doble.
 	it('dos sesiones el mismo dia con meta 2 NO cumple la semana', () => {
-		// Semana actual: lunes 8 jun a domingo 14 jun. AHORA es miercoles 10.
+		// Semana actual: lunes 8 jun a domingo 14 jun. AHORA es miércoles 10.
 		const sesiones = [
-			sesionEl(2026, 5, 9, 9), // martes manana
-			sesionEl(2026, 5, 9, 18), // martes tarde (mismo dia)
+			sesionEl(2026, 5, 9, 9), // martes mañana
+			sesionEl(2026, 5, 9, 18), // martes tarde (mismo día)
 		];
 		expect(calcularRacha(sesiones, 2, AHORA)).toBe(0);
 	});
@@ -109,7 +109,7 @@ describe('calcularRacha (ALG-11)', () => {
 	it('dos sesiones en dos dias distintos con meta 2 SI cumple la semana', () => {
 		const sesiones = [
 			sesionEl(2026, 5, 9), // martes
-			sesionEl(2026, 5, 10, 9), // miercoles
+			sesionEl(2026, 5, 10, 9), // miércoles
 		];
 		expect(calcularRacha(sesiones, 2, AHORA)).toBe(1);
 	});
@@ -133,7 +133,7 @@ describe('calcularMejorRacha (ALG-11, mejor historica)', () => {
 			// Semana del 18 al 24 de mayo.
 			sesionEl(2026, 4, 18),
 			sesionEl(2026, 4, 20),
-			// Semana actual: una sola sesion.
+			// Semana actual: una sola sesión.
 			sesionEl(2026, 5, 9),
 		];
 		expect(calcularRacha(sesiones, 2, AHORA)).toBe(0);
@@ -147,7 +147,7 @@ describe('calcularMejorRacha (ALG-11, mejor historica)', () => {
 			// Hueco. Corrida de 2: semanas del 11 y del 18 de mayo.
 			sesionEl(2026, 4, 11),
 			sesionEl(2026, 4, 18),
-			// Hueco (semana del 25 de mayo vacia). Semana del 1 de junio.
+			// Hueco (semana del 25 de mayo vacía). Semana del 1 de junio.
 			sesionEl(2026, 5, 1),
 		];
 		expect(calcularMejorRacha(sesiones, 1, AHORA)).toBe(2);
@@ -168,8 +168,8 @@ describe('calcularMejorRacha (ALG-11, mejor historica)', () => {
 		expect(calcularMejorRacha(sesiones, 1, AHORA)).toBe(1);
 	});
 
-	// Con meta 1, dos sesiones el mismo dia sigue valiendo (la semana
-	// cumple con un solo dia), pero con meta 2 NO cumple.
+	// Con meta 1, dos sesiones el mismo día sigue valiendo (la semana
+	// cumple con un solo día), pero con meta 2 NO cumple.
 	it('con meta 1, dos sesiones el mismo dia si cumple', () => {
 		const sesiones = [sesionEl(2026, 5, 9, 9), sesionEl(2026, 5, 9, 18)];
 		expect(calcularMejorRacha(sesiones, 1, AHORA)).toBe(1);

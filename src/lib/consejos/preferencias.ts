@@ -1,4 +1,4 @@
-// Default encendido (la musica es opt-in): en una app screen-reader-first, contenido sin anuncio seria invisible.
+// Default encendido (la música es opt-in): en una app screen-reader-first, contenido sin anuncio sería invisible.
 
 const CLAVE_ACTIVADOS = 'consejos-activados';
 const CLAVE_ANUNCIAR = 'consejos-anunciar';

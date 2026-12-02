@@ -68,11 +68,11 @@
   },
 
   "presupuesto": {
-    "RULE-PRESUPUESTO-TRABAJO-SEG-POR-SERIE": 40,
-"RULE-PRESUPUESTO-CALENTAMIENTO-SEG": 0,
+    "RULE-PRESUPUESTO-SEG-POR-REPETICION": 3,
+		"RULE-PRESUPUESTO-CALENTAMIENTO-SEG": 0,
 		"RULE-PRESUPUESTO-MIN-SERIES": 2,
-		"_nota": "Estimacion fija para el presupuesto de tiempo por sesion. TRABAJO_SEG_POR_SERIE es deliberadamente conservadora (sobrestima isometrico a proposito); CALENTAMIENTO_SEG se deja en 0 (el calentamiento se elimino); MIN_SERIES es el piso tras recortar. Ver motor/decisiones.md."
-  },
+		"_nota": "Estimacion del tiempo de trabajo por serie a partir de lo planificado: cada repeticion cuesta SEG-POR-REPETICION segundos y cada serie por tiempo cuesta sus segundos. El descanso se suma por cada serie. CALENTAMIENTO_SEG se deja en 0 (el calentamiento se elimino); MIN_SERIES es el piso tras recortar. Ver motor/decisiones.md."
+	},
 
   "rendimiento_ui": {
     "RNF-09-LATENCIA-MAX-MS": 300,

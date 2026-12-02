@@ -1,4 +1,4 @@
-// Nivel global desde la evaluacion inicial. Umbrales en rules.evaluacion_inicial.
+// Nivel global desde la evaluación inicial. Umbrales en rules.evaluacion_inicial.
 
 import type { AjusteDesbalance, Nivel, Patron, Zona } from './schema.js';
 import { NIVELES } from './schema.js';
@@ -17,20 +17,20 @@ export interface EntradaEvaluacion {
 	reps_pull: number;
 	reps_legs: number;
 	segundos_core: number;
-	// Sin anclaje no hay evaluacion de PULL: queda en principiante con 0 reps.
+	// Sin anclaje no hay evaluación de PULL: queda en principiante con 0 reps.
 	tiene_anclaje: boolean;
 }
 
 export interface ResultadoEvaluacion {
 	nivel_global: Nivel;
 	evaluacion_por_patron: Record<'PUSH' | 'PULL' | 'LEGS' | 'CORE', Nivel>;
-	// null si no hay patron debil. En MVP se guarda y se informa, pero
+	// null si no hay patrón débil. En MVP se guarda y se informa, pero
 	// no modifica el volumen.
 	ajuste_desbalance_activo: AjusteDesbalance | null;
 }
 
 // Grupo evaluable en el alta y su correspondencia con patrones del
-// catalogo. El generador filtra nivel por grupo, no por global.
+// catálogo. El generador filtra nivel por grupo, no por global.
 export const PATRONES_POR_GRUPO = {
 	PUSH: ['PUSH_H', 'PUSH_V'],
 	PULL: ['PULL_H', 'PULL_V'],
@@ -47,7 +47,7 @@ export function grupoDePatron(patron: Patron): GrupoEvaluable {
 	throw new RangeError(`Patron desconocido: ${patron}`);
 }
 
-// Dice si las zonas con dolor declarado vacian el pool de TODOS los
+// Dice si las zonas con dolor declarado vacían el pool de TODOS los
 // patrones del grupo (mismo criterio que el generador). El alta
 // saltea la prueba de un grupo vaciado: no se va a entrenar.
 export function grupoVaciadoPorDolor(
@@ -72,9 +72,21 @@ function clasificar(valor: number, maxPrincipiante: number, maxIntermedio: numbe
 
 // `ahora` fija fecha_inicio y fecha_revision del ajuste de desbalance.
 export function evaluarNivelInicial(entrada: EntradaEvaluacion, ahora: number): ResultadoEvaluacion {
-	const ev = rules.evaluacion_inicial;
+	const porPatron = nivelPorPatron(entrada);
+	const nivelGlobal = nivelGlobalPorModa(porPatron);
+	const masDebil = patronMasDebil(porPatron, nivelGlobal);
+	return {
+		nivel_global: nivelGlobal,
+		evaluacion_por_patron: porPatron,
+		ajuste_desbalance_activo: ajustePorDesbalance(masDebil, ahora),
+	};
+}
 
-	const porPatron: ResultadoEvaluacion['evaluacion_por_patron'] = {
+function nivelPorPatron(
+	entrada: EntradaEvaluacion,
+): ResultadoEvaluacion['evaluacion_por_patron'] {
+	const ev = rules.evaluacion_inicial;
+	return {
 		PUSH: clasificar(entrada.reps_push, ev['RULE-EVAL-PUSH-PRINC-MAX'], ev['RULE-EVAL-PUSH-INT-MAX']),
 		PULL: entrada.tiene_anclaje
 			? clasificar(entrada.reps_pull, ev['RULE-EVAL-PULL-PRINC-MAX'], ev['RULE-EVAL-PULL-INT-MAX'])
@@ -86,9 +98,11 @@ export function evaluarNivelInicial(entrada: EntradaEvaluacion, ahora: number): 
 			ev['RULE-EVAL-CORE-INT-MAX-SEG'],
 		),
 	};
+}
 
-	// nivel_global = moda de los cuatro; empate gana el mas conservador.
-	// NIVELES ya esta en orden conservador -> ">" estricto deja al primero.
+function nivelGlobalPorModa(porPatron: ResultadoEvaluacion['evaluacion_por_patron']): Nivel {
+	// nivel_global = moda de los cuatro; empate gana el más conservador.
+	// NIVELES ya está en orden conservador -> ">" estricto deja al primero.
 	const niveles = Object.values(porPatron);
 	let nivelGlobal: Nivel = 'principiante';
 	let mejorConteo = -1;
@@ -99,12 +113,18 @@ export function evaluarNivelInicial(entrada: EntradaEvaluacion, ahora: number): 
 			mejorConteo = conteo;
 		}
 	}
+	return nivelGlobal;
+}
 
-	// Patron mas debil: mayor diferencia con el global. Empate por la
+function patronMasDebil(
+	porPatron: ResultadoEvaluacion['evaluacion_por_patron'],
+	nivelGlobal: Nivel,
+): GrupoEvaluable | null {
+	// Patrón más débil: mayor diferencia con el global. Empate por la
 	// prioridad PULL > PUSH > LEGS > CORE (orden de este recorrido).
 	const globalNum = nivelNumerico(nivelGlobal);
 	const prioridad = ['PULL', 'PUSH', 'LEGS', 'CORE'] as const;
-	let masDebil: (typeof prioridad)[number] | null = null;
+	let masDebil: GrupoEvaluable | null = null;
 	let mayorDiferencia = 0;
 	for (const patron of prioridad) {
 		const diferencia = globalNum - nivelNumerico(porPatron[patron]);
@@ -113,21 +133,19 @@ export function evaluarNivelInicial(entrada: EntradaEvaluacion, ahora: number): 
 			masDebil = patron;
 		}
 	}
+	return masDebil;
+}
 
+function ajustePorDesbalance(
+	masDebil: GrupoEvaluable | null,
+	ahora: number,
+): AjusteDesbalance | null {
+	if (masDebil === null) return null;
 	const desb = rules.desbalance_inicial;
-	const ajuste: AjusteDesbalance | null =
-		masDebil === null
-			? null
-			: {
-					patron: masDebil,
-					porcentaje: desb['RULE-DESB-PORCENTAJE'],
-					fecha_inicio: ahora,
-					fecha_revision: ahora + desb['RULE-DESB-DURACION-SEMANAS'] * 7 * DIA_MS,
-				};
-
 	return {
-		nivel_global: nivelGlobal,
-		evaluacion_por_patron: porPatron,
-		ajuste_desbalance_activo: ajuste,
+		patron: masDebil,
+		porcentaje: desb['RULE-DESB-PORCENTAJE'],
+		fecha_inicio: ahora,
+		fecha_revision: ahora + desb['RULE-DESB-DURACION-SEMANAS'] * 7 * DIA_MS,
 	};
 }

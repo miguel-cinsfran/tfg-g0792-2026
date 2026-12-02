@@ -397,9 +397,7 @@
       "medido_en": "segundos",
       "progresion_id": "ej-031-pull-v-retraccion-escapular",
       "regresion_id": null,
-      "sustituciones": {
-        "muñecas": "ej-020-pull-h-remo-suspension"
-      },
+      "sustituciones": {},
       "descripcion": {
         "posicion_inicial": [
           "Necesitas una barra fija o un marco de puerta robusto. Antes de cada sesión, cuelga unos segundos con un pie aún apoyado para comprobar que resiste tu peso.",

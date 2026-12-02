@@ -13,7 +13,7 @@ function plan(): EjercicioPlanificado[] {
 	];
 }
 
-const INICIO = AHORA - 31 * 60_000; // la sesion empezo hace 31 minutos
+const INICIO = AHORA - 31 * 60_000; // la sesión empezó hace 31 minutos
 
 describe('crearEstadoInicial (ADR-0007)', () => {
 	it('arranca en el primer ejercicio, sin ejecutados y sin cancelar', () => {
@@ -67,7 +67,7 @@ describe('cerrarSesionEnCurso (ALG-10)', () => {
 	it('nunca persiste una duracion negativa si el reloj retrocedio', () => {
 		let s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO);
 		s = aplicarSerieCompletada(s, 10, 3, INICIO);
-		// se cierra 10 minutos ANTES del inicio: reloj ajustado hacia atras
+		// se cierra 10 minutos ANTES del inicio: reloj ajustado hacia atrás
 		// o cambio de huso durante el entrenamiento.
 		const { sesion } = cerrarSesionEnCurso(s, [], INICIO - 10 * 60_000);
 		expect(sesion.duracion_minutos).toBe(0);
@@ -82,7 +82,7 @@ describe('cerrarSesionEnCurso (ALG-10)', () => {
 		const { estados } = cerrarSesionEnCurso(sesionCompleta(), [previo], AHORA);
 		const actualizado = estados.find((e) => e.ejercicio_id === 'ej-a');
 		// `reintroduccion_sesiones_restantes` se normaliza a null al
-		// cerrar (ALG-10): registros previos sin reintroduccion deben
+		// cerrar (ALG-10): registros previos sin reintroducción deben
 		// terminar con el campo presente en null, no undefined.
 		expect(actualizado).toEqual({
 			...previo,
@@ -140,7 +140,7 @@ describe('cerrarSesionEnCurso + reintroduccion gradual (ALG-10)', () => {
 		const sConSerie = aplicarSerieCompletada(s, 10, 3, INICIO);
 		const { estados } = cerrarSesionEnCurso(sConSerie, [previo], AHORA);
 		const a = estados.find((e) => e.ejercicio_id === 'ej-a');
-		// 0 se persiste como null (no como 0): la generacion distingue
+		// 0 se persiste como null (no como 0): la generación distingue
 		// null/undefined de 0 via `restantes > 0`, pero normalizar evita
 		// arrastrar un contador que ya no aplica.
 		expect(a?.reintroduccion_sesiones_restantes).toBeNull();
@@ -161,9 +161,9 @@ describe('cerrarSesionEnCurso + reintroduccion gradual (ALG-10)', () => {
 		const { estados } = cerrarSesionEnCurso(sConSerie, [conNull], AHORA);
 		expect(estados.find((e) => e.ejercicio_id === 'ej-a')?.reintroduccion_sesiones_restantes).toBeNull();
 
-		// sin el campo: registros previos a esta version del schema.
-		// El ?? null los normaliza a null al persistir, asi que se
-		// garantiza que el campo siempre este presente en lo que devuelve
+		// sin el campo: registros previos a esta versión del schema.
+		// El ?? null los normaliza a null al persistir, así que se
+		// garantiza que el campo siempre esté presente en lo que devuelve
 		// el motor (los consumidores pueden confiar en el contrato).
 		const sinCampo = estadoBase({ ejercicio_id: 'ej-a' });
 		const sConSerie2 = aplicarSerieCompletada(s, 10, 3, INICIO);
@@ -172,8 +172,8 @@ describe('cerrarSesionEnCurso + reintroduccion gradual (ALG-10)', () => {
 	});
 
 	it('decremento aplica ejercicio por ejercicio, no globalmente', () => {
-		// ej-a con restantes=1, ej-b sin reintroduccion. Tras el cierre:
-		// ej-a normalizado a null, ej-b tambien queda null (la rama "ya
+		// ej-a con restantes=1, ej-b sin reintroducción. Tras el cierre:
+		// ej-a normalizado a null, ej-b también queda null (la rama "ya
 		// estaba en null/undefined" se mantiene en null).
 		const previoA = estadoBase({ ejercicio_id: 'ej-a', reintroduccion_sesiones_restantes: 1 });
 		const previoB = estadoBase({ ejercicio_id: 'ej-b', reintroduccion_sesiones_restantes: null });
@@ -191,7 +191,7 @@ describe('cerrarSesionEnCurso + reintroduccion gradual (ALG-10)', () => {
 		const sConSerie = aplicarSerieCompletada(s, 10, 3, INICIO);
 		const { estados } = cerrarSesionEnCurso(sConSerie, [], AHORA);
 		const a = estados.find((e) => e.ejercicio_id === 'ej-a');
-		// primer uso -> no aplica reintroduccion (no viene de un bloqueo)
+		// primer uso -> no aplica reintroducción (no viene de un bloqueo)
 		expect(a?.reintroduccion_sesiones_restantes).toBeUndefined();
 	});
 });
@@ -199,7 +199,7 @@ describe('cerrarSesionEnCurso + reintroduccion gradual (ALG-10)', () => {
 describe('cerrarSesionEnCurso + dolor sin series', () => {
 	// Dolor reportado antes de la primera serie deja un ejecutado con
 	// series_completadas: 0 (dolor.ts, registrarZonasDolor). Ese ejecutado
-	// no entreno nada: el cierre no debe escribir estado para el.
+	// no entrenó nada: el cierre no debe escribir estado para el.
 	function sesionConDolorSinSeries(plan: EjercicioPlanificado[]) {
 		return registrarZonasDolor(crearEstadoInicial(plan, 'FULL_BODY', INICIO), ['hombros']);
 	}
@@ -239,8 +239,8 @@ describe('cerrarSesionEnCurso + dolor sin series', () => {
 
 	// Contrapeso de las dos pruebas de arriba: no actualizar el estado no
 	// es lo mismo que borrar el registro. El ejecutado de cero series tiene
-	// que seguir en la sesion persistida, con las zonas de dolor intactas;
-	// si no, el dato clinico se pierde y el motor no puede bloquear.
+	// que seguir en la sesión persistida, con las zonas de dolor intactas;
+	// si no, el dato clínico se pierde y el motor no puede bloquear.
 	it('el ejecutado de cero series sigue en sesion.ejercicios con sus zonas de dolor', () => {
 		const s = sesionConDolorSinSeries(plan());
 		const { sesion } = cerrarSesionEnCurso(s, [], AHORA);

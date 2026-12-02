@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { PATRONES, TIPOS_SESION, ZONAS } from '$lib/motor/schema';
-import { etiquetaPatron, etiquetaTipoSesion, etiquetaZona, descripcionObjetivo } from './etiquetas';
+import {
+	etiquetaObjetivo,
+	etiquetaPatron,
+	etiquetaTipoSesion,
+	etiquetaZona,
+	descripcionObjetivo,
+} from './etiquetas';
 
 describe('etiquetaPatron', () => {
 	it('cubre los 8 patrones con etiquetas no vacias y distintas del crudo', () => {
@@ -24,14 +30,20 @@ describe('etiquetaPatron', () => {
 });
 
 describe('descripcionObjetivo', () => {
-	it('fuerza e hipertrofia hablan de peso corporal, no de pesas', () => {
-		expect(descripcionObjetivo('fuerza')).toBe('Ejercicios más difíciles, pocas repeticiones');
-		expect(descripcionObjetivo('hipertrofia')).toBe('Ganar músculo');
+	it('cada objetivo dice lo que el motor hace', () => {
+		expect(descripcionObjetivo('fuerza')).toBe(
+			'Pocas repeticiones de la variante más exigente que puedes hacer, con pausas largas',
+		);
+		expect(descripcionObjetivo('hipertrofia')).toBe(
+			'Ganar músculo con 8 a 12 repeticiones, cerca de tu límite',
+		);
+		expect(descripcionObjetivo('resistencia')).toBe(
+			'Muchas repeticiones con pausas cortas. Si quieres bajar de peso, elige esta opción. El peso depende sobre todo de la alimentación',
+		);
 	});
 
-	it('resistencia y pérdida de peso quedan como estaban', () => {
-		expect(descripcionObjetivo('resistencia')).toBe('Sostener más repeticiones');
-		expect(descripcionObjetivo('perdida_peso')).toBe('Gastar más calorías');
+	it('resistencia es la etiqueta corta, sin muscular', () => {
+		expect(etiquetaObjetivo('resistencia')).toBe('Resistencia');
 	});
 });
 

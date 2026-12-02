@@ -1,5 +1,5 @@
-// Almacenamiento privado del catalogo validado. Solo cargar.ts y
-// consultas.ts importan este modulo.
+// Almacenamiento privado del catálogo validado. Solo cargar.ts y
+// consultas.ts importan este módulo.
 
 import type { EjercicioValidado } from './schema';
 

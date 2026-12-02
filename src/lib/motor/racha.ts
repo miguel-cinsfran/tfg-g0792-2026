@@ -1,21 +1,21 @@
 // Racha semanal. Semana calendario LOCAL de lunes a domingo; una semana
-// cumple si tiene al menos `dias_semana` dias DISTINTOS de calendario
-// local con sesion (dos sesiones el mismo dia cuentan como un dia).
+// cumple si tiene al menos `dias_semana` días DISTINTOS de calendario
+// local con sesión (dos sesiones el mismo día cuentan como un día).
 // Sesiones canceladas por dolor NO cumplen.
 
 import type { SesionCompletada } from './schema.js';
 
 // Medianoche local del lunes de la semana a la que pertenece `ts`.
-// Constructor local de Date para que los limites respeten el calendario
-// local. Tambien la usa el chequeo semanal.
+// Constructor local de Date para que los límites respeten el calendario
+// local. También la usa el chequeo semanal.
 export function inicioSemana(ts: number): number {
 	const fecha = new Date(ts);
 	const diasDesdeLunes = (fecha.getDay() + 6) % 7; // getDay(): 0 = domingo
 	return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() - diasDesdeLunes).getTime();
 }
 
-// Medianoche local del dia de `ts`. Mismo constructor local: respeta DST
-// y cambios de zona horaria sin aritmetica de ms.
+// Medianoche local del día de `ts`. Mismo constructor local: respeta DST
+// y cambios de zona horaria sin aritmética de ms.
 function claveDia(ts: number): number {
 	const fecha = new Date(ts);
 	return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()).getTime();
@@ -55,7 +55,7 @@ export function calcularRacha(
 	const semanaActual = inicioSemana(ahora);
 	let racha = cumple(semanaActual) ? 1 : 0;
 
-	// Hacia atras hasta la primera semana incumplida.
+	// Hacia atrás hasta la primera semana incumplida.
 	let cursor = new Date(semanaActual);
 	for (;;) {
 		cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 7);
@@ -65,8 +65,8 @@ export function calcularRacha(
 	return racha;
 }
 
-// Mejor racha historica: la corrida mas larga de semanas consecutivas
-// cumplidas. Misma semantica que calcularRacha, asi nunca es menor.
+// Mejor racha histórica: la corrida más larga de semanas consecutivas
+// cumplidas. Misma semántica que calcularRacha, así nunca es menor.
 export function calcularMejorRacha(
 	sesiones: SesionCompletada[],
 	dias_semana: number,

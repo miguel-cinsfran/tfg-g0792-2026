@@ -9,7 +9,7 @@ describe('progresar / retroceder (ALG-09)', () => {
 		});
 	});
 
-	it('con destino valido devuelve la variante y el estado nuevo', () => {
+	it('con destino valido devuelve la variante y el estado nuevo en el piso del rango', () => {
 		const destino = ejercicioBase({ id: 'ej-dificil', reps_iniciales: 5 });
 		const origen = ejercicioBase({ id: 'ej-facil', progresion_id: 'ej-dificil' });
 		const r = progresar(origen, [origen, destino], 'hipertrofia');
@@ -19,7 +19,7 @@ describe('progresar / retroceder (ALG-09)', () => {
 			expect(r.estado_nuevo).toEqual({
 				ejercicio_id: 'ej-dificil',
 				series_objetivo: 3, // OBJ-HIPER-SERIES-POR-EJERCICIO real
-				reps_objetivo: 5,
+				reps_objetivo: 8, // piso del rango de hipertrofia, no reps_iniciales
 				bloqueado: false,
 				razon_bloqueo: null,
 				fecha_bloqueo: null,
@@ -42,12 +42,15 @@ describe('progresar / retroceder (ALG-09)', () => {
 		expect(progresar(origen, [origen], 'hipertrofia')).toEqual({ tipo: 'extremo' });
 	});
 
-	it('retroceder funciona en espejo con regresion_id', () => {
+	it('retroceder funciona en espejo con regresion_id, en el piso del rango', () => {
 		const facil = ejercicioBase({ id: 'ej-mas-facil', reps_iniciales: 15 });
 		const origen = ejercicioBase({ id: 'ej-actual', regresion_id: 'ej-mas-facil' });
 		const r = retroceder(origen, [origen, facil], 'hipertrofia');
 		expect(r.tipo).toBe('cambio');
-		if (r.tipo === 'cambio') expect(r.destino.id).toBe('ej-mas-facil');
+		if (r.tipo === 'cambio') {
+			expect(r.destino.id).toBe('ej-mas-facil');
+			expect(r.estado_nuevo.reps_objetivo).toBe(8);
+		}
 		expect(retroceder(ejercicioBase({ regresion_id: null }), [], 'hipertrofia')).toEqual({
 			tipo: 'extremo',
 		});

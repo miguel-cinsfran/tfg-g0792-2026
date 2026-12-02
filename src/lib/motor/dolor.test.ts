@@ -84,9 +84,9 @@ describe('buscarSustituto (ALG-06 paso 4)', () => {
 	});
 });
 
-// Reproduce el cruce real de catalogo.json: la sustitucion curada de
-// ej-030-pull-v-dead-hang por "muñecas" apunta a ej-020-pull-h-remo-suspension,
-// que puede ser el slot PULL_H de la misma sesion UPPER (up-2/up-4).
+// El candidato curado ya ocupa otro slot del plan (ej-020 es el slot
+// PULL_H de la misma sesión UPPER) y es de otro patrón: cae al catálogo
+// filtrado en vez de repetirse.
 describe('buscarSustituto no elige un ejercicio que ya ocupa otro slot del plan', () => {
 	it('rama del mapa curado: cae al catalogo filtrado si el candidato curado ya se trabajo', () => {
 		const pullH = ejercicioBase({ id: 'ej-020', patron: 'PULL_H', zonas_involucradas: [] });
@@ -123,7 +123,60 @@ describe('buscarSustituto no elige un ejercicio que ya ocupa otro slot del plan'
 		expect(sesion.ejecutados[0]).toMatchObject({ ejercicio_id: 'ej-020', series_planificadas: 3 });
 		expect(sesion.ejecutados[1]).toMatchObject({ ejercicio_id: 'ej-031', series_planificadas: 4 });
 	});
+});
 
+describe('buscarSustituto no cruza de patron por el mapa curado', () => {
+	it('el dead hang con dolor de muñecas no devuelve el remo de otro patron', () => {
+		const remo = ejercicioBase({ id: 'ej-020', patron: 'PULL_H', zonas_involucradas: [] });
+		const deadHang = ejercicioBase({
+			id: 'ej-030',
+			patron: 'PULL_V',
+			sustituciones: { muñecas: 'ej-020' },
+			zonas_involucradas: ['muñecas'],
+		});
+		const alternativa = ejercicioBase({
+			id: 'ej-031',
+			patron: 'PULL_V',
+			zonas_involucradas: [],
+		});
+		const r = buscarSustituto(
+			deadHang,
+			['muñecas'],
+			[remo, deadHang, alternativa],
+			[],
+			'principiante',
+		);
+		expect(r?.id).toBe('ej-031');
+		expect(r?.patron).toBe('PULL_V');
+	});
+
+	it('sin alternativa del mismo patron devuelve null y la UI ofrece ALG-07', () => {
+		const remo = ejercicioBase({ id: 'ej-020', patron: 'PULL_H', zonas_involucradas: [] });
+		const deadHang = ejercicioBase({
+			id: 'ej-030',
+			patron: 'PULL_V',
+			sustituciones: { muñecas: 'ej-020' },
+			zonas_involucradas: ['muñecas'],
+		});
+		const r = buscarSustituto(deadHang, ['muñecas'], [remo, deadHang], [], 'principiante');
+		expect(r).toBeNull();
+	});
+
+	it('un curado de otro patron armado en la prueba cae a la rama del catalogo', () => {
+		const actual = ejercicioBase({
+			id: 'ej-a',
+			patron: 'PUSH_H',
+			sustituciones: { hombros: 'ej-mapa' },
+			zonas_involucradas: ['hombros'],
+		});
+		const mapa = ejercicioBase({ id: 'ej-mapa', patron: 'SQUAT', zonas_involucradas: [] });
+		const porFiltro = ejercicioBase({ id: 'ej-filtro', patron: 'PUSH_H', zonas_involucradas: [] });
+		const r = buscarSustituto(actual, ['hombros'], [actual, mapa, porFiltro], [], 'principiante');
+		expect(r?.id).toBe('ej-filtro');
+	});
+});
+
+describe('buscarSustituto no elige un ejercicio que ya ocupa otro slot del plan (rama del catalogo)', () => {
 	it('rama del catalogo filtrado: no devuelve un candidato que ya ocupa otro slot', () => {
 		const actual = ejercicioBase({ id: 'ej-a', zonas_involucradas: [] });
 		const enOtroSlot = ejercicioBase({ id: 'ej-en-plan', zonas_involucradas: [] });
@@ -167,10 +220,10 @@ describe('registrarZonasDolor', () => {
 });
 
 // Al revisar las zonas y quitar una, el registro de la serie no puede
-// quedar con la zona quitada: contradiria la razon del bloqueo.
+// quedar con la zona quitada: contradiría la razón del bloqueo.
 // corregirZonasDolor corrige SOLO este reporte:
 // quita lo que ya no confirma y agrega lo nuevo, sin tocar las zonas de
-// reportes anteriores. El tercer caso es el que justifica la funcion.
+// reportes anteriores. El tercer caso es el que justifica la función.
 describe('corregirZonasDolor', () => {
 	it('quitar una zona deja solo la que sigue marcada', () => {
 		const s0 = registrarZonasDolor(crearEstadoInicial(plan(), 'FULL_BODY', AHORA), [
@@ -191,7 +244,7 @@ describe('corregirZonasDolor', () => {
 	});
 
 	it('una zona de un reporte anterior no se borra', () => {
-		// hombros vino de un reporte previo; cadera la agrego este reporte.
+		// hombros vino de un reporte previo; cadera la agregó este reporte.
 		const s0 = registrarZonasDolor(
 			registrarZonasDolor(crearEstadoInicial(plan(), 'FULL_BODY', AHORA), ['hombros']),
 			['cadera'],
@@ -269,7 +322,7 @@ describe('reactivarEjercicio (ALG-08 opcion a, reintroduccion gradual)', () => {
 	});
 
 	it('pisa cualquier valor previo de reintroduccion al reactivar (re-dolor)', () => {
-		// Si reaparecio dolor durante la reintroduccion, el campo puede
+		// Si reapareció dolor durante la reintroducción, el campo puede
 		// haber quedado con un valor residual (1). Al reactivar, vuelve
 		// a REINTRO-SESIONES=2, no acumula ni respeta el resto.
 		const enReintro = estadoBase({

@@ -8,7 +8,7 @@ import { perfilBase } from '../../../tests/fixtures/perfil-base';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
 import { AHORA, diasAntes } from '../../../tests/fixtures/ahora';
 
-// Catalogo minimo que cubre los 6 slots del template FULL_BODY real:
+// Catálogo mínimo que cubre los 6 slots del template FULL_BODY real:
 // PUSH_H, PULL_H, SQUAT (novedad, alta), PUSH_V, HINGE (novedad, media),
 // CORE ANTI_EXTENSION (sin novedad, baja). Perfil hipertrofia:
 // series 3, rir 2, descanso 90 (valores reales de objetivos.json).
@@ -25,6 +25,7 @@ function catalogoMinimo(): Ejercicio[] {
 			subpatron: 'ANTI_EXTENSION',
 			zonas_involucradas: ['lumbar'],
 			reps_iniciales: 20,
+			medido_en: 'segundos',
 		}),
 	];
 }
@@ -45,7 +46,7 @@ describe('generarSesion (ALG-04)', () => {
 	it('llena los 6 slots de FULL_BODY y aplica presupuesto del perfil', () => {
 		// perfilBase() tiene duracion_sesion_min=30 y objetivo=hipertrofia.
 		// 6 ejercicios: 3 alta×3 series + 3 media/baja×2 = 15 series, descanso 90.
-		// Base = 0 + 15*(40+90) = 1950 s. Presupuesto = 1800 s. Se recorta.
+		// Costo: 13 series de 120 s + 2 de core de 110 s = 1780 s <= 1800 s, sin recorte.
 		const r = generarSesion('FULL_BODY', perfilBase(), catalogoMinimo(), [], []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.plan).toHaveLength(6);
@@ -57,8 +58,7 @@ describe('generarSesion (ALG-04)', () => {
 			'ej-hinge',
 			'ej-core',
 		]);
-		// 30 min recorta: con calentamientoSeg=0, solo hace falta bajar 2 series ALTA a 2.
-		expect(r.plan.map((p) => p.series)).toEqual([2, 2, 3, 2, 2, 2]);
+		expect(r.plan.map((p) => p.series)).toEqual([3, 3, 3, 2, 2, 2]);
 		for (const p of r.plan) {
 			expect(p.rir_objetivo).toBe(2);
 			expect(p.descanso_segundos).toBe(90);
@@ -68,10 +68,10 @@ describe('generarSesion (ALG-04)', () => {
 		expect(r.plan[5].reps_objetivo).toBe(20);
 	});
 
-	it('usa reps_objetivo del estado cuando existe', () => {
+	it('usa reps_objetivo del estado cuando existe, limitado al rango del objetivo', () => {
 		const estados = [estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 14 })];
 		const r = generarSesion('FULL_BODY', perfilBase(), catalogoMinimo(), estados, []);
-		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(14);
+		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(12);
 	});
 
 	it('excluye ejercicios por encima del nivel del usuario y reporta pool vacio', () => {
@@ -120,7 +120,7 @@ describe('generarSesion (ALG-04)', () => {
 	});
 
 	it('un estado propio habilita un ejercicio por encima del nivel (variante elegida)', () => {
-		// La eleccion explicita (cambio de variante, sugerencia aceptada)
+		// La elección explícita (cambio de variante, sugerencia aceptada)
 		// crea estado; el filtro conservador de nivel no la pisa.
 		const catalogo = catalogoMinimo().map((e) =>
 			e.id === 'ej-squat' ? { ...e, nivel_requerido: 'intermedio' as const } : e,
@@ -173,7 +173,7 @@ describe('generarSesion (ALG-04)', () => {
 			}),
 		];
 		const perfil = perfilBase({ grupos_desde_base: ['LEGS'] });
-		// ej-squat ya se uso: sin el limite, la novedad elegiria ej-squat-2.
+		// ej-squat ya se usó: sin el límite, la novedad elegiría ej-squat-2.
 		const historial = [sesionBase({ ejercicios: [ejecutado('ej-squat')] })];
 		const r = generarSesion('FULL_BODY', perfil, catalogo, [], historial);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-squat');
@@ -207,7 +207,7 @@ describe('generarSesion (ALG-04)', () => {
 				regresion_id: 'ej-squat',
 			}),
 		];
-		// perfilBase() no trae el campo: asi llegan los perfiles viejos.
+		// perfilBase() no trae el campo: así llegan los perfiles viejos.
 		const historial = [sesionBase({ ejercicios: [ejecutado('ej-squat')] })];
 		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, [], historial);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-squat-2');
@@ -262,11 +262,11 @@ describe('generarSesion (ALG-04)', () => {
 	});
 
 	it('novedad: prefiere el candidato no usado en las sesiones recientes', () => {
-		// Dos PUSH_H: el usado recientemente quedaria primero por fecha
-		// null del otro... al reves: el fresco no tiene estado (null =
-		// mas antiguo) y ademas es fresco. Forzamos el caso interesante:
-		// el RECIENTE tiene fecha_ultimo_uso mas vieja que el fresco, y
-		// aun asi pierde porque la novedad filtra primero.
+		// Dos PUSH_H: el usado recientemente quedaría primero por fecha
+		// null del otro... al revés: el fresco no tiene estado (null =
+		// más antiguo) y además es fresco. Forzamos el caso interesante:
+		// el RECIENTE tiene fecha_ultimo_uso más vieja que el fresco, y
+		// aun así pierde porque la novedad filtra primero.
 		const catalogo = [
 			...catalogoMinimo(),
 			ejercicioBase({ id: 'ej-push-h-2', patron: 'PUSH_H', zonas_involucradas: ['hombros'] }),
@@ -305,7 +305,7 @@ describe('generarSesion (ALG-04)', () => {
 
 	it('la ventana de historial respeta RULE-SEL-HISTORIAL-SESIONES (2)', () => {
 		// ej-push-h aparece hace 3 sesiones: fuera de la ventana de 2,
-		// asi que sigue contando como fresco y gana por fecha mas vieja.
+		// así que sigue contando como fresco y gana por fecha más vieja.
 		const catalogo = [
 			...catalogoMinimo(),
 			ejercicioBase({ id: 'ej-push-h-2', patron: 'PUSH_H', zonas_involucradas: ['hombros'] }),
@@ -349,7 +349,7 @@ describe('recortarAPresupuesto (ALG-04 + REQ-PRES-*)', () => {
 			{ entry: { ejercicio_id: 'a', series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90 }, prioridad: 'alta' },
 			{ entry: { ejercicio_id: 'b', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90 }, prioridad: 'baja' },
 		];
-		const r = recortarAPresupuesto(items, 60 * 60, 40, 0, 2);
+		const r = recortarAPresupuesto(items, 60 * 60, 3, 0, 2);
 		expect(r.map((i) => i.entry.series)).toEqual([3, 2]);
 	});
 
@@ -359,43 +359,40 @@ describe('recortarAPresupuesto (ALG-04 + REQ-PRES-*)', () => {
 			{ entry: { ejercicio_id: 'b', series: 3, reps_objetivo: 5, rir_objetivo: 2, descanso_segundos: 180 }, prioridad: 'media' },
 			{ entry: { ejercicio_id: 'c', series: 3, reps_objetivo: 5, rir_objetivo: 2, descanso_segundos: 180 }, prioridad: 'baja' },
 		];
-		const r = recortarAPresupuesto(items, 0, 40, 0, 2);
+		const r = recortarAPresupuesto(items, 0, 3, 0, 2);
 		// Piso: solo 'a' (alta) en MIN_SERIES. Las media y baja se quitaron.
 		expect(r.map((i) => i.entry.ejercicio_id)).toEqual(['a']);
 		expect(r[0].entry.series).toBe(2);
 	});
 
 	it('cascada completa: agota series por tier y luego quita ejercicios baja', () => {
-		// 9 series (a1 alta 3, b1/b2 baja 3), descanso 90: base = 0 + 9*130 = 1170.
-		// Presupuesto 600 fuerza: pasada 1 baja b1 y b2 a 2, luego a1 a 2 (todos en MIN);
-		// pasada 2 quita b1 (baja), queda a1 + b2: 0 + 4*130 = 520 <= 600.
+		// 9 series a 120 s (10 reps x 3 s + 90): base 1080, presupuesto 600.
+		// Pasada 1 baja b1, b2 y a1 a 2; pasada 2 quita b1 y quedan 4*120 = 480.
 		const items: ItemPlanConPrioridad[] = [
 			{ entry: { ejercicio_id: 'a1', series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90 }, prioridad: 'alta' },
 			{ entry: { ejercicio_id: 'b1', series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90 }, prioridad: 'baja' },
 			{ entry: { ejercicio_id: 'b2', series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90 }, prioridad: 'baja' },
 		];
-		const r = recortarAPresupuesto(items, 600, 40, 0, 2);
+		const r = recortarAPresupuesto(items, 600, 3, 0, 2);
 		expect(r.map((i) => i.entry.ejercicio_id)).toEqual(['a1', 'b2']);
 		expect(r[0].entry.series).toBe(2);
 		expect(r[1].entry.series).toBe(2);
 	});
 
 	it('pasa 1 simple: baja una serie del tier mas bajo', () => {
-		// Plan: alta(3) + baja(3), descanso 90.
-		// Total = 0 + 6*(40+90) = 0 + 780 = 780. Presupuesto 650.
-		// Baja baja de 3→2: total = 0 + 5*130 = 650. Entra.
+		// 6 series a 120 s = 720, presupuesto 650: baja 3→2 deja 5*120 = 600.
 		const items: ItemPlanConPrioridad[] = [
 			{ entry: { ejercicio_id: 'a1', series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90 }, prioridad: 'alta' },
 			{ entry: { ejercicio_id: 'b1', series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90 }, prioridad: 'baja' },
 		];
-		const r = recortarAPresupuesto(items, 650, 40, 0, 2);
+		const r = recortarAPresupuesto(items, 650, 3, 0, 2);
 		expect(r.find((i) => i.entry.ejercicio_id === 'b1')?.entry.series).toBe(2);
 		expect(r.find((i) => i.entry.ejercicio_id === 'a1')?.entry.series).toBe(3);
 	});
 
 	it('pasa 2: cuando todos llegan a MIN_SERIES, quita ejercicios baja->media sin tocar alta', () => {
 		// 2 alta (ya en 2) + 1 media (ya en 2) + 1 baja (ya en 2). Descanso 180.
-		// Costo por serie = 40 + 180 = 220. Total = 0 + 6*220 = 1320.
+		// Costo por serie = 5 reps x 3 s + 180 = 195. Total = 0 + 6*195 = 1170.
 		// Presupuesto: 500. No entra. Pasada 1 no puede (todo en MIN). Pasada 2 quita baja primero.
 		const items: ItemPlanConPrioridad[] = [
 			{ entry: { ejercicio_id: 'a1', series: 2, reps_objetivo: 5, rir_objetivo: 2, descanso_segundos: 180 }, prioridad: 'alta' },
@@ -403,8 +400,8 @@ describe('recortarAPresupuesto (ALG-04 + REQ-PRES-*)', () => {
 			{ entry: { ejercicio_id: 'm1', series: 2, reps_objetivo: 5, rir_objetivo: 2, descanso_segundos: 180 }, prioridad: 'media' },
 			{ entry: { ejercicio_id: 'b1', series: 2, reps_objetivo: 5, rir_objetivo: 2, descanso_segundos: 180 }, prioridad: 'baja' },
 		];
-		const r = recortarAPresupuesto(items, 500, 40, 0, 2);
-		// Las baja se quitaron, despues las media, hasta entrar. Los alta se quedan.
+		const r = recortarAPresupuesto(items, 500, 3, 0, 2);
+		// Las baja se quitaron, después las media, hasta entrar. Los alta se quedan.
 		const ids = r.map((i) => i.entry.ejercicio_id);
 		expect(ids).toContain('a1');
 		expect(ids).toContain('a2');
@@ -413,13 +410,14 @@ describe('recortarAPresupuesto (ALG-04 + REQ-PRES-*)', () => {
 	});
 
 	it('piso: solo quedan ALTA y no entra, devuelve as-is', () => {
-		// 2 alta a 4 series, descanso 180. Costo = 0 + 8*220 = 1760. Presupuesto 200.
+		// 2 alta a 4 series, 5 reps x 3 s + 180 de descanso.
+		// Costo = 0 + 8*195 = 1560. Presupuesto 200.
 		const items: ItemPlanConPrioridad[] = [
 			{ entry: { ejercicio_id: 'a1', series: 4, reps_objetivo: 5, rir_objetivo: 2, descanso_segundos: 180 }, prioridad: 'alta' },
 			{ entry: { ejercicio_id: 'a2', series: 4, reps_objetivo: 5, rir_objetivo: 2, descanso_segundos: 180 }, prioridad: 'alta' },
 		];
-		const r = recortarAPresupuesto(items, 200, 40, 0, 2);
-		// Las alta bajan a MIN_SERIES=2 pero aun no entra. Piso: todas en 2.
+		const r = recortarAPresupuesto(items, 200, 3, 0, 2);
+		// Las alta bajan a MIN_SERIES=2 pero aún no entra. Piso: todas en 2.
 		expect(r.map((i) => i.entry.ejercicio_id)).toEqual(['a1', 'a2']);
 		expect(r.every((i) => i.entry.series === 2)).toBe(true);
 	});
@@ -430,8 +428,8 @@ describe('recortarAPresupuesto (ALG-04 + REQ-PRES-*)', () => {
 			{ entry: { ejercicio_id: 'b1', series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90 }, prioridad: 'baja' },
 		];
 		const itemsB = itemsA.map((i) => ({ entry: { ...i.entry }, prioridad: i.prioridad }));
-		const ra = recortarAPresupuesto(itemsA, 600, 40, 0, 2);
-		const rb = recortarAPresupuesto(itemsB, 600, 40, 0, 2);
+		const ra = recortarAPresupuesto(itemsA, 600, 3, 0, 2);
+		const rb = recortarAPresupuesto(itemsB, 600, 3, 0, 2);
 		expect(ra.map((i) => i.entry.series)).toEqual(rb.map((i) => i.entry.series));
 		// Pureza: la entrada no se muta (trabaja sobre una copia).
 		expect(itemsA.map((i) => i.entry.series)).toEqual([3, 3]);
@@ -446,12 +444,12 @@ describe('generarSesion + presupuesto (ALG-04 REQ-PRES-007..009)', () => {
 		// 3 alta x 3 + 3 x 2 = 15 series
 		expect(r.plan).toHaveLength(6);
 		expect(r.plan.reduce((acc, p) => acc + p.series, 0)).toBe(15);
-		// 0 + 15*(40+90) = 0 + 1950 = 1950 s = 32.5 min. < 45*60=2700.
+		// Costo: 13 series de 120 s + 2 de core de 110 s = 1780 s < 2700 s.
 		const items = r.plan.map((p, i) => ({
 			entry: p,
 			prioridad: ['alta', 'alta', 'alta', 'media', 'media', 'baja'][i] as Prioridad,
 		}));
-		expect(duracionEstimada(items, 40, 0)).toBeLessThanOrEqual(45 * 60);
+		expect(duracionEstimada(items, 3, 0, (id) => id === 'ej-core')).toBeLessThanOrEqual(45 * 60);
 	});
 
 	it('20 min + fuerza FULL_BODY: recorta, nunca quita ALTA, respeta MIN_SERIES', () => {
@@ -467,7 +465,7 @@ describe('generarSesion + presupuesto (ALG-04 REQ-PRES-007..009)', () => {
 		for (const id of ['ej-push-h', 'ej-pull-h', 'ej-squat']) {
 			expect(r.plan.find((p) => p.ejercicio_id === id)).toBeDefined();
 		}
-		// Ningun ejercicio por debajo de MIN_SERIES=2.
+		// Ningún ejercicio por debajo de MIN_SERIES=2.
 		for (const p of r.plan) {
 			expect(p.series).toBeGreaterThanOrEqual(2);
 		}
@@ -535,23 +533,23 @@ describe('generarSesion + reintroduccion gradual (ALG-04 + ALG-08)', () => {
 		const rNull = generarSesion('FULL_BODY', perfil, catalogoMinimo(), conNull, []);
 		expect(rNull.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(10);
 
-		// sin el campo: tratar como null (registros previos a esta version)
+		// sin el campo: tratar como null (registros previos a esta versión)
 		const conUndefined = [estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 10 })];
 		const rUndef = generarSesion('FULL_BODY', perfil, catalogoMinimo(), conUndefined, []);
 		expect(rUndef.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(10);
 	});
 
-	it('piso 1: con reps_objetivo=1, la reduccion del 50% deja 1, no 0', () => {
+	it('con reps_objetivo=1 el límite lo sube al piso y la reducción no deja en cero', () => {
 		const estados = [
 			estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 1, reintroduccion_sesiones_restantes: 2 }),
 		];
 		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados, []);
-		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(1);
+		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(4);
 	});
 
 	it('la reduccion NO muta el estado.reps_objetivo almacenado', () => {
-		// Lo que el motor escribe al cerrar persiste en la db; la reduccion
-		// del plan es solo para esta sesion. La progresion acumulada vive en
+		// Lo que el motor escribe al cerrar persiste en la db; la reducción
+		// del plan es solo para esta sesión. La progresión acumulada vive en
 		// el estado y no debe bajar.
 		const estados = [
 			estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 10, reintroduccion_sesiones_restantes: 2 }),
@@ -559,7 +557,7 @@ describe('generarSesion + reintroduccion gradual (ALG-04 + ALG-08)', () => {
 		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados, []);
 		// la entrada del array estados original no se toca
 		expect(estados[0].reps_objetivo).toBe(10);
-		// el plan lleva 5 (reduccion) sin tocar el estado
+		// el plan lleva 5 (reducción) sin tocar el estado
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(5);
 	});
 
@@ -572,9 +570,9 @@ describe('generarSesion + reintroduccion gradual (ALG-04 + ALG-08)', () => {
 	});
 
 	it('ejercicio bloqueado no entra al plan aunque tenga reintroduccion pendiente', () => {
-		// Caso defensa (ALG-08): re-bloqueado durante reintroduccion. El
+		// Caso defensa (ALG-08): re-bloqueado durante reintroducción. El
 		// contador puede tener un valor residual, pero el ejercicio no
-		// debe contar ni recibir reduccion.
+		// debe contar ni recibir reducción.
 		const estados = [
 			estadoBase({
 				ejercicio_id: 'ej-push-h',

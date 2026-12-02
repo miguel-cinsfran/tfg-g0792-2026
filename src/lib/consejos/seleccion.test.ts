@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import type { Consejo } from './datos';
 import { elegirConsejo } from './seleccion';
 
-// Pool sintetico para probar la regla sin tocar el pool real del modulo.
+// Pool sintético para probar la regla sin tocar el pool real del módulo.
 const poolDePrueba: Consejo[] = [
 	{ id: 'A', familia: 'tecnica', texto: 'prueba A' },
 	{ id: 'B', familia: 'uso_app', texto: 'prueba B' },

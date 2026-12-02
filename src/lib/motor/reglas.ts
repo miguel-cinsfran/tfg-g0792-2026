@@ -1,5 +1,5 @@
 // Importa y reexporta los JSONs de reglas con tipos verificados por el
-// compilador. Si `npm run check` falla, la forma del JSON cambio y hay
+// compilador. Si `npm run check` falla, la forma del JSON cambió y hay
 // que actualizar los tipos.
 
 import type { Patron, SubpatronCore } from './schema.js';
@@ -48,7 +48,7 @@ interface RulesShape {
 		'RULE-SEL-HISTORIAL-SESIONES': number;
 	};
 	presupuesto: {
-		'RULE-PRESUPUESTO-TRABAJO-SEG-POR-SERIE': number;
+		'RULE-PRESUPUESTO-SEG-POR-REPETICION': number;
 		'RULE-PRESUPUESTO-CALENTAMIENTO-SEG': number;
 		'RULE-PRESUPUESTO-MIN-SERIES': number;
 	};
@@ -76,38 +76,38 @@ interface ObjetivosShape {
 	fuerza: {
 		'OBJ-FUERZA-REPS-MIN': number;
 		'OBJ-FUERZA-REPS-MAX': number;
-		'OBJ-FUERZA-REPS-DEFAULT': number;
+		'OBJ-FUERZA-SEG-MIN': number;
+		'OBJ-FUERZA-SEG-MAX': number;
 		'OBJ-FUERZA-DESCANSO-SEG': number;
 		'OBJ-FUERZA-RIR': number;
 		'OBJ-FUERZA-EJERCICIOS-POR-SESION': number;
 		'OBJ-FUERZA-SERIES-POR-EJERCICIO': number;
+		'OBJ-FUERZA-PASO-REPS': number;
+		'OBJ-FUERZA-PASO-SEG': number;
 	};
 	hipertrofia: {
 		'OBJ-HIPER-REPS-MIN': number;
 		'OBJ-HIPER-REPS-MAX': number;
-		'OBJ-HIPER-REPS-DEFAULT': number;
+		'OBJ-HIPER-SEG-MIN': number;
+		'OBJ-HIPER-SEG-MAX': number;
 		'OBJ-HIPER-DESCANSO-SEG': number;
 		'OBJ-HIPER-RIR': number;
 		'OBJ-HIPER-EJERCICIOS-POR-SESION': number;
 		'OBJ-HIPER-SERIES-POR-EJERCICIO': number;
+		'OBJ-HIPER-PASO-REPS': number;
+		'OBJ-HIPER-PASO-SEG': number;
 	};
 	resistencia: {
 		'OBJ-RESIS-REPS-MIN': number;
 		'OBJ-RESIS-REPS-MAX': number;
-		'OBJ-RESIS-REPS-DEFAULT': number;
+		'OBJ-RESIS-SEG-MIN': number;
+		'OBJ-RESIS-SEG-MAX': number;
 		'OBJ-RESIS-DESCANSO-SEG': number;
 		'OBJ-RESIS-RIR': number;
 		'OBJ-RESIS-EJERCICIOS-POR-SESION': number;
 		'OBJ-RESIS-SERIES-POR-EJERCICIO': number;
-	};
-	perdida_peso: {
-		'OBJ-PESO-REPS-MIN': number;
-		'OBJ-PESO-REPS-MAX': number;
-		'OBJ-PESO-REPS-DEFAULT': number;
-		'OBJ-PESO-DESCANSO-SEG': number;
-		'OBJ-PESO-RIR': number;
-		'OBJ-PESO-EJERCICIOS-POR-SESION': number;
-		'OBJ-PESO-SERIES-POR-EJERCICIO': number;
+		'OBJ-RESIS-PASO-REPS': number;
+		'OBJ-RESIS-PASO-SEG': number;
 	};
 }
 
@@ -140,14 +140,14 @@ interface TemplatesShape {
 }
 
 // El cast es necesario: el JSON infiere `patron` como `string`, pero
-// Slot.patron es la union `Patron` (literal TS que el JSON no expresa).
+// Slot.patron es la unión `Patron` (literal TS que el JSON no expresa).
 const templates: TemplatesShape = templatesRaw as TemplatesShape;
 export { templates };
 export type { TemplatesShape, TemplateDef, Slot, PrioridadSeries };
 
 // objetivos.json prefija cada clave con el objetivo (OBJ-FUERZA-*,
 // OBJ-HIPER-*, ...); este accessor los normaliza para que el generador
-// y la progresion no repitan el switch de prefijos.
+// y la progresión no repitan el switch de prefijos.
 
 import type { Objetivo } from './schema.js';
 
@@ -155,7 +155,12 @@ export interface ParametrosObjetivo {
 	series_por_ejercicio: number;
 	rir: number;
 	descanso_seg: number;
-	reps_default: number;
+	reps_min: number;
+	reps_max: number;
+	seg_min: number;
+	seg_max: number;
+	paso_reps: number;
+	paso_seg: number;
 }
 
 export function parametrosDeObjetivo(objetivo: Objetivo): ParametrosObjetivo {
@@ -165,28 +170,36 @@ export function parametrosDeObjetivo(objetivo: Objetivo): ParametrosObjetivo {
 				series_por_ejercicio: objetivos.fuerza['OBJ-FUERZA-SERIES-POR-EJERCICIO'],
 				rir: objetivos.fuerza['OBJ-FUERZA-RIR'],
 				descanso_seg: objetivos.fuerza['OBJ-FUERZA-DESCANSO-SEG'],
-				reps_default: objetivos.fuerza['OBJ-FUERZA-REPS-DEFAULT'],
+				reps_min: objetivos.fuerza['OBJ-FUERZA-REPS-MIN'],
+				reps_max: objetivos.fuerza['OBJ-FUERZA-REPS-MAX'],
+				seg_min: objetivos.fuerza['OBJ-FUERZA-SEG-MIN'],
+				seg_max: objetivos.fuerza['OBJ-FUERZA-SEG-MAX'],
+				paso_reps: objetivos.fuerza['OBJ-FUERZA-PASO-REPS'],
+				paso_seg: objetivos.fuerza['OBJ-FUERZA-PASO-SEG'],
 			};
 		case 'hipertrofia':
 			return {
 				series_por_ejercicio: objetivos.hipertrofia['OBJ-HIPER-SERIES-POR-EJERCICIO'],
 				rir: objetivos.hipertrofia['OBJ-HIPER-RIR'],
 				descanso_seg: objetivos.hipertrofia['OBJ-HIPER-DESCANSO-SEG'],
-				reps_default: objetivos.hipertrofia['OBJ-HIPER-REPS-DEFAULT'],
+				reps_min: objetivos.hipertrofia['OBJ-HIPER-REPS-MIN'],
+				reps_max: objetivos.hipertrofia['OBJ-HIPER-REPS-MAX'],
+				seg_min: objetivos.hipertrofia['OBJ-HIPER-SEG-MIN'],
+				seg_max: objetivos.hipertrofia['OBJ-HIPER-SEG-MAX'],
+				paso_reps: objetivos.hipertrofia['OBJ-HIPER-PASO-REPS'],
+				paso_seg: objetivos.hipertrofia['OBJ-HIPER-PASO-SEG'],
 			};
 		case 'resistencia':
 			return {
 				series_por_ejercicio: objetivos.resistencia['OBJ-RESIS-SERIES-POR-EJERCICIO'],
 				rir: objetivos.resistencia['OBJ-RESIS-RIR'],
 				descanso_seg: objetivos.resistencia['OBJ-RESIS-DESCANSO-SEG'],
-				reps_default: objetivos.resistencia['OBJ-RESIS-REPS-DEFAULT'],
-			};
-		case 'perdida_peso':
-			return {
-				series_por_ejercicio: objetivos.perdida_peso['OBJ-PESO-SERIES-POR-EJERCICIO'],
-				rir: objetivos.perdida_peso['OBJ-PESO-RIR'],
-				descanso_seg: objetivos.perdida_peso['OBJ-PESO-DESCANSO-SEG'],
-				reps_default: objetivos.perdida_peso['OBJ-PESO-REPS-DEFAULT'],
+				reps_min: objetivos.resistencia['OBJ-RESIS-REPS-MIN'],
+				reps_max: objetivos.resistencia['OBJ-RESIS-REPS-MAX'],
+				seg_min: objetivos.resistencia['OBJ-RESIS-SEG-MIN'],
+				seg_max: objetivos.resistencia['OBJ-RESIS-SEG-MAX'],
+				paso_reps: objetivos.resistencia['OBJ-RESIS-PASO-REPS'],
+				paso_seg: objetivos.resistencia['OBJ-RESIS-PASO-SEG'],
 			};
 	}
 }

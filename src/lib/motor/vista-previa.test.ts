@@ -6,7 +6,7 @@ import { perfilBase } from '../../../tests/fixtures/perfil-base';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
 import { AHORA } from '../../../tests/fixtures/ahora';
 
-// Integracion de la composicion ALG-02 + ALG-03 + ALG-04 con el motor
+// Integración de la composición ALG-02 + ALG-03 + ALG-04 con el motor
 // real: los unitarios de cada pieza viven en split.test.ts y
 // generador.test.ts.
 

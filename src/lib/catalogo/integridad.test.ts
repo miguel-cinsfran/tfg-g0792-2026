@@ -1,14 +1,15 @@
 // Integridad referencial del contenido real (catalogo.json)
 // contra las reglas que el motor asume:
 // - ALG-09 sigue progresion_id/regresion_id como cadena lineal por patron.
-// - ALG-06 respeta el mapa curado `sustituciones` SIN filtros, asi que
-//   cada destino curado debe evitar de verdad la zona dolorida.
+// - ALG-06 respeta el mapa curado `sustituciones` con filtro de mismo
+//   patrón, así que cada destino curado debe ser del mismo patrón y
+//   evitar de verdad la zona dolorida.
 // - ALG-04 llena slots de templates.json filtrando por patron+subpatron
-//   y nivel: cada slot necesita pool en nivel principiante o esa sesion
+//   y nivel: cada slot necesita pool en nivel principiante o esa sesión
 //   nace incompleta para usuarios nuevos.
 // Deuda saldada: "al completar los ~25 ejercicios, agregar test de
 // integridad referencial" (anotada al detectar referencias colgadas en
-// el catalogo semilla).
+// el catálogo semilla).
 
 import { describe, it, expect } from 'vitest';
 import { CatalogoSchema } from './schema';
@@ -71,6 +72,14 @@ describe('catalogo: integridad referencial', () => {
 					destino!.zonas_involucradas,
 					`${e.id} [${zona}] -> ${ref} involucra la zona`,
 				).not.toContain(zona);
+			}
+		}
+	});
+
+	it('cada sustitucion curada es del mismo patron que el ejercicio que la declara', () => {
+		for (const e of catalogo) {
+			for (const [zona, ref] of Object.entries(e.sustituciones)) {
+				expect(porId.get(ref!)!.patron, `${e.id} [${zona}] -> ${ref}`).toBe(e.patron);
 			}
 		}
 	});

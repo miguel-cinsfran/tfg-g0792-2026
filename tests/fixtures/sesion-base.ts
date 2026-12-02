@@ -1,5 +1,5 @@
 // Builder de SesionCompletada para tests (ADR-0012 regla 3; el ADR lo
-// llama historial-base, aqui se nombra por el tipo que construye).
+// llama historial-base, aquí se nombra por el tipo que construye).
 
 import type { SesionCompletada } from '$lib/motor/schema';
 import { AHORA } from './ahora';

@@ -42,15 +42,14 @@ export function etiquetaZona(zona: Zona): string {
 const ETIQUETAS_OBJETIVO: Record<Objetivo, string> = {
 	fuerza: 'Fuerza',
 	hipertrofia: 'Hipertrofia',
-	resistencia: 'Resistencia muscular',
-	perdida_peso: 'Pérdida de peso',
+	resistencia: 'Resistencia',
 };
 
 const DESCRIPCIONES_OBJETIVO: Record<Objetivo, string> = {
-	fuerza: 'Ejercicios más difíciles, pocas repeticiones',
-	hipertrofia: 'Ganar músculo',
-	resistencia: 'Sostener más repeticiones',
-	perdida_peso: 'Gastar más calorías',
+	fuerza: 'Pocas repeticiones de la variante más exigente que puedes hacer, con pausas largas',
+	hipertrofia: 'Ganar músculo con 8 a 12 repeticiones, cerca de tu límite',
+	resistencia:
+		'Muchas repeticiones con pausas cortas. Si quieres bajar de peso, elige esta opción. El peso depende sobre todo de la alimentación',
 };
 
 export function etiquetaObjetivo(objetivo: Objetivo): string {

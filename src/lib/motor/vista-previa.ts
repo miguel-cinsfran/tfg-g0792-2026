@@ -1,4 +1,4 @@
-// Vista previa de la proxima sesion sin iniciarla. Composicion de
+// Vista previa de la próxima sesión sin iniciarla. Composición de
 // split + tipo + generador, ya sobre el motor real.
 
 import type {
@@ -16,7 +16,7 @@ import { generarSesion } from './generador.js';
 export interface VistaPrevia {
 	tipo: TipoSesion;
 	plan: EjercicioPlanificado[];
-	// La UI avisa si algun patron quedo sin ejercicios disponibles.
+	// La UI avisa si algún patrón quedó sin ejercicios disponibles.
 	patrones_sin_pool: Patron[];
 	patrones_fuera_del_plan: Patron[];
 }

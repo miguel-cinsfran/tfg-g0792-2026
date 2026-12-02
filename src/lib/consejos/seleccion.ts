@@ -2,7 +2,7 @@ import { CONSEJOS } from './datos';
 import type { Consejo, FamiliaConsejo } from './datos';
 
 export interface OpcionesSeleccion {
-	// Seam de prueba: produccion nunca lo pasa; el pool por defecto es CONSEJOS.
+	// Seam de prueba: producción nunca lo pasa; el pool por defecto es CONSEJOS.
 	pool?: readonly Consejo[];
 	familia?: FamiliaConsejo;
 }

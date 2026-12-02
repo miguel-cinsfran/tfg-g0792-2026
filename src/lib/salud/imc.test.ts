@@ -55,6 +55,21 @@ describe('calcularImc', () => {
 		expect(calcularImc(70, undefined)).toBeNull();
 	});
 
+	it('sin peso devuelve null', () => {
+		expect(calcularImc(undefined, 175)).toBeNull();
+	});
+
+	it('sin peso ni altura devuelve null', () => {
+		expect(calcularImc(undefined, undefined)).toBeNull();
+	});
+
+	it('con peso y altura devuelve valor y categoria', () => {
+		const r = calcularImc(70, 175);
+		expect(r).not.toBeNull();
+		expect(r!.valor).toBe(22.9);
+		expect(r!.categoria).toBe('normal');
+	});
+
 	it('con altura 0 devuelve null', () => {
 		expect(calcularImc(70, 0)).toBeNull();
 	});

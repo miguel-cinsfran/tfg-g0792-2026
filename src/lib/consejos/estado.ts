@@ -29,7 +29,7 @@ export function prepararConsejoDelArranque(perfil: Perfil | null): void {
 		return;
 	}
 	consejoActual = elegido;
-	// Si el id ya estaba mostrado, el pool se habia agotado: se reinicia.
+	// Si el id ya estaba mostrado, el pool se había agotado: se reinicia.
 	guardarMostrados(mostrados.includes(id) ? [id] : [...mostrados, id]);
 }
 

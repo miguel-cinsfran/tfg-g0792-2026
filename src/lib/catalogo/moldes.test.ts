@@ -53,9 +53,9 @@ const MOLDES = [
 	'quedó',
 	'trasero',
 	'panza',
-	// Frase inventada para evitar la natural: no se dice en espanol y ademas
-	// no aclara cuales cuatro. Se dice "apoyate en el suelo con las manos y
-	// las rodillas". El nombre del ejercicio ej-073 si la lleva, pero los
+	// Frase inventada para evitar la natural: no se dice en español y además
+	// no aclara cuáles cuatro. Se dice "apóyate en el suelo con las manos y
+	// las rodillas". El nombre del ejercicio ej-073 sí la lleva, pero los
 	// nombres no pasan por esta prueba.
 	'cuatro apoyos',
 	'vista',

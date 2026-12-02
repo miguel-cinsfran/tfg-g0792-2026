@@ -1,6 +1,6 @@
-// Reportar dolor (parte pura: sustituto, zonas, sustitucion) y bloqueos
-// vencidos. El bloqueo y el historial_dolor viven en lib/db; aca solo
-// los calculos puros. Consumidores: F-04 (modal de dolor), arranque.
+// Reportar dolor (parte pura: sustituto, zonas, sustitución) y bloqueos
+// vencidos. El bloqueo y el historial_dolor viven en lib/db; acá solo
+// los cálculos puros. Consumidores: F-04 (modal de dolor), arranque.
 
 import type {
 	Ejercicio,
@@ -16,13 +16,14 @@ import { crearEjecutado } from './serie.js';
 import { rules } from './reglas.js';
 
 // Primero el mapa `sustituciones` del propio ejercicio (curado, se respeta
-// si el candidato no esta bloqueado o colgado). Despues, el catalogo
-// filtrado: mismo patron, nivel alcanzable, distinto del actual, no
+// si el candidato es del mismo patrón y no está bloqueado o colgado; un
+// curado de otro patrón se salta como si no existiera). Después, el
+// catálogo filtrado: mismo patrón, nivel alcanzable, distinto del actual, no
 // bloqueado y sin tocar las zonas reportadas; gana el de uso menos reciente.
 // `plan` es opcional para no forzar a los llamadores existentes: quien lo
 // pase evita que el sustituto sea un ejercicio que ya ocupa otro slot,
-// en las dos ramas (el generador ya evita esa repeticion al armar el plan).
-// null = pool agotado: la UI ofrece el menu ALG-07.
+// en las dos ramas (el generador ya evita esa repetición al armar el plan).
+// null = pool agotado: la UI ofrece el menú ALG-07.
 export function buscarSustituto(
 	ejercicio: Ejercicio,
 	zonas: Zona[],
@@ -39,7 +40,8 @@ export function buscarSustituto(
 		if (candidatoId === undefined || bloqueados.has(candidatoId) || enPlan.has(candidatoId))
 			continue;
 		const candidato = catalogo.find((e) => e.id === candidatoId);
-		if (candidato) return candidato;
+		if (candidato === undefined || candidato.patron !== ejercicio.patron) continue;
+		return candidato;
 	}
 
 	const zonasReportadas = new Set(zonas);
@@ -57,7 +59,7 @@ export function buscarSustituto(
 }
 
 // Deja constancia de las zonas reportadas en el EjercicioEjecutado del
-// ejercicio actual (creandolo si el dolor llego antes de la primera
+// ejercicio actual (creándolo si el dolor llegó antes de la primera
 // serie). Se invoca ANTES de sustituir o de cancelar.
 export function registrarZonasDolor(sesion: SesionEnCurso, zonas: Zona[]): SesionEnCurso {
 	if (sesion.indice_ejercicio >= sesion.plan.length) {
@@ -79,10 +81,10 @@ export function registrarZonasDolor(sesion: SesionEnCurso, zonas: Zona[]): Sesio
 	return { ...sesion, ejecutados };
 }
 
-// Corrige el reporte que se esta haciendo (segunda confirmacion tras
-// "Revisar mis zonas"): quita las zonas que este reporte ya habia
+// Corrige el reporte que se está haciendo (segunda confirmación tras
+// "Revisar mis zonas"): quita las zonas que este reporte ya había
 // marcado y ya no confirma, y agrega las nuevas. Las zonas de reportes
-// anteriores (las que no estan en `zonasPreviasDelReporte`) no se tocan.
+// anteriores (las que no están en `zonasPreviasDelReporte`) no se tocan.
 // No reemplaza registrarZonasDolor: esa acumula porque cada reporte
 // cuenta, esta corrige el mismo reporte.
 export function corregirZonasDolor(
@@ -138,17 +140,17 @@ export function aplicarSustitucion(
 	return { ...sesion, plan, indice_serie: 0 };
 }
 
-// Bloqueos cuya fecha_revision ya vencio, para que la UI pregunte al
-// usuario al inicio de la sesion. La resolucion es escritura de lib/db.
+// Bloqueos cuya fecha_revision ya venció, para que la UI pregunte al
+// usuario al inicio de la sesión. La resolución es escritura de lib/db.
 export function bloqueosVencidos(estados: EstadoEjercicio[], ahora: number): EstadoEjercicio[] {
 	return estados.filter(
 		(e) => e.bloqueado && e.fecha_revision !== null && ahora >= e.fecha_revision,
 	);
 }
 
-// Desbloquea el ejercicio y arranca la reintroduccion gradual. El flag
+// Desbloquea el ejercicio y arranca la reintroducción gradual. El flag
 // `bloqueado` y los campos de bloqueo los limpia la db en la misma
-// transaccion; aca solo se ocupa del campo de reintroduccion y limpia
+// transacción; acá solo se ocupa del campo de reintroducción y limpia
 // la bandera para que `generarSesion` lo elija del pool.
 export function reactivarEjercicio(estado: EstadoEjercicio): EstadoEjercicio {
 	return {
