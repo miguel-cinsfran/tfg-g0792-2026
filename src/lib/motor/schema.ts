@@ -20,6 +20,8 @@ export type {
 	EjercicioEjecutado,
 	RegistroDolor,
 	SchemaDB,
+	IdRegla,
+	DecisionSesion,
 } from '../../../motor/schema.js';
 
 export {
@@ -30,4 +32,5 @@ export {
 	SUBPATRONES_CORE,
 	TIPOS_SESION,
 	ZONAS,
+	REGLAS,
 } from '../../../motor/schema.js';

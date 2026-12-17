@@ -1,10 +1,7 @@
 {
   "_meta": {
     "version": "MVP-1.0",
-    "nota": "Parametros por objetivo del usuario. El motor lee este archivo en runtime.",
-    "campos_solo_informativos_mvp": [
-      "OBJ-X-EJERCICIOS-POR-SESION: cantidad recomendada por objetivo. En MVP el conteo lo fijan las plantillas en templates.json."
-    ]
+    "nota": "Parametros por objetivo del usuario. El motor lee este archivo en runtime."
   },
 
   "fuerza": {
@@ -14,7 +11,6 @@
     "OBJ-FUERZA-SEG-MAX": 20,
     "OBJ-FUERZA-DESCANSO-SEG": 150,
     "OBJ-FUERZA-RIR": 2,
-    "OBJ-FUERZA-EJERCICIOS-POR-SESION": 5,
     "OBJ-FUERZA-SERIES-POR-EJERCICIO": 4,
     "OBJ-FUERZA-PASO-REPS": 1,
     "OBJ-FUERZA-PASO-SEG": 5
@@ -27,7 +23,6 @@
     "OBJ-HIPER-SEG-MAX": 40,
     "OBJ-HIPER-DESCANSO-SEG": 90,
     "OBJ-HIPER-RIR": 2,
-    "OBJ-HIPER-EJERCICIOS-POR-SESION": 6,
     "OBJ-HIPER-SERIES-POR-EJERCICIO": 3,
     "OBJ-HIPER-PASO-REPS": 2,
     "OBJ-HIPER-PASO-SEG": 5
@@ -40,7 +35,6 @@
     "OBJ-RESIS-SEG-MAX": 60,
     "OBJ-RESIS-DESCANSO-SEG": 60,
     "OBJ-RESIS-RIR": 3,
-    "OBJ-RESIS-EJERCICIOS-POR-SESION": 7,
     "OBJ-RESIS-SERIES-POR-EJERCICIO": 3,
     "OBJ-RESIS-PASO-REPS": 2,
     "OBJ-RESIS-PASO-SEG": 10

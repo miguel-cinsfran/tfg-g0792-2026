@@ -4,7 +4,7 @@
 import { liveQuery } from 'dexie';
 import { obtenerPerfil } from './perfil';
 import { obtenerEstadosBloqueados } from './estado';
-import { mensajePara } from '$lib/errores/mensajes';
+import { textoDeError } from '$lib/errores/texto';
 import type { Perfil, EstadoEjercicio } from '$lib/motor/schema';
 
 export function suscribirPerfil(
@@ -13,7 +13,7 @@ export function suscribirPerfil(
 ): () => void {
 	const sub = liveQuery(() => obtenerPerfil()).subscribe({
 		next: (v) => alRecibir(v ?? null),
-		error: (e) => alFallar(mensajePara((e as { code?: string }).code ?? 'ERR-DB-READ')),
+		error: (e) => alFallar(textoDeError(e, 'ERR-DB-READ')),
 	});
 	return () => sub.unsubscribe();
 }
@@ -24,7 +24,7 @@ export function suscribirBloqueados(
 ): () => void {
 	const sub = liveQuery(() => obtenerEstadosBloqueados()).subscribe({
 		next: (v) => alRecibir(v),
-		error: (e) => alFallar(mensajePara((e as { code?: string }).code ?? 'ERR-DB-READ')),
+		error: (e) => alFallar(textoDeError(e, 'ERR-DB-READ')),
 	});
 	return () => sub.unsubscribe();
 }

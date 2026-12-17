@@ -6,56 +6,82 @@ import type {
 	Ejercicio,
 	EjercicioPlanificado,
 	EstadoEjercicio,
-	Nivel,
+	IdRegla,
+	Objetivo,
+	Perfil,
 	SesionEnCurso,
 	Zona,
 } from './schema.js';
+import { motivosDelSustituto } from './motivos.js';
 import { ordenarParaSeleccion } from './seleccion.js';
-import { nivelNumerico } from './evaluacion.js';
+import { grupoDePatron, nivelNumerico } from './evaluacion.js';
+import { calcularRepsPlanificadas } from './generador.js';
 import { crearEjecutado } from './serie.js';
 import { rules } from './reglas.js';
 
-// Primero el mapa `sustituciones` del propio ejercicio (curado, se respeta
-// si el candidato es del mismo patrón y no está bloqueado o colgado; un
-// curado de otro patrón se salta como si no existiera). Después, el
-// catálogo filtrado: mismo patrón, nivel alcanzable, distinto del actual, no
-// bloqueado y sin tocar las zonas reportadas; gana el de uso menos reciente.
-// `plan` es opcional para no forzar a los llamadores existentes: quien lo
-// pase evita que el sustituto sea un ejercicio que ya ocupa otro slot,
-// en las dos ramas (el generador ya evita esa repetición al armar el plan).
-// null = pool agotado: la UI ofrece el menú ALG-07.
+export type PerfilParaSustituto = Pick<
+	Perfil,
+	'evaluacion_por_patron' | 'zonas_dolor_preexistente' | 'tiene_anclaje'
+>;
+
+// El sustituto viaja con la regla que lo eligió: R-DOL-02 si vino del
+// mapa curado del ejercicio, R-DOL-03 si se buscó en el catálogo.
+export type Sustituto = Ejercicio & { regla: IdRegla };
+
+// Primero el mapa `sustituciones` del propio ejercicio, que solo da
+// prioridad: un candidato del mapa que no pasa el predicado se salta y la
+// búsqueda sigue con la zona siguiente y después con el catálogo. El orden
+// del catálogo no cambia y gana el de uso menos reciente. `plan` es opcional
+// para no forzar a los llamadores existentes. null = pool agotado: la UI
+// ofrece el menú ALG-07.
 export function buscarSustituto(
 	ejercicio: Ejercicio,
 	zonas: Zona[],
 	catalogo: Ejercicio[],
 	estados: EstadoEjercicio[],
-	nivel_usuario: Nivel,
+	perfil: PerfilParaSustituto,
 	plan: readonly EjercicioPlanificado[] = [],
-): Ejercicio | null {
+): Sustituto | null {
 	const bloqueados = new Set(estados.filter((e) => e.bloqueado).map((e) => e.ejercicio_id));
 	const enPlan = new Set(plan.map((p) => p.ejercicio_id));
+	const zonasProhibidas = new Set([...zonas, ...perfil.zonas_dolor_preexistente]);
+	const tope = Math.min(
+		nivelNumerico(ejercicio.nivel_requerido),
+		nivelNumerico(perfil.evaluacion_por_patron[grupoDePatron(ejercicio.patron)]),
+	);
+
+	const progresiones = new Set<string>();
+	let actual: Ejercicio | undefined = ejercicio;
+	while (actual !== undefined) {
+		const siguienteId: string | null = actual.progresion_id;
+		if (siguienteId === null || progresiones.has(siguienteId)) break;
+		progresiones.add(siguienteId);
+		actual = catalogo.find((e) => e.id === siguienteId);
+	}
+
+	const esSeguro = (candidato: Ejercicio): boolean =>
+		candidato.patron === ejercicio.patron &&
+		candidato.id !== ejercicio.id &&
+		!bloqueados.has(candidato.id) &&
+		!enPlan.has(candidato.id) &&
+		(!candidato.requiere_anclaje || perfil.tiene_anclaje) &&
+		candidato.zonas_involucradas.every((z) => !zonasProhibidas.has(z)) &&
+		nivelNumerico(candidato.nivel_requerido) <= tope &&
+		!progresiones.has(candidato.id);
 
 	for (const zona of zonas) {
 		const candidatoId = ejercicio.sustituciones[zona];
-		if (candidatoId === undefined || bloqueados.has(candidatoId) || enPlan.has(candidatoId))
-			continue;
+		if (candidatoId === undefined) continue;
 		const candidato = catalogo.find((e) => e.id === candidatoId);
-		if (candidato === undefined || candidato.patron !== ejercicio.patron) continue;
-		return candidato;
+		if (candidato !== undefined && esSeguro(candidato)) {
+			return { ...candidato, regla: 'R-DOL-02' };
+		}
 	}
 
-	const zonasReportadas = new Set(zonas);
-	const candidatos = catalogo.filter(
-		(e) =>
-			e.patron === ejercicio.patron &&
-			nivelNumerico(e.nivel_requerido) <= nivelNumerico(nivel_usuario) &&
-			e.id !== ejercicio.id &&
-			!bloqueados.has(e.id) &&
-			!enPlan.has(e.id) &&
-			e.zonas_involucradas.every((z) => !zonasReportadas.has(z)),
-	);
+	const candidatos = catalogo.filter(esSeguro);
 	if (candidatos.length === 0) return null;
-	return ordenarParaSeleccion(candidatos, estados)[0];
+	const elegido = ordenarParaSeleccion(candidatos, estados)[0];
+	return { ...elegido, regla: 'R-DOL-03' };
 }
 
 // Deja constancia de las zonas reportadas en el EjercicioEjecutado del
@@ -116,12 +142,14 @@ export function corregirZonasDolor(
 }
 
 // Reemplaza el ejercicio actual del plan por el sustituto: series, rir
-// y descanso se heredan del slot reemplazado; las reps salen del estado
-// del sustituto o de sus reps_iniciales. La cuenta de series arranca de 0.
+// y descanso se heredan del slot reemplazado; las reps salen de la misma
+// cuenta del plan, con el objetivo del perfil. La cuenta de series arranca
+// de 0.
 export function aplicarSustitucion(
 	sesion: SesionEnCurso,
-	sustituto: Ejercicio,
+	sustituto: Sustituto,
 	estados: EstadoEjercicio[],
+	objetivo: Objetivo,
 	_ahora: number,
 ): SesionEnCurso {
 	if (sesion.indice_ejercicio >= sesion.plan.length) {
@@ -133,9 +161,10 @@ export function aplicarSustitucion(
 	plan[sesion.indice_ejercicio] = {
 		ejercicio_id: sustituto.id,
 		series: slot.series,
-		reps_objetivo: estado ? estado.reps_objetivo : sustituto.reps_iniciales,
+		reps_objetivo: calcularRepsPlanificadas(estado, sustituto, objetivo),
 		rir_objetivo: slot.rir_objetivo,
 		descanso_segundos: slot.descanso_segundos,
+		motivos: motivosDelSustituto(sustituto.regla, estado, sustituto, objetivo),
 	};
 	return { ...sesion, plan, indice_serie: 0 };
 }

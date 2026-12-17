@@ -54,7 +54,7 @@ describe('validarExporte', () => {
 			expect.objectContaining({ code: 'ERR-IMPORT-NO-BACKUP' }),
 		);
 		expect(mensajePara('ERR-IMPORT-NO-BACKUP')).toBe(
-			'El archivo no es una copia de seguridad de la aplicación. Elige el archivo que generaste desde Exportar mis datos.',
+			'El archivo no es una copia de seguridad de la app. Elige el archivo creado con «Exportar tus datos».',
 		);
 	});
 
@@ -69,7 +69,7 @@ describe('validarExporte', () => {
 			expect.objectContaining({ code: 'ERR-IMPORT-VERSION' }),
 		);
 		expect(mensajePara('ERR-IMPORT-VERSION')).toBe(
-			'El archivo corresponde a una versión anterior de la aplicación. Genera una exportación nueva.',
+			'El archivo es de una versión anterior de la app. Exporta una copia nueva.',
 		);
 	});
 

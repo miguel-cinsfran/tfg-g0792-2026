@@ -2,6 +2,7 @@
 // dentro de la sesión vive en serie.ts. Consumidor: store sesion.svelte.ts.
 
 import type {
+	DecisionSesion,
 	EjercicioPlanificado,
 	EstadoEjercicio,
 	SesionCompletada,
@@ -20,6 +21,7 @@ export function crearEstadoInicial(
 	plan: EjercicioPlanificado[],
 	tipo: TipoSesion,
 	ahora: number,
+	decisiones?: DecisionSesion[],
 ): SesionEnCurso {
 	return {
 		tipo,
@@ -29,6 +31,7 @@ export function crearEstadoInicial(
 		indice_serie: 0,
 		ejecutados: [],
 		cancelada_por_dolor: false,
+		...(decisiones === undefined ? {} : { decisiones: [...decisiones] }),
 	};
 }
 
@@ -55,6 +58,7 @@ export function cerrarSesionEnCurso(
 		// persistido para siempre en el historial es peor que un cero.
 		duracion_minutos: Math.max(0, Math.round((ahora - sesion.fecha_inicio) / 60_000)),
 		cancelada_por_dolor: sesion.cancelada_por_dolor,
+		...(sesion.decisiones === undefined ? {} : { decisiones: [...sesion.decisiones] }),
 	};
 
 	const previoPorId = new Map(estadosPrevios.map((e) => [e.ejercicio_id, e]));

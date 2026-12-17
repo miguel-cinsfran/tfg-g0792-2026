@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { elegirSplit, determinarTipoSesion } from './split';
+import { decidirTipo, elegirSplit, determinarTipoSesion } from './split';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
 
 describe('elegirSplit (ALG-02)', () => {
@@ -43,5 +43,42 @@ describe('determinarTipoSesion (ALG-03)', () => {
 
 	it('tras cambiar de split, una ultima sesion FULL_BODY reinicia el ciclo en UPPER', () => {
 		expect(determinarTipoSesion('UPPER_LOWER', sesionBase({ tipo: 'FULL_BODY' }))).toBe('UPPER');
+	});
+});
+
+describe('decidirTipo: el tipo y la regla salen juntos', () => {
+	it('menos dias del minimo fija FULL_BODY con R-DIV-01', () => {
+		expect(decidirTipo(2, 'avanzado', null)).toEqual({
+			tipo: 'FULL_BODY', regla: 'R-DIV-01', aviso_limite_dias: false,
+		});
+		expect(decidirTipo(4, 'intermedio', null).regla).not.toBe('R-DIV-01');
+	});
+
+	it('dias dentro del rango con principiante fija FULL_BODY con R-DIV-02', () => {
+		expect(decidirTipo(4, 'principiante', null)).toEqual({
+			tipo: 'FULL_BODY', regla: 'R-DIV-02', aviso_limite_dias: false,
+		});
+		expect(decidirTipo(3, 'principiante', null).regla).toBe('R-DIV-01');
+	});
+
+	it('dias dentro del rango sin sesion previa fija UPPER con R-DIV-03', () => {
+		expect(decidirTipo(4, 'intermedio', null)).toEqual({
+			tipo: 'UPPER', regla: 'R-DIV-03', aviso_limite_dias: false,
+		});
+		expect(decidirTipo(4, 'intermedio', null).regla).not.toBe('R-DIV-04');
+	});
+
+	it('la ultima sesion de tren superior fija LOWER con R-DIV-04', () => {
+		expect(decidirTipo(5, 'avanzado', sesionBase({ tipo: 'UPPER' }))).toEqual({
+			tipo: 'LOWER', regla: 'R-DIV-04', aviso_limite_dias: false,
+		});
+		expect(decidirTipo(5, 'avanzado', sesionBase({ tipo: 'LOWER' })).regla).toBe('R-DIV-03');
+	});
+
+	it('mas dias del maximo fija FULL_BODY con R-DIV-05 y aviso', () => {
+		expect(decidirTipo(6, 'intermedio', null)).toEqual({
+			tipo: 'FULL_BODY', regla: 'R-DIV-05', aviso_limite_dias: true,
+		});
+		expect(decidirTipo(5, 'intermedio', null).regla).not.toBe('R-DIV-05');
 	});
 });

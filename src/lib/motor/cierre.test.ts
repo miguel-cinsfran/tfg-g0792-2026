@@ -251,3 +251,28 @@ describe('cerrarSesionEnCurso + dolor sin series', () => {
 		expect(ejecutado.zonas_dolor_reportadas).toEqual(['hombros']);
 	});
 });
+
+describe('trazabilidad en el cierre', () => {
+	const decisiones = [
+		{ regla: 'R-DIV-01' as const },
+		{ regla: 'R-ELE-09' as const, patron: 'CORE' as const },
+	];
+
+	it('crearEstadoInicial guarda las decisiones recibidas', () => {
+		const s = crearEstadoInicial(plan(), 'FULL_BODY', AHORA, decisiones);
+		expect(s.decisiones).toEqual(decisiones);
+		expect(crearEstadoInicial(plan(), 'FULL_BODY', AHORA)).not.toHaveProperty('decisiones');
+	});
+
+	it('cerrarSesionEnCurso pasa las decisiones a la sesion completada', () => {
+		const s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO, decisiones);
+		const { sesion } = cerrarSesionEnCurso(s, [], AHORA);
+		expect(sesion.decisiones).toEqual(decisiones);
+	});
+
+	it('una sesion sin decisiones no inventa el campo al cerrar', () => {
+		const s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO);
+		const { sesion } = cerrarSesionEnCurso(s, [], AHORA);
+		expect(sesion).not.toHaveProperty('decisiones');
+	});
+});

@@ -1,9 +1,10 @@
 // Selección determinista: ordena por preferencia de variante del
 // objetivo, luego ascendente por fecha_ultimo_uso (sin estado o con
 // fecha null cuenta como más antiguo), desempate por id.
-// Toda elección del motor pasa por acá.
+// Toda elección del motor pasa por acá, y el mismo comparador dice qué
+// regla decidió el orden entre dos candidatos.
 
-import type { Ejercicio, EstadoEjercicio, Objetivo } from './schema.js';
+import type { Ejercicio, EstadoEjercicio, IdRegla, Objetivo } from './schema.js';
 
 // Dificultad de un ejercicio: su posición en la cadena (cuántas
 // regresiones hay hasta el primero). El primero vale 0. Un ciclo o
@@ -23,6 +24,58 @@ function dificultad(ejercicio: Ejercicio, porId: Map<string, Ejercicio>): number
 	}
 }
 
+type FechasPorId = Map<string, number | null>;
+type DificultadesPorId = Map<string, number>;
+
+function contextoCandidatos(
+	candidatos: Ejercicio[],
+	estados: EstadoEjercicio[],
+	catalogo: Ejercicio[],
+): { fechas: FechasPorId; dificultades: DificultadesPorId } {
+	const fechas: FechasPorId = new Map(estados.map((e) => [e.ejercicio_id, e.fecha_ultimo_uso]));
+	const porId = new Map(catalogo.map((e) => [e.id, e]));
+	const dificultades: DificultadesPorId = new Map(
+		candidatos.map((e) => [e.id, dificultad(e, porId)]),
+	);
+	return { fechas, dificultades };
+}
+
+export interface ComparacionCandidatos {
+	orden: number;
+	regla: IdRegla | null;
+}
+
+// Devuelve el orden y la primera regla que distingue a los dos. Así el
+// motivo del elegido no se deduce mirando el resultado desde afuera.
+export function compararCandidatos(
+	a: Ejercicio,
+	b: Ejercicio,
+	fechas: FechasPorId,
+	dificultades: DificultadesPorId,
+	objetivo: Objetivo,
+): ComparacionCandidatos {
+	if (objetivo === 'fuerza' || objetivo === 'resistencia') {
+		const dificultadA = dificultades.get(a.id) ?? 0;
+		const dificultadB = dificultades.get(b.id) ?? 0;
+		if (dificultadA !== dificultadB) {
+			return {
+				orden: objetivo === 'fuerza' ? dificultadB - dificultadA : dificultadA - dificultadB,
+				regla: objetivo === 'fuerza' ? 'R-SEL-03' : 'R-SEL-04',
+			};
+		}
+	}
+	const fechaA = fechas.get(a.id) ?? null;
+	const fechaB = fechas.get(b.id) ?? null;
+	if (fechaA !== fechaB) {
+		const orden = fechaA === null ? -1 : fechaB === null ? 1 : fechaA - fechaB;
+		return { orden, regla: 'R-SEL-05' };
+	}
+	return {
+		orden: a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+		regla: a.id === b.id ? null : 'R-SEL-06',
+	};
+}
+
 // Los estados llegan aparte porque fecha_ultimo_uso vive en EstadoEjercicio,
 // no en Ejercicio (catálogo inmutable). Sin entrada -> nunca usado.
 // La preferencia de variante solo ordena lo ya permitido: fuerza prefiere
@@ -35,24 +88,26 @@ export function ordenarParaSeleccion(
 	objetivo: Objetivo = 'hipertrofia',
 	catalogo: Ejercicio[] = [],
 ): Ejercicio[] {
-	const fechaPorId = new Map(estados.map((e) => [e.ejercicio_id, e.fecha_ultimo_uso]));
-	const porId = new Map(catalogo.map((e) => [e.id, e]));
-	const dificultadPorId = new Map(candidatos.map((e) => [e.id, dificultad(e, porId)]));
-	return [...candidatos].sort((a, b) => {
-		if (objetivo === 'fuerza' || objetivo === 'resistencia') {
-			const dificultadA = dificultadPorId.get(a.id) ?? 0;
-			const dificultadB = dificultadPorId.get(b.id) ?? 0;
-			if (dificultadA !== dificultadB) {
-				return objetivo === 'fuerza' ? dificultadB - dificultadA : dificultadA - dificultadB;
-			}
-		}
-		const fechaA = fechaPorId.get(a.id) ?? null;
-		const fechaB = fechaPorId.get(b.id) ?? null;
-		if (fechaA !== fechaB) {
-			if (fechaA === null) return -1;
-			if (fechaB === null) return 1;
-			return fechaA - fechaB;
-		}
-		return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-	});
+	const { fechas, dificultades } = contextoCandidatos(candidatos, estados, catalogo);
+	return [...candidatos].sort(
+		(a, b) => compararCandidatos(a, b, fechas, dificultades, objetivo).orden,
+	);
+}
+
+// Criterio que hizo ganar al primero de la lista ordenada sobre el
+// segundo. Usa el mismo comparador, sin reescribir otro.
+export function criterioDecisivo(
+	candidatos: Ejercicio[],
+	estados: EstadoEjercicio[],
+	objetivo: Objetivo,
+	catalogo: Ejercicio[],
+): IdRegla | null {
+	const { fechas, dificultades } = contextoCandidatos(candidatos, estados, catalogo);
+	const ordenados = [...candidatos].sort(
+		(a, b) => compararCandidatos(a, b, fechas, dificultades, objetivo).orden,
+	);
+	if (ordenados.length < 2) return null;
+	return compararCandidatos(
+		ordenados[0], ordenados[1], fechas, dificultades, objetivo,
+	).regla;
 }

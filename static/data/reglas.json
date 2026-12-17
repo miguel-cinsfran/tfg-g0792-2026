@@ -1,0 +1,436 @@
+[
+  {
+    "id": "R-NIV-01",
+    "grupo": "nivel",
+    "si": "La prueba de un grupo dio un número de repeticiones o de segundos.",
+    "entonces": "Es principiante hasta {RULE-EVAL-PUSH-PRINC-MAX} en empujar, {RULE-EVAL-PULL-PRINC-MAX} en tirar, {RULE-EVAL-LEGS-PRINC-MAX} en piernas y {RULE-EVAL-CORE-PRINC-MAX-SEG} segundos en abdomen, límite incluido; intermedio hasta {RULE-EVAL-PUSH-INT-MAX}, {RULE-EVAL-PULL-INT-MAX}, {RULE-EVAL-LEGS-INT-MAX} y {RULE-EVAL-CORE-INT-MAX-SEG}, también incluido; por encima, avanzado.",
+    "parametros": [
+      "RULE-EVAL-PUSH-PRINC-MAX",
+      "RULE-EVAL-PUSH-INT-MAX",
+      "RULE-EVAL-PULL-PRINC-MAX",
+      "RULE-EVAL-PULL-INT-MAX",
+      "RULE-EVAL-LEGS-PRINC-MAX",
+      "RULE-EVAL-LEGS-INT-MAX",
+      "RULE-EVAL-CORE-PRINC-MAX-SEG",
+      "RULE-EVAL-CORE-INT-MAX-SEG"
+    ]
+  },
+  {
+    "id": "R-NIV-02",
+    "grupo": "nivel",
+    "si": "Los cuatro grupos ya tienen nivel.",
+    "entonces": "El nivel general es el que más se repite; si hay empate, gana el más bajo.",
+    "parametros": []
+  },
+  {
+    "id": "R-NIV-03",
+    "grupo": "nivel",
+    "si": "La prueba de un grupo dio cero.",
+    "entonces": "Ese grupo entrena desde el primer escalón de cada cadena.",
+    "parametros": []
+  },
+  {
+    "id": "R-NIV-04",
+    "grupo": "nivel",
+    "si": "El grupo no se probó por dolor declarado o por falta de anclaje.",
+    "entonces": "El grupo queda en principiante.",
+    "parametros": []
+  },
+  {
+    "id": "R-DIV-01",
+    "grupo": "division",
+    "si": "La persona eligió menos de {RULE-SPLIT-MIN-DIAS-UL} días.",
+    "entonces": "Cada sesión trabaja el cuerpo completo.",
+    "parametros": ["RULE-SPLIT-MIN-DIAS-UL"]
+  },
+  {
+    "id": "R-DIV-02",
+    "grupo": "division",
+    "si": "Los días están entre {RULE-SPLIT-MIN-DIAS-UL} y {RULE-SPLIT-MAX-DIAS-FB} y el nivel general es principiante.",
+    "entonces": "Cada sesión trabaja el cuerpo completo.",
+    "parametros": ["RULE-SPLIT-MIN-DIAS-UL", "RULE-SPLIT-MAX-DIAS-FB"]
+  },
+  {
+    "id": "R-DIV-03",
+    "grupo": "division",
+    "si": "Los días están entre {RULE-SPLIT-MIN-DIAS-UL} y {RULE-SPLIT-MAX-DIAS-FB}, el nivel es intermedio o avanzado y la última sesión no fue de tren superior.",
+    "entonces": "La sesión toca tren superior.",
+    "parametros": ["RULE-SPLIT-MIN-DIAS-UL", "RULE-SPLIT-MAX-DIAS-FB"]
+  },
+  {
+    "id": "R-DIV-04",
+    "grupo": "division",
+    "si": "Los días están entre {RULE-SPLIT-MIN-DIAS-UL} y {RULE-SPLIT-MAX-DIAS-FB}, el nivel es intermedio o avanzado y la última sesión fue de tren superior.",
+    "entonces": "La sesión toca tren inferior.",
+    "parametros": ["RULE-SPLIT-MIN-DIAS-UL", "RULE-SPLIT-MAX-DIAS-FB"]
+  },
+  {
+    "id": "R-DIV-05",
+    "grupo": "division",
+    "si": "La persona eligió más de {RULE-SPLIT-MAX-DIAS-FB} días.",
+    "entonces": "Cada sesión trabaja el cuerpo completo.",
+    "parametros": ["RULE-SPLIT-MAX-DIAS-FB"]
+  },
+  {
+    "id": "R-ELE-01",
+    "grupo": "elegibilidad",
+    "si": "La sesión pide un patrón de movimiento y, en el core, un tipo.",
+    "entonces": "Solo entran los ejercicios de ese patrón y de ese tipo de core.",
+    "parametros": []
+  },
+  {
+    "id": "R-ELE-02",
+    "grupo": "elegibilidad",
+    "si": "El nivel del ejercicio supera el nivel del grupo.",
+    "entonces": "El ejercicio queda fuera, salvo que la persona ya lo haya hecho o elegido.",
+    "parametros": []
+  },
+  {
+    "id": "R-ELE-03",
+    "grupo": "elegibilidad",
+    "si": "El grupo empezó desde la base.",
+    "entonces": "Solo entra el primer escalón de cada cadena, con la misma salvedad.",
+    "parametros": []
+  },
+  {
+    "id": "R-ELE-04",
+    "grupo": "elegibilidad",
+    "si": "La persona no tiene barra ni anclaje.",
+    "entonces": "Quedan fuera los ejercicios que los exigen.",
+    "parametros": []
+  },
+  {
+    "id": "R-ELE-05",
+    "grupo": "elegibilidad",
+    "si": "El ejercicio está bloqueado por dolor.",
+    "entonces": "Queda fuera de la sesión.",
+    "parametros": []
+  },
+  {
+    "id": "R-ELE-06",
+    "grupo": "elegibilidad",
+    "si": "El ejercicio carga una zona con dolor declarado en el perfil.",
+    "entonces": "Queda fuera de la sesión.",
+    "parametros": []
+  },
+  {
+    "id": "R-ELE-07",
+    "grupo": "elegibilidad",
+    "si": "El ejercicio ya salió en otro lugar de la sesión.",
+    "entonces": "No se repite.",
+    "parametros": []
+  },
+  {
+    "id": "R-ELE-08",
+    "grupo": "elegibilidad",
+    "si": "Un lugar se queda sin candidatos por falta de equipo o por dolor declarado.",
+    "entonces": "El patrón queda fuera del plan.",
+    "parametros": []
+  },
+  {
+    "id": "R-ELE-09",
+    "grupo": "elegibilidad",
+    "si": "Un lugar se queda sin candidatos por una causa pasajera.",
+    "entonces": "La sesión avisa que ese patrón no se entrenó.",
+    "parametros": []
+  },
+  {
+    "id": "R-SEL-01",
+    "grupo": "seleccion",
+    "si": "El lugar pide variedad y algunos candidatos, no todos, salieron en las últimas {RULE-SEL-HISTORIAL-SESIONES} sesiones.",
+    "entonces": "Se elige entre los que no salieron.",
+    "parametros": ["RULE-SEL-HISTORIAL-SESIONES"]
+  },
+  {
+    "id": "R-SEL-02",
+    "grupo": "seleccion",
+    "si": "El lugar pide variedad pero todos los candidatos salieron en las últimas {RULE-SEL-HISTORIAL-SESIONES} sesiones.",
+    "entonces": "Se elige entre todos los candidatos.",
+    "parametros": ["RULE-SEL-HISTORIAL-SESIONES"]
+  },
+  {
+    "id": "R-SEL-03",
+    "grupo": "seleccion",
+    "si": "El objetivo es fuerza y dos variantes tienen distinta exigencia.",
+    "entonces": "Va primero la variante más exigente.",
+    "parametros": []
+  },
+  {
+    "id": "R-SEL-04",
+    "grupo": "seleccion",
+    "si": "El objetivo es resistencia y dos variantes tienen distinta exigencia.",
+    "entonces": "Va primero la variante más accesible.",
+    "parametros": []
+  },
+  {
+    "id": "R-SEL-05",
+    "grupo": "seleccion",
+    "si": "El objetivo es hipertrofia, o los candidatos empatan en exigencia.",
+    "entonces": "Va primero el que hace más tiempo que no se usa, o el que nunca se usó.",
+    "parametros": []
+  },
+  {
+    "id": "R-SEL-06",
+    "grupo": "seleccion",
+    "si": "Tras comparar la exigencia y el uso, dos candidatos siguen empatados.",
+    "entonces": "Va primero el de identificador menor.",
+    "parametros": []
+  },
+  {
+    "id": "R-SEL-07",
+    "grupo": "seleccion",
+    "si": "El lugar tiene un solo candidato.",
+    "entonces": "Se elige ese, sin aplicar otro criterio de selección.",
+    "parametros": []
+  },
+  {
+    "id": "R-CAN-01",
+    "grupo": "cantidad",
+    "si": "El lugar de la plantilla tiene una prioridad de series.",
+    "entonces": "Las series, el descanso y el esfuerzo salen del objetivo y de esa prioridad.",
+    "parametros": [
+      "OBJ-FUERZA-SERIES-POR-EJERCICIO",
+      "OBJ-HIPER-SERIES-POR-EJERCICIO",
+      "OBJ-RESIS-SERIES-POR-EJERCICIO",
+      "OBJ-FUERZA-DESCANSO-SEG",
+      "OBJ-HIPER-DESCANSO-SEG",
+      "OBJ-RESIS-DESCANSO-SEG",
+      "OBJ-FUERZA-RIR",
+      "OBJ-HIPER-RIR",
+      "OBJ-RESIS-RIR"
+    ]
+  },
+  {
+    "id": "R-CAN-02",
+    "grupo": "cantidad",
+    "si": "El ejercicio no tiene uso previo.",
+    "entonces": "La cantidad parte de la del catálogo.",
+    "parametros": []
+  },
+  {
+    "id": "R-CAN-03",
+    "grupo": "cantidad",
+    "si": "El ejercicio ya se usó.",
+    "entonces": "La cantidad parte de la cantidad guardada.",
+    "parametros": []
+  },
+  {
+    "id": "R-CAN-04",
+    "grupo": "cantidad",
+    "si": "La cantidad de partida queda fuera del rango del objetivo.",
+    "entonces": "Se limita al rango.",
+    "parametros": [
+      "OBJ-FUERZA-REPS-MIN",
+      "OBJ-FUERZA-REPS-MAX",
+      "OBJ-FUERZA-SEG-MIN",
+      "OBJ-FUERZA-SEG-MAX",
+      "OBJ-HIPER-REPS-MIN",
+      "OBJ-HIPER-REPS-MAX",
+      "OBJ-HIPER-SEG-MIN",
+      "OBJ-HIPER-SEG-MAX",
+      "OBJ-RESIS-REPS-MIN",
+      "OBJ-RESIS-REPS-MAX",
+      "OBJ-RESIS-SEG-MIN",
+      "OBJ-RESIS-SEG-MAX"
+    ]
+  },
+  {
+    "id": "R-CAN-05",
+    "grupo": "cantidad",
+    "si": "El ejercicio vuelve después de un dolor.",
+    "entonces": "La cantidad baja al {RULE-DOLOR-REINTRO-PORCENTAJE} % durante {RULE-DOLOR-REINTRO-SESIONES} sesiones.",
+    "parametros": [
+      "RULE-DOLOR-REINTRO-PORCENTAJE",
+      "RULE-DOLOR-REINTRO-SESIONES"
+    ]
+  },
+  {
+    "id": "R-TIE-01",
+    "grupo": "tiempo",
+    "si": "El tiempo estimado, con {RULE-PRESUPUESTO-SEG-POR-REPETICION} segundos por repetición más los descansos, supera el elegido.",
+    "entonces": "Bajan las series, primero las de menor prioridad, hasta {RULE-PRESUPUESTO-MIN-SERIES} por ejercicio.",
+    "parametros": [
+      "RULE-PRESUPUESTO-SEG-POR-REPETICION",
+      "RULE-PRESUPUESTO-MIN-SERIES"
+    ]
+  },
+  {
+    "id": "R-TIE-02",
+    "grupo": "tiempo",
+    "si": "El objetivo es fuerza y todavía quedan series de prioridad media o baja.",
+    "entonces": "Las series de prioridad alta bajan al final, cuando no queda nada que recortar en las demás.",
+    "parametros": []
+  },
+  {
+    "id": "R-TIE-03",
+    "grupo": "tiempo",
+    "si": "Aun bajando series no se alcanza el tiempo elegido.",
+    "entonces": "Se quitan ejercicios de prioridad baja y media, nunca de alta.",
+    "parametros": []
+  },
+  {
+    "id": "R-DOL-01",
+    "grupo": "dolor",
+    "si": "La persona reportó dolor en un ejercicio.",
+    "entonces": "El ejercicio queda bloqueado durante {RULE-DOLOR-BLOQUEO-DIAS} días.",
+    "parametros": ["RULE-DOLOR-BLOQUEO-DIAS"]
+  },
+  {
+    "id": "R-DOL-02",
+    "grupo": "dolor",
+    "si": "El ejercicio tiene un sustituto curado marcado para la zona.",
+    "entonces": "Se propone ese sustituto si pasa los filtros de seguridad.",
+    "parametros": []
+  },
+  {
+    "id": "R-DOL-03",
+    "grupo": "dolor",
+    "si": "El ejercicio no tiene un sustituto curado que pase los filtros de seguridad.",
+    "entonces": "Se busca un sustituto en el catálogo.",
+    "parametros": []
+  },
+  {
+    "id": "R-DOL-04",
+    "grupo": "dolor",
+    "si": "Un sustituto toca una zona reportada o declarada, o es más exigente.",
+    "entonces": "Se descarta.",
+    "parametros": []
+  },
+  {
+    "id": "R-DOL-05",
+    "grupo": "dolor",
+    "si": "Ni el sustituto curado ni ningún ejercicio del catálogo pasa los filtros de seguridad.",
+    "entonces": "Se ofrece omitir el patrón, revisar las zonas o interrumpir la sesión.",
+    "parametros": []
+  },
+  {
+    "id": "R-DOL-06",
+    "grupo": "dolor",
+    "si": "Venció el bloqueo y la persona confirmó el estado de la zona.",
+    "entonces": "Sin dolor vuelve al {RULE-DOLOR-REINTRO-PORCENTAJE} % durante {RULE-DOLOR-REINTRO-SESIONES} sesiones. Con dolor se bloquea {RULE-DOLOR-BLOQUEO-DIAS} días otra vez.",
+    "parametros": [
+      "RULE-DOLOR-REINTRO-PORCENTAJE",
+      "RULE-DOLOR-REINTRO-SESIONES",
+      "RULE-DOLOR-BLOQUEO-DIAS"
+    ]
+  },
+  {
+    "id": "R-PRO-01",
+    "grupo": "progresion",
+    "si": "Hay sesiones previas y esta es la primera de la semana.",
+    "entonces": "La sesión es de chequeo.",
+    "parametros": []
+  },
+  {
+    "id": "R-PRO-02",
+    "grupo": "progresion",
+    "si": "La cantidad se alcanzó con margen en {RULE-PROG-SESIONES-CONSEC} chequeos seguidos.",
+    "entonces": "Se sugiere un paso más dentro del rango del objetivo.",
+    "parametros": [
+      "RULE-PROG-SESIONES-CONSEC",
+      "OBJ-FUERZA-PASO-REPS",
+      "OBJ-FUERZA-PASO-SEG",
+      "OBJ-HIPER-PASO-REPS",
+      "OBJ-HIPER-PASO-SEG",
+      "OBJ-RESIS-PASO-REPS",
+      "OBJ-RESIS-PASO-SEG",
+      "OBJ-FUERZA-RIR",
+      "OBJ-HIPER-RIR",
+      "OBJ-RESIS-RIR"
+    ]
+  },
+  {
+    "id": "R-PRO-03",
+    "grupo": "progresion",
+    "si": "La cantidad se alcanzó con margen en {RULE-PROG-SESIONES-CONSEC} chequeos seguidos y está en el tope del rango.",
+    "entonces": "Se sugiere la variante siguiente de la cadena.",
+    "parametros": [
+      "RULE-PROG-SESIONES-CONSEC",
+      "OBJ-FUERZA-REPS-MAX",
+      "OBJ-FUERZA-SEG-MAX",
+      "OBJ-HIPER-REPS-MAX",
+      "OBJ-HIPER-SEG-MAX",
+      "OBJ-RESIS-REPS-MAX",
+      "OBJ-RESIS-SEG-MAX"
+    ]
+  },
+  {
+    "id": "R-PRO-04",
+    "grupo": "progresion",
+    "si": "La cantidad no se alcanzó en {RULE-PROG-SESIONES-CONSEC} chequeos seguidos.",
+    "entonces": "Se sugiere un paso menos dentro del rango.",
+    "parametros": [
+      "RULE-PROG-SESIONES-CONSEC",
+      "OBJ-FUERZA-PASO-REPS",
+      "OBJ-FUERZA-PASO-SEG",
+      "OBJ-HIPER-PASO-REPS",
+      "OBJ-HIPER-PASO-SEG",
+      "OBJ-RESIS-PASO-REPS",
+      "OBJ-RESIS-PASO-SEG"
+    ]
+  },
+  {
+    "id": "R-PRO-05",
+    "grupo": "progresion",
+    "si": "La cantidad no se alcanzó en {RULE-PROG-SESIONES-CONSEC} chequeos seguidos y está en el piso del rango.",
+    "entonces": "Se sugiere la variante anterior de la cadena.",
+    "parametros": [
+      "RULE-PROG-SESIONES-CONSEC",
+      "OBJ-FUERZA-REPS-MIN",
+      "OBJ-FUERZA-SEG-MIN",
+      "OBJ-HIPER-REPS-MIN",
+      "OBJ-HIPER-SEG-MIN",
+      "OBJ-RESIS-REPS-MIN",
+      "OBJ-RESIS-SEG-MIN"
+    ]
+  },
+  {
+    "id": "R-PRO-06",
+    "grupo": "progresion",
+    "si": "El ejercicio está en reintroducción después de un dolor.",
+    "entonces": "No se sugiere ningún cambio.",
+    "parametros": []
+  },
+  {
+    "id": "R-PRO-07",
+    "grupo": "progresion",
+    "si": "La app propone un cambio de cantidad o de variante.",
+    "entonces": "No se aplica hasta que la persona lo acepte.",
+    "parametros": []
+  },
+  {
+    "id": "R-PRO-08",
+    "grupo": "progresion",
+    "si": "La persona acepta una variante nueva.",
+    "entonces": "La variante empieza en el piso del rango del objetivo.",
+    "parametros": [
+      "OBJ-FUERZA-REPS-MIN",
+      "OBJ-FUERZA-SEG-MIN",
+      "OBJ-HIPER-REPS-MIN",
+      "OBJ-HIPER-SEG-MIN",
+      "OBJ-RESIS-REPS-MIN",
+      "OBJ-RESIS-SEG-MIN"
+    ]
+  },
+  {
+    "id": "R-RAC-01",
+    "grupo": "racha",
+    "si": "Una semana tiene tantos días distintos con sesión como los elegidos en el perfil.",
+    "entonces": "Esa semana cuenta para la racha.",
+    "parametros": []
+  },
+  {
+    "id": "R-RAC-02",
+    "grupo": "racha",
+    "si": "Se cuentan las semanas seguidas hacia atrás.",
+    "entonces": "La semana en curso incompleta no corta la racha.",
+    "parametros": []
+  },
+  {
+    "id": "R-RAC-03",
+    "grupo": "racha",
+    "si": "Una sesión se interrumpió por dolor.",
+    "entonces": "Esa sesión no cuenta para la racha.",
+    "parametros": []
+  }
+]

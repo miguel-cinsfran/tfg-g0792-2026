@@ -8,14 +8,6 @@ import type { Patron, SubpatronCore } from './schema.js';
 import rulesRaw from '$lib/../../static/data/rules.json' with { type: 'json' };
 
 interface RulesShape {
-	volumen: {
-		'RULE-VOL-MIN-PRINC': number;
-		'RULE-VOL-MIN-INT': number;
-		'RULE-VOL-MIN-AVAN': number;
-		'RULE-VOL-OPT-PRINC': number;
-		'RULE-VOL-OPT-INT': number;
-		'RULE-VOL-OPT-AVAN': number;
-	};
 	evaluacion_inicial: {
 		'RULE-EVAL-PUSH-PRINC-MAX': number;
 		'RULE-EVAL-PUSH-INT-MAX': number;
@@ -36,8 +28,6 @@ interface RulesShape {
 	};
 	progresion: {
 		'RULE-PROG-SESIONES-CONSEC': number;
-		'RULE-PROG-INCREMENTO-REPS': number;
-		'RULE-PROG-MAX-SERIES': number;
 	};
 	dolor: {
 		'RULE-DOLOR-BLOQUEO-DIAS': number;
@@ -61,6 +51,12 @@ interface RulesShape {
 	rendimiento_ui: {
 		'RNF-09-LATENCIA-MAX-MS': number;
 	};
+	sesion: {
+		'RULE-SESION-PREPARACION-SEG': number;
+	};
+	registro: {
+		'RULE-AVISO-MEDICO-EDAD': number;
+	};
 }
 
 const rules: RulesShape = rulesRaw;
@@ -80,7 +76,6 @@ interface ObjetivosShape {
 		'OBJ-FUERZA-SEG-MAX': number;
 		'OBJ-FUERZA-DESCANSO-SEG': number;
 		'OBJ-FUERZA-RIR': number;
-		'OBJ-FUERZA-EJERCICIOS-POR-SESION': number;
 		'OBJ-FUERZA-SERIES-POR-EJERCICIO': number;
 		'OBJ-FUERZA-PASO-REPS': number;
 		'OBJ-FUERZA-PASO-SEG': number;
@@ -92,7 +87,6 @@ interface ObjetivosShape {
 		'OBJ-HIPER-SEG-MAX': number;
 		'OBJ-HIPER-DESCANSO-SEG': number;
 		'OBJ-HIPER-RIR': number;
-		'OBJ-HIPER-EJERCICIOS-POR-SESION': number;
 		'OBJ-HIPER-SERIES-POR-EJERCICIO': number;
 		'OBJ-HIPER-PASO-REPS': number;
 		'OBJ-HIPER-PASO-SEG': number;
@@ -104,7 +98,6 @@ interface ObjetivosShape {
 		'OBJ-RESIS-SEG-MAX': number;
 		'OBJ-RESIS-DESCANSO-SEG': number;
 		'OBJ-RESIS-RIR': number;
-		'OBJ-RESIS-EJERCICIOS-POR-SESION': number;
 		'OBJ-RESIS-SERIES-POR-EJERCICIO': number;
 		'OBJ-RESIS-PASO-REPS': number;
 		'OBJ-RESIS-PASO-SEG': number;
@@ -202,4 +195,17 @@ export function parametrosDeObjetivo(objetivo: Objetivo): ParametrosObjetivo {
 				paso_seg: objetivos.resistencia['OBJ-RESIS-PASO-SEG'],
 			};
 	}
+}
+
+// Límite del rango de trabajo del objetivo según la unidad del
+// ejercicio. Lo usa quien arma la cantidad y quien la explica.
+export function limitarAlRango(
+	base: number,
+	unidad: 'repeticiones' | 'segundos',
+	objetivo: Objetivo,
+): number {
+	const params = parametrosDeObjetivo(objetivo);
+	const piso = unidad === 'segundos' ? params.seg_min : params.reps_min;
+	const tope = unidad === 'segundos' ? params.seg_max : params.reps_max;
+	return Math.min(tope, Math.max(piso, base));
 }

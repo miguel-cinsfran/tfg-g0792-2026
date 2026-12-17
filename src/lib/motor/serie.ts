@@ -15,6 +15,7 @@ export function crearEjecutado(sesion: SesionEnCurso): EjercicioEjecutado {
 		reps_reales: [],
 		rir_declarado: [],
 		zonas_dolor_reportadas: [],
+		...(slot.motivos === undefined ? {} : { motivos: [...slot.motivos] }),
 	};
 }
 

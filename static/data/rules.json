@@ -5,16 +5,6 @@
     "nota": "Todos los umbrales del motor en un solo archivo. Editar aqui y nada mas. Cada parametro tiene un codigo unico para citarlo en decisiones.md y en el codigo."
   },
 
-  "volumen": {
-    "RULE-VOL-MIN-PRINC": 6,
-    "RULE-VOL-MIN-INT": 12,
-    "RULE-VOL-MIN-AVAN": 15,
-    "RULE-VOL-OPT-PRINC": 10,
-    "RULE-VOL-OPT-INT": 15,
-    "RULE-VOL-OPT-AVAN": 20,
-    "_unidad": "series por grupo muscular por semana"
-  },
-
   "evaluacion_inicial": {
     "RULE-EVAL-PUSH-PRINC-MAX": 5,
     "RULE-EVAL-PUSH-INT-MAX": 15,
@@ -41,9 +31,7 @@
 
   "progresion": {
     "RULE-PROG-SESIONES-CONSEC": 2,
-    "RULE-PROG-INCREMENTO-REPS": 2,
-    "RULE-PROG-MAX-SERIES": 4,
-    "_nota": "Criterio de la progresion SUGERIDA (ALG-12): tras alcanzar el objetivo con esfuerzo holgado (RIR >= 3) en RULE-PROG-SESIONES-CONSEC sesiones de chequeo, la app sugiere progresar a la variante mas dificil (ALG-09) y el usuario confirma. INCREMENTO-REPS y MAX-SERIES quedan reservados para una doble progresion fina futura (v1.1+); NO se consumen en el MVP."
+    "_nota": "Criterio de la progresion SUGERIDA (ALG-12): tras alcanzar el objetivo con esfuerzo holgado (RIR >= 3) en RULE-PROG-SESIONES-CONSEC sesiones de chequeo, la app sugiere progresar a la variante mas dificil (ALG-09) y el usuario confirma."
   },
 
   "dolor": {
@@ -76,6 +64,16 @@
 
   "rendimiento_ui": {
     "RNF-09-LATENCIA-MAX-MS": 300,
-    "_nota": "Operaciones de navegacion, inicio de ejercicio y vibracion deben responder en menos de 300ms."
+    "_nota": "Operaciones de navegación, inicio de ejercicio y vibración deben responder en menos de 300ms."
+  },
+
+  "sesion": {
+    "RULE-SESION-PREPARACION-SEG": 15,
+    "_nota": "Tiempo para ponerse en posición antes de cada serie en el modo automático. Se ajusta de 5 en 5 entre 10 y 60."
+  },
+
+  "registro": {
+    "RULE-AVISO-MEDICO-EDAD": 40,
+    "_nota": "Decisión de diseño: no entra al motor, solo decide cuándo mostrar el aviso médico en el alta."
   }
 }

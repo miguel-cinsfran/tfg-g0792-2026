@@ -24,41 +24,43 @@
 	} = $props();
 </script>
 
-<svelte:element this={encabezado}>{M.componentes.descripcionEjercicio.posicionInicial}</svelte:element>
-<ol>
-	{#each descripcion.posicion_inicial as paso, i (i)}
-		<li>{paso}</li>
-	{/each}
-</ol>
-
-<svelte:element this={encabezado}>{M.componentes.descripcionEjercicio.ejecucion}</svelte:element>
-<ol>
-	{#each descripcion.ejecucion as paso, i (i)}
-		<li>{paso}</li>
-	{/each}
-</ol>
-
-{#snippet claves()}
-	<svelte:element this={encabezado}>{M.componentes.descripcionEjercicio.referenciasPropioceptivas}</svelte:element>
-	<ul>
-		{#each descripcion.referencias_propioceptivas as clave, i (i)}
-			<li>{clave}</li>
+<div>
+	<svelte:element this={encabezado}>{M.componentes.descripcionEjercicio.posicionInicial}</svelte:element>
+	<ol>
+		{#each descripcion.posicion_inicial as paso, i (i)}
+			<li>{paso}</li>
 		{/each}
-	</ul>
+	</ol>
 
-	<svelte:element this={encabezado}>{M.componentes.descripcionEjercicio.erroresComunes}</svelte:element>
-	<ul>
-		{#each descripcion.errores_comunes as error, i (i)}
-			<li>{error}</li>
+	<svelte:element this={encabezado}>{M.componentes.descripcionEjercicio.ejecucion}</svelte:element>
+	<ol>
+		{#each descripcion.ejecucion as paso, i (i)}
+			<li>{paso}</li>
 		{/each}
-	</ul>
-{/snippet}
+	</ol>
 
-{#if plegarClaves}
-	<details class="desplegable">
-		<summary>{M.componentes.descripcionEjercicio.clavesForma}</summary>
+	{#snippet claves()}
+		<svelte:element this={encabezado}>{M.componentes.descripcionEjercicio.referenciasPropioceptivas}</svelte:element>
+		<ul>
+			{#each descripcion.referencias_propioceptivas as clave, i (i)}
+				<li>{clave}</li>
+			{/each}
+		</ul>
+
+		<svelte:element this={encabezado}>{M.componentes.descripcionEjercicio.erroresComunes}</svelte:element>
+		<ul>
+			{#each descripcion.errores_comunes as error, i (i)}
+				<li>{error}</li>
+			{/each}
+		</ul>
+	{/snippet}
+
+	{#if plegarClaves}
+		<details class="desplegable">
+			<summary>{M.componentes.descripcionEjercicio.clavesForma}</summary>
+			{@render claves()}
+		</details>
+	{:else}
 		{@render claves()}
-	</details>
-{:else}
-	{@render claves()}
-{/if}
+	{/if}
+</div>

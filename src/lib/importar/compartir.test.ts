@@ -29,7 +29,12 @@ vi.mock('@capacitor/share', () => ({
 }));
 
 import { Capacitor } from '@capacitor/core';
-import { nombreArchivoExportacion, manejarExportar } from './compartir';
+import {
+	nombreArchivoExportacion,
+	nombreArchivoReporte,
+	manejarExportar,
+	manejarCompartirReporte,
+} from './compartir';
 
 const AHORA = Date.UTC(2026, 5, 20, 12, 0, 0);
 
@@ -186,5 +191,68 @@ describe('manejarExportar - rama navegador (blob + descarga)', () => {
 		urlSpy.mockRestore();
 		revokeSpy.mockRestore();
 		createElementSpy.mockRestore();
+	});
+});
+
+describe('manejarCompartirReporte', () => {
+	it('el nombre del reporte lleva la fecha UTC y extensión .txt', () => {
+		expect(nombreArchivoReporte(AHORA)).toBe('calistenia-reporte-2026-06-20.txt');
+	});
+
+	it('en APK escribe el texto como .txt y comparte la URI', async () => {
+		vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+		writeFileMock.mockResolvedValue({ uri: 'file:///cache/calistenia-reporte.txt' });
+		shareMock.mockResolvedValue({ activityType: undefined });
+
+		await manejarCompartirReporte('Calistenia Accesible\nVersión: 1.0.0', AHORA);
+
+		const opciones = writeFileMock.mock.calls[0][0] as { path: string; data: string };
+		expect(opciones.path).toBe('calistenia-reporte-2026-06-20.txt');
+		expect(opciones.data).toBe('Calistenia Accesible\nVersión: 1.0.0');
+		expect(shareMock.mock.calls[0][0]).toMatchObject({
+			title: 'calistenia-reporte-2026-06-20.txt',
+			url: 'file:///cache/calistenia-reporte.txt',
+		});
+	});
+
+	it('cancelar el menú de compartir no es un error', async () => {
+		vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+		writeFileMock.mockResolvedValue({ uri: 'file:///cache/x.txt' });
+		shareMock.mockRejectedValue(new Error('Share canceled'));
+
+		await expect(manejarCompartirReporte('texto', AHORA)).resolves.toBeUndefined();
+	});
+
+	it('un fallo distinto de la cancelación se propaga para avisar', async () => {
+		vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+		writeFileMock.mockResolvedValue({ uri: 'file:///cache/x.txt' });
+		shareMock.mockRejectedValue(new Error('sin permisos'));
+
+		await expect(manejarCompartirReporte('texto', AHORA)).rejects.toThrow('sin permisos');
+	});
+
+	it('en navegador descarga un blob de texto plano', async () => {
+		vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
+		const createObjectURL = vi.fn().mockReturnValue('blob:reporte');
+		const revokeObjectURL = vi.fn();
+		const click = vi.fn();
+		const original = document.createElement.bind(document);
+		const enlace = { href: '', download: '', click };
+		const spyElemento = vi.spyOn(document, 'createElement').mockImplementation((tag: string) =>
+			tag === 'a' ? enlace as unknown as HTMLAnchorElement : original(tag)
+		);
+		const spyUrl = vi.spyOn(URL, 'createObjectURL').mockImplementation(createObjectURL);
+		const spyRevoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(revokeObjectURL);
+
+		await manejarCompartirReporte('texto', AHORA);
+
+		expect((createObjectURL.mock.calls[0][0] as Blob).type).toBe('text/plain');
+		expect(enlace.download).toBe('calistenia-reporte-2026-06-20.txt');
+		expect(click).toHaveBeenCalledOnce();
+		expect(writeFileMock).not.toHaveBeenCalled();
+
+		spyElemento.mockRestore();
+		spyUrl.mockRestore();
+		spyRevoke.mockRestore();
 	});
 });

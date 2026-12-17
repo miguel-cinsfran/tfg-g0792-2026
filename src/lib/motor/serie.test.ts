@@ -57,6 +57,23 @@ describe('aplicarSerieCompletada (ALG-05)', () => {
 	});
 });
 
+describe('crearEjecutado conserva la trazabilidad', () => {
+	it('copia los motivos del slot al ejecutado', () => {
+		const conMotivos: EjercicioPlanificado[] = [
+			{ ...plan()[0], motivos: ['R-SEL-07', 'R-CAN-01'] },
+		];
+		const s0 = crearEstadoInicial(conMotivos, 'FULL_BODY', AHORA);
+		const s1 = aplicarSerieCompletada(s0, 10, 3, AHORA);
+		expect(s1.ejecutados[0].motivos).toEqual(['R-SEL-07', 'R-CAN-01']);
+	});
+
+	it('un plan sin motivos no inventa el campo', () => {
+		const s0 = crearEstadoInicial(plan(), 'FULL_BODY', AHORA);
+		const s1 = aplicarSerieCompletada(s0, 10, 3, AHORA);
+		expect(s1.ejecutados[0]).not.toHaveProperty('motivos');
+	});
+});
+
 describe('pasarSiguienteEjercicio', () => {
 	it('avanza el indice y resetea la serie', () => {
 		const s0 = crearEstadoInicial(plan(), 'FULL_BODY', AHORA);

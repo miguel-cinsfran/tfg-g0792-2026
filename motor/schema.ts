@@ -39,6 +39,28 @@ export type TipoSesion = (typeof TIPOS_SESION)[number];
 export const ZONAS = ["hombros", "codos", "muñecas", "lumbar", "rodillas", "tobillos", "cuello", "cadera"] as const;
 export type Zona = (typeof ZONAS)[number];
 
+// Identificadores del catálogo de reglas (static/data/reglas.json). Una
+// sola fuente: la lista la consume el catálogo y los tipos de motivos.
+export const REGLAS = [
+	"R-NIV-01", "R-NIV-02", "R-NIV-03", "R-NIV-04",
+	"R-DIV-01", "R-DIV-02", "R-DIV-03", "R-DIV-04", "R-DIV-05",
+	"R-ELE-01", "R-ELE-02", "R-ELE-03", "R-ELE-04", "R-ELE-05", "R-ELE-06", "R-ELE-07", "R-ELE-08", "R-ELE-09",
+	"R-SEL-01", "R-SEL-02", "R-SEL-03", "R-SEL-04", "R-SEL-05", "R-SEL-06", "R-SEL-07",
+	"R-CAN-01", "R-CAN-02", "R-CAN-03", "R-CAN-04", "R-CAN-05",
+	"R-TIE-01", "R-TIE-02", "R-TIE-03",
+	"R-DOL-01", "R-DOL-02", "R-DOL-03", "R-DOL-04", "R-DOL-05", "R-DOL-06",
+	"R-PRO-01", "R-PRO-02", "R-PRO-03", "R-PRO-04", "R-PRO-05", "R-PRO-06", "R-PRO-07", "R-PRO-08",
+	"R-RAC-01", "R-RAC-02", "R-RAC-03",
+] as const;
+export type IdRegla = (typeof REGLAS)[number];
+
+// Una decisión de la sesión: la regla y, cuando deja fuera un lugar de
+// la plantilla, el patrón de ese lugar.
+export interface DecisionSesion {
+	regla: IdRegla;
+	patron?: Patron;
+}
+
 // ============================================================
 // Almacén: Perfil (singleton, id = 1)
 // ============================================================
@@ -142,6 +164,9 @@ export interface EjercicioPlanificado {
   reps_objetivo: number;
   rir_objetivo: number;
   descanso_segundos: number;
+  // Reglas que eligieron el ejercicio, fijaron su cantidad y, si hubo
+  // recorte, le bajaron las series. Ausente en planes guardados antes.
+  motivos?: IdRegla[];
 }
 
 // ============================================================
@@ -170,6 +195,9 @@ export interface SesionEnCurso {
   ejecutados: EjercicioEjecutado[];
 
   cancelada_por_dolor: boolean;
+
+  // Reglas que fijaron el tipo y explican los lugares sin plan.
+  decisiones?: DecisionSesion[];
 }
 
 // ============================================================
@@ -206,6 +234,7 @@ export interface SesionCompletada {
   ejercicios: EjercicioEjecutado[];
   duracion_minutos: number;
   cancelada_por_dolor: boolean;
+  decisiones?: DecisionSesion[];
 }
 
 export interface EjercicioEjecutado {
@@ -222,6 +251,9 @@ export interface EjercicioEjecutado {
   // Lista vacía si no hubo. El registro completo del evento (con fecha,
   // estado bloqueado/resuelto, etc.) vive en historial_dolor.
   zonas_dolor_reportadas: Zona[];
+  // Las mismas reglas del ejercicio planificado. Ausente en registros
+  // guardados antes de que existiera la trazabilidad.
+  motivos?: IdRegla[];
 }
 
 // ============================================================

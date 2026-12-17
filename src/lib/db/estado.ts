@@ -8,7 +8,7 @@ import { obtenerEjercicio } from '$lib/catalogo/consultas';
 
 const DIA_MS = 86_400_000;
 
-// Prefijo técnico de razon_bloqueo; la portada lo recorta al mostrar
+// Prefijo técnico de razon_bloqueo; Inicio lo recorta al mostrar
 // la zona (la constante es la fuente única del string).
 export const PREFIJO_RAZON_DOLOR = 'Dolor en ';
 

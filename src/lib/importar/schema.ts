@@ -2,7 +2,7 @@
 // los cuatro almacenes. El catálogo NO viaja: vive en static/data.
 
 import { z } from 'zod';
-import { OBJETIVOS, NIVELES, SPLITS, ZONAS, TIPOS_SESION } from '$lib/motor/schema';
+import { OBJETIVOS, NIVELES, SPLITS, ZONAS, TIPOS_SESION, PATRONES, REGLAS } from '$lib/motor/schema';
 
 export const VERSION_EXPORTE = 1;
 
@@ -53,6 +53,13 @@ const EstadoEjercicioSchema = z.object({
 	reintroduccion_sesiones_restantes: z.number().nullable().optional(),
 });
 
+// La copia vieja no trae motivos ni decisiones: ambos campos son
+// opcionales y lo que llega se valida contra el catálogo de reglas.
+const DecisionSesionSchema = z.object({
+	regla: z.enum(REGLAS),
+	patron: z.enum(PATRONES).optional(),
+});
+
 const EjercicioEjecutadoSchema = z.object({
 	ejercicio_id: z.string().min(1),
 	series_planificadas: z.number(),
@@ -62,6 +69,7 @@ const EjercicioEjecutadoSchema = z.object({
 	// null = serie sin pregunta de esfuerzo (chequeo semanal, motor/chequeo.ts)
 	rir_declarado: z.array(z.number().nullable()),
 	zonas_dolor_reportadas: z.array(z.enum(ZONAS)),
+	motivos: z.array(z.enum(REGLAS)).optional(),
 });
 
 const SesionCompletadaSchema = z.object({
@@ -71,6 +79,7 @@ const SesionCompletadaSchema = z.object({
 	ejercicios: z.array(EjercicioEjecutadoSchema),
 	duracion_minutos: z.number(),
 	cancelada_por_dolor: z.boolean(),
+	decisiones: z.array(DecisionSesionSchema).optional(),
 });
 
 const RegistroDolorSchema = z.object({

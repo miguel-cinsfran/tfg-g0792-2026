@@ -1,8 +1,10 @@
 // Generar sesión (un solo generador para FULL_BODY/UPPER/LOWER).
 // Plantillas en templates.json, parámetros por objetivo en objetivos.json
-// (via reglas.ts). Selección determinista via seleccion.ts.
+// (via reglas.ts). Selección determinista via seleccion.ts. Los motivos
+// se arman en motivos.ts y no cambian las decisiones.
 
 import type {
+	DecisionSesion,
 	Ejercicio,
 	EjercicioPlanificado,
 	EstadoEjercicio,
@@ -14,164 +16,39 @@ import type {
 	Zona,
 } from './schema.js';
 import { rules, templates, parametrosDeObjetivo } from './reglas.js';
-import type { ParametrosObjetivo, PrioridadSeries, Slot, TemplateDef } from './reglas.js';
+import type { ParametrosObjetivo, Slot, TemplateDef } from './reglas.js';
 import { ordenarParaSeleccion } from './seleccion.js';
 import { nivelNumerico, grupoDePatron } from './evaluacion.js';
 import type { GrupoEvaluable } from './evaluacion.js';
+import {
+	motivosDelPlan,
+	motivosDeTiempo,
+	decisionesDelGenerador,
+	desgloseDeCantidad,
+} from './motivos.js';
 
-export type Prioridad = PrioridadSeries;
+export {
+	duracionEstimada,
+	recortarAPresupuesto,
+	type Prioridad,
+	type EsPorTiempo,
+	type ItemPlanConPrioridad,
+} from './presupuesto.js';
+import { recortarAPresupuesto, type EsPorTiempo, type ItemPlanConPrioridad } from './presupuesto.js';
 
-// Item de plan con su prioridad del slot. Usado solo dentro del
-// generador y de recortarAPresupuesto; no se exporta al tipo público.
-export interface ItemPlanConPrioridad {
-	entry: EjercicioPlanificado;
-	prioridad: Prioridad;
-}
+export { limitarAlRango } from './reglas.js';
 
-// Límite del rango de trabajo del objetivo según la unidad del
-// ejercicio. La base sale del estado o de reps_iniciales; lo que entra
-// acá siempre sale dentro de [piso, tope].
-export function limitarAlRango(
-	base: number,
-	unidad: 'repeticiones' | 'segundos',
+export function calcularRepsPlanificadas(
+	estado: EstadoEjercicio | undefined,
+	ejercicio: Ejercicio,
 	objetivo: Objetivo,
 ): number {
-	const params = parametrosDeObjetivo(objetivo);
-	const piso = unidad === 'segundos' ? params.seg_min : params.reps_min;
-	const tope = unidad === 'segundos' ? params.seg_max : params.reps_max;
-	return Math.min(tope, Math.max(piso, base));
-}
-
-export type EsPorTiempo = (ejercicio_id: string) => boolean;
-
-const esRepsSiempre: EsPorTiempo = () => false;
-
-// Costo de una serie: las repeticiones por un tiempo por repetición,
-// o los segundos sostenidos, más el descanso de esa serie.
-function costoSerie(
-	entry: EjercicioPlanificado,
-	segPorRepeticion: number,
-	esPorTiempo: EsPorTiempo,
-): number {
-	const trabajo = esPorTiempo(entry.ejercicio_id)
-		? entry.reps_objetivo
-		: entry.reps_objetivo * segPorRepeticion;
-	return trabajo + entry.descanso_segundos;
-}
-
-// Suma un descanso por cada serie, incluida la última: hace que las
-// sesiones reales tiendan a entrar holgadas bajo el tiempo elegido.
-export function duracionEstimada(
-	items: readonly ItemPlanConPrioridad[],
-	segPorRepeticion: number,
-	calentamientoSeg: number,
-	esPorTiempo: EsPorTiempo = esRepsSiempre,
-): number {
-	let total = calentamientoSeg;
-	for (const item of items) {
-		total += item.entry.series * costoSerie(item.entry, segPorRepeticion, esPorTiempo);
-	}
-	return total;
-}
-
-// Baja una serie del primer item reducible entre los tiers dados, en
-// orden del plan. Solo si series > minSeries.
-function reducirUnaSerie(
-	items: ItemPlanConPrioridad[],
-	tiers: readonly Prioridad[],
-	minSeries: number,
-): boolean {
-	for (const tier of tiers) {
-		for (const item of items) {
-			if (item.prioridad === tier && item.entry.series > minSeries) {
-				item.entry.series -= 1;
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
-// Quita un ejercicio entero de prioridad baja o media, en ese orden.
-function quitarUnEjercicio(items: ItemPlanConPrioridad[]): boolean {
-	for (const tier of ['baja', 'media'] as const) {
-		const idx = items.findIndex((it) => it.prioridad === tier);
-		if (idx >= 0) {
-			items.splice(idx, 1);
-			return true;
-		}
-	}
-	return false;
-}
-
-interface PresupuestoRecorte {
-	presupuesto_seg: number;
-	segPorRepeticion: number;
-	calentamientoSeg: number;
-	minSeries: number;
-	esPorTiempo: EsPorTiempo;
-}
-
-function cabeEnPresupuesto(items: ItemPlanConPrioridad[], p: PresupuestoRecorte): boolean {
-	return (
-		duracionEstimada(items, p.segPorRepeticion, p.calentamientoSeg, p.esPorTiempo) <= p.presupuesto_seg
-	);
-}
-
-// Reduce series hasta entrar o hasta agotar los tiers. Dice si entró.
-function reducirHastaCupo(
-	items: ItemPlanConPrioridad[],
-	tiers: readonly Prioridad[],
-	p: PresupuestoRecorte,
-): boolean {
-	for (;;) {
-		if (!reducirUnaSerie(items, tiers, p.minSeries)) return false;
-		if (cabeEnPresupuesto(items, p)) return true;
-	}
-}
-
-// Quita ejercicios hasta entrar o hasta agotar baja y media. Dice si entró.
-function quitarHastaCupo(items: ItemPlanConPrioridad[], p: PresupuestoRecorte): boolean {
-	for (;;) {
-		if (!quitarUnEjercicio(items)) return false;
-		if (items.length === 0) return true;
-		if (cabeEnPresupuesto(items, p)) return true;
-	}
-}
-
-// Recorta el plan hasta entrar en presupuesto, o hasta el piso (solo ALTA
-// en MIN_SERIES). En fuerza, las series de prioridad alta no bajan
-// mientras quede una serie de prioridad media o baja que recortar, y los
-// ejercicios de media o baja salen antes de tocar las series de alta.
-// En el resto de objetivos, dos pasadas: baja series por tier; si no
-// alcanza, quita ejercicios enteros baja/media (nunca ALTA).
-// Piso: devolver as-is.
-export function recortarAPresupuesto(
-	itemsEntrada: readonly ItemPlanConPrioridad[],
-	presupuesto_seg: number,
-	segPorRepeticion: number,
-	calentamientoSeg: number,
-	minSeries: number,
-	esPorTiempo: EsPorTiempo = esRepsSiempre,
-	objetivo: Objetivo = 'hipertrofia',
-): ItemPlanConPrioridad[] {
-	const items = itemsEntrada.map((i) => ({ entry: { ...i.entry }, prioridad: i.prioridad }));
-	const p: PresupuestoRecorte = { presupuesto_seg, segPorRepeticion, calentamientoSeg, minSeries, esPorTiempo };
-	if (cabeEnPresupuesto(items, p)) {
-		return items;
-	}
-
-	if (objetivo === 'fuerza') {
-		if (reducirHastaCupo(items, ['baja', 'media'], p)) return items;
-		if (quitarHastaCupo(items, p)) return items;
-		if (reducirHastaCupo(items, ['alta'], p)) return items;
-		return items;
-	}
-
-	const TIERS: readonly Prioridad[] = ['baja', 'media', 'alta'] as const;
-	if (reducirHastaCupo(items, TIERS, p)) return items;
-	if (quitarHastaCupo(items, p)) return items;
-	return items;
+	const { limitado, reduccion } = desgloseDeCantidad(estado, ejercicio, objetivo);
+	if (!reduccion) return limitado;
+	// Reintroducción post-dolor: las primeras sesiones vuelven a volumen
+	// reducido. El estado real no baja; solo el plan de esta sesión.
+	const porcentaje = rules.dolor['RULE-DOLOR-REINTRO-PORCENTAJE'];
+	return Math.max(1, Math.floor((limitado * porcentaje) / 100));
 }
 
 // Lo que la selección de cada slot necesita del perfil, los estados y el historial.
@@ -278,25 +155,16 @@ function tienePoolPermanente(slot: Slot, catalogo: Ejercicio[], contexto: Contex
 	return poolPermanente.length > 0;
 }
 
-function calcularRepsPlanificadas(
-	estado: EstadoEjercicio | undefined,
-	ejercicio: Ejercicio,
-	objetivo: Objetivo,
-): number {
-	const unidad = ejercicio.medido_en === 'segundos' ? 'segundos' : 'repeticiones';
-	const base = estado ? estado.reps_objetivo : ejercicio.reps_iniciales;
-	const limitado = limitarAlRango(base, unidad, objetivo);
-	// Reintroducción post-dolor: si vuelve de un bloqueo, sus N
-	// primeras sesiones vuelven a volumen reducido. La reducción se
-	// aplica solo al plan de esta sesión (estado.reps_objetivo real
-	// no baja), después del límite del rango. Piso 1 para que un plan
-	// con reps=1 no quede en cero.
-	const restantes = estado?.reintroduccion_sesiones_restantes ?? null;
-	const reintroPorcentaje = rules.dolor['RULE-DOLOR-REINTRO-PORCENTAJE'];
-	if (restantes !== null && restantes > 0) {
-		return Math.max(1, Math.floor((limitado * reintroPorcentaje) / 100));
-	}
-	return limitado;
+function candidatosDelSlot(
+	slot: Slot,
+	pool: Ejercicio[],
+	idsRecientes: Set<string>,
+): { candidatos: Ejercicio[]; hayFrescos: boolean } {
+	if (!slot.novedad) return { candidatos: pool, hayFrescos: false };
+	const frescos = pool.filter((e) => !idsRecientes.has(e.id));
+	return frescos.length > 0
+		? { candidatos: frescos, hayFrescos: true }
+		: { candidatos: pool, hayFrescos: false };
 }
 
 function planificarSlot(
@@ -315,40 +183,88 @@ function planificarSlot(
 		return null;
 	}
 
-	let candidatos = pool;
-	if (slot.novedad) {
-		const frescos = pool.filter((e) => !contexto.idsRecientes.has(e.id));
-		if (frescos.length > 0) candidatos = frescos;
-	}
+	const { candidatos, hayFrescos } = candidatosDelSlot(slot, pool, contexto.idsRecientes);
 	const elegido = ordenarParaSeleccion(candidatos, contexto.estados, contexto.objetivo, catalogo)[0];
 	idsElegidos.add(elegido.id);
+
+	const estado = contexto.estadoPorId.get(elegido.id);
+	const motivos = motivosDelPlan(
+		{
+			pool, candidatos, novedad: slot.novedad, hayFrescos,
+			estados: contexto.estados, objetivo: contexto.objetivo, catalogo,
+		},
+		estado,
+		elegido,
+	);
 
 	const series =
 		slot.prioridad_series === 'alta'
 			? contexto.params.series_por_ejercicio
 			: Math.max(contexto.params.series_por_ejercicio - 1, 2);
 
-	const estado = contexto.estadoPorId.get(elegido.id);
-	const reps_objetivo = calcularRepsPlanificadas(estado, elegido, contexto.objetivo);
 	const entry: EjercicioPlanificado = {
 		ejercicio_id: elegido.id,
 		series,
-		reps_objetivo,
+		reps_objetivo: calcularRepsPlanificadas(estado, elegido, contexto.objetivo),
 		rir_objetivo: contexto.params.rir,
 		descanso_segundos: contexto.params.descanso_seg,
+		motivos,
 	};
-	return { entry, prioridad: slot.prioridad_series };
+	return { entry, prioridad: slot.prioridad_series, patron: slot.patron };
+}
+
+function recortarSegunPerfil(
+	items: readonly ItemPlanConPrioridad[],
+	perfil: Perfil,
+	catalogo: Ejercicio[],
+): ItemPlanConPrioridad[] {
+	const presupuesto = rules.presupuesto;
+	const porId = new Map(catalogo.map((e) => [e.id, e]));
+	const esPorTiempo: EsPorTiempo = (id) => porId.get(id)?.medido_en === 'segundos';
+	return recortarAPresupuesto(
+		items,
+		perfil.duracion_sesion_min * 60,
+		presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
+		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
+		presupuesto['RULE-PRESUPUESTO-MIN-SERIES'],
+		esPorTiempo,
+		perfil.objetivo,
+	);
+}
+
+function planRecortado(
+	itemsConPrioridad: readonly ItemPlanConPrioridad[],
+	recortado: readonly ItemPlanConPrioridad[],
+	objetivo: Objetivo,
+): { plan: EjercicioPlanificado[]; quitados: ItemPlanConPrioridad[] } {
+	const antesPorId = new Map(itemsConPrioridad.map((i) => [i.entry.ejercicio_id, i]));
+	const quedan = new Set(recortado.map((i) => i.entry.ejercicio_id));
+	const quitados = itemsConPrioridad.filter((i) => !quedan.has(i.entry.ejercicio_id));
+	const plan = recortado.map((item) => {
+		const antes = antesPorId.get(item.entry.ejercicio_id);
+		const perdioSeries = antes !== undefined && item.entry.series < antes.entry.series;
+		return {
+			...item.entry,
+			motivos: [
+				...(item.entry.motivos ?? []),
+				...motivosDeTiempo(perdioSeries, item.prioridad, objetivo),
+			],
+		};
+	});
+	return { plan, quitados };
 }
 
 // `sesionesRecientes` es el historial reciente; el filtro de novedad
 // toma las últimas RULE-SEL-HISTORIAL-SESIONES por fecha (lo recorta
-// la función, no hace falta pre-cortarlo).
+// la función, no hace falta pre-cortarlo). `decisionInicial`, cuando
+// llega, es la regla de división que fijó `tipo_sesion`.
 export function generarSesion(
 	tipo_sesion: TipoSesion,
 	perfil: Perfil,
 	catalogo: Ejercicio[],
 	estados: EstadoEjercicio[],
 	sesionesRecientes: SesionCompletada[],
+	decisionInicial?: DecisionSesion,
 ): GeneracionResultado {
 	const contexto = armarContextoSeleccion(tipo_sesion, perfil, catalogo, estados, sesionesRecientes);
 
@@ -367,24 +283,17 @@ export function generarSesion(
 
 	// patrones_sin_pool se computa antes del recorte: la falta de pool
 	// no se resuelve quitando ejercicios.
-	const presupuesto_seg = perfil.duracion_sesion_min * 60;
-	const presupuesto = rules.presupuesto;
-	const porId = new Map(catalogo.map((e) => [e.id, e]));
-	const esPorTiempo: EsPorTiempo = (id) => porId.get(id)?.medido_en === 'segundos';
-	const recortado = recortarAPresupuesto(
-		itemsConPrioridad,
-		presupuesto_seg,
-		presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
-		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
-		presupuesto['RULE-PRESUPUESTO-MIN-SERIES'],
-		esPorTiempo,
-		perfil.objetivo,
-	);
+	const recortado = recortarSegunPerfil(itemsConPrioridad, perfil, catalogo);
+	const { plan, quitados } = planRecortado(itemsConPrioridad, recortado, perfil.objetivo);
 
 	return {
-		plan: recortado.map((i) => i.entry),
+		plan,
 		patrones_sin_pool: patronesSinPool,
 		patrones_fuera_del_plan: patronesFueraDelPlan,
+		decisiones: [
+			...(decisionInicial === undefined ? [] : [decisionInicial]),
+			...decisionesDelGenerador(patronesSinPool, patronesFueraDelPlan, quitados),
+		],
 	};
 }
 
@@ -396,4 +305,6 @@ export interface GeneracionResultado {
 	// Patrones vacíos por causa permanente (equipo o dolor declarado
 	// en el alta): fuera del plan, no se avisan como contingencia.
 	patrones_fuera_del_plan: Patron[];
+	// Reglas que dieron el tipo y explican los lugares sin plan.
+	decisiones: DecisionSesion[];
 }

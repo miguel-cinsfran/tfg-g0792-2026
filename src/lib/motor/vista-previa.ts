@@ -2,6 +2,7 @@
 // split + tipo + generador, ya sobre el motor real.
 
 import type {
+	DecisionSesion,
 	Ejercicio,
 	EjercicioPlanificado,
 	EstadoEjercicio,
@@ -10,7 +11,7 @@ import type {
 	SesionCompletada,
 	TipoSesion,
 } from './schema.js';
-import { elegirSplit, determinarTipoSesion } from './split.js';
+import { decidirTipo } from './split.js';
 import { generarSesion } from './generador.js';
 
 export interface VistaPrevia {
@@ -19,6 +20,7 @@ export interface VistaPrevia {
 	// La UI avisa si algún patrón quedó sin ejercicios disponibles.
 	patrones_sin_pool: Patron[];
 	patrones_fuera_del_plan: Patron[];
+	decisiones: DecisionSesion[];
 }
 
 // `historial` son las sesiones recientes para el filtro de novedad
@@ -31,13 +33,17 @@ export function obtenerVistaPrevia(
 	catalogo: Ejercicio[],
 	_ahora: number,
 ): VistaPrevia {
-	const { split } = elegirSplit(perfil.dias_semana, perfil.nivel_experiencia);
-	const tipo = determinarTipoSesion(split, ultimaSesion);
-	const generacion = generarSesion(tipo, perfil, catalogo, estados, historial);
+	const division = decidirTipo(perfil.dias_semana, perfil.nivel_experiencia, ultimaSesion);
+	const tipo = division.tipo;
+	const generacion = generarSesion(
+		tipo, perfil, catalogo, estados, historial,
+		{ regla: division.regla },
+	);
 	return {
 		tipo,
 		plan: generacion.plan,
 		patrones_sin_pool: generacion.patrones_sin_pool,
 		patrones_fuera_del_plan: generacion.patrones_fuera_del_plan,
+		decisiones: generacion.decisiones,
 	};
 }

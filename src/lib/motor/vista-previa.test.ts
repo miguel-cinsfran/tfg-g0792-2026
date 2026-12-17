@@ -65,4 +65,31 @@ describe('obtenerVistaPrevia (composicion)', () => {
 		const b = obtenerVistaPrevia(perfilBase(), [], [], null, catalogo(), AHORA);
 		expect(a).toEqual(b);
 	});
+
+	it('abre las decisiones con la regla de división que fijó el tipo', () => {
+		const principiante = obtenerVistaPrevia(perfilBase(), [], [], null, catalogo(), AHORA);
+		expect(principiante.decisiones[0]).toEqual({ regla: 'R-DIV-01' });
+
+		const intermedio = obtenerVistaPrevia(
+			perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4 }),
+			[], [], null, catalogo(), AHORA,
+		);
+		expect(intermedio.decisiones[0]).toEqual({ regla: 'R-DIV-03' });
+		expect(intermedio.decisiones[0].regla).not.toBe('R-DIV-04');
+
+		const trasUpper = obtenerVistaPrevia(
+			perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4 }),
+			[], [], sesionBase({ tipo: 'UPPER' }), catalogo(), AHORA,
+		);
+		expect(trasUpper.decisiones[0]).toEqual({ regla: 'R-DIV-04' });
+	});
+
+	it('las decisiones del generador siguen a la de división', () => {
+		const v = obtenerVistaPrevia(
+			perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4, tiene_anclaje: false }),
+			[], [], null, catalogo(), AHORA,
+		);
+		expect(v.decisiones).toContainEqual({ regla: 'R-DIV-03' });
+		expect(v.decisiones).toContainEqual({ regla: 'R-ELE-08', patron: 'PULL_H' });
+	});
 });

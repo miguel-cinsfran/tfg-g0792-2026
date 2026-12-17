@@ -2,6 +2,7 @@
 import type { Objetivo, Perfil } from '$lib/motor/schema';
 import { db } from './db';
 import { crearError } from '$lib/errores/crear';
+import { borrarErrores } from '$lib/errores/registro';
 
 // El objetivo `perdida_peso` ya no existe: un perfil con ese valor se
 // lee como `resistencia`, sin error y sin pedirle nada a la persona.
@@ -49,9 +50,9 @@ export async function borrarPerfil(): Promise<void> {
 }
 
 // "Restablecer todo / empezar de cero" (Configuración): borra todas
-// las tablas persistidas del usuario en una sola transacción. La
-// preferencia de sonido (localStorage) NO es dato del usuario y queda
-// fuera: conserva su elección de audio tras un borrado.
+// las tablas persistidas del usuario en una sola transacción y el
+// registro de errores. La preferencia de sonido (localStorage) NO es
+// dato del usuario y queda fuera: conserva su elección de audio.
 export async function restablecerBase(): Promise<void> {
 	try {
 		await db.transaction(
@@ -67,6 +68,7 @@ export async function restablecerBase(): Promise<void> {
 				]);
 			}
 		);
+		borrarErrores();
 	} catch (error) {
 		throw crearError('ERR-DB-WRITE', 'Error al restablecer la base', error);
 	}

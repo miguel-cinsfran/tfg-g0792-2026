@@ -73,6 +73,6 @@ describe('DescripcionEjercicio', () => {
 
 		const summary = details.querySelector('summary');
 		expect(summary).not.toBeNull();
-		expect(summary!.textContent).toBe('Claves de forma y errores comunes');
+		expect(summary!.textContent).toBe('Postura y errores comunes');
 	});
 });
