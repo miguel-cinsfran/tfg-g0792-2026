@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Calistenia Accesible para Android</title>
+	<meta name="description" content="Entrenamiento con el peso del cuerpo para personas con discapacidad visual. Compatible con TalkBack.">
+	<meta name="theme-color" content="#F7F4EE" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#1C1917" media="(prefers-color-scheme: dark)">
+	<link rel="icon" href="icono.png" type="image/png">
+	<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+	<main>
+		<header class="cabecera">
+			<img src="icono.png" alt="" width="72" height="72">
+			<h1>Calistenia Accesible</h1>
+			<p class="descripcion">Entrenamiento con el peso del cuerpo para personas con discapacidad visual. Compatible con TalkBack.</p>
+		</header>
+
+		<section id="bloque-version">
+			<p id="resultado" role="status" tabindex="-1">Buscando actualizaciones.</p>
+			<p id="detalle" hidden></p>
+			<div id="descarga" hidden>
+				<a id="descargar"></a>
+				<p id="archivo"></p>
+			</div>
+			<div id="fallo" hidden>
+				<button type="button" id="reintentar">Reintentar</button>
+			</div>
+		</section>
+
+		<section id="novedades" hidden>
+			<h2>Novedades de la versión</h2>
+			<ul id="novedades-lista"></ul>
+		</section>
+
+		<section id="instalar" hidden>
+			<h2>Instalación</h2>
+			<ol>
+				<li>Descarga el archivo y ábrelo al terminar.</li>
+				<li>Si Android lo solicita, activa «Permitir desde esta fuente» y vuelve atrás.</li>
+				<li>Toca «Instalar» o «Actualizar».</li>
+			</ol>
+			<p>Al actualizar se conservan los datos. Al desinstalar la app se borran.</p>
+		</section>
+
+		<section id="privacidad">
+			<h2>Privacidad</h2>
+			<p>La app funciona sin conexión y no tiene permiso de acceso a internet. Los datos permanecen en el teléfono.</p>
+		</section>
+
+		<footer>
+			<ul>
+				<li><a id="todas" href="https://github.com/miguel-cinsfran/tfg-g0792-2026/releases">Todas las versiones</a></li>
+				<li><a href="https://github.com/miguel-cinsfran/tfg-g0792-2026">Código fuente</a></li>
+			</ul>
+			<p>La app no reemplaza la consulta médica.</p>
+			<p>Trabajo final de grado de Miguel Insfrán Caballero, Universidad Católica «Nuestra Señora de la Asunción».</p>
+		</footer>
+
+		<noscript>
+			<p>Para descargar la app, abre Todas las versiones.</p>
+		</noscript>
+	</main>
+	<script type="module">
+		import { TEXTO, estadoDe, versionDeHash } from './version.js';
+
+		const URL_API = 'https://api.github.com/repos/miguel-cinsfran/tfg-g0792-2026/releases/latest';
+		const resultado = document.getElementById('resultado');
+		const detalle = document.getElementById('detalle');
+		const descarga = document.getElementById('descarga');
+		const descargar = document.getElementById('descargar');
+		const archivo = document.getElementById('archivo');
+		const novedades = document.getElementById('novedades');
+		const novedadesLista = document.getElementById('novedades-lista');
+		const instalar = document.getElementById('instalar');
+		const fallo = document.getElementById('fallo');
+		const reintentar = document.getElementById('reintentar');
+		let consulta = 0;
+
+		function mostrar(estado, desdeReintentar = false) {
+			descarga.hidden = true;
+			instalar.hidden = true;
+			novedades.hidden = true;
+			fallo.hidden = true;
+			resultado.textContent = estado.mensaje;
+			detalle.textContent = estado.detalle ?? '';
+			detalle.hidden = estado.detalle === null;
+			if (estado.error) {
+				fallo.hidden = false;
+			} else {
+				if (estado.novedades.length > 0) {
+					novedades.querySelector('h2').textContent = TEXTO.novedades(estado.publicada);
+					novedadesLista.replaceChildren(...estado.novedades.map((linea) => {
+						const item = document.createElement('li');
+						item.textContent = linea;
+						return item;
+					}));
+					novedades.hidden = false;
+				}
+				if (estado.descarga !== null) {
+					descargar.textContent = TEXTO.descargar(estado.descarga.version);
+					descargar.href = estado.descarga.url;
+					archivo.textContent = TEXTO.archivo(estado.descarga.tamano);
+					descarga.hidden = false;
+					instalar.hidden = false;
+				}
+			}
+			if (desdeReintentar && fallo.hidden) {
+				(descarga.hidden ? resultado : descargar).focus();
+			}
+		}
+
+		async function buscar(desdeReintentar = false) {
+			const actual = ++consulta;
+			resultado.textContent = TEXTO.cargando;
+			const control = new AbortController();
+			const temporizador = setTimeout(() => control.abort(), 10000);
+			try {
+				const respuesta = await fetch(URL_API, { signal: control.signal });
+				const datos = respuesta.status === 200 ? await respuesta.json() : null;
+				if (actual === consulta) {
+					mostrar(estadoDe(versionDeHash(location.hash), datos, respuesta.status), desdeReintentar);
+				}
+			} catch {
+				if (actual === consulta) mostrar(estadoDe(null, null, null), desdeReintentar);
+			} finally {
+				clearTimeout(temporizador);
+			}
+		}
+
+		reintentar.addEventListener('click', () => {
+			void buscar(true);
+		});
+		window.addEventListener('hashchange', () => {
+			void buscar();
+		});
+		void buscar();
+	</script>
+</body>
+</html>

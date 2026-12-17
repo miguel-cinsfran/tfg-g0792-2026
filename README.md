@@ -1,61 +1,75 @@
 # Calistenia Accesible
 
-Aplicación móvil de calistenia con rutinas personalizadas por un motor
-de reglas, diseñada desde cero para personas con discapacidad visual.
-Trabajo Final de Grado, Análisis de Sistemas Informáticos, UCA Asunción,
-2026-2027.
+Aplicación móvil de entrenamiento con peso corporal pensada para personas con discapacidad visual. Se usa con el lector de pantalla del teléfono encendido, como TalkBack, que lee los textos y los avisos, y también sirve a personas con baja visión que no lo usan. Evalúa la condición física de quien la usa, arma un plan a medida y guía cada sesión con descripciones que se pueden seguir sin mirar una imagen.
 
 ## Qué hace
 
-- Evaluación inicial por patrones de movimiento (empuje, tracción,
-  piernas, core) y plan de sesiones según objetivo, días disponibles y
-  duración elegida.
-- Sesión guiada paso a paso: series, descansos con temporizador,
-  ejercicios por tiempo con cronómetro, y descripción propioceptiva de
-  cada ejercicio (cómo colocarse y qué sentir, sin depender de ver una
-  imagen).
-- Gestión de dolor: reporte por zonas, bloqueo temporal del ejercicio y
-  sustitución inmediata por una alternativa segura del mismo patrón.
-- Progresión sugerida a variantes más difíciles cuando el chequeo
-  semanal muestra que el ejercicio quedó fácil.
-- Racha semanal, historial de sesiones, exportación e importación de
-  datos. Todo funciona sin conexión: los datos viven en el teléfono.
-- Accesibilidad primero: pensada para TalkBack (y lectores de pantalla
-  en general), con anuncios de voz, foco controlado, avisos visibles,
-  sonidos de interfaz y vibración. Tres aspectos: el del teléfono (claro
-  u oscuro) y uno de alto contraste para baja visión.
+La evaluación inicial mide cuatro grupos de ejercicios: empujar, tirar, piernas y abdomen. Con esos resultados, el objetivo, los días disponibles y la duración elegida, el motor arma el plan de sesiones. Cada ejercicio se describe con la posición inicial, la ejecución, las referencias para sentir el movimiento y los errores frecuentes. Durante la sesión también se puede abrir el motivo por el que se eligió ese ejercicio.
+
+La sesión avanza en dos modos. En el manual, la persona marca el final de cada serie e inicia los ejercicios por tiempo. En el automático, la aplicación da tiempo para prepararse, cuenta las repeticiones al ritmo elegido y pasa sola a lo que sigue.
+
+Si se marcó dolor en una zona, los ejercicios que la involucran no se incluyen y se ofrece otro del mismo grupo. La progresión sugiere variantes más difíciles cuando la revisión semanal muestra que el ejercicio resulta fácil. El historial conserva las sesiones terminadas y la racha señala las semanas completadas. La aplicación lleva música de fondo y efectos de sonido, y ofrece los aspectos claro, oscuro, el del teléfono y uno de alto contraste para baja visión.
+
+## Instalación en Android
+
+Se necesita un teléfono con Android 7.0 o superior.
+
+1. Se descarga el APK desde https://miguel-cinsfran.github.io/tfg-g0792-2026/.
+2. Se abre el archivo descargado y se acepta la instalación.
+
+La primera vez, Android puede pedir permiso para instalar aplicaciones desde el navegador.
+
+Para actualizar, se abre Configuración y se elige "Buscar actualizaciones". La versión nueva se instala encima y los datos se conservan. Al desinstalar la aplicación, los datos se borran.
+
+## Aviso médico
+
+Esta aplicación es una guía de entrenamiento con peso corporal y no sustituye la consulta médica. Si hay una condición de salud o dudas sobre la conveniencia de entrenar, conviene consultar a un profesional antes de empezar. La aplicación no usa la cámara ni sensores de movimiento, así que la técnica y el cambio de variante dependen de la persona que entrena.
+
+La aplicación no debe usarse con dolor intenso de causa desconocida, con una lesión sin autorización médica, con una afección cardíaca sin control ni con mareos o desmayos frecuentes. Durante la sesión hay que detener el ejercicio si aparece dolor en el pecho, dificultad para respirar, mareo intenso o dolor agudo en una articulación. Si el síntoma continúa, hay que buscar atención médica.
+
+## Privacidad
+
+Los datos quedan en el teléfono. No se pide una cuenta y no hay servidor al que enviarlos. El paquete instalable no pide permiso de internet, así que la aplicación no puede conectarse a la red. Funciona sin conexión porque todo lo que necesita está en el teléfono. Los datos salen del teléfono solo si se comparte la copia de seguridad o un reporte de problema.
 
 ## Cómo correrla
 
-Requiere Node 22 o superior.
+Se necesita Node 22 o superior. Los comandos se ejecutan desde la carpeta de la aplicación.
 
-    npm install
-    npm run dev
+- `npm install` instala las dependencias.
+- `npm run dev` levanta el servidor de desarrollo.
+- `npm run check` comprueba los tipos de Svelte y TypeScript.
+- `npm run lint` revisa el código con ESLint.
+- `npx vitest run` corre las pruebas en una sola pasada. Con `npm test`, las pruebas vuelven a correr cuando cambian los archivos.
+- `npm run e2e` arma el sitio y recorre la aplicación en navegador.
+- `npm run qa` corre los tipos, el linter, las pruebas y el recorrido, en ese orden.
 
-La app es una PWA (SvelteKit + Vite). Para el APK de Android se usa
-Capacitor; la carpeta `android/` no está versionada y se regenera con
-`npx cap add android`.
+El recorrido usa Chromium. Se instala con `npx playwright-core install chromium`.
 
-Otros comandos:
+## Cómo armar el instalable
 
-    npm run build     # build de produccion
-    npm run check     # chequeo de tipos (svelte-check)
-    npm run lint      # eslint
-    npx vitest run    # tests
+La carpeta `android/` no está en el repositorio. Se necesita el SDK de Android y un JDK 21.
+
+1. Se arma el sitio con `npm run build`.
+2. Se genera el proyecto nativo con `npx cap add android`.
+3. Se copia el sitio al proyecto con `npx cap sync android`.
+4. Se ajusta el manifiesto con `node scripts/ajustar-manifiesto.mjs android/app/src/main/AndroidManifest.xml` y se coloca la actividad con `node scripts/poner-actividad.mjs android/`.
+5. Se compila el APK con `./gradlew assembleDebug`, dentro de la carpeta `android/`.
+
+El APK de prueba queda en `android/app/build/outputs/apk/debug/app-debug.apk`. La versión para distribuir se firma con una clave propia, que no está en el repositorio.
+
+El guion `scripts/ajustar-manifiesto.mjs` quita el permiso de internet y desactiva la copia automática de Android. El guion `scripts/poner-actividad.mjs` pone en la actividad el aviso de fin de exploración, para que el doble toque hecho enseguida active el control que estaba bajo el dedo.
 
 ## Estructura
 
-- `src/lib/motor/`: el motor de reglas (generación de sesión, selección,
-  progresión, dolor, racha). Funciones puras y deterministas, con tests.
-- `motor/schema.ts`: el modelo de datos del dominio, del que importa el
-  resto del código.
-- `src/lib/`: base de datos local (Dexie/IndexedDB), accesibilidad,
-  sonido, componentes de interfaz.
-- `src/routes/`: pantallas (onboarding, inicio, sesión, ejercicios,
-  progreso, perfil, configuración).
-- `static/data/`: catálogo de ejercicios, reglas y plantillas en JSON.
-- `tests/`: fixtures compartidas de los tests.
+- `src/`: pantallas, componentes, motor de reglas, base de datos local y accesibilidad.
+- `motor/schema.ts`: el modelo de datos del dominio.
+- `static/`: catálogo de ejercicios, reglas, música y sonidos.
+- `assets/`: el dibujo original del ícono y el logotipo.
+- `tests/`: recorridos en navegador y datos compartidos por las pruebas.
+- `scripts/ajustar-manifiesto.mjs`: ajuste del manifiesto de Android.
+- `scripts/poner-actividad.mjs`: actividad con el aviso de fin de exploración.
+- `docs/`: la página que abre "Buscar actualizaciones".
 
-Las carpetas `static/sonidos/` y `static/musica/` pueden estar vacías:
-la app funciona igual y simplemente no suena (los archivos de audio se
-agregan aparte por su licencia).
+## Condiciones de uso
+
+Trabajo final de grado de Miguel Insfrán Caballero, Análisis de Sistemas Informáticos, Universidad Católica "Nuestra Señora de la Asunción", 2026-2027. Todos los derechos reservados. El código se publica para su lectura y evaluación. La música y los efectos tienen sus condiciones en `static/musica/LEEME.txt` y `static/sonidos/LEEME.txt`.
