@@ -1,0 +1,53 @@
+package com.miguelinsfran.calistenia;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
+import android.webkit.WebView;
+import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.PluginMethod;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(LectorDePantalla.class);
+        super.onCreate(savedInstanceState);
+        getBridge().getWebView().setOnHoverListener((vista, evento) -> {
+            if (evento.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT) {
+                vista.post(() -> avisarFinDeExploracion(vista));
+            }
+            return false;
+        });
+    }
+
+    // Android da la exploración por terminada con este evento; la vista web no
+    // lo manda y el doble toque inmediato se pierde.
+    private void avisarFinDeExploracion(View vista) {
+        vista.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_HOVER_EXIT);
+    }
+
+    // La vista web no puede cortar la lectura en curso: el sistema sí puede.
+    @CapacitorPlugin(name = "LectorDePantalla")
+    public static class LectorDePantalla extends Plugin {
+        @PluginMethod
+        public void anunciar(PluginCall call) {
+            getActivity().runOnUiThread(() -> {
+                String texto = call.getString("texto");
+                AccessibilityManager manager = (AccessibilityManager)
+                        getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+                if (manager != null && manager.isEnabled() && texto != null && !texto.isEmpty()) {
+                    WebView vista = getBridge().getWebView();
+                    manager.interrupt();
+                    vista.announceForAccessibility(texto);
+                }
+                call.resolve();
+            });
+        }
+    }
+}
