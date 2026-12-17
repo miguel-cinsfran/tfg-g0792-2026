@@ -177,4 +177,15 @@ describe('Boton', () => {
 		expect(sonar).not.toHaveBeenCalled();
 		expect(fn).toHaveBeenCalledOnce();
 	});
+
+	it('el secundario usa surface-raised al pasar el puntero', () => {
+		instancia = mount(Boton, {
+			target: document.body,
+			props: { children: snippetTexto('Atras'), variante: 'secundario' },
+		});
+		flushSync();
+		const boton = document.body.querySelector('button') as HTMLButtonElement;
+		expect(boton.className).toContain('hover:bg-surface-raised');
+		expect(boton.className).not.toContain('hover:bg-border');
+	});
 });

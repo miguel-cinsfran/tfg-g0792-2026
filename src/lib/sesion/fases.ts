@@ -6,7 +6,6 @@
 // foco de la ruta la recorre, así que una fase que se agregue acá queda
 // cubierta sin mantener una segunda lista que se desincronice callada.
 export const SUBVISTAS = [
-	'REANUDAR',
 	'EJERCICIO',
 	'POST_SERIE',
 	'DESCANSO',
@@ -21,8 +20,6 @@ export type Subvista = (typeof SUBVISTAS)[number];
 export type OrigenDolor = 'EJERCICIO' | 'DESCANSO';
 
 export type Evento =
-	| { tipo: 'reanudar' }
-	| { tipo: 'empezarNueva' }
 	// cerrarSerie lleva esUltimaSerieDelEjercicio porque el par
 	// {mostrarPreguntaEsfuerzo, esFinDeSesion} no discrimina la rama
 	// última serie del ejercicio -> EJERCICIO. Las tres banderas las arma
@@ -89,8 +86,6 @@ export function siguienteSubvista(
 	// no transiciona). Queda modelado sin consumo: hoy no existe handler
 	// que cierre sin cancelar/cerrar.
 	switch (subvista) {
-		case 'REANUDAR':
-			return resolverReanudar(evento);
 		case 'EJERCICIO':
 			return resolverEjercicio(evento);
 		case 'POST_SERIE':
@@ -107,16 +102,6 @@ export function siguienteSubvista(
 			return eventoInvalido(evento, subvista);
 		}
 	}
-}
-
-function resolverReanudar(evento: Evento): Resultado {
-	if (evento.tipo === 'reanudar' || evento.tipo === 'empezarNueva') {
-		return { tipo: 'ir-a', subvista: 'EJERCICIO' };
-	}
-	if (evento.tipo === 'salir') {
-		return { tipo: 'ir-a', subvista: 'CIERRE' };
-	}
-	return eventoInvalido(evento, 'REANUDAR');
 }
 
 function resolverEjercicio(evento: Evento): Resultado {

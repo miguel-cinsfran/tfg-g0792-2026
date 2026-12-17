@@ -8,7 +8,7 @@
 	import { etiquetaTipoSesion } from '$lib/catalogo/etiquetas';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { M, formatearTiempo } from '$lib/mensajes/ui';
-	import { mensajePara } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import { anunciarError } from '$lib/errores/anunciar';
 	import { progresar, retroceder } from '$lib/motor/progresion';
 	import { estadoConRepsObjetivo } from '$lib/motor/progresion-sugerida';
@@ -99,7 +99,7 @@
 		avanzarSugerencia();
 		} catch (e) {
 			const code = (e as { code?: string }).code ?? 'ERR-DB-WRITE';
-			errorSugerencia = mensajePara(code);
+			errorSugerencia = textoDeError(e, code);
 			anunciarError(code);
 		} finally {
 			aplicandoSugerencia = false;
@@ -162,9 +162,9 @@
 	{@const completadaLograda = !completada.cancelada_por_dolor}
 	<Card>
 		<div class="flex items-center gap-3">
-			<h2 tabindex="-1" bind:this={refCierre} class="m-0 flex-1 min-w-0">
+			<h1 tabindex="-1" bind:this={refCierre} class="m-0 flex-1 min-w-0">
 				{completadaLograda ? M.sesion.anuncioSesionCompletada : M.sesion.anuncioSesionCancelada}
-			</h2>
+			</h1>
 			{#if completadaLograda}
 				<!-- El color naranja es solo para logro; cancelada por dolor no aplica. -->
 				<Medalla tamano="1.75em" clase="text-naranja shrink-0" />
@@ -172,10 +172,12 @@
 		</div>
 
 		<p class="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
-			{formatearTiempo(completada.duracion_minutos * 60)}
+			{completada.duracion_minutos < 1
+				? M.sesion.duracionCierreMenosDeUnMinuto
+				: formatearTiempo(completada.duracion_minutos * 60)}
 		</p>
 
-		<h3 class="font-semibold text-text-primary mt-4">{M.sesion.ejerciciosHechosTitulo}</h3>
+		<h2 class="font-semibold text-text-primary mt-4">{M.sesion.ejerciciosHechosTitulo}</h2>
 		<ul class="m-0 p-0 list-none flex flex-col gap-1">
 			{#each resumenEjercicios as nombre, i (i)}
 				<li class="text-text-primary">{nombre}</li>
@@ -198,7 +200,7 @@
 
 		{#if vistaPreviaCierre !== null}
 			<div class="mt-4 pt-4 border-t border-border">
-				<h3 class="font-semibold text-text-primary mt-0">{M.sesion.proximaSesionTitulo}</h3>
+				<h2 class="font-semibold text-text-primary mt-0">{M.sesion.proximaSesionTitulo}</h2>
 				<p class="text-text-primary m-0">
 					{etiquetaTipoSesion(vistaPreviaCierre.tipo)}, {vistaPreviaCierre.plan.length} ejercicios
 				</p>

@@ -132,4 +132,24 @@ describe('GrupoSeleccion', () => {
 		const fieldset = document.body.querySelector('fieldset');
 		expect(fieldset?.getAttribute('aria-describedby')).toBe('explicacion grupo-x-error');
 	});
+
+	it('con etiquetadoPor, el fieldset toma el nombre del titulo y no hay legend', () => {
+		const titulo = document.createElement('h1');
+		titulo.id = 'titulo-pantalla';
+		titulo.textContent = 'Objetivo';
+		document.body.append(titulo);
+		instancia = mount(GrupoSeleccion, {
+			target: document.body,
+			props: {
+				etiquetadoPor: 'titulo-pantalla',
+				nombre: 'g',
+				opciones: OPCIONES,
+				valor: null
+			}
+		});
+		flushSync();
+		const fieldset = document.body.querySelector('fieldset');
+		expect(fieldset?.getAttribute('aria-labelledby')).toBe('titulo-pantalla');
+		expect(document.body.querySelector('legend')).toBeNull();
+	});
 });

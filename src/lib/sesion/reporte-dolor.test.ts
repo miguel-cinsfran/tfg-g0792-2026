@@ -3,6 +3,7 @@ import { registrarReporte, buscarSustitutoDelReporte, mismasZonas } from './repo
 import { AHORA } from '../../../tests/fixtures/ahora';
 import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
 import type { EstadoEjercicio, Zona } from '$lib/motor/schema';
+import type { PerfilParaSustituto } from '$lib/motor/dolor';
 
 const dobles = vi.hoisted(() => ({
 	registrarDolor: vi.fn(),
@@ -27,6 +28,14 @@ vi.mock('$lib/db/estado', () => ({
 vi.mock('$lib/motor/dolor', () => ({
 	buscarSustituto: (...args: unknown[]) => dobles.buscarSustituto(...args),
 }));
+
+const perfil: PerfilParaSustituto = {
+	evaluacion_por_patron: {
+		PUSH: 'principiante', PULL: 'principiante', LEGS: 'principiante', CORE: 'principiante',
+	},
+	zonas_dolor_preexistente: ['rodillas'] as Zona[],
+	tiene_anclaje: true,
+};
 
 function estadoBase(sobre: Partial<EstadoEjercicio> = {}): EstadoEjercicio {
 	return {
@@ -120,7 +129,7 @@ describe('buscarSustitutoDelReporte', () => {
 			ejercicio,
 			['hombros'],
 			catalogo,
-			'principiante',
+			perfil,
 			[...plan],
 		);
 
@@ -130,7 +139,7 @@ describe('buscarSustitutoDelReporte', () => {
 			['hombros'],
 			catalogo,
 			leidos,
-			'principiante',
+			perfil,
 			[...plan],
 		);
 	});
@@ -141,7 +150,7 @@ describe('buscarSustitutoDelReporte', () => {
 		dobles.buscarSustituto.mockReturnValue(null);
 		const ejercicio = ejercicioBase({ id: 'ej-a' });
 
-		const resultado = await buscarSustitutoDelReporte(ejercicio, ['hombros'], [ejercicio], 'principiante', []);
+		const resultado = await buscarSustitutoDelReporte(ejercicio, ['hombros'], [ejercicio], perfil, []);
 
 		expect(resultado).toEqual({ sustituto: null, estados: leidos });
 	});

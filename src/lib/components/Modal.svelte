@@ -65,13 +65,13 @@
 		}
 		puestosInertes = [];
 	}
-	// true cuando queda contenido sin mostrar debajo: el pie lleva sombra.
+	// true cuando queda contenido sin mostrar debajo: el pie lleva borde superior.
 	let hayMasAbajo = $state(false);
 	// true cuando el contenido supera lo visible: solo entonces la zona
 	// entra en el orden de Tab.
 	let hayDesborde = $state(false);
 
-	function actualizarSombra(): void {
+	function actualizarMasAbajo(): void {
 		const zona = zonaContenido;
 		if (!zona) {
 			hayMasAbajo = false;
@@ -92,13 +92,13 @@
 	}
 
 	function manejarRedimension(): void {
-		actualizarSombra();
+		actualizarMasAbajo();
 		actualizarDesborde();
 	}
 
 	$effect(() => {
 		if (abierto) {
-			actualizarSombra();
+			actualizarMasAbajo();
 			actualizarDesborde();
 		}
 	});
@@ -210,18 +210,21 @@
 				<Equis tamano="1.25em" />
 			</button>
 		</div>
-	<!-- La zona lleva foco de teclado solo cuando hay algo que desplazar:
-	     sin desborde, el foco propio solo repite el contenido en el lector.
-	     Sin nombre: con nombre TalkBack la anuncia como un bloque y no entra. -->
+	<!-- Una zona que se desplaza tiene que poder alcanzarse con el teclado
+	     (WCAG 2.1.1), así que toma el foco solo cuando hay desborde: sin él,
+	     el foco propio solo repite el contenido en el lector.
+	     Sin nombre: con nombre TalkBack la anuncia como un bloque y no entra.
+	     El tabindex se pasa por spread porque su valor es condicional y el
+	     compilador no puede comprobarlo en el marcado. -->
 	<div
 		class="overflow-y-auto px-6"
 		bind:this={zonaContenido}
-		onscroll={actualizarSombra}
-		tabindex={hayDesborde ? 0 : undefined}
+		onscroll={actualizarMasAbajo}
+		{...{ tabindex: hayDesborde ? 0 : undefined }}
 	>
 		{@render children()}
 	</div>
-		<div class="px-6 pt-4 pb-6 bg-surface-alt {hayMasAbajo ? 'sombra-pie-modal' : ''}">
+		<div class="px-6 pt-4 pb-6 bg-surface-alt {hayMasAbajo ? 'border-t border-border-strong' : ''}">
 			{#if acciones}
 				<div class="flex flex-col gap-2">
 					{@render acciones()}
@@ -232,9 +235,3 @@
 		</div>
 	</div>
 {/if}
-
-<style>
-	.sombra-pie-modal {
-		box-shadow: 0 -0.5rem 1rem -0.5rem rgb(0 0 0 / 0.3);
-	}
-</style>

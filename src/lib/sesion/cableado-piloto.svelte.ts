@@ -1,0 +1,392 @@
+// Cableado del piloto para la pantalla de la sesión: relee los ajustes al
+// entrar, arma la entrada al ejercicio y maneja pausa, reanudado, detención
+// y la transición de fase. La pantalla llama al entrar y al desmontar;
+// EjercicioSesion dispara la entrada al montarse en EJERCICIO y registra
+// a dónde cierra.
+
+import { M, formatearTiempo } from '$lib/mensajes/ui';
+import { obtenerEjercicio } from '$lib/catalogo/consultas';
+import { anunciarYa } from '$lib/a11y/anunciar-ya';
+import { sonar } from '$lib/sonido/reproducir';
+import { vibrar } from '$lib/haptica/vibrar';
+import { obtenerSesion } from '$lib/stores/sesion.svelte';
+import type { SesionEnCurso } from '$lib/motor/schema';
+import { avisarSesion } from './aviso-de-sesion';
+import * as descanso from './descanso-en-curso.svelte';
+import { datosSiguientesDe, textoEnSerie } from './anuncios-de-serie';
+import * as avisos from './avisos-piloto';
+import { crearPiloto, type EstadoPiloto, type Piloto } from './conducir-piloto';
+import {
+	leerModoSesion,
+	leerSegundosPorRepeticion,
+	leerSegundosDePreparacion,
+	type ModoSesion,
+} from './ajustes-sesion';
+import type { EntradaPiloto, OrigenPiloto } from './piloto';
+import type { Evento, OrigenDolor, Resultado, Subvista } from './fases';
+
+export type DestinoCableado = {
+	anunciarPausa: () => void;
+	alSostenerTerminado: (segundos: number) => void;
+	alRitmoTerminado: () => void;
+	textoPreparacion: (nombre: string, total: number, objetivo: string, segundos: number) => string;
+};
+
+type AjustesCableado = {
+	modo: ModoSesion;
+	segPorRep: number;
+	prep: number;
+};
+
+let conductor: Piloto | null = null;
+let destino: DestinoCableado | null = null;
+let ajustes: AjustesCableado | null = null;
+let vinoDeDescanso = false;
+let descansoOmitido = false;
+let avisoSustitutoOmitido = false;
+let ultimaClave: string | null = null;
+let textoPreparacionInicial: string | null = null;
+let estado = $state<EstadoPiloto | null>(null);
+// Fase que registró transicionar. La pausa y la cuenta del descanso viven
+// en descanso-en-curso: el descanso no tiene piloto.
+let fase: Subvista = 'EJERCICIO';
+// Al entrar con la app oculta la serie arranca en pausa, sin sonido ni
+// número: la persona no está mirando la pantalla.
+let entrandoOculto = false;
+
+function obtenerEstado(): EstadoPiloto | null { return estado; }
+function hayAccion(): boolean { return estado !== null; }
+function enPausa(): boolean { return estado !== null ? estado.enPausa : descanso.enPausa(); }
+function pausarPorVentana(): void {
+	if (fase === 'DESCANSO' && estado === null) descanso.pausarPorVentana();
+}
+
+function registrarDestino(nuevo: DestinoCableado): void {
+	destino = nuevo;
+}
+
+function obtenerConductor(): Piloto {
+	if (conductor === null) {
+		conductor = crearPiloto({
+			sonar: (e) => { if (!entrandoOculto) sonar(e); },
+			vibrar: (t) => { if (!entrandoOculto) vibrar(t); },
+			anunciar: (t) => { if (!entrandoOculto) anunciarYa(t); },
+			avisar: (t) => { if (!entrandoOculto) avisarSesion(t); },
+			anunciarPausa: () => destino?.anunciarPausa(),
+			alEstado: (e) => {
+				estado = e;
+			},
+			alSostenerTerminado: (s) => destino?.alSostenerTerminado(s),
+			alRitmoTerminado: () => destino?.alRitmoTerminado(),
+		});
+	}
+	return conductor;
+}
+
+function armarEntrada(
+	slot: { ejercicio_id: string; series: number; reps_objetivo: number },
+	ajustesLeidos: AjustesCableado,
+	vieneDeDescanso: boolean,
+	origen?: OrigenPiloto,
+): EntradaPiloto {
+	const esTiempo = (obtenerEjercicio(slot.ejercicio_id)?.medido_en ?? 'repeticiones') === 'segundos';
+	const base = {
+		modo: ajustesLeidos.modo,
+		subvista: 'EJERCICIO' as const,
+		vieneDeDescanso,
+		trasPreparar: false,
+		origen,
+		ajustes: {
+			segundosPorRepeticion: ajustesLeidos.segPorRep,
+			segundosDePreparacion: ajustesLeidos.prep,
+		},
+	};
+	if (esTiempo) {
+		return { ...base, esPorTiempo: true as const, segundos: slot.reps_objetivo };
+	}
+	return { ...base, esPorTiempo: false as const, repeticiones: slot.reps_objetivo };
+}
+
+function textoDePreparacion(
+	slot: { ejercicio_id: string; series: number; reps_objetivo: number },
+	ajustesLeidos: AjustesCableado,
+): string {
+	if (!destino) return '';
+	const esTiempo = (obtenerEjercicio(slot.ejercicio_id)?.medido_en ?? 'repeticiones') === 'segundos';
+	const objetivo = esTiempo ? formatearTiempo(slot.reps_objetivo) : String(slot.reps_objetivo);
+	const nombre = obtenerEjercicio(slot.ejercicio_id)?.nombre ?? slot.ejercicio_id;
+	const preparacion = destino.textoPreparacion(nombre, slot.series, objetivo, ajustesLeidos.prep);
+	if (avisoSustitutoOmitido) {
+		avisoSustitutoOmitido = false;
+		const s = obtenerSesion();
+		const datos = s === null ? null : datosSiguientesDe(s);
+		const frase = datos === null ? preparacion : textoEnSerie(datos);
+		return M.sesion.anuncioPreparacionSerie(`Sigue con ${frase}`, ajustesLeidos.prep);
+	}
+	if (textoPreparacionInicial !== null) {
+		const texto = textoPreparacionInicial;
+		textoPreparacionInicial = null;
+		return texto;
+	}
+	return preparacion;
+}
+
+// En automático la preparación dice qué sigue, igual que al aceptar un
+// sustituto o al omitir un ejercicio. En manual lo dice el aviso sin nombre.
+function avisarCambioDeEjercicio(): void {
+	if (leerAjustes().modo === 'manual') avisos.avisarEntradaManual();
+	else avisoSustitutoOmitido = true;
+}
+
+// Sustituto y ejercicio omitido: en automático lo dice la preparación; en
+// manual lo dice el aviso sin nombre, igual que el cambio de ejercicio.
+function avisarSustitutoOmitido(): void {
+	const modo = leerAjustes().modo;
+	if (modo !== 'manual') {
+		vibrar('inicio');
+		avisoSustitutoOmitido = true;
+		return;
+	}
+	avisos.avisarSustitutoOmitido(modo);
+}
+
+// Los ajustes se leen al entrar a la pantalla y quedan fijos hasta salir.
+function leerAjustes(): AjustesCableado {
+	if (ajustes === null) {
+		ajustes = {
+			modo: leerModoSesion(),
+			segPorRep: leerSegundosPorRepeticion(),
+			prep: leerSegundosDePreparacion(),
+		};
+	}
+	return ajustes;
+}
+
+// Entrar con una sesión empezada, de donde sea, descarta el piloto anterior
+// y arranca de nuevo la serie en curso con los ajustes guardados.
+function entrarALaPantalla(sesion: SesionEnCurso, textoPreparacion?: string): void {
+	conductor?.detener();
+	conductor = null;
+	estado = null;
+	ajustes = null;
+	ultimaClave = null;
+	avisos.reiniciarAvisos();
+	textoPreparacionInicial = textoPreparacion ?? null;
+	vinoDeDescanso = false;
+	descansoOmitido = false;
+	avisoSustitutoOmitido = false;
+	descanso.reiniciar();
+	fase = 'EJERCICIO';
+	leerAjustes();
+	entrarSiCorresponde(sesion);
+}
+
+// Salir de la pantalla detiene el reloj en silencio: la persona ya está
+// en Inicio. Soltar los ajustes deja que la próxima entrada lea los
+// guardados antes de que el ejercicio arme su acción.
+function salirDeLaPantalla(): void {
+	conductor?.detener();
+	conductor = null;
+	estado = null;
+	ajustes = null;
+	descanso.reiniciar();
+}
+
+// Una vez por serie: al volver del reporte de dolor la acción sigue en
+// marcha o ya terminó, no se reentra.
+function entrarSiCorresponde(sesion: SesionEnCurso | null): void {
+	if (!sesion || !destino) return;
+	const slot = sesion.plan[sesion.indice_ejercicio];
+	if (!slot) return;
+	// Una pantalla anterior pudo dejar la fase en DESCANSO.
+	if (fase !== 'EJERCICIO') {
+		fase = 'EJERCICIO';
+		descanso.quitarPausa();
+	}
+	const ajustesLeidos = leerAjustes();
+	const clave = `${sesion.indice_ejercicio}-${sesion.indice_serie}`;
+	const desdeDescanso = vinoDeDescanso;
+	const origen = descansoOmitido ? ('omitido' as const) : undefined;
+	const actual = obtenerConductor();
+	if (actual.enMarcha() && clave === ultimaClave && !desdeDescanso) return;
+	ultimaClave = clave;
+	entrandoOculto = desdeDescanso && typeof document !== 'undefined' && document.hidden;
+	actual.entrar(
+		armarEntrada(slot, ajustesLeidos, desdeDescanso, origen),
+		textoDePreparacion(slot, ajustesLeidos),
+	);
+	if (entrandoOculto) actual.pausar(false);
+	entrandoOculto = false;
+	vinoDeDescanso = false;
+	descansoOmitido = false;
+}
+
+// Pausar y Reanudar de la pantalla: el piloto si hay una acción en marcha,
+// y el descanso si la fase es DESCANSO. Abrir una ventana pausa igual, pero
+// sin anunciar: el foco del diálogo tiene que hablar primero.
+function pausar(conAnuncio = true): void {
+	if (estado !== null) {
+		conductor?.pausar(conAnuncio);
+	} else if (fase === 'DESCANSO' && !descanso.enPausaPorPersona()) {
+		descanso.ponerEnPausa();
+		if (conAnuncio) avisarSesion(M.sesion.anuncioEnPausa);
+	}
+}
+
+function hayAccionEnPausa(): boolean {
+	return (estado !== null && estado.enPausa) || (fase === 'DESCANSO' && descanso.enPausaPorPersona());
+}
+
+// Las ventanas devuelven el foco al control que tienen debajo. Si quedó
+// una cuenta en pausa, ese control es Reanudar.
+function devolverFocoReanudar(): void {
+	if (hayAccionEnPausa()) document.getElementById('piloto-pausa')?.focus();
+}
+
+// La cantidad cumplida la da el conductor: la última repetición dicha o
+// los segundos transcurridos. Al registrar se detiene la acción en silencio.
+function finalizarSerie(): number | null {
+	const cantidad = conductor?.cantidadAlFinalizar() ?? null;
+	conductor?.detener();
+	return cantidad;
+}
+
+function omitirPreparacion(): void {
+	conductor?.omitirPreparacion();
+}
+
+// Manual por tiempo: "Iniciar" entra en la cuenta de arranque del piloto.
+function iniciarTiempo(): void {
+	const s = obtenerSesion();
+	const slot = s?.plan[s.indice_ejercicio];
+	if (!slot) return;
+	obtenerConductor().entrar(armarEntrada(slot, leerAjustes(), false, 'iniciar'), null);
+}
+
+// La página distingue el descanso cumplido del omitido antes de cambiar
+// de fase: el primero arranca directo, el segundo lleva cuenta de arranque.
+function registrarFinDescanso(omitido: boolean): void {
+	vinoDeDescanso = true;
+	descansoOmitido = omitido;
+	descanso.soltar();
+}
+
+function reanudar(): void {
+	if (estado !== null) {
+		conductor?.reanudar();
+	} else if (fase === 'DESCANSO' && descanso.enPausaPorPersona()) {
+		descanso.quitarPausa();
+		avisarSesion(M.sesion.anuncioReanudado);
+	}
+}
+
+// La pantalla pide el modo antes de que el piloto entre: lo lee del
+// almacén, que es lo que manda al abrir la pantalla.
+function modoActual(): ModoSesion {
+	return leerModoSesion();
+}
+
+function detener(): void {
+	conductor?.detener();
+}
+
+function reiniciar(): void {
+	detener();
+	conductor = null;
+	ajustes = null;
+	vinoDeDescanso = false;
+	descansoOmitido = false;
+	descanso.reiniciar();
+	ultimaClave = null;
+	avisos.reiniciarAvisos();
+	textoPreparacionInicial = null;
+}
+
+// Salir de EJERCICIO detiene el reloj, salvo al reporte de dolor, que
+// lo deja en pausa para reanudar al volver. Omitir arranca de cero.
+function alSalir(subvista: Subvista, evento: Evento, resultado: Resultado): Subvista {
+	if (resultado.tipo !== 'ir-a') return subvista;
+	const proxima = resultado.subvista;
+	if (evento.tipo === 'omitirPatron' || evento.tipo === 'continuarSustituto') {
+		reiniciar();
+	} else if (evento.tipo === 'cerrarSerie') {
+		detener();
+	} else if (evento.tipo === 'abrirDolor') {
+		if (fase === 'DESCANSO' && estado === null) pausarPorVentana(); else pausar(false);
+	} else if (subvista === 'EJERCICIO' && proxima !== 'EJERCICIO' && proxima !== 'DOLOR_ZONAS') {
+		detener();
+	}
+	return proxima;
+}
+
+// Aplica al piloto la transición de fase y ajusta el origen del dolor:
+// abrir el reporte lo fija y salir del flujo lo limpia. Devuelve la fase
+// y el origen con los que sigue la pantalla.
+function transicionar(
+	subvista: Subvista,
+	evento: Evento,
+	resultado: Resultado,
+	origenDolor: OrigenDolor | null,
+	saleDelDolor: boolean,
+): { subvista: Subvista; origenDolor: OrigenDolor | null } {
+	const proxima = alSalir(subvista, evento, resultado);
+	// La ventana se suelta al volver al descanso o al salir, no al abrir el reporte.
+	if (proxima === 'DESCANSO' || (subvista === 'DESCANSO' && proxima !== 'DOLOR_ZONAS')) {
+		descanso.reanudarPorVentana();
+	}
+	// Un descanso nuevo arranca corriendo; volver del reporte conserva la pausa.
+	if (proxima === 'DESCANSO' && !saleDelDolor) descanso.quitarPausa();
+	fase = proxima;
+	let origen = origenDolor;
+	if (evento.tipo === 'abrirDolor') {
+		origen = evento.desde;
+	} else if (saleDelDolor) {
+		origen = null;
+	}
+	return { subvista: proxima, origenDolor: origen };
+}
+
+// Con la app en segundo plano la cuenta se detiene en silencio; al volver
+// se oye "En pausa". El descanso sigue corriendo, pero si termina oculto
+// la serie siguiente entra ya en pausa desde entrarSiCorresponde.
+function vigilarSegundoPlano(): () => void {
+	if (typeof document === 'undefined') return () => {};
+	const alCambiar = (): void => {
+		if (document.hidden) pausar(false);
+		else if (hayAccionEnPausa()) avisarSesion(M.sesion.anuncioEnPausa);
+	};
+	document.addEventListener('visibilitychange', alCambiar);
+	return () => {
+		document.removeEventListener('visibilitychange', alCambiar);
+	};
+}
+
+export const piloto = {
+	registrarDestino,
+	avisarCambioDeEjercicio,
+	avisarDescanso: avisos.avisarDescanso,
+	avisarLoQueSigue: avisos.avisarLoQueSigue,
+	avisarFinDescanso: avisos.avisarFinDescanso,
+	entrarALaPantalla,
+	salirDeLaPantalla,
+	entrarSiCorresponde,
+	pausar,
+	reanudar,
+	pausarPorVentana,
+	reanudarPorVentana: descanso.reanudarPorVentana,
+	leerDescanso: descanso.leer,
+	guardarDescanso: descanso.guardar,
+	hayAccionEnPausa,
+	devolverFocoReanudar,
+	finalizarSerie,
+	omitirPreparacion,
+	iniciarTiempo,
+	registrarFinDescanso,
+	avisarSustitutoOmitido,
+	transicionar,
+	vigilarSegundoPlano,
+	hay: hayAccion,
+	obtenerEstado,
+	enPausa,
+	modo: modoActual,
+};

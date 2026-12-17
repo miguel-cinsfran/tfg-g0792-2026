@@ -5,13 +5,17 @@ import { Capacitor } from '@capacitor/core';
 import { Haptics } from '@capacitor/haptics';
 import { rules } from '$lib/motor/reglas';
 
-type TipoVibracion = 'inicio' | 'fin' | 'descanso-aviso' | 'descanso-fin';
+type TipoVibracion = 'inicio' | 'fin' | 'descanso-aviso' | 'descanso-fin' | 'corto' | 'largo';
 
 const DURACIONES: Record<TipoVibracion, keyof typeof rules.haptica> = {
 	inicio: 'RULE-HAP-INICIO-MS',
 	fin: 'RULE-HAP-FIN-MS',
 	'descanso-aviso': 'RULE-HAP-DESCANSO-AVISO-MS',
 	'descanso-fin': 'RULE-HAP-DESCANSO-FIN-MS',
+	// La cuenta del piloto: un pulso de aviso por segundo y uno de
+	// largada al terminar, con las duraciones que ya usa la sesión.
+	corto: 'RULE-HAP-DESCANSO-AVISO-MS',
+	largo: 'RULE-HAP-FIN-MS',
 };
 
 // El aviso a 3 segundos es el pulso corto repetido 3 veces; el resto
@@ -21,6 +25,8 @@ const REPETICIONES: Record<TipoVibracion, number> = {
 	fin: 1,
 	'descanso-aviso': 3,
 	'descanso-fin': 1,
+	corto: 1,
+	largo: 1,
 };
 
 const PAUSA_ENTRE_PULSOS_MS = 100;

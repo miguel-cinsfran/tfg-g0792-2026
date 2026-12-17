@@ -56,7 +56,7 @@
 				{ valor: '5', etiqueta: M.sesion.esfuerzoMuchas(unidad) },
 				{ valor: '3', etiqueta: M.sesion.esfuerzoAlgunas(unidad) },
 				{ valor: '1', etiqueta: M.sesion.esfuerzoPocas(unidad) },
-				{ valor: '0', etiqueta: M.sesion.esfuerzoNinguna },
+				{ valor: '0', etiqueta: M.sesion.esfuerzoNinguna(unidad) },
 			]}
 			bind:valor={rirSeleccionado}
 			error={errorEsfuerzo}

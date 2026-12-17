@@ -9,9 +9,13 @@
 	import { sonar } from '$lib/sonido/reproducir';
 
 	type Opcion = { valor: V; etiqueta: string; descripcion?: string };
+	type Etiquetado =
+		| { leyenda: string; etiquetadoPor?: never }
+		| { leyenda?: never; etiquetadoPor: string };
 
 	let {
 		leyenda,
+		etiquetadoPor,
 		nombre,
 		opciones,
 		valor = $bindable<V | null>(null),
@@ -20,8 +24,7 @@
 		// Id de la explicación que va ANTES del grupo: el lector la oye
 		// antes de elegir, no después.
 		descripcionId
-	}: {
-		leyenda: string;
+	}: Etiquetado & {
 		nombre: string;
 		opciones: Opcion[];
 		valor: V | null;
@@ -46,10 +49,13 @@
      important: el space-y del padre la pisaria por especificidad. -->
 <fieldset
 	id={fieldsetId}
+	aria-labelledby={etiquetadoPor}
 	aria-describedby={describedby}
 	class="border-0 p-0 mt-8! mb-4"
 >
-	<legend class="text-text-primary font-semibold mb-2">{leyenda}</legend>
+	{#if leyenda !== undefined}
+		<legend class="text-text-primary font-semibold mb-2">{leyenda}</legend>
+	{/if}
 	<div class="flex flex-col gap-2">
 		{#each opciones as opcion (opcion.valor)}
 			{@const elegida = valor === opcion.valor}

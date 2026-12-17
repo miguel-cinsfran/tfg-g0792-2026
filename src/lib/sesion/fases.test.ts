@@ -3,24 +3,6 @@ import { siguienteSubvista, armarEventoCerrarSerie } from './fases';
 import type { Evento } from './fases';
 
 describe('siguienteSubvista', () => {
-	describe('reanudar', () => {
-		it('REANUDAR + reanudar -> ir a EJERCICIO', () => {
-			expect(siguienteSubvista('REANUDAR', { tipo: 'reanudar' })).toEqual({
-				tipo: 'ir-a',
-				subvista: 'EJERCICIO',
-			});
-		});
-	});
-
-	describe('empezarNueva', () => {
-		it('REANUDAR + empezarNueva -> ir a EJERCICIO', () => {
-			expect(siguienteSubvista('REANUDAR', { tipo: 'empezarNueva' })).toEqual({
-				tipo: 'ir-a',
-				subvista: 'EJERCICIO',
-			});
-		});
-	});
-
 	describe('cerrarSerie', () => {
 		it('EJERCICIO con pregunta de esfuerzo -> POST_SERIE', () => {
 			// Caso del chequeo semanal: la pregunta solo sale en la última
@@ -212,13 +194,6 @@ describe('siguienteSubvista', () => {
 	});
 
 	describe('salir', () => {
-		it('REANUDAR + salir -> CIERRE', () => {
-			expect(siguienteSubvista('REANUDAR', { tipo: 'salir' })).toEqual({
-				tipo: 'ir-a',
-				subvista: 'CIERRE',
-			});
-		});
-
 		it('EJERCICIO + salir -> CIERRE', () => {
 			expect(siguienteSubvista('EJERCICIO', { tipo: 'salir' })).toEqual({
 				tipo: 'ir-a',
@@ -271,27 +246,11 @@ describe('siguienteSubvista', () => {
 			});
 		});
 
-		it('REANUDAR + finDescanso -> error', () => {
-			expect(siguienteSubvista('REANUDAR', { tipo: 'finDescanso' })).toEqual({
-				tipo: 'error',
-				evento: 'finDescanso',
-				subvista: 'REANUDAR',
-			});
-		});
-
 		it('POST_SERIE + finDescanso -> error', () => {
 			expect(siguienteSubvista('POST_SERIE', { tipo: 'finDescanso' })).toEqual({
 				tipo: 'error',
 				evento: 'finDescanso',
 				subvista: 'POST_SERIE',
-			});
-		});
-
-		it('DESCANSO + reanudar -> error', () => {
-			expect(siguienteSubvista('DESCANSO', { tipo: 'reanudar' })).toEqual({
-				tipo: 'error',
-				evento: 'reanudar',
-				subvista: 'DESCANSO',
 			});
 		});
 
@@ -323,13 +282,6 @@ describe('siguienteSubvista', () => {
 			});
 		});
 
-		it('CIERRE + reanudar -> error', () => {
-			expect(siguienteSubvista('CIERRE', { tipo: 'reanudar' })).toEqual({
-				tipo: 'error',
-				evento: 'reanudar',
-				subvista: 'CIERRE',
-			});
-		});
 	});
 
 	describe('determinismo', () => {

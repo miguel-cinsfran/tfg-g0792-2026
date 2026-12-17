@@ -46,7 +46,7 @@ describe('Cronometro', () => {
 		instancia = mount(Cronometro, { target: document.body, props: { alParar } });
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 		// 5 s de cuenta atrás para ponerse en posición; el conteo nace
 		// en el flush posterior, así que se avanza en dos fases.
@@ -66,7 +66,7 @@ describe('Cronometro', () => {
 		instancia = mount(Cronometro, { target: document.body, props: { alParar } });
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 		vi.advanceTimersByTime(5_000);
 		flushSync();
@@ -74,7 +74,7 @@ describe('Cronometro', () => {
 		botonPorTexto('Detener').click();
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 		vi.advanceTimersByTime(5_000);
 		flushSync();
@@ -102,7 +102,7 @@ describe('Cronometro', () => {
 		instancia = mount(Cronometro, { target: document.body, props: { alParar } });
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 		vi.advanceTimersByTime(5_000);
 		flushSync();
@@ -132,7 +132,7 @@ describe('Cronometro - cuenta atras de 5 segundos', () => {
 		instancia = mount(Cronometro, { target: document.body, props: { alParar } });
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 
 		vi.advanceTimersByTime(4_900);
@@ -155,7 +155,7 @@ describe('Cronometro - cuenta atras de 5 segundos', () => {
 		instancia = mount(Cronometro, { target: document.body, props: { alParar } });
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith('5');
 
@@ -176,14 +176,14 @@ describe('Cronometro - cuenta atras de 5 segundos', () => {
 		instancia = mount(Cronometro, { target: document.body, props: { alParar } });
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 		vi.advanceTimersByTime(2_000);
 		flushSync();
 
 		botonPorTexto('Cancelar').click();
 		flushSync();
-		botonPorTexto('Empezar a contar');
+		botonPorTexto('Iniciar');
 		expect(document.body.textContent).toContain('0 segundos');
 
 		vi.advanceTimersByTime(10_000);
@@ -197,14 +197,14 @@ describe('Cronometro - cuenta atras de 5 segundos', () => {
 		instancia = mount(Cronometro, { target: document.body, props: { alParar } });
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 		vi.advanceTimersByTime(2_000);
 		flushSync();
 		botonPorTexto('Cancelar').click();
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 		vi.advanceTimersByTime(4_900);
 		flushSync();
@@ -241,7 +241,7 @@ describe('Cronometro - tic-tac del reloj', () => {
 		});
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 
 		// Pasar la cuenta atrás (5 sonidos cortos) y entrar en marcha.
@@ -268,7 +268,7 @@ describe('Cronometro - tic-tac del reloj', () => {
 		});
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 
 		vi.advanceTimersByTime(5_000);
@@ -296,7 +296,7 @@ describe('Cronometro - tic-tac del reloj', () => {
 		});
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 
 		vi.advanceTimersByTime(5_000);
@@ -325,7 +325,7 @@ describe('Cronometro - tic-tac del reloj', () => {
 		});
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 
 		vi.advanceTimersByTime(5_000);
@@ -349,7 +349,7 @@ describe('Cronometro - tic-tac del reloj', () => {
 		});
 		flushSync();
 
-		botonPorTexto('Empezar a contar').click();
+		botonPorTexto('Iniciar').click();
 		flushSync();
 
 		vi.advanceTimersByTime(5_000);

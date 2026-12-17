@@ -391,3 +391,52 @@ describe('Modal montado dentro de un {#if} (como en produccion)', () => {
 		expect(document.activeElement).not.toBe(btnAbrir);
 	});
 });
+
+describe('Modal: marca del pie cuando sigue habiendo contenido', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	afterEach(() => {
+		if (instancia) {
+			unmount(instancia);
+		}
+	});
+
+	function abrirConAlturaDeContenido(altura: number): HTMLElement {
+		instancia = mount(EnvolturaModalTest, {
+			target: document.body,
+			props: { children: contenidoSnippet, titulo: 'Confirmar' },
+		});
+		flushSync();
+
+		const btnAbrir = document.getElementById('btn-abrir-externo') as HTMLButtonElement;
+		btnAbrir.click();
+		flushSync();
+
+		const zona = document.body.querySelector('div.overflow-y-auto') as HTMLElement;
+		Object.defineProperty(zona, 'scrollHeight', { value: altura, configurable: true });
+		Object.defineProperty(zona, 'clientHeight', { value: 200, configurable: true });
+		window.dispatchEvent(new Event('resize'));
+		flushSync();
+
+		return zona.nextElementSibling as HTMLElement;
+	}
+
+	it('con desborde, el pie lleva el borde superior y ninguna sombra', () => {
+		const pie = abrirConAlturaDeContenido(500);
+		expect(pie, 'pie del diálogo').not.toBeNull();
+		expect(pie.classList.contains('border-t')).toBe(true);
+		expect(pie.classList.contains('border-border-strong')).toBe(true);
+		expect(pie.classList.contains('sombra-pie-modal')).toBe(false);
+	});
+
+	it('sin desborde, el pie no lleva el borde superior', () => {
+		const pie = abrirConAlturaDeContenido(200);
+		expect(pie, 'pie del diálogo').not.toBeNull();
+		expect(pie.classList.contains('border-t')).toBe(false);
+		expect(pie.classList.contains('border-border-strong')).toBe(false);
+	});
+});

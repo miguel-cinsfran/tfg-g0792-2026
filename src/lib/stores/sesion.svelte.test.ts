@@ -80,6 +80,35 @@ describe('sesion store - obtenerSesion y comenzar', () => {
 	});
 });
 
+describe('sesion store - trazabilidad', () => {
+	const decisiones = [{ regla: 'R-DIV-01' as const }];
+
+	it('comenzar guarda las decisiones en la sesion en curso', () => {
+		comenzar(plan3Ejercicios(), 'FULL_BODY', AHORA, decisiones);
+		expect(obtenerSesion()?.decisiones).toEqual(decisiones);
+	});
+
+	it('los motivos del plan llegan al ejecutado y las decisiones a la sesion guardada', async () => {
+		const plan = plan3Ejercicios().map((p, i) => ({
+			...p,
+			motivos: ['R-SEL-07', 'R-CAN-01'] as ('R-SEL-07' | 'R-CAN-01')[],
+			ejercicio_id: `ej-${i}`,
+		}));
+		comenzar(plan, 'FULL_BODY', AHORA, decisiones);
+		completarSerie(8, 2, AHORA);
+		const guardada = await db.sesion_en_curso.get(1);
+		expect(guardada?.sesion.ejecutados[0].motivos).toEqual(['R-SEL-07', 'R-CAN-01']);
+		expect(guardada?.sesion.decisiones).toEqual(decisiones);
+
+		const cerrada = await cerrar(AHORA);
+		expect(cerrada.ejercicios[0].motivos).toEqual(['R-SEL-07', 'R-CAN-01']);
+		expect(cerrada.decisiones).toEqual(decisiones);
+		const persistida = await db.sesiones.get(cerrada.id);
+		expect(persistida?.ejercicios[0].motivos).toEqual(['R-SEL-07', 'R-CAN-01']);
+		expect(persistida?.decisiones).toEqual(decisiones);
+	});
+});
+
 describe('sesion store - transiciones sin sesion lanzan Error', () => {
 	it('completarSerie sin sesion lanza "No hay sesion activa"', () => {
 		expect(() => completarSerie(8, 2, AHORA)).toThrow('No hay sesión activa');
@@ -102,16 +131,24 @@ describe('sesion store - transiciones sin sesion lanzan Error', () => {
 	});
 
 	it('sustituir sin sesion lanza', () => {
-		expect(() => sustituir(ejercicioBase({ id: 'ej-alt' }), [], AHORA)).toThrow('No hay sesión activa');
+		expect(() =>
+			sustituir(
+				{ ...ejercicioBase({ id: 'ej-alt' }), regla: 'R-DOL-03' },
+				[], 'fuerza', AHORA,
+			),
+		).toThrow('No hay sesión activa');
 	});
 
 	it('sustituir reemplaza el slot actual y reinicia la serie', () => {
 		comenzar(plan3Ejercicios(), 'FULL_BODY' as TipoSesion, AHORA);
 		completarSerie(8, 2, AHORA);
-		sustituir(ejercicioBase({ id: 'ej-alt', reps_iniciales: 5 }), [], AHORA);
+		sustituir(
+			{ ...ejercicioBase({ id: 'ej-alt', reps_iniciales: 5 }), regla: 'R-DOL-03' },
+			[], 'fuerza', AHORA,
+		);
 		const sesion = obtenerSesion()!;
 		expect(sesion.plan[0].ejercicio_id).toBe('ej-alt');
-		// Sin EstadoEjercicio del sustituto, arranca con sus reps_iniciales.
+		// Sin estado del sustituto, sus reps iniciales pasan por el rango de fuerza.
 		expect(sesion.plan[0].reps_objetivo).toBe(5);
 		expect(sesion.indice_serie).toBe(0);
 	});

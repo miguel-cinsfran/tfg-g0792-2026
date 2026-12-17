@@ -51,13 +51,13 @@
 	}
 
 	const claseBase =
-		'min-h-12 min-w-12 rounded-lg px-4 transition-colors active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 focus-visible:ring-offset-surface aria-disabled:opacity-50 touch-manipulation';
+		'min-h-12 min-w-12 rounded-lg px-4 py-2 transition-colors active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 focus-visible:ring-offset-surface aria-disabled:opacity-50 touch-manipulation';
 
 	const clases = $derived(
 		`${
 			variante === 'primario'
 				? `${claseBase} bg-accion hover:bg-accion-hover text-sobre-accion border-2 border-accion-borde font-bold`
-				: `${claseBase} bg-surface-alt border border-border-strong text-text-primary font-medium hover:bg-border`
+				: `${claseBase} bg-surface-alt border border-border-strong text-text-primary font-medium hover:bg-surface-raised`
 		}${enLinea ? ' w-auto' : ' w-full'}${tamano === 'grande' ? ' py-4 text-lg' : ''}`
 	);
 </script>

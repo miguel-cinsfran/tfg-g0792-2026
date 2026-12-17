@@ -80,7 +80,7 @@ describe('ImportarRespaldo', () => {
 		expect(input.getAttribute('accept')).toBe('application/json,application/octet-stream,.json');
 		const label = document.body.querySelector(`label[for="${input.id}"]`) as HTMLLabelElement;
 		expect(label).not.toBeNull();
-		expect(label.textContent).toBe('Archivo de exportación (.json)');
+		expect(label.textContent).toBe('Copia de seguridad (.json)');
 
 		const boton = document.body.querySelector('button') as HTMLButtonElement;
 		expect(boton).not.toBeNull();
@@ -115,7 +115,7 @@ describe('ImportarRespaldo', () => {
 
 		expect(importarDatosMock).not.toHaveBeenCalled();
 		expect(onImportado).not.toHaveBeenCalled();
-		expect(avisarMock).toHaveBeenCalledWith('Elige primero el archivo de exportación.', 'error');
+		expect(avisarMock).toHaveBeenCalledWith('Elige el archivo de la copia de seguridad.', 'error');
 	});
 
 	it('cada instancia recibe un id unico en el input', () => {
@@ -269,5 +269,58 @@ describe('ImportarRespaldo', () => {
 		const errorEsperado = mensajePara('ERR-IMPORT-INVALID');
 		expect(avisarMock).toHaveBeenCalledWith(errorEsperado, 'error');
 		expect(avisarMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('un archivo de más de 10 MB no se lee y explica por qué', async () => {
+		instancia = mount(ImportarRespaldo, {
+			target: document.body,
+			props: { onImportado: () => {} }
+		});
+		flushSync();
+
+		const input = document.body.querySelector('input[type="file"]') as HTMLInputElement;
+		const setArchivos = instalarSetearArchivos(input);
+		const boton = document.body.querySelector('button') as HTMLButtonElement;
+
+		const file = new File(['{}'], 'grande.json', { type: 'application/json' });
+		Object.defineProperty(file, 'size', { value: 10 * 1024 * 1024 + 1 });
+		const leer = vi.spyOn(file, 'text');
+		setArchivos(file);
+		flushSync();
+		boton.click();
+		for (let i = 0; i < 10; i++) await Promise.resolve();
+		flushSync();
+
+		expect(leer).not.toHaveBeenCalled();
+		expect(importarDatosMock).not.toHaveBeenCalled();
+		expect(avisarMock).toHaveBeenCalledWith(
+			'El archivo es demasiado grande para ser una copia de seguridad de la app. Elige el archivo creado con «Exportar tus datos».',
+			'error'
+		);
+	});
+
+	it('un archivo de exactamente 10 MB se lee y se importa', async () => {
+		importarDatosMock.mockResolvedValueOnce(undefined);
+		instancia = mount(ImportarRespaldo, {
+			target: document.body,
+			props: { onImportado: () => {} }
+		});
+		flushSync();
+
+		const input = document.body.querySelector('input[type="file"]') as HTMLInputElement;
+		const setArchivos = instalarSetearArchivos(input);
+		const boton = document.body.querySelector('button') as HTMLButtonElement;
+
+		const file = new File(['{}'], 'diez.json', { type: 'application/json' });
+		Object.defineProperty(file, 'size', { value: 10 * 1024 * 1024 });
+		const leer = vi.spyOn(file, 'text');
+		setArchivos(file);
+		flushSync();
+		boton.click();
+		for (let i = 0; i < 10; i++) await Promise.resolve();
+		flushSync();
+
+		expect(leer).toHaveBeenCalledOnce();
+		expect(importarDatosMock).toHaveBeenCalledOnce();
 	});
 });

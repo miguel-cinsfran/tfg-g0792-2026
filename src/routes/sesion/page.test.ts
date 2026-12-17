@@ -23,6 +23,10 @@ import { establecerCatalogo } from '$lib/catalogo/estado';
 import type { SesionCompletada, SesionEnCurso } from '$lib/motor/schema';
 import type { SesionEnCursoGuardada } from '$lib/db/db';
 
+const reporteMock = vi.hoisted(() => ({
+	buscar: vi.fn(),
+}));
+
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as unknown,
 	gotoMock: vi.fn(),
@@ -80,6 +84,8 @@ vi.mock('$lib/sonido/reproducir', () => ({
 vi.mock('$lib/sonido/musica', () => ({
 	reproducirSesion: (...args: unknown[]) => estadoMock.reproducirSesionMock(...args),
 	reproducirFondo: (...args: unknown[]) => estadoMock.reproducirFondoMock(...args),
+	musicaActivada: () => false,
+	establecerMusicaActivada: () => {},
 }));
 
 vi.mock('$lib/haptica/vibrar', () => ({
@@ -139,6 +145,23 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 		return estadoMock.cerrarResultado as SesionCompletada;
 	},
 }));
+
+// La búsqueda del reporte se observa sin cambiar lo que hace: registra los
+// argumentos y delega en la implementación real.
+vi.mock('$lib/sesion/reporte-dolor', async () => {
+	const real = await vi.importActual<typeof import('$lib/sesion/reporte-dolor')>(
+		'$lib/sesion/reporte-dolor',
+	);
+	return {
+		...real,
+		buscarSustitutoDelReporte: (...args: unknown[]) => {
+			reporteMock.buscar(...args);
+			return real.buscarSustitutoDelReporte(
+				...(args as Parameters<typeof real.buscarSustitutoDelReporte>),
+			);
+		},
+	};
+});
 
 // El generador: el test decide el plan (vacío para REQ-RUT-003).
 vi.mock('$lib/motor/generador', () => ({
@@ -256,6 +279,7 @@ describe('Resumen de cierre: ejercicios sin series completadas', () => {
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
+		localStorage.setItem('modo-sesion', 'manual');
 		estadoMock.perfil = perfilBase();
 		estadoMock.obtenerSesionEnCursoMock.mockReset();
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
@@ -313,7 +337,7 @@ describe('Resumen de cierre: ejercicios sin series completadas', () => {
 		estadoMock.sesionActual = null;
 	});
 
-	it('el ejecutado con cero series no entra a "Ejercicios que hiciste"', async () => {
+	it('el ejecutado con cero series no entra a "Ejercicios realizados"', async () => {
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
@@ -345,6 +369,8 @@ describe('Foco al arrancar el sosten de un ejercicio en segundos', () => {
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
 		estadoMock.obtenerHistorialMock.mockReset();
 		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
+		// Esta prueba mira el arranque manual: fija el modo que asume.
+		localStorage.setItem('modo-sesion', 'manual');
 		establecerCatalogo([ejercicioBase({ id: 'ej-plancha', nombre: 'Plancha', medido_en: 'segundos' })]);
 		estadoMock.sesionActual = {
 			tipo: 'FULL_BODY',
@@ -363,9 +389,10 @@ describe('Foco al arrancar el sosten de un ejercicio en segundos', () => {
 		if (instancia) unmount(instancia);
 		estadoMock.sesionActual = null;
 		establecerCatalogo([]);
+		localStorage.removeItem('modo-sesion');
 	});
 
-	it('al pulsar Empezar, el foco aterriza en el encabezado del sosten', async () => {
+	it('al pulsar Iniciar, el foco queda en el mismo botón, que pasa a Omitir preparación', async () => {
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
@@ -376,14 +403,15 @@ describe('Foco al arrancar el sosten de un ejercicio en segundos', () => {
 			expect(b).toBeDefined();
 			return b as HTMLButtonElement;
 		});
+		const focoAntes = document.activeElement;
 		boton.click();
 		flushSync();
 
-		const h2 = Array.from(document.body.querySelectorAll('h2')).find((el) =>
-			el.textContent?.startsWith(M.sesion.sostenerEtiqueta),
+		const omitir = Array.from(document.body.querySelectorAll('button')).find(
+			(el) => el.textContent?.trim() === M.sesion.botonOmitirPreparacion,
 		);
-		expect(h2).not.toBeUndefined();
-		expect(document.activeElement).toBe(h2);
+		expect(omitir).toBeDefined();
+		expect(document.activeElement).toBe(focoAntes);
 	});
 });
 
@@ -511,7 +539,7 @@ describe('Segunda confirmacion de zonas de dolor', () => {
 		flushSync();
 		await vi.waitFor(() => {
 			expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
-				M.sesion.anuncioBloqueadoPorDolor,
+				'Ejercicio en pausa por dolor',
 			);
 		});
 		expect(estadoMock.sonarMock).toHaveBeenCalledWith('dolor-registrado');
@@ -528,7 +556,7 @@ describe('Segunda confirmacion de zonas de dolor', () => {
 			expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(2);
 		});
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenLastCalledWith(
-			M.sesion.anuncioBloqueadoPorDolor,
+			'Ejercicio en pausa por dolor',
 		);
 		expect(
 			estadoMock.sonarMock.mock.calls.filter((c) => c[0] === 'dolor-registrado'),
@@ -536,10 +564,9 @@ describe('Segunda confirmacion de zonas de dolor', () => {
 	});
 });
 
-// Omitir un patrón anuncia que se saltó el ejercicio. El anuncio es
-// POLITE: el foco cae en el ejercicio
-// siguiente y el lector lo lee primero; assertive interrumpiría esa
-// lectura. El texto exacto vive en M.sesion.patronOmitido.
+// Omitir un patrón anuncia que se saltó el ejercicio. El aviso va con
+// demora: el foco cae en el ejercicio siguiente y el lector lo lee
+// primero. El aviso lo da la frase de qué sigue.
 describe('Omitir patron desde DOLOR_POOL', () => {
 	let instancia: ReturnType<typeof mount>;
 
@@ -574,7 +601,7 @@ describe('Omitir patron desde DOLOR_POOL', () => {
 		establecerCatalogo([]);
 	});
 
-	it('al omitir el patron se anuncia "Patron omitido" por la region polite', async () => {
+	it('al omitir el patron se anuncia "Patron omitido" con demora', async () => {
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 		// Deja que los liveQuery entreguen el perfil antes de interactuar.
@@ -608,110 +635,9 @@ describe('Omitir patron desde DOLOR_POOL', () => {
 		omitir.click();
 		flushSync();
 
-		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(M.sesion.patronOmitido);
-		expect(estadoMock.anunciarAssertiveMock).not.toHaveBeenCalledWith(M.sesion.patronOmitido);
-	});
-});
-
-// Al reanudar una sesión que quedó en el descanso (la app se cerró
-// entre series), la pantalla pasa a la serie siguiente y dice que el
-// descanso ya concluyó. Polite, igual que el
-// anuncio de omitir: el foco lee el ejercicio y el anuncio llega después.
-describe('Reanudar sesion guardada', () => {
-	let instancia: ReturnType<typeof mount>;
-
-	function respaldoCon(sesion: SesionEnCurso): SesionEnCursoGuardada {
-		return { id: 1, sesion, guardada_en: Date.now() };
-	}
-
-	// Serie 1 completada de 3: la app se cerró durante el descanso.
-	function sesionEnDescanso(): SesionEnCurso {
-		return {
-			tipo: 'FULL_BODY',
-			fecha_inicio: Date.now(),
-			plan: [
-				{ ejercicio_id: 'ej-a', series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
-			],
-			indice_ejercicio: 0,
-			indice_serie: 1,
-			ejecutados: [
-				{
-					ejercicio_id: 'ej-a',
-					series_planificadas: 3,
-					series_completadas: 1,
-					reps_planificadas: 10,
-					reps_reales: [9],
-					rir_declarado: [null],
-					zonas_dolor_reportadas: [],
-				},
-			],
-			cancelada_por_dolor: false,
-		};
-	}
-
-	// Ninguna serie completada: no venia del descanso.
-	function sesionEnSerieNueva(): SesionEnCurso {
-		return {
-			tipo: 'FULL_BODY',
-			fecha_inicio: Date.now(),
-			plan: [
-				{ ejercicio_id: 'ej-a', series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
-			],
-			indice_ejercicio: 0,
-			indice_serie: 0,
-			ejecutados: [],
-			cancelada_por_dolor: false,
-		};
-	}
-
-	beforeEach(() => {
-		document.body.innerHTML = '';
-		estadoMock.perfil = perfilBase();
-		estadoMock.sesionActual = null;
-		estadoMock.obtenerHistorialMock.mockReset();
-		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
-		estadoMock.obtenerSesionEnCursoMock.mockReset();
-		estadoMock.anunciarPoliteMock.mockReset();
-	});
-
-	afterEach(() => {
-		if (instancia) unmount(instancia);
-	});
-
-	async function montarConRespaldo(sesion: SesionEnCurso): Promise<void> {
-		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(respaldoCon(sesion));
-		instancia = mount(PaginaSesion, { target: document.body });
-		flushSync();
-		await vi.waitFor(() => {
-			const b = Array.from(document.body.querySelectorAll('button')).find(
-				(el) => el.textContent?.trim() === M.sesion.botonReanudar,
-			);
-			expect(b).toBeDefined();
-		});
-	}
-
-	function pulsarReanudar(): void {
-		const boton = Array.from(document.body.querySelectorAll('button')).find(
-			(el) => el.textContent?.trim() === M.sesion.botonReanudar,
-		);
-		boton?.click();
-		flushSync();
-	}
-
-	it('sesion a mitad de ejercicio: anuncia el fin del descanso en vez de la retomada', async () => {
-		await montarConRespaldo(sesionEnDescanso());
-		pulsarReanudar();
-
-		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(M.sesion.tiempoDescansoConcluido);
-		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith(M.sesion.anuncioReanudada);
-	});
-
-	it('sesion en serie nueva: sigue anunciando la retomada', async () => {
-		await montarConRespaldo(sesionEnSerieNueva());
-		pulsarReanudar();
-
-		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(M.sesion.anuncioReanudada);
-		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith(M.sesion.tiempoDescansoConcluido);
+		await vi.waitFor(() => expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
+			'Serie 1 de 2, 10 repeticiones. Llevas 0 de 4 series en la sesión.',
+		), { timeout: 2500 });
 	});
 });
 
@@ -732,6 +658,7 @@ describe('Sugerencia de progresion: anuncio de error', () => {
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
+		localStorage.setItem('modo-sesion', 'manual');
 		crearRegion();
 		estadoMock.perfil = perfilBase();
 		estadoMock.obtenerSesionEnCursoMock.mockReset();
@@ -883,6 +810,7 @@ describe('Terminar la sesion', () => {
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
+		localStorage.setItem('modo-sesion', 'manual');
 		estadoMock.perfil = perfilBase();
 		estadoMock.sesionActual = null;
 		estadoMock.gotoMock.mockReset();
@@ -947,6 +875,8 @@ describe('Terminar la sesion', () => {
 		);
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
+		await Promise.resolve();
+		flushSync();
 		await vi.waitFor(() => {
 			expect(buscarBoton(BOTON)).toBeDefined();
 		});
@@ -1001,7 +931,7 @@ describe('Terminar la sesion', () => {
 		expect(buscarBoton(M.sesion.botonSerieTerminada)).toBeDefined();
 	});
 
-	it('desde REANUDAR con series en el respaldo, confirmar restaura y cierra', async () => {
+	it('con series en el respaldo, entrar restaura y confirmar cierra', async () => {
 		await montarEnReanudar(true);
 		buscarBoton(BOTON)?.click();
 		flushSync();
@@ -1028,6 +958,7 @@ describe('Sugerencias de cierre con bajar', () => {
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
+		localStorage.setItem('modo-sesion', 'manual');
 		estadoMock.perfil = perfilBase();
 		estadoMock.obtenerSesionEnCursoMock.mockReset();
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
@@ -1154,6 +1085,7 @@ describe('Rótulo al corregir en DESCANSO', () => {
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
+		localStorage.setItem('modo-sesion', 'manual');
 		estadoMock.perfil = perfilBase();
 		estadoMock.obtenerSesionEnCursoMock.mockReset();
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
@@ -1248,6 +1180,8 @@ describe('h1 de fase en /sesion', () => {
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
 		estadoMock.obtenerHistorialMock.mockReset();
 		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
+		// Estas pruebas miran el h1 sin piloto: fijan el modo que asumen.
+		localStorage.setItem('modo-sesion', 'manual');
 		establecerCatalogo([ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla de prueba' })]);
 		estadoMock.sesionActual = {
 			tipo: 'FULL_BODY',
@@ -1266,6 +1200,7 @@ describe('h1 de fase en /sesion', () => {
 		if (instancia) unmount(instancia);
 		estadoMock.sesionActual = null;
 		establecerCatalogo([]);
+		localStorage.removeItem('modo-sesion');
 	});
 
 	function h1(): string {
@@ -1400,11 +1335,14 @@ describe('Botones del reporte de dolor', () => {
 		expect(estadoMock.sustituirMock).toHaveBeenCalledWith(
 			expect.objectContaining({ id: 'ej-b' }),
 			expect.any(Array),
+			'hipertrofia',
 			expect.any(Number),
 		);
-		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
-			M.sesion.anuncioContinuarSustituto('Ej B'),
-		);
+		await vi.waitFor(() => {
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
+				'Serie 1 de 2, 10 repeticiones. Llevas 0 de 2 series en la sesión.',
+			);
+		}, { timeout: 2500 });
 		await vi.waitFor(() => {
 			expect(buscarBoton(M.sesion.botonReportarDolor)).toBeDefined();
 			expect(document.body.textContent).not.toContain(M.sesion.dolorZonasLeyenda);
@@ -1454,6 +1392,104 @@ describe('Botones del reporte de dolor', () => {
 	});
 });
 
+// El perfil completo llega a la búsqueda del sustituto y su objetivo a la
+// sustitución. Sin este cableado el motor no puede descartar las zonas
+// declaradas ni limitar la cantidad.
+describe('Datos del perfil en el reporte de dolor', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase({
+			zonas_dolor_preexistente: ['rodillas'],
+			objetivo: 'fuerza',
+		});
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		estadoMock.obtenerHistorialMock.mockReset();
+		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
+		estadoMock.registrarDolorMock.mockReset();
+		estadoMock.sustituirMock.mockReset();
+		estadoMock.generarSesionMock.mockReset();
+		estadoMock.generarSesionMock.mockReturnValue({ plan: [], patrones_sin_pool: [] });
+		reporteMock.buscar.mockClear();
+		establecerCatalogo([
+			ejercicioBase({ id: 'ej-a', nombre: 'Ej A', patron: 'PUSH_H', zonas_involucradas: ['hombros'] }),
+			ejercicioBase({ id: 'ej-b', nombre: 'Ej B', patron: 'PUSH_H', zonas_involucradas: ['cuello'] }),
+		]);
+		estadoMock.sesionActual = {
+			tipo: 'FULL_BODY',
+			fecha_inicio: Date.now(),
+			plan: [
+				{ ejercicio_id: 'ej-a', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+			],
+			indice_ejercicio: 0,
+			indice_serie: 0,
+			ejecutados: [],
+			cancelada_por_dolor: false,
+		};
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		estadoMock.sesionActual = null;
+		establecerCatalogo([]);
+	});
+
+	it('las zonas declaradas llegan a la busqueda y el objetivo a la sustitucion', async () => {
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await new Promise((r) => setTimeout(r, 0));
+		flushSync();
+
+		const reportar = await vi.waitFor(() => {
+			const b = Array.from(document.body.querySelectorAll('button')).find(
+				(el) => el.textContent?.trim() === M.sesion.botonReportarDolor,
+			);
+			expect(b).toBeDefined();
+			return b as HTMLButtonElement;
+		});
+		reportar.click();
+		flushSync();
+		(document.querySelector('input[name="zonas-dolor"][value="hombros"]') as HTMLInputElement).click();
+		flushSync();
+		Array.from(document.body.querySelectorAll('button'))
+			.find((el) => el.textContent?.trim() === M.sesion.botonConfirmar)
+			?.click();
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(reporteMock.buscar).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 'ej-a' }),
+				['hombros'],
+				expect.any(Array),
+				expect.objectContaining({
+					zonas_dolor_preexistente: ['rodillas'],
+					objetivo: 'fuerza',
+				}),
+				expect.any(Array),
+			);
+		});
+
+		const continuar = await vi.waitFor(() => {
+			const b = Array.from(document.body.querySelectorAll('button')).find(
+				(el) => el.textContent?.trim() === M.sesion.botonContinuarCambio,
+			);
+			expect(b).toBeDefined();
+			return b as HTMLButtonElement;
+		});
+		continuar.click();
+		flushSync();
+
+		expect(estadoMock.sustituirMock).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'ej-b' }),
+			expect.any(Array),
+			'fuerza',
+			expect.any(Number),
+		);
+	});
+});
+
 // Cableado con EjercicioSesion y PostSerieSesion: la página delega el
 // marcado pero conserva la máquina y el registro. Cada prueba rompe si
 // su conexión (callback o bind) pasa a noop o a unidireccional.
@@ -1489,12 +1525,15 @@ describe('Cableado con los componentes de ejercicio y post-serie', () => {
 		estadoMock.completarSerieMock.mockReset();
 		estadoMock.generarSesionMock.mockReset();
 		estadoMock.generarSesionMock.mockReturnValue({ plan: [], patrones_sin_pool: [] });
+		// Estas pruebas miran el cableado manual: fijan el modo que asumen.
+		localStorage.setItem('modo-sesion', 'manual');
 	});
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
 		estadoMock.sesionActual = null;
 		establecerCatalogo([]);
+		localStorage.removeItem('modo-sesion');
 	});
 
 	// Sesión de chequeo (pregunta de esfuerzo en la última serie de cada
@@ -1539,7 +1578,7 @@ describe('Cableado con los componentes de ejercicio y post-serie', () => {
 		flushSync();
 	}
 
-	it('sostén: Empezar muestra el Temporizador y al terminar registra los segundos y avanza', async () => {
+	it('sostén: Iniciar da la cuenta de arranque y al terminar registra los segundos y avanza', async () => {
 		establecerCatalogo([ejercicioBase({ id: 'ej-plancha', nombre: 'Plancha', medido_en: 'segundos' })]);
 		estadoMock.sesionActual = sesionDe([
 			{ ejercicio_id: 'ej-plancha', series: 2, reps_objetivo: 2, rir_objetivo: 2, descanso_segundos: 60 },
@@ -1553,7 +1592,7 @@ describe('Cableado con los componentes de ejercicio y post-serie', () => {
 		});
 		empezar.click();
 		flushSync();
-		expect(document.body.textContent).toContain(M.sesion.sostenerEtiqueta);
+		expect(buscarBoton(M.sesion.botonOmitirPreparacion)).toBeDefined();
 		await vi.waitFor(
 			() => {
 				expect(estadoMock.completarSerieMock).toHaveBeenCalledWith(2, null, expect.any(Number));
@@ -1564,7 +1603,7 @@ describe('Cableado con los componentes de ejercicio y post-serie', () => {
 		await vi.waitFor(() => {
 			expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
 		});
-	});
+	}, 12_000);
 
 	it('corregir la cantidad y continuar registra la cantidad corregida', async () => {
 		await montarEnChequeo([
@@ -1651,6 +1690,7 @@ describe('Continuar desde POST_SERIE avanza un ejercicio', () => {
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
+		localStorage.setItem('modo-sesion', 'automatico');
 		estadoMock.perfil = perfilBase();
 		estadoMock.sesionActual = null;
 		estadoMock.obtenerSesionEnCursoMock.mockReset();
@@ -1699,9 +1739,13 @@ describe('Continuar desde POST_SERIE avanza un ejercicio', () => {
 	});
 
 	it('elegir esfuerzo y continuar avanza una vez y anuncia el segundo ejercicio', async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 		await new Promise((r) => setTimeout(r, 0));
+		flushSync();
+		await vi.advanceTimersByTimeAsync(15_000);
+		vi.useRealTimers();
 		flushSync();
 
 		const serie = await vi.waitFor(() => {
@@ -1720,8 +1764,10 @@ describe('Continuar desde POST_SERIE avanza un ejercicio', () => {
 		flushSync();
 
 		expect(estadoMock.siguienteEjercicioMock).toHaveBeenCalledTimes(1);
+		await new Promise((r) => setTimeout(r, 1600));
+		flushSync();
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
-			M.sesion.anuncioEjercicioCompletado('Sentadilla', 0, 3, 'Fondo'),
+			'Sigue con Fondo, 1 serie de 10 repeticiones. Se inicia en 15 segundos.',
 		);
 	});
 });
@@ -1810,6 +1856,7 @@ describe('Vibración al empezar la sesión', () => {
 	});
 
 	it('retomar guardada: vibra inicio una sola vez', async () => {
+		localStorage.setItem('modo-sesion', 'manual');
 		establecerCatalogo([ejercicioBase({ id: 'ej-guardado', nombre: 'Fondo guardado' })]);
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue({
 			id: 1,
@@ -1820,16 +1867,12 @@ describe('Vibración al empezar la sesión', () => {
 		});
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
-		const boton = await vi.waitFor(() => {
-			const b = buscarBoton(M.sesion.botonReanudar);
-			expect(b).toBeDefined();
-			return b as HTMLButtonElement;
-		});
-		boton.click();
+		await Promise.resolve();
 		flushSync();
 		await vi.waitFor(() => {
-			expect(estadoMock.restaurarMock).toHaveBeenCalledTimes(1);
+			expect(buscarBoton(M.sesion.botonSerieTerminada)).toBeDefined();
 		});
+		expect(estadoMock.restaurarMock).toHaveBeenCalledTimes(1);
 		expect(inicios()).toHaveLength(1);
 		expect(estadoMock.comenzarMock).not.toHaveBeenCalled();
 	});

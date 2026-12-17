@@ -27,6 +27,12 @@ const reglaVineta = (): string =>
 const reglaOl = (): string =>
 	bloque(/ol:where\(:not\(\[class\]\)\)\s*\{([\s\S]*?)\}/, 'regla ol sin clase');
 
+const reglaNumero = (): string =>
+	bloque(
+		/ol:where\(:not\(\[class\]\)\)\s*>\s*li::before\s*\{([\s\S]*?)\}/,
+		'regla ::before del número',
+	);
+
 describe('listas sin clase (app.css)', () => {
 	it('quita la viñeta nativa de las listas sin clase', () => {
 		expect(reglaUl()).toMatch(/list-style:\s*none/);
@@ -37,7 +43,10 @@ describe('listas sin clase (app.css)', () => {
 		expect(reglaVineta()).toMatch(/content:\s*"•"\s*\/\s*""/);
 	});
 
-	it('conserva la numeración nativa de las listas ordenadas', () => {
-		expect(reglaOl()).toMatch(/list-style:\s*decimal/);
+	it('dibuja el número con texto alternativo vacío y sin marca nativa', () => {
+		expect(reglaOl()).toMatch(/list-style:\s*none/);
+		expect(reglaOl()).toMatch(/counter-reset:/);
+		expect(reglaNumero()).toMatch(/counter-increment:/);
+		expect(reglaNumero()).toMatch(/content:\s*counter\([^)]*\)(\s+"[^"]*")?\s*\/\s*""/);
 	});
 });

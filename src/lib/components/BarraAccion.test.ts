@@ -44,7 +44,7 @@ describe('BarraAccion', () => {
 		expect(region?.getAttribute('aria-label')).toBe('Acciones de la pantalla');
 	});
 
-	it('reserva espacio en el flujo con un espaciador aria-hidden antes de la barra', () => {
+	it('no deja un espaciador en el flujo antes de la barra', () => {
 		instancia = mount(BarraAccion, {
 			target: document.body,
 			props: { primaria: snippetBoton('Continuar') },
@@ -52,9 +52,7 @@ describe('BarraAccion', () => {
 		flushSync();
 
 		const region = document.body.querySelector('[role="region"]') as HTMLElement;
-		const previo = region.previousElementSibling as HTMLElement;
-		expect(previo).not.toBeNull();
-		expect(previo.getAttribute('aria-hidden')).toBe('true');
+		expect(region.previousElementSibling).toBeNull();
 	});
 
 	it('la region usa posicion fija al pie (bottom-0) y respeta safe-area-inset-bottom', () => {
@@ -148,8 +146,8 @@ describe('BarraAccion (estructural: pantalla baja por altura)', () => {
 		expect(fuente).not.toMatch(/max-width/);
 	});
 
-	it('el espaciador aria-hidden se oculta en la misma media query', () => {
-		expect(fuente).toMatch(/\[@media\(max-height:[^)]*\)\]:hidden/);
+	it('no queda ningun espaciador con altura en el marcado', () => {
+		expect(fuente).not.toMatch(/aria-hidden="true"[^>]*style:height/);
 	});
 
 	it('la barra conserva position fixed por defecto (caso vertical intacto)', () => {
@@ -157,7 +155,7 @@ describe('BarraAccion (estructural: pantalla baja por altura)', () => {
 	});
 });
 
-describe('BarraAccion (sombra por contenido debajo)', () => {
+describe('BarraAccion (borde por contenido debajo)', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	function region(): HTMLElement {
@@ -187,7 +185,7 @@ describe('BarraAccion (sombra por contenido debajo)', () => {
 		delete window.scrollY;
 	});
 
-	it('con contenido por debajo muestra la sombra', () => {
+	it('con contenido por debajo el borde superior usa border-strong', () => {
 		fijarVentana(2000, 500, 0);
 		instancia = mount(BarraAccion, {
 			target: document.body,
@@ -196,10 +194,11 @@ describe('BarraAccion (sombra por contenido debajo)', () => {
 		flushSync();
 		window.dispatchEvent(new Event('scroll'));
 		flushSync();
-		expect(region().classList.contains('sombra-barra')).toBe(true);
+		expect(region().classList.contains('border-t-border-strong')).toBe(true);
+		expect(region().classList.contains('border-border')).toBe(false);
 	});
 
-	it('al llegar al final la sombra desaparece', () => {
+	it('al llegar al final el borde superior vuelve a border', () => {
 		fijarVentana(2000, 500, 0);
 		instancia = mount(BarraAccion, {
 			target: document.body,
@@ -208,12 +207,13 @@ describe('BarraAccion (sombra por contenido debajo)', () => {
 		flushSync();
 		window.dispatchEvent(new Event('scroll'));
 		flushSync();
-		expect(region().classList.contains('sombra-barra')).toBe(true);
+		expect(region().classList.contains('border-t-border-strong')).toBe(true);
 
 		fijarVentana(2000, 500, 1500);
 		window.dispatchEvent(new Event('scroll'));
 		flushSync();
-		expect(region().classList.contains('sombra-barra')).toBe(false);
+		expect(region().classList.contains('border-t-border-strong')).toBe(false);
+		expect(region().classList.contains('border-border')).toBe(true);
 	});
 });
 
@@ -226,5 +226,10 @@ describe('BarraAccion (estructural: jerarquia de las acciones)', () => {
 	it('la primaria conserva flex-1 y la secundaria puede comprimirse (sin flex-shrink-0)', () => {
 		expect(fuente).toMatch(/flex-1/);
 		expect(fuente).not.toMatch(/sm:flex-shrink-0/);
+	});
+
+	it('la barra no lleva ninguna sombra', () => {
+		expect(fuente).not.toMatch(/box-shadow/);
+		expect(fuente).not.toMatch(/sombra-barra/);
 	});
 });

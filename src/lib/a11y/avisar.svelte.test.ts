@@ -126,7 +126,7 @@ describe('avisar suena', () => {
 	});
 
 	it('el sonido pasado suena en lugar del de fábrica', () => {
-		avisar('Todos tus datos se borraron', 'exito', 'papelera');
+		avisar('Datos borrados', 'exito', 'papelera');
 		expect(sonarMock).toHaveBeenCalledWith('papelera');
 	});
 

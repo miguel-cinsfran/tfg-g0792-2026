@@ -5,10 +5,11 @@
 import { crearEstadoInicial, cancelarSesionEnCurso, cerrarSesionEnCurso } from '$lib/motor/cierre';
 import { aplicarSerieCompletada, pasarSiguienteEjercicio, corregirUltimaSerie as corregirUltimaSerieMotor } from '$lib/motor/serie';
 import { registrarZonasDolor, corregirZonasDolor, aplicarSustitucion } from '$lib/motor/dolor';
+import type { Sustituto } from '$lib/motor/dolor';
 import { cerrarSesion } from '$lib/db/sesiones';
 import { guardarSesionEnCurso, borrarSesionEnCurso } from '$lib/db/sesion-en-curso';
 import { obtenerEstadosTodos } from '$lib/db/estado';
-import type { Ejercicio, EjercicioPlanificado, EstadoEjercicio, TipoSesion, SesionEnCurso, SesionCompletada, Zona } from '$lib/motor/schema';
+import type { DecisionSesion, EjercicioPlanificado, EstadoEjercicio, Objetivo, TipoSesion, SesionEnCurso, SesionCompletada, Zona } from '$lib/motor/schema';
 
 let estado = $state<SesionEnCurso | null>(null);
 
@@ -25,8 +26,13 @@ export function obtenerSesion(): SesionEnCurso | null {
 	return estado;
 }
 
-export function comenzar(plan: EjercicioPlanificado[], tipo: TipoSesion, ahora: number): void {
-	estado = crearEstadoInicial(plan, tipo, ahora);
+export function comenzar(
+	plan: EjercicioPlanificado[],
+	tipo: TipoSesion,
+	ahora: number,
+	decisiones?: DecisionSesion[],
+): void {
+	estado = crearEstadoInicial(plan, tipo, ahora, decisiones);
 	respaldar(ahora);
 }
 
@@ -72,9 +78,14 @@ export function corregirDolor(zonasPrevias: Zona[], zonas: Zona[], ahora: number
 	respaldar(ahora);
 }
 
-export function sustituir(sustituto: Ejercicio, estados: EstadoEjercicio[], ahora: number): void {
+export function sustituir(
+	sustituto: Sustituto,
+	estados: EstadoEjercicio[],
+	objetivo: Objetivo,
+	ahora: number,
+): void {
 	if (estado === null) throw new Error(SIN_SESION);
-	estado = aplicarSustitucion(estado, sustituto, estados, ahora);
+	estado = aplicarSustitucion(estado, sustituto, estados, objetivo, ahora);
 	respaldar(ahora);
 }
 

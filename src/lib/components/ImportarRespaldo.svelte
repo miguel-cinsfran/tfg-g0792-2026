@@ -11,10 +11,13 @@
 
 <script lang="ts">
 	import { importarDatos } from '$lib/importar/importar';
-	import { mensajePara } from '$lib/errores/mensajes';
+	import { crearError } from '$lib/errores/crear';
+	import { textoDeError } from '$lib/errores/texto';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
+
+	const LIMITE_BYTES = 10 * 1024 * 1024;
 
 	let {
 		onImportado,
@@ -39,30 +42,34 @@
 			avisar(M.componentes.importarRespaldo.eligeArchivo, 'error');
 			return;
 		}
+		if (f.size > LIMITE_BYTES) {
+			avisar(
+				textoDeError(crearError('ERR-IMPORT-TAMANO'), 'ERR-IMPORT-TAMANO'),
+				'error'
+			);
+			return;
+		}
 		guardando = true;
 		try {
 			let datos: unknown;
 			try {
 				datos = JSON.parse(await f.text());
-			} catch {
-				avisar(mensajePara('ERR-IMPORT-INVALID'), 'error');
+			} catch (e) {
+				avisar(textoDeError(e, 'ERR-IMPORT-INVALID'), 'error');
 				return;
 			}
 			await importarDatos(datos);
 			avisar(M.componentes.importarRespaldo.datosImportados, 'exito');
 			onImportado();
 		} catch (e) {
-			avisar(
-				mensajePara((e as { code?: string }).code ?? 'ERR-IMPORT-INVALID'),
-				'error'
-			);
+			avisar(textoDeError(e, 'ERR-IMPORT-INVALID'), 'error');
 		} finally {
 			guardando = false;
 		}
 	}
 </script>
 
-<label class="block py-2" for={idInput}>{M.componentes.importarRespaldo.etiquetaArchivo}</label>
+<label id={`${idInput}-etiqueta`} class="block py-2" for={idInput} aria-hidden="true">{M.componentes.importarRespaldo.etiquetaArchivo}</label>
 <!-- accept incluye octet-stream: el selector de Android esconde los
      .json que quedaron con MIME genérico (descargas, apps de chat) si
      solo se pide application/json. El contenido se valida igual. -->
@@ -70,6 +77,7 @@
      en pantallas angostas o con la letra agrandada. -->
 <input
 	id={idInput}
+	aria-labelledby={`${idInput}-etiqueta`}
 	type="file"
 	accept="application/json,application/octet-stream,.json"
 	bind:files={archivo}

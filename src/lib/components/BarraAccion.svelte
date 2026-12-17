@@ -26,18 +26,18 @@
 	// Altura real de la barra, medida en vivo. La barra es fixed y no
 	// ocupa lugar en el flujo: sin esto, con dos botones apilados o con
 	// la fuente del sistema agrandada tapaba el final del contenido.
-	// La altura cruda también se publica: el aviso visible flota por
-	// encima de la barra que haya; al desmontar se quita.
+	// La altura cruda también se publica: el relleno final de <main> y el
+	// aviso visible la usan; al desmontar se quita.
 	let altoBarra = $state(0);
 	// true cuando queda página sin mostrar debajo: el borde superior
-	// lleva sombra como indicio de que sigue.
-	let hayMasAbajo = $state(false);
+	// lleva el color fuerte como indicio de que sigue.
+	let conContenidoDebajo = $state(false);
 
-	function actualizarSombra(): void {
+	function actualizarBorde(): void {
 		const resto =
 			document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
 		// Tolerancia de 4 px: el redondeo de subpixeles no es "contenido".
-		hayMasAbajo = resto > 4;
+		conContenidoDebajo = resto > 4;
 	}
 
 	$effect(() => {
@@ -48,31 +48,24 @@
 	});
 
 	$effect(() => {
-		actualizarSombra();
+		actualizarBorde();
 		// El scroll y el resize mueven la ventana; el observador cubre
 		// los cambios de altura del contenido (listas, detalles).
-		const observador = new ResizeObserver(actualizarSombra);
+		const observador = new ResizeObserver(actualizarBorde);
 		observador.observe(document.documentElement);
-		window.addEventListener('scroll', actualizarSombra, { passive: true });
-		window.addEventListener('resize', actualizarSombra);
+		window.addEventListener('scroll', actualizarBorde, { passive: true });
+		window.addEventListener('resize', actualizarBorde);
 		return () => {
 			observador.disconnect();
-			window.removeEventListener('scroll', actualizarSombra);
-			window.removeEventListener('resize', actualizarSombra);
+			window.removeEventListener('scroll', actualizarBorde);
+			window.removeEventListener('resize', actualizarBorde);
 		};
 	});
 </script>
 
-<!-- Espaciador en flujo con la altura de la barra: garantiza que todo
-     el contenido pueda scrollearse por encima de ella. Existe solo
-     porque la barra es fixed: si la barra vuelve al flujo, se oculta.
-     El umbral cubre el teclado abierto en vertical (la ventana se
-     achica y la barra estática queda debajo del campo). -->
-<div style:height="{altoBarra}px" aria-hidden="true" class="[@media(max-height:640px)]:hidden"></div>
-
 <div
 	bind:clientHeight={altoBarra}
-	class="fixed bottom-0 left-0 right-0 z-10 bg-surface border-t border-border pb-[env(safe-area-inset-bottom)] [@media(max-height:640px)]:static {hayMasAbajo ? 'sombra-barra' : ''}"
+	class="fixed bottom-0 left-0 right-0 z-10 bg-surface border-t {conContenidoDebajo ? 'border-t-border-strong' : 'border-border'} pb-[env(safe-area-inset-bottom)] [@media(max-height:640px)]:static"
 	role="region"
 	aria-label={M.componentes.barraAccion.accionesPantalla}
 >
@@ -92,9 +85,3 @@
 	{/if}
 	</div>
 </div>
-
-<style>
-	.sombra-barra {
-		box-shadow: 0 -0.5rem 1rem -0.5rem rgb(0 0 0 / 0.3);
-	}
-</style>

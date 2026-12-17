@@ -1,0 +1,248 @@
+// @vitest-environment jsdom
+//
+// Con el plugin del lector presente, lo que tiene que oírse en su segundo
+// o cuenta un cambio de fase va al sistema; lo que solo informa durante
+// el descanso espera su turno en la región cortés.
+
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import 'fake-indexeddb/auto';
+import { mount, unmount, flushSync } from 'svelte';
+import PaginaSesion from './+page.svelte';
+import { M } from '$lib/mensajes/ui';
+import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
+import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
+import { establecerCatalogo } from '$lib/catalogo/estado';
+import type { SesionEnCurso } from '$lib/motor/schema';
+
+const estadoMock = vi.hoisted(() => ({
+	perfil: null as unknown,
+	anunciarPlugin: vi.fn(),
+	anunciarPoliteMock: vi.fn(),
+	anunciarAssertiveMock: vi.fn(),
+	sonarMock: vi.fn(),
+	precargarMock: vi.fn(),
+	vibrarMock: vi.fn(),
+	generarSesionMock: vi.fn(),
+	comenzarMock: vi.fn(),
+	siguienteEjercicioMock: vi.fn(),
+	completarSerieMock: vi.fn(),
+	obtenerSesionEnCursoMock: vi.fn(),
+	obtenerHistorialMock: vi.fn(),
+	sesionActual: null as SesionEnCurso | null,
+}));
+
+vi.mock('@capacitor/core', () => ({
+	Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => true },
+	registerPlugin: () => ({
+		anunciar: (opciones: { texto: string }) => estadoMock.anunciarPlugin(opciones.texto),
+	}),
+}));
+vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/paths', () => ({ resolve: (r: string) => r }));
+vi.mock('$lib/a11y/live-region', () => ({
+	anunciarPolite: (...a: unknown[]) => estadoMock.anunciarPoliteMock(...a),
+	anunciarAssertive: (...a: unknown[]) => estadoMock.anunciarAssertiveMock(...a),
+}));
+vi.mock('$lib/sonido/reproducir', () => ({
+	sonar: (...a: unknown[]) => estadoMock.sonarMock(...a),
+	precargar: (...a: unknown[]) => estadoMock.precargarMock(...a),
+}));
+vi.mock('$lib/sonido/musica', () => ({
+	reproducirSesion: vi.fn(),
+	reproducirFondo: vi.fn(),
+	musicaActivada: () => false,
+	establecerMusicaActivada: () => {},
+}));
+vi.mock('$lib/haptica/vibrar', () => ({ vibrar: (...a: unknown[]) => estadoMock.vibrarMock(...a) }));
+vi.mock('$lib/errores/anunciar', () => ({ anunciarError: vi.fn() }));
+vi.mock('$lib/db/perfil', () => ({ obtenerPerfil: () => Promise.resolve(estadoMock.perfil) }));
+vi.mock('$lib/db/estado', () => ({
+	obtenerEstadosTodos: () => Promise.resolve([]),
+	bloquearEjercicio: () => Promise.resolve(),
+	ampliarBloqueo: () => Promise.resolve(),
+	guardarEstado: () => Promise.resolve(),
+}));
+vi.mock('$lib/motor/progresion', () => ({ progresar: () => ({ tipo: 'extremo' }), retroceder: () => ({ tipo: 'extremo' }) }));
+vi.mock('$lib/motor/progresion-sugerida', () => ({
+	evaluarProgresionesSugeridas: () => [],
+	evaluarSugerenciasDeCierre: () => [],
+}));
+vi.mock('$lib/db/sesiones', () => ({
+	obtenerHistorial: (...a: unknown[]) => estadoMock.obtenerHistorialMock(...a),
+	obtenerUltimaSesion: () => Promise.resolve(null),
+}));
+vi.mock('$lib/db/sesion-en-curso', () => ({
+	obtenerSesionEnCurso: (...a: unknown[]) => estadoMock.obtenerSesionEnCursoMock(...a),
+	borrarSesionEnCurso: () => Promise.resolve(),
+}));
+vi.mock('$lib/stores/sesion.svelte', () => ({
+	obtenerSesion: () => estadoMock.sesionActual,
+	comenzar: (...a: unknown[]) => estadoMock.comenzarMock(...a),
+	restaurar: () => {},
+	completarSerie: (...a: unknown[]) => {
+		estadoMock.completarSerieMock(...a);
+		if (estadoMock.sesionActual) estadoMock.sesionActual.indice_serie += 1;
+	},
+	corregirUltimaSerie: () => {},
+	siguienteEjercicio: (...a: unknown[]) => {
+		estadoMock.siguienteEjercicioMock(...a);
+		if (estadoMock.sesionActual) {
+			estadoMock.sesionActual.indice_ejercicio += 1;
+			estadoMock.sesionActual.indice_serie = 0;
+		}
+	},
+	registrarDolor: () => Promise.resolve(),
+	corregirDolor: () => Promise.resolve(),
+	sustituir: () => {},
+	cancelar: () => {},
+	descartar: () => {},
+	cerrar: async () => ({}),
+}));
+vi.mock('$lib/motor/generador', () => ({ generarSesion: (...a: unknown[]) => estadoMock.generarSesionMock(...a) }));
+
+class ResizeObserverStub {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+}
+globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+
+describe('avisos por el plugin del lector en /sesion', () => {
+	let instancia: ReturnType<typeof mount> | undefined;
+	let idSesion = 0;
+
+	function buscarBoton(texto: string): HTMLButtonElement | undefined {
+		return Array.from(document.body.querySelectorAll('button')).find((el) => el.textContent?.trim() === texto);
+	}
+
+	function dichosAlPlugin(texto: string): number {
+		return estadoMock.anunciarPlugin.mock.calls.filter((c) => String(c[0]) === texto).length;
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		vi.useFakeTimers();
+		localStorage.clear();
+		estadoMock.perfil = perfilBase();
+		estadoMock.sesionActual = null;
+		for (const mock of [
+			estadoMock.anunciarPlugin, estadoMock.anunciarPoliteMock, estadoMock.anunciarAssertiveMock,
+			estadoMock.sonarMock, estadoMock.vibrarMock, estadoMock.completarSerieMock,
+			estadoMock.siguienteEjercicioMock,
+		]) {
+			mock.mockReset();
+		}
+		estadoMock.anunciarPlugin.mockResolvedValue(undefined);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		estadoMock.obtenerHistorialMock.mockReset();
+		estadoMock.obtenerHistorialMock.mockResolvedValue([]);
+		estadoMock.generarSesionMock.mockReset();
+		estadoMock.generarSesionMock.mockReturnValue({ plan: [], patrones_sin_pool: [] });
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		estadoMock.sesionActual = null;
+		establecerCatalogo([]);
+		localStorage.clear();
+		vi.useRealTimers();
+	});
+
+	async function montar(modo: string, plan: SesionEnCurso['plan'], id = 'ej-a'): Promise<void> {
+		localStorage.setItem('modo-sesion', modo);
+		establecerCatalogo([ejercicioBase({ id, nombre: 'Sentadilla de prueba' })]);
+		estadoMock.sesionActual = {
+			tipo: 'FULL_BODY', fecha_inicio: 1_700_000_000_000 + idSesion++,
+			plan, indice_ejercicio: 0, indice_serie: 0, ejecutados: [], cancelada_por_dolor: false,
+		};
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+	}
+
+	async function avanzar(ms: number): Promise<void> {
+		await vi.advanceTimersByTimeAsync(ms);
+		flushSync();
+	}
+
+	const dosSeries: SesionEnCurso['plan'] = [
+		{ ejercicio_id: 'ej-a', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+	];
+
+	it('la cuenta de la preparación llega al plugin y no a la región', async () => {
+		await montar('automatico', dosSeries);
+		await avanzar(15_000);
+
+		const numeros = estadoMock.anunciarPlugin.mock.calls.map((c) => String(c[0])).filter((t) => /^\d$/.test(t));
+		expect(numeros.slice(0, 5)).toEqual(['5', '4', '3', '2', '1']);
+		for (const c of estadoMock.anunciarPoliteMock.mock.calls) {
+			expect(String(c[0])).not.toMatch(/^\d$/);
+		}
+	});
+
+	it('una repetición llega al plugin y no a la región', async () => {
+		const plan = [{ ...dosSeries[0], reps_objetivo: 3 }];
+		await montar('automatico', plan);
+		await avanzar(14_500);
+		const desde = estadoMock.anunciarPlugin.mock.calls.length;
+		await avanzar(9_500);
+
+		const numeros = estadoMock.anunciarPlugin.mock.calls.slice(desde).map((c) => String(c[0]));
+		expect(numeros).toEqual(['1', '2', '3']);
+		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith('1');
+	});
+
+	it('En pausa llega al plugin y al reanudar dice la cuenta de arranque, sin Reanudado', async () => {
+		await montar('automatico', dosSeries);
+		await avanzar(5_000);
+		document.getElementById('piloto-pausa')?.click();
+		flushSync();
+
+		expect(dichosAlPlugin(M.sesion.anuncioEnPausa)).toBe(1);
+		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith(M.sesion.anuncioEnPausa);
+		buscarBoton(M.sesion.botonReanudarPiloto)?.click();
+		flushSync();
+
+		await avanzar(10_000);
+		document.getElementById('piloto-pausa')?.click();
+		flushSync();
+		buscarBoton(M.sesion.botonReanudarPiloto)?.click();
+		flushSync();
+
+		const numeros = estadoMock.anunciarPlugin.mock.calls.map((c) => String(c[0])).filter((t) => /^\d$/.test(t));
+		expect(numeros.slice(-1)).toEqual(['5']);
+		expect(dichosAlPlugin(M.sesion.anuncioReanudado)).toBe(0);
+	});
+
+	it('un aviso de cambio de fase llega al plugin y no a la región', async () => {
+		await montar('automatico', dosSeries);
+		await avanzar(15_000);
+		buscarBoton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		await avanzar(1_500);
+
+		const linea = 'Serie 1 de 2 completada, con 1 repetición. Descansa 1 minuto.';
+		expect(dichosAlPlugin(linea)).toBe(1);
+		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith(linea);
+	});
+
+	it('en el descanso un hito Faltan espera su turno y el 5 corta la lectura', async () => {
+		const plan = [{ ...dosSeries[0], descanso_segundos: 90 }];
+		await montar('automatico', plan);
+		await avanzar(15_000);
+		await avanzar(30_000);
+		await avanzar(1_500);
+		const hito = M.componentes.temporizador.faltan('1 minuto');
+		await avanzar(30_000);
+
+		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(hito);
+		expect(estadoMock.anunciarPlugin).not.toHaveBeenCalledWith(hito);
+		await avanzar(54_000);
+
+		expect(dichosAlPlugin('5')).toBeGreaterThanOrEqual(1);
+		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith('5');
+	});
+});

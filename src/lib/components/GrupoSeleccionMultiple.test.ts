@@ -150,4 +150,24 @@ describe('GrupoSeleccionMultiple', () => {
 		const fieldset = document.body.querySelector('fieldset');
 		expect(fieldset?.getAttribute('aria-describedby')).toBe('explicacion grupo-y-error');
 	});
+
+	it('con etiquetadoPor, el fieldset toma el nombre del titulo y no hay legend', () => {
+		const titulo = document.createElement('h2');
+		titulo.id = 'zonas-con-dolor';
+		titulo.textContent = 'Zonas con dolor';
+		document.body.append(titulo);
+		instancia = mount(GrupoSeleccionMultiple, {
+			target: document.body,
+			props: {
+				etiquetadoPor: 'zonas-con-dolor',
+				nombre: 'g',
+				opciones: OPCIONES,
+				valores: []
+			}
+		});
+		flushSync();
+		const fieldset = document.body.querySelector('fieldset');
+		expect(fieldset?.getAttribute('aria-labelledby')).toBe('zonas-con-dolor');
+		expect(document.body.querySelector('legend')).toBeNull();
+	});
 });

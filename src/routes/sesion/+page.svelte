@@ -7,23 +7,21 @@
 	import { obtenerHistorial, obtenerUltimaSesion } from '$lib/db/sesiones';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
-	import { mensajePara } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import { M } from '$lib/mensajes/ui';
-	import { elegirSplit, determinarTipoSesion } from '$lib/motor/split';
-	import { generarSesion } from '$lib/motor/generador';
 	import { esSesionDeChequeo } from '$lib/motor/chequeo';
 	import { registrarReporte, buscarSustitutoDelReporte } from '$lib/sesion/reporte-dolor';
 	import { calcularDatosDeCierre } from '$lib/sesion/datos-de-cierre';
-	import { contarSeriesDeSesion, textoEjercicioCompletado, textoSerieConDescanso } from '$lib/sesion/anuncios-de-serie';
-	import { type VistaPrevia } from '$lib/motor/vista-previa';
+	import { datosSiguientesDe, textoEnSerie, textoEnSerieSinNombre } from '$lib/sesion/anuncios-de-serie';
+	import { avisarSesion, limpiarAvisoSesion } from '$lib/sesion/aviso-de-sesion';
+	import { obtenerVistaPrevia, type VistaPrevia } from '$lib/motor/vista-previa';
 	import { type SugerenciaProgresion } from '$lib/motor/progresion-sugerida';
 	import { rules } from '$lib/motor/reglas';
 	import { type ProgresoSemanal } from '$lib/ui/progreso-semanal';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { vibrar } from '$lib/haptica/vibrar';
-	import { sonar, precargar } from '$lib/sonido/reproducir';
-	import { reproducirSesion, reproducirFondo } from '$lib/sonido/musica';
+	import { sonar } from '$lib/sonido/reproducir';
 	import { anunciarError } from '$lib/errores/anunciar';
 	import {
 		obtenerSesion,
@@ -36,20 +34,17 @@
 		descartar,
 		cerrar,
 	} from '$lib/stores/sesion.svelte';
-	import { obtenerSesionEnCurso, borrarSesionEnCurso } from '$lib/db/sesion-en-curso';
-	import type { SesionEnCursoGuardada } from '$lib/db/db';
+	import { obtenerSesionEnCurso } from '$lib/db/sesion-en-curso';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
-	import Card from '$lib/components/Card.svelte';
 	import Modal from '$lib/components/Modal.svelte';
-	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import CierreSesion from '$lib/components/CierreSesion.svelte';
 	import DescansoSesion from '$lib/components/DescansoSesion.svelte';
 	import DolorSesion from '$lib/components/DolorSesion.svelte';
 	import EjercicioSesion from '$lib/components/EjercicioSesion.svelte';
 	import PostSerieSesion from '$lib/components/PostSerieSesion.svelte';
-	import Bandera from '$lib/components/iconos/Bandera.svelte';
-	import type { SesionCompletada, SesionEnCurso, Ejercicio, EstadoEjercicio, EjercicioPlanificado, Zona } from '$lib/motor/schema';
+	import type { SesionCompletada, SesionEnCurso, EstadoEjercicio, EjercicioPlanificado, Zona } from '$lib/motor/schema';
+	import type { Sustituto } from '$lib/motor/dolor';
 	import {
 		siguienteSubvista,
 		armarEventoCerrarSerie,
@@ -58,20 +53,22 @@
 		type Contexto,
 		type OrigenDolor,
 	} from '$lib/sesion/fases';
+	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
+	import { leerSegundosDePreparacion } from '$lib/sesion/ajustes-sesion';
+	import { accionDePantalla, type AccionFoco } from '$lib/sesion/foco-sesion';
+	import ControlPiloto from '$lib/components/ControlPiloto.svelte';
+	import MusicaSesion from '$lib/components/MusicaSesion.svelte';
 
 	// El h1 dice dónde estás: en ejercicio, el nombre del ejercicio;
 	// en descanso, Descanso; al reportar dolor, Reportar dolor; al
-	// corregir, Corregir cantidad. Una ref para ese h1: el foco cae ahí
-	// al cambiar de fase, como antes caía en el h2.
+	// corregir, Corregir cantidad. El foco cae ahí al cambiar de fase.
 	let refFase = $state<HTMLElement>();
-	// Foco al h1 de la pantalla cuando la generación de sesión falla: ese
-	// bloque no tiene fase propia, así que no lo cubre el efecto de abajo.
+	// Mientras se guarda o si falla, el cierre no tiene resultado que
+	// sirva de título: este h1 mantiene el lugar y recibe el foco al fallar.
 	let refTitulo = $state<HTMLElement>();
-	// La rama de reanudar enfoca su propio título.
-	let refReanudar = $state<HTMLElement>();
 	let subvista = $state<SubvistaMaquina>('EJERCICIO');
-	// undefined = aún no se consultó el respaldo; null = no hay.
-	let respaldo = $state<SesionEnCursoGuardada | null | undefined>(undefined);
+	// El respaldo se consulta una vez; hasta que llegue no se genera plan.
+	let respaldoResuelto = $state(false);
 	let repsReales = $state(0);
 	let ajustando = $state(false);
 	// En DESCANSO, reemplaza el Temporizador por un Contador para corregir
@@ -90,9 +87,7 @@
 	let zonasDolor = $state<Zona[]>([]);
 	let reportandoDolor = $state(false);
 	let errorDolor = $state<string | null>(null);
-	let sustitutoPropuesto = $state<Ejercicio | null>(null);
-	// false = botón "Empezar"; true = Temporizador corriendo.
-	let sosteniendo = $state(false);
+	let sustitutoPropuesto = $state<Sustituto | null>(null);
 	// null = no se calcularon (sesión no fue de chequeo o no se cerró).
 	let sugerenciasProgresion = $state<SugerenciaProgresion[] | null>(null);
 	// El bloqueo persistente sale UNA vez por reporte; al revisar las
@@ -114,7 +109,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerPerfil()).subscribe({
 			next: (v) => { perfil = v ?? null; },
-			error: (e) => { errorGeneracion = mensajePara((e as { code?: string }).code ?? 'ERR-DB-READ'); },
+			error: (e) => { errorGeneracion = textoDeError(e, 'ERR-DB-READ'); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -122,7 +117,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerEstadosTodos()).subscribe({
 			next: (v) => { estados = v; },
-			error: (e) => { errorGeneracion = mensajePara((e as { code?: string }).code ?? 'ERR-DB-READ'); },
+			error: (e) => { errorGeneracion = textoDeError(e, 'ERR-DB-READ'); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -130,7 +125,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerHistorial()).subscribe({
 			next: (v) => { historial = v; },
-			error: (e) => { errorGeneracion = mensajePara((e as { code?: string }).code ?? 'ERR-DB-READ'); },
+			error: (e) => { errorGeneracion = textoDeError(e, 'ERR-DB-READ'); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -138,33 +133,58 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerUltimaSesion()).subscribe({
 			next: (v) => { ultimaSesion = v ?? null; },
-			error: (e) => { errorGeneracion = mensajePara((e as { code?: string }).code ?? 'ERR-DB-READ'); },
+			error: (e) => { errorGeneracion = textoDeError(e, 'ERR-DB-READ'); },
 		});
 		return () => sub.unsubscribe();
 	});
 
-	// Respaldo: se consulta UNA vez al entrar. Si la lectura falla, seguimos
-	// como si no hubiera.
+	// Respaldo: se consulta UNA vez al entrar. Si hay una sesión vigente
+	// y no hay otra en memoria, se restaura sin pantalla intermedia. Si la
+	// lectura falla, seguimos como si no hubiera.
 	$effect(() => {
 		obtenerSesionEnCurso(Date.now()).then(
 			(r) => {
-				respaldo = obtenerSesion() === null ? r : null;
-				if (respaldo !== null) subvista = 'REANUDAR';
+				respaldoResuelto = true;
+				if (r === null || obtenerSesion() !== null) return;
+				restaurar(r.sesion);
+				alEntrarALaSesion(r.sesion);
 			},
 			() => {
-				respaldo = null;
+				respaldoResuelto = true;
 			},
 		);
 	});
 
-	// Pista de sesión al entrar, fondo al salir. Sin dependencias
-	// reactivas, así que el cleanup corre solo en unmount.
+	// Al entrar con una sesión empezada se dice dónde sigue y se rearman
+	// los ajustes. La sesión se captura al montar: el store cambia en cada
+	// serie y no debe reiniciar el piloto.
+	const sesionAlMontar = obtenerSesion();
 	$effect(() => {
-		reproducirSesion();
-		return () => {
-			reproducirFondo();
-		};
+		if (sesionAlMontar !== null) alEntrarALaSesion(sesionAlMontar);
+		return () => piloto.salirDeLaPantalla();
 	});
+
+	function alEntrarALaSesion(s: SesionEnCurso): void {
+		limpiarAvisoSesion();
+		const datos = datosSiguientesDe(s);
+		const frase = datos === null ? '' : textoEnSerie(datos);
+		if (piloto.modo() === 'manual') {
+			piloto.entrarALaPantalla(s);
+			vibrar('inicio');
+			sonar('inicio-serie');
+			if (datos !== null) {
+				avisarSesion(`${M.sesion.avisoReanudada} ${textoEnSerieSinNombre(datos)}.`, {
+					demora: 1000,
+					turno: 'espera',
+				});
+			}
+		} else {
+			piloto.entrarALaPantalla(
+				s,
+				M.sesion.anuncioPreparacionSerie(frase, leerSegundosDePreparacion()),
+			);
+		}
+	}
 
 	// Punto único de consumo de la máquina: los handlers hacen su I/O
 	// (Dexie, anuncios, sonido, háptica) y esta decide la fase siguiente.
@@ -172,12 +192,9 @@
 		const contexto: Contexto = { origenDolor };
 		const resultado = siguienteSubvista(subvista, evento, contexto);
 		if (resultado.tipo === 'ir-a') {
-			subvista = resultado.subvista;
-			if (evento.tipo === 'abrirDolor') {
-				origenDolor = evento.desde;
-			} else if (esSalidaDelFlujoDolor(evento)) {
-				origenDolor = null;
-			}
+			const tras = piloto.transicionar(subvista, evento, resultado, origenDolor, esSalidaDelFlujoDolor(evento));
+			subvista = tras.subvista;
+			origenDolor = tras.origenDolor;
 		} else if (resultado.tipo === 'error') {
 			// Hoy no se produce desde el cableado; si ocurre, no navega.
 		}
@@ -200,30 +217,8 @@
 		return obtenerEjercicio(id)?.nombre ?? id;
 	}
 
-	function manejarReanudar() {
-		if (!respaldo) return;
-		const s = respaldo.sesion;
-		restaurar(s);
-		respaldo = null;
-		const slot = s.plan[s.indice_ejercicio];
-		// Serie completada en el ejercicio actual con series pendientes:
-		// la app se cerró durante el descanso, que ya concluyó. Polite,
-		// como el de omitir: el foco lee el ejercicio y este llega después.
-		const enDescanso = slot !== undefined && s.indice_serie > 0 && s.indice_serie < slot.series;
-		anunciarPolite(enDescanso ? M.sesion.tiempoDescansoConcluido : M.sesion.anuncioReanudada);
-		vibrar('inicio');
-		sonar('inicio-serie');
-		transicionar({ tipo: 'reanudar' });
-	}
-
-	async function manejarEmpezarDeNuevo() {
-		respaldo = null;
-		await borrarSesionEnCurso();
-		transicionar({ tipo: 'empezarNueva' });
-	}
-
 	// Salida SEGURA: la sesión se persiste paso a paso, así que salir no
-	// la pierde; al reentrar, REANUDAR ofrece continuar.
+	// la pierde; al reentrar se restaura y sigue en la serie en curso.
 	function volverAlInicio() {
 		goto(resolve('/'));
 	}
@@ -231,8 +226,8 @@
 	// En CIERRE el store queda null a propósito: sin esta guarda se
 	// generaría sesión nueva mientras se muestra el resumen.
 	$effect(() => {
-		if (subvista === 'CIERRE' || subvista === 'REANUDAR') return;
-		if (respaldo === undefined) return;
+		if (subvista === 'CIERRE') return;
+		if (!respaldoResuelto) return;
 		if (obtenerSesion() !== null) return;
 		if (errorGeneracion !== null) return;
 		if (!perfil || estados === undefined || historial === undefined || ultimaSesion === undefined) return;
@@ -242,11 +237,11 @@
 		}
 
 		const catalogo = [...obtenerCatalogo()];
-		const { split } = elegirSplit(perfil.dias_semana, perfil.nivel_experiencia);
-		const tipo = determinarTipoSesion(split, ultimaSesion ?? null);
-		const generacion = generarSesion(tipo, perfil, catalogo, estados, historial);
+		const vista = obtenerVistaPrevia(
+			perfil, estados, historial, ultimaSesion ?? null, catalogo, Date.now(),
+		);
 
-		if (generacion.plan.length === 0) {
+		if (vista.plan.length === 0) {
 			errorGeneracion = M.sesion.errorPlanVacio;
 			// Estado que bloquea la pantalla: el usuario debe conocerlo
 			// de inmediato (convenciones-ui.md, anuncios por región viva).
@@ -254,37 +249,53 @@
 			return;
 		}
 
-		comenzar(generacion.plan, tipo, Date.now());
+		comenzar(vista.plan, vista.tipo, Date.now(), vista.decisiones);
+		limpiarAvisoSesion();
 		vibrar('inicio');
-		if (generacion.patrones_sin_pool.length > 0) {
-			anunciarPolite(M.sesion.anuncioPatronesSinPool);
+		if (vista.patrones_sin_pool.length > 0) {
+			avisarSesion(M.sesion.anuncioPatronesSinPool, { demora: 1500 });
 		} else if (esSesionDeChequeo(historial, Date.now())) {
-			anunciarPolite(M.sesion.avisoChequeo);
+			avisarSesion(M.sesion.avisoChequeo, { demora: 1500 });
 		}
 	});
 
-	// El bloque de error de generación no es una fase de la máquina: sin
-	// esto el foco queda huérfano en <body> cuando el plan sale vacío.
 	$effect(() => {
-		if (errorGeneracion !== null) enfocarPrincipal(refTitulo);
+		if (errorCerrar !== null && refTitulo) enfocarPrincipal(refTitulo);
 	});
 
-	// Foco al h1/h2 que nombra cada subvista. La lectura de slot?.ejercicio_id
-	// y de completada fuerza la reejecución al cambiar de ejercicio y al
-	// llegar el resultado del cierre.
+	// Foco a la acción principal (foco-sesion); el título lleva la ref literal.
+	let accionFocoAnterior: AccionFoco | null = null;
 	$effect(() => {
-		const slot = sesion?.plan[sesion.indice_ejercicio];
-		void slot?.ejercicio_id;
-		void completada;
-
-		// Cada rama llama con la ref literal: la regla de invariantes exige
-		// que el argumento de enfocarPrincipal sea un identificador ligado
-		// por bind:this a un h1/h2, no una variable intermedia.
-		if (subvista === 'REANUDAR') enfocarPrincipal(refReanudar);
-		else if (subvista === 'EJERCICIO') enfocarPrincipal(refFase);
-		else if (subvista === 'DESCANSO') enfocarPrincipal(refFase);
+		void sesion?.plan[sesion.indice_ejercicio]?.ejercicio_id;
+		const reenfocar = accionFoco !== accionFocoAnterior || document.activeElement === null || document.activeElement === document.body;
+		accionFocoAnterior = accionFoco;
+		if (accionFoco === 'titulo' && subvista === 'EJERCICIO') enfocarPrincipal(refFase);
+		else if ((accionFoco === 'titulo' || accionFoco === 'corregir') && subvista === 'DESCANSO') enfocarPrincipal(refFase);
 		else if (subvista === 'DOLOR_ZONAS') enfocarPrincipal(refFase);
+		else if (accionFoco === 'pausar' && reenfocar) document.getElementById('piloto-pausa')?.focus();
+		else if (accionFoco === 'serie' && reenfocar) document.getElementById('sesion-finalizar-serie')?.focus();
 	});
+
+	// Cerrar el diálogo de terminar o salir del reporte de dolor devuelve
+	// el foco a Reanudar cuando la cuenta quedó en pausa.
+	let confirmandoAnterior = false;
+	$effect(() => {
+		if (confirmandoAnterior && !confirmandoTerminar) {
+			piloto.reanudarPorVentana();
+			piloto.devolverFocoReanudar();
+		}
+		confirmandoAnterior = confirmandoTerminar;
+	});
+
+	let dolorAnterior = false;
+	$effect(() => {
+		const enDolor = subvista === 'DOLOR_ZONAS' || subvista === 'DOLOR_SUSTITUTO' || subvista === 'DOLOR_POOL';
+		if (dolorAnterior && !enDolor) piloto.devolverFocoReanudar();
+		dolorAnterior = enDolor;
+	});
+
+	// Al montar se descarta el aviso pendiente de la visita anterior.
+	limpiarAvisoSesion();
 
 	// El gesto atrás del sistema debe retroceder dentro de la sesión en
 	// las fases que tienen paso anterior; las demás fases lo dejan pasar
@@ -302,21 +313,29 @@
 			} else if (subvista === 'POST_SERIE') {
 				ev.preventDefault();
 				transicionar({ tipo: 'cancelarPostSerie' });
-			} else if (subvista === 'DESCANSO') {
+			} else if (subvista === 'DESCANSO' && modoAjusteDescanso) {
 				ev.preventDefault();
-				if (modoAjusteDescanso) {
-					modoAjusteDescanso = false;
-				} else {
-					manejarFinDescanso();
-				}
+				modoAjusteDescanso = false;
 			}
-			// EJERCICIO, REANUDAR, CIERRE: no cancelan; el layout navega.
+			// EJERCICIO, CIERRE y el descanso sin corrección no cancelan:
+			// el layout navega con el mismo manejador del botón de arriba.
 		};
 		window.addEventListener('volveratras', handler);
 		return () => window.removeEventListener('volveratras', handler);
 	});
 
-	let sesion = $derived(obtenerSesion());
+	// Una sesión que venía del respaldo aparece cuando se resuelve la lectura.
+	let sesion = $derived.by(() => {
+		void respaldoResuelto;
+		return obtenerSesion();
+	});
+
+	let accionFoco = $derived(accionDePantalla(sesion, subvista, piloto.modo(), modoAjusteDescanso));
+	// En manual el foco sigue en el título o en el botón de la serie, pero
+	// un ejercicio por tiempo en marcha necesita Pausar y su cuenta.
+	let mostrarControlPiloto = $derived(
+		accionFoco === 'pausar' || (accionFoco === 'corregir' && piloto.modo() === 'automatico') || (piloto.modo() === 'manual' && !modoAjusteDescanso && piloto.obtenerEstado() !== null),
+	);
 
 	// El h1 dice dónde estás: el nombre del ejercicio, Descanso,
 	// Reportar dolor o Corregir cantidad. Las demás fases conservan el
@@ -353,6 +372,7 @@
 		const s = sesion;
 		const slot = s?.plan[s.indice_ejercicio];
 		if (!s || !slot) return;
+		repsReales = piloto.finalizarSerie() ?? slot.reps_objetivo;
 		if (mostrarPreguntaEsfuerzo) {
 			transicionar(
 				armarEventoCerrarSerie({
@@ -364,7 +384,7 @@
 				}),
 			);
 		} else {
-			manejarCierreDeSerieNormal(slot.reps_objetivo, null, slot);
+			manejarCierreDeSerieNormal(repsReales, null, slot);
 		}
 	}
 
@@ -406,11 +426,9 @@
 		const totalSeries = slot.series;
 
 		completarSerie(reps, esfuerzo, Date.now());
-		sonar('serie-completada');
 		const s = obtenerSesion();
 		if (!s) return;
 
-		const { hechas: hechasSesion, total: totalSesion } = contarSeriesDeSesion(s);
 
 		transicionar(
 			armarEventoCerrarSerie({
@@ -429,46 +447,15 @@
 			void manejarCerrar();
 		} else if (subvista === 'EJERCICIO') {
 			siguienteEjercicio(Date.now());
-			anunciarEjercicioSiguiente(slot, hechasSesion, totalSesion);
+			piloto.avisarCambioDeEjercicio();
 		} else if (subvista === 'DESCANSO') {
-			anunciarDescanso(serieCompletada, totalSeries, hechasSesion, totalSesion, slot.descanso_segundos);
+			const medida = obtenerEjercicio(slot.ejercicio_id)?.medido_en ?? 'repeticiones';
+			piloto.avisarDescanso(serieCompletada, totalSeries, slot.descanso_segundos, {
+				cantidad: reps,
+				indicada: slot.reps_objetivo,
+				unidad: medida,
+			});
 		}
-	}
-
-	// Última serie del ejercicio con ejercicios restantes: anuncia el
-	// siguiente con el avance de la sesión; el avance ya ocurrió antes
-	// de llamar (M.sesion.anuncioEjercicioCompletado, armado en
-	// anuncios-de-serie).
-	function anunciarEjercicioSiguiente(
-		slot: EjercicioPlanificado,
-		hechasSesion: number,
-		totalSesion: number,
-	): void {
-		const despues = obtenerSesion();
-		const slotSiguiente = despues?.plan[despues.indice_ejercicio];
-		const siguiente = slotSiguiente ? nombreEjercicio(slotSiguiente.ejercicio_id) : '';
-		const texto = textoEjercicioCompletado(nombreEjercicio(slot.ejercicio_id), hechasSesion, totalSesion, siguiente);
-		anunciarPolite(texto);
-		vibrar('inicio');
-		sonar('inicio-serie');
-	}
-
-	// Serie intermedia: anuncia la serie con su descanso y deja listo el
-	// sonido de fin de descanso
-	// (M.sesion.anuncioSerieConDescanso, armado en anuncios-de-serie).
-	function anunciarDescanso(
-		serieCompletada: number,
-		totalSeries: number,
-		hechasSesion: number,
-		totalSesion: number,
-		descansoSegundos: number,
-	): void {
-		const texto = textoSerieConDescanso(serieCompletada, totalSeries, hechasSesion, totalSesion, descansoSegundos);
-		anunciarPolite(texto);
-		sonar('inicio-descanso');
-		// Precargar el Audio del fin-descanso apenas entramos: la WebView
-		// pierde la primera reproducción de un Audio "frío".
-		precargar('fin-descanso');
 	}
 
 	function manejarContinuarPostSerie() {
@@ -487,12 +474,8 @@
 		const totalSeries = slot.series;
 		const esfuerzo = mostrarPreguntaEsfuerzo ? Number(rirSeleccionado) : null;
 		completarSerie(repsReales, esfuerzo, Date.now());
-		sonar('serie-completada');
 		const s = obtenerSesion();
 		if (!s) return;
-		const totalSesion = s.plan.reduce((acc, p) => acc + p.series, 0);
-		const hechasSesion =
-			s.plan.slice(0, s.indice_ejercicio).reduce((acc, p) => acc + p.series, 0) + s.indice_serie;
 		// POST_SERIE solo se alcanza con la pregunta de esfuerzo, que solo
 		// sale en la última serie del ejercicio: la serie siempre lo cierra.
 		const { esFinDeSesion } = armarEventoCerrarSerie({
@@ -508,18 +491,19 @@
 		if (despues && despues.indice_ejercicio >= despues.plan.length) {
 			void manejarCerrar();
 		} else {
-			anunciarEjercicioSiguiente(slot, hechasSesion, totalSesion);
+			piloto.avisarCambioDeEjercicio();
 		}
 	}
 
-	function manejarFinDescanso() {		vibrar('descanso-fin');
+	// El Temporizador pasa su restante al terminar solo; el botón Omitir
+	// llama sin argumento. Así el cableado sabe si la serie sigue directo
+	// o si lleva cuenta de arranque.
+	function manejarFinDescanso(restantes?: number): void {
+		vibrar('descanso-fin');
 		sonar('fin-descanso');
-		const slot = sesion?.plan[sesion.indice_ejercicio];
-		const nombre = slot ? nombreEjercicio(slot.ejercicio_id) : '';
-		// indice_serie ya fue incrementado por completarSerie; +1 es 1-based.
-		const s = sesion ? sesion.indice_serie + 1 : 1;
-		const total = slot?.series ?? 1;
-		anunciarPolite(M.sesion.anuncioSiguienteSerie(s, total, nombre));
+		const omitido = restantes === undefined;
+		piloto.registrarFinDescanso(omitido);
+		piloto.avisarFinDescanso(omitido, piloto.modo());
 		transicionar({ tipo: 'finDescanso' });
 	}
 
@@ -562,10 +546,10 @@
 				Date.now(),
 			);
 			if (resultado === 'nuevo') {
-				anunciarAssertive(M.sesion.anuncioBloqueadoPorDolor);
+				anunciarAssertive(M.sesion.anuncioEnPausaPorDolor);
 				sonar('dolor-registrado');
 			} else if (resultado === 'corregido') {
-				anunciarAssertive(M.sesion.anuncioBloqueadoPorDolor);
+				anunciarAssertive(M.sesion.anuncioEnPausaPorDolor);
 			}
 			if (resultado !== 'igual') {
 				zonasYaBloqueadas = [...zonasDolor];
@@ -574,7 +558,7 @@
 				ejercicioActual,
 				[...zonasDolor],
 				[...obtenerCatalogo()],
-				perfil.nivel_experiencia,
+				perfil,
 				s.plan,
 			);
 			estadosParaSustituir = estados;
@@ -584,7 +568,7 @@
 			transicionar({ tipo: 'confirmarZonas', haySustituto: sustituto !== null });
 		} catch (e) {
 			const code = (e as { code?: string }).code ?? 'ERR-DB-WRITE';
-			errorDolor = mensajePara(code);
+			errorDolor = textoDeError(e, code);
 			anunciarError(code);
 		} finally {
 			reportandoDolor = false;
@@ -592,12 +576,10 @@
 	}
 
 	function manejarContinuarSustituto() {
-		if (!sustitutoPropuesto || !estadosParaSustituir) return;
-		sustituir(sustitutoPropuesto, estadosParaSustituir, Date.now());
-		anunciarPolite(M.sesion.anuncioContinuarSustituto(sustitutoPropuesto.nombre));
+		if (!sustitutoPropuesto || !estadosParaSustituir || !perfil) return;
+		sustituir(sustitutoPropuesto, estadosParaSustituir, perfil.objetivo, Date.now());
 		sustitutoPropuesto = null;
-		vibrar('inicio');
-		sonar('inicio-serie');
+		piloto.avisarSustitutoOmitido();
 		transicionar({ tipo: 'continuarSustituto' });
 	}
 
@@ -606,9 +588,7 @@
 		const despues = obtenerSesion();
 		const esFinDeSesion = despues !== null && despues.indice_ejercicio >= despues.plan.length;
 		transicionar({ tipo: 'omitirPatron', esFinDeSesion });
-		// Polite: el foco cae en el ejercicio siguiente y lo lee primero;
-		// assertive interrumpiría esa lectura, que es lo que más importa.
-		anunciarPolite(M.sesion.patronOmitido);
+		if (!esFinDeSesion) piloto.avisarSustitutoOmitido();
 		if (esFinDeSesion) {
 			void manejarCerrar();
 		}
@@ -623,8 +603,16 @@
 
 	// Terminar la sesión antes de su final. Tocar el botón no termina
 	// nada: abre el diálogo de confirmación (patrón de biblioteca/[id];
-	// en línea desorientaba con TalkBack).
+	// en línea desorientaba con TalkBack). El Modal lleva el foco a su
+	// título al abrir y lo devuelve al cerrar.
 	let confirmandoTerminar = $state(false);
+
+	// En el descanso no hay piloto: la ventana detiene la cuenta con el
+	// mismo flag que usa el reporte, sin anunciar y sin cambiar la pausa.
+	function pedirTerminarDesdeDescanso(): void {
+		piloto.pausarPorVentana();
+		confirmandoTerminar = true;
+	}
 
 	// Misma fuente que el resumen de cierre: los ejecutados, que al
 	// cerrar se vuelcan al historial.
@@ -632,39 +620,17 @@
 		return s.ejecutados.reduce((acc, e) => acc + e.series_completadas, 0);
 	}
 
-	// Desde REANUDAR la sesión aún no está en el store: se cuenta el respaldo.
-	let tieneSeriesParaTerminar = $derived.by(() => {
-		if (sesion !== null) return seriesCompletadas(sesion) > 0;
-		if (respaldo !== null && respaldo !== undefined) return seriesCompletadas(respaldo.sesion) > 0;
-		return false;
-	});
+	let tieneSeriesParaTerminar = $derived(sesion !== null && seriesCompletadas(sesion) > 0);
 
 	async function manejarConfirmarTerminar(): Promise<void> {
 		const actual = obtenerSesion();
-		if (actual !== null) {
-			if (seriesCompletadas(actual) > 0) {
-				confirmandoTerminar = false;
-				transicionar({ tipo: 'salir' });
-				await manejarCerrar();
-			} else {
-				descartar();
-				confirmandoTerminar = false;
-				anunciarPolite(M.sesion.anuncioSesionDescartada);
-				goto(resolve('/'));
-			}
-			return;
-		}
-		const guardada = respaldo;
-		if (!guardada) return;
-		if (seriesCompletadas(guardada.sesion) > 0) {
-			restaurar(guardada.sesion);
-			respaldo = null;
+		if (actual === null) return;
+		if (seriesCompletadas(actual) > 0) {
 			confirmandoTerminar = false;
 			transicionar({ tipo: 'salir' });
 			await manejarCerrar();
 		} else {
-			respaldo = null;
-			await borrarSesionEnCurso();
+			descartar();
 			confirmandoTerminar = false;
 			anunciarPolite(M.sesion.anuncioSesionDescartada);
 			goto(resolve('/'));
@@ -672,6 +638,7 @@
 	}
 
 	async function manejarCerrar(): Promise<void> {
+		limpiarAvisoSesion();
 		cerrando = true;
 		errorCerrar = null;
 		try {
@@ -694,15 +661,11 @@
 			if (datos.sonido !== null) {
 				sonar(datos.sonido);
 			}
-			anunciarPolite(
-				resultado.cancelada_por_dolor
-					? M.sesion.anuncioSesionCancelada
-					: M.sesion.anuncioSesionCompletada,
-			);
+			// El título del cierre dice el resultado al recibir el foco.
 			sugerenciasProgresion = datos.sugerencias;
 		} catch (e) {
 			const code = (e as { code?: string }).code ?? 'ERR-DB-WRITE';
-			errorCerrar = mensajePara(code);
+			errorCerrar = textoDeError(e, code);
 			anunciarError(code);
 		} finally {
 			cerrando = false;
@@ -718,7 +681,6 @@
 		const slot = s.plan[s.indice_ejercicio];
 		if (slot) {
 			repsReales = slot.reps_objetivo;
-			sosteniendo = false;
 		}
 	});
 
@@ -765,10 +727,11 @@
 	<Cabecera onclick={volverAlInicio} etiqueta={M.sesion.botonVolverInicio}>
 		<h1 tabindex="-1" bind:this={refFase}>{tituloFase}</h1>
 	</Cabecera>
-{:else}
+{:else if cerrando || errorCerrar !== null}
 	<h1 tabindex="-1" bind:this={refTitulo}>{M.sesion.titulo}</h1>
 {/if}
 
+{#if mostrarControlPiloto}<ControlPiloto enPausa={piloto.enPausa()} />{/if}
 {#if errorGeneracion !== null}
 	<p>{errorGeneracion}</p>
 	{#if errorGeneracion === M.sesion.errorPlanVacio}
@@ -790,33 +753,11 @@
 		objetivo={perfil?.objetivo}
 		onReintentar={manejarCerrar}
 	/>
-{:else if subvista === 'REANUDAR'}
-	<Card>
-		<h2 tabindex="-1" bind:this={refReanudar}>{M.sesion.tituloReanudar}</h2>
-		<p class="text-text-secondary">{M.sesion.textoReanudar}</p>
-	</Card>
-	<div class="mt-6">
-		<Boton variante="secundario" onclick={() => confirmandoTerminar = true}>
-			<span class="inline-flex items-center gap-2">
-				<Bandera tamano="1.25em" />
-				{M.sesion.botonTerminarSesion}
-			</span>
-		</Boton>
-	</div>
-	<BarraAccion>
-		{#snippet primaria()}
-			<Boton variante="primario" tamano="grande" onclick={manejarReanudar} silencioso>{M.sesion.botonReanudar}</Boton>
-		{/snippet}
-		{#snippet secundaria()}
-			<Boton variante="secundario" onclick={manejarEmpezarDeNuevo}>{M.sesion.botonEmpezarDeNuevo}</Boton>
-		{/snippet}
-	</BarraAccion>
 {:else if sesion === null}
 	<p>{M.sesion.cargando}</p>
 {:else if subvista === 'EJERCICIO'}
 	<EjercicioSesion
 		sesion={sesion}
-		bind:sosteniendo
 		onReportarDolor={abrirReporteDolor}
 		onTerminarSesion={() => confirmandoTerminar = true}
 		onSerieTerminada={manejarSerieTerminada}
@@ -840,6 +781,8 @@
 		bind:repsReales
 		onFinDescanso={manejarFinDescanso}
 		onAbrirReporteDolor={abrirReporteDolor}
+		onLoQueSigue={() => piloto.avisarLoQueSigue()}
+		onTerminarSesion={pedirTerminarDesdeDescanso}
 	/>
 {:else if subvista === 'DOLOR_ZONAS' || subvista === 'DOLOR_SUSTITUTO' || subvista === 'DOLOR_POOL'}
 	<DolorSesion
@@ -857,6 +800,8 @@
 		onInterrumpirSesion={manejarCancelarPorDolor}
 	/>
 {/if}
+
+<MusicaSesion />
 
 <!-- Confirmación de terminar la sesión: diálogo modal, no controles en
      línea (en línea desorientaba con TalkBack). El Modal lleva el foco a

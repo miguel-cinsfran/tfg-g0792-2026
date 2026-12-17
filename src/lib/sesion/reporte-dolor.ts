@@ -3,11 +3,11 @@
 import { obtenerEstadosTodos, bloquearEjercicio, ampliarBloqueo } from '$lib/db/estado';
 import { registrarDolor, corregirDolor } from '$lib/stores/sesion.svelte';
 import { buscarSustituto } from '$lib/motor/dolor';
+import type { PerfilParaSustituto, Sustituto } from '$lib/motor/dolor';
 import type {
 	Ejercicio,
 	EjercicioPlanificado,
 	EstadoEjercicio,
-	Nivel,
 	Zona,
 } from '$lib/motor/schema';
 
@@ -49,10 +49,10 @@ export async function buscarSustitutoDelReporte(
 	ejercicio: Ejercicio,
 	zonas: Zona[],
 	catalogo: Ejercicio[],
-	nivel: Nivel,
+	perfil: PerfilParaSustituto,
 	plan: readonly EjercicioPlanificado[],
-): Promise<{ sustituto: Ejercicio | null; estados: EstadoEjercicio[] }> {
+): Promise<{ sustituto: Sustituto | null; estados: EstadoEjercicio[] }> {
 	const estados = await obtenerEstadosTodos();
-	const sustituto = buscarSustituto(ejercicio, [...zonas], catalogo, estados, nivel, plan);
+	const sustituto = buscarSustituto(ejercicio, [...zonas], catalogo, estados, perfil, plan);
 	return { sustituto, estados };
 }

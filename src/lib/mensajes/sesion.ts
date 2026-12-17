@@ -3,47 +3,51 @@ import { formatearCantidad, formatearDias, formatearSemanas, formatearTiempo } f
 import type { Unidad } from './formato';
 
 export const sesion = {
-	botonSerieTerminada: 'Terminar serie',
+	botonSerieTerminada: 'Finalizar serie',
+	botonOmitirPreparacion: 'Omitir preparación',
 	botonContinuar: 'Continuar',
 	botonComoHacer: 'Cómo se hace',
 	botonReportarDolor: 'Reportar dolor',
-	botonSaltarDescanso: 'Saltar descanso',
-	// Solo "Empezar": el final es automatico, no hay "Parar".
-	sostenerEmpezar: 'Empezar',
+	botonSaltarDescanso: 'Omitir descanso',
+	// Solo "Iniciar": el final es automatico, no hay "Parar".
+	sostenerEmpezar: 'Iniciar',
 	sostenerEtiqueta: 'Sosteniendo',
+	// Piloto automático: pausa y reanudación de la cuenta, y los anuncios
+	// de preparación y repetición. La cuenta no se dice por la voz.
+	botonPausar: 'Pausar',
+	botonReanudarPiloto: 'Reanudar',
+	anuncioEnPausa: 'En pausa',
+	anuncioReanudado: 'Reanudado',
+	preparacionEtiqueta: 'Preparación',
+	anuncioPreparacion: (nombre: string, total: number, objetivo: string, segundos: number) =>
+		`${nombre}, ${total} ${total === 1 ? 'serie' : 'series'} de ${objetivo}. Se inicia en ${formatearTiempo(segundos)}.`,
+	anuncioPreparacionSerie: (frase: string, segundos: number) =>
+		`${frase}. Se inicia en ${formatearTiempo(segundos)}.`,
+	repeticionActual: (n: number, total: number) => `Repetición ${n} de ${total}`,
 
 	confirmacionPostSerie: (valor: number, unidad: Unidad) =>
 		`Registrado: ${formatearCantidad(valor, unidad)}.`,
 	botonAjustarReps: 'Corregir cantidad',
-	anuncioSiguienteSerie: (s: number, total: number, nombre: string) =>
-		`Serie ${s} de ${total} de ${nombre}.`,
-	// Se anuncia al reanudar una sesión que quedó en el descanso: la
-	// app se cerró mientras corría y el descanso ya concluyó.
-	tiempoDescansoConcluido: 'Tiempo de descanso concluido',
+	avisoSiguienteSerie: (nombre: string, s: number, total: number, cantidad: number, unidad: Unidad) =>
+		`Sigue con ${nombre}, serie ${s} de ${total}, ${formatearCantidad(cantidad, unidad)}.`,
+	avisoReanudada: 'Sesión reanudada.',
 
-	tituloReanudar: 'Tienes una sesión sin terminar',
-	textoReanudar:
-		'La sesión se guardó. Puedes seguir donde estabas o empezar una nueva.',
-	botonReanudar: 'Seguir donde estabas',
-	botonEmpezarDeNuevo: 'Empezar una sesión nueva',
-	anuncioReanudada: 'Sesión retomada',
-
-	// Terminar la sesión antes de su final: con series hechas se
+	// Finalizar sesión antes de su final: con series hechas se
 	// cierra por el camino normal; sin ellas se descarta sin
 	// guardar nada, a propósito.
-	botonTerminarSesion: 'Terminar la sesión',
-	tituloTerminarSesion: '¿Terminar la sesión ahora?',
+	botonTerminarSesion: 'Finalizar sesión',
+	tituloTerminarSesion: '¿Finalizar sesión ahora?',
 	textoTerminarConSeries:
-		'Se guarda lo que hiciste hasta aquí y la sesión queda cerrada.',
+		'Las series completadas se guardan y la sesión se cierra.',
 	textoTerminarSinSeries:
-		'Todavía no completaste ninguna serie, así que no se guarda nada.',
-	botonConfirmarTerminar: 'Sí, terminar',
+		'No completaste ninguna serie. La sesión no se guarda.',
+	botonConfirmarTerminar: 'Sí, finalizar',
 	botonSeguirEntrenando: 'Seguir entrenando',
-	anuncioSesionDescartada: 'Sesión descartada. No se guardó nada.',
+	anuncioSesionDescartada: 'Sesión descartada',
 
 	avisoChequeo:
-		'Hoy corresponde la revisión semanal. Al terminar cada ejercicio hay una pregunta corta sobre el esfuerzo. Con esa respuesta se ajusta tu plan.',
-	anuncioPatronesSinPool: 'Hoy no hay ejercicios para algunos patrones',
+		'Hoy corresponde la revisión semanal. Al final de cada ejercicio hay una pregunta sobre el esfuerzo para ajustar tu plan.',
+	anuncioPatronesSinPool: 'Hoy no hay ejercicios disponibles para algunos grupos',
 
 	progresoEjercicio: (n: number, total: number) => `Ejercicio ${n} de ${total}`,
 	progresoSerie: (s: number, total: number) => `Serie ${s} de ${total}`,
@@ -53,95 +57,96 @@ export const sesion = {
 		if (unidad === 'segundos') {
 			return `Sostén ${formatearCantidad(cantidad, unidad)}.`;
 		}
-		return `Objetivo: ${formatearCantidad(cantidad, unidad)}. No vayas al límite: termina como si pudieras hacer ${margen} más.`;
+		return `Objetivo: ${formatearCantidad(cantidad, unidad)}. Finaliza la serie cuando creas que podrías hacer ${margen} más.`;
 	},
 
-	tituloPostSerie: (s: number, total: number) => `Serie ${s} de ${total} terminada`,
+	tituloPostSerie: (s: number, total: number) => `Serie ${s} de ${total} completada`,
 	preguntaEsfuerzo: (unidad: Unidad) =>
 		unidad === 'segundos'
-			? 'Para ajustar tu plan: ¿cuánto más habrías podido sostener?'
-			: 'Para ajustar tu plan: ¿cuántas más habrías podido hacer?',
+			? '¿Cuánto más habrías podido sostener?'
+			: '¿Cuántas repeticiones más habrías podido hacer?',
 	esfuerzoMuchas: (unidad: Unidad) => (unidad === 'segundos' ? 'Mucho más' : 'Muchas más'),
 	esfuerzoAlgunas: (unidad: Unidad) => (unidad === 'segundos' ? 'Bastante más' : 'Algunas más'),
 	esfuerzoPocas: (unidad: Unidad) => (unidad === 'segundos' ? 'Ligeramente más' : 'Pocas más'),
-	esfuerzoNinguna: 'Ninguna más',
+	esfuerzoNinguna: (unidad: Unidad) => (unidad === 'segundos' ? 'Nada más' : 'Ninguna más'),
 	errorPostSerieSinEsfuerzo: 'Elige una opción de esfuerzo para continuar.',
 
 	// Un anuncio por transición: encadenados se pisan en la región live.
-	anuncioSerieConDescanso: (s: number, total: number, g: number, G: number, descanso: number) =>
-		`Serie ${s} de ${total} lista. Llevas ${g} de ${G} series en la sesión. Descansa ${formatearCantidad(descanso, 'segundos')}.`,
-	anuncioEjercicioCompletado: (nombre: string, g: number, G: number, siguiente: string) =>
-		`${nombre} terminado. Llevas ${g} de ${G} series. Sigue con ${siguiente}.`,
+	anuncioSerieConDescanso: (s: number, total: number, descanso: number, cantidad?: string | null) =>
+		`Serie ${s} de ${total} completada${cantidad == null ? '' : `, con ${cantidad}`}. Descansa ${formatearCantidad(descanso, 'segundos')}.`,
+	anuncioCambioEjercicioManual: (frase: string, hechas: number, total: number) =>
+		`${frase}. Llevas ${hechas} de ${total} series en la sesión.`,
 	anuncioSesionCompletada: 'Sesión completada',
 	anuncioSesionCancelada: 'Sesión interrumpida por dolor',
+	// Duración del cierre cuando no llega al minuto: formatearTiempo
+	// diría "0 segundos", que no dice lo que la persona percibió.
+	duracionCierreMenosDeUnMinuto: 'Menos de 1 minuto',
 
-	sugerenciaProgresionTitulo: 'Conviene subir la dificultad',
+	sugerenciaProgresionTitulo: 'Sugerencia: subir la dificultad',
 	sugerenciaProgresionPregunta: (nombre: string) =>
-		`${nombre} te resulta fácil. ¿Pasas a una variante más exigente en la próxima sesión?`,
+		`${nombre} resultó fácil. ¿Cambiar a una variante más difícil en la próxima sesión?`,
 	sugerenciaProgresionBotonSi: 'Sí, subir',
 	sugerenciaProgresionBotonNo: 'Seguir en este nivel',
-	sugerenciaProgresionError: 'No se pudo aplicar el cambio. Sigue en el nivel actual por ahora.',
+	sugerenciaProgresionError: 'No se pudo aplicar el cambio. Se mantiene el nivel actual.',
 	anuncioSugerencia: (nombre: string) =>
-		`Conviene subir la dificultad de ${nombre}.`,
+		`Sugerencia: subir la dificultad de ${nombre}.`,
 	anuncioProgresionAplicada: (nombre: string) =>
-		`${nombre} estará en tu próxima sesión.`,
-	sugerenciaRegresionTitulo: 'Conviene bajar la dificultad',
+		`${nombre} se incluye en tu próxima sesión.`,
+	sugerenciaRegresionTitulo: 'Sugerencia: bajar la dificultad',
 	sugerenciaRegresionPregunta: (nombre: string) =>
-		`${nombre} te está costando más de lo previsto. ¿Pasas a una variante más sencilla en la próxima sesión?`,
+		`${nombre} resultó difícil. ¿Cambiar a una variante más fácil en la próxima sesión?`,
 	sugerenciaRegresionBotonSi: 'Sí, bajar',
-	sugerenciaRepsSubirTitulo: 'Conviene subir las repeticiones',
+	sugerenciaRepsSubirTitulo: 'Sugerencia: subir la cantidad',
 	sugerenciaRepsSubirPregunta: (nombre: string, actual: number, nuevo: number, unidad: Unidad) =>
-		`${nombre} te resulta fácil con ${formatearCantidad(actual, unidad)}. ¿Subes a ${formatearCantidad(nuevo, unidad)} en la próxima sesión?`,
-	sugerenciaRepsBajarTitulo: 'Conviene bajar las repeticiones',
+		`${nombre} resultó fácil con ${formatearCantidad(actual, unidad)}. ¿Subir a ${formatearCantidad(nuevo, unidad)} en la próxima sesión?`,
+	sugerenciaRepsBajarTitulo: 'Sugerencia: bajar la cantidad',
 	sugerenciaRepsBajarPregunta: (nombre: string, actual: number, nuevo: number, unidad: Unidad) =>
-		`${nombre} te está costando más de lo previsto con ${formatearCantidad(actual, unidad)}. ¿Bajas a ${formatearCantidad(nuevo, unidad)} en la próxima sesión?`,
-	sugerenciaRepsBotonNo: 'Seguir igual',
+		`${nombre} resultó difícil con ${formatearCantidad(actual, unidad)}. ¿Bajar a ${formatearCantidad(nuevo, unidad)} en la próxima sesión?`,
+	sugerenciaRepsBotonNo: 'Seguir con la misma cantidad',
 	anuncioRegresion: (nombre: string) =>
-		`Conviene bajar la dificultad de ${nombre}.`,
+		`Sugerencia: bajar la dificultad de ${nombre}.`,
 
 	titulo: 'Sesión de entrenamiento',
-	cargando: 'Cargando...',
+	cargando: 'Cargando…',
 	botonVolverInicio: 'Volver al inicio',
-	botonVolverIntentar: 'Volver a intentar',
-	cerrando: 'Cerrando sesión...',
+	botonVolverIntentar: 'Reintentar',
+	cerrando: 'Cerrando sesión…',
 	botonConfirmar: 'Confirmar',
 	botonCancelar: 'Cancelar',
-	botonInterrumpirSesion: 'Interrumpir la sesión',
+	botonInterrumpirSesion: 'Interrumpir sesión',
 	botonVolverDescanso: 'Volver al descanso',
 	botonVolverAlEjercicio: 'Volver al ejercicio',
-	botonOmitirPatron: 'Saltar este ejercicio hoy',
+	botonOmitirPatron: 'Omitir este ejercicio hoy',
 	// Polite, no assertive: el foco ya aterriza en el ejercicio
 	// siguiente y el lector lo lee; este anuncio llega después.
-	patronOmitido: 'Ejercicio saltado',
 	botonRevisarZonas: 'Revisar tus zonas con dolor',
 	errorPlanVacio:
-		'No hay ejercicios seguros para tus zonas con dolor actuales. Revisa tus zonas para desbloquear ejercicios.',
-	errorSinPerfil: 'No hay perfil. Completa el registro para empezar.',
+		'No hay ejercicios compatibles con tus zonas con dolor. Revisa las zonas marcadas.',
+	errorSinPerfil: 'Completa el registro para iniciar una sesión.',
 	botonContinuarCambio: 'Continuar con el cambio',
 	descansoTitulo: 'Descanso',
 	// Lo que viene tras el descanso: la serie siguiente o el final.
 	lineaDespues: (nombre: string | null, serie: number, total: number) =>
 		nombre === null
-			? 'Después: terminas la sesión'
+			? 'Después: final de la sesión'
 			: `Después: ${nombre}, serie ${serie} de ${total}`,
 	botonSumarDescanso: '+30 segundos',
 	anuncioDescansoExtendido: (segundos: number) => `Descanso: ${formatearTiempo(segundos)}`,
 	corregirTitulo: 'Corregir cantidad',
-	ejerciciosHechosTitulo: 'Ejercicios que hiciste',
+	ejerciciosHechosTitulo: 'Ejercicios realizados',
 	proximaSesionTitulo: 'Tu próxima sesión',
 	tituloComoHacer: (nombre: string) => `Cómo hacer ${nombre}`,
-	dolorZonasLeyenda: 'Marca todas las zonas donde sientes dolor',
-	errorSinZonasDolor: 'Marca al menos una zona donde sientes dolor para continuar.',
+	dolorZonasLeyenda: 'Marca todas las zonas con dolor',
+	errorSinZonasDolor: 'Marca al menos una zona con dolor para continuar.',
 	dolorSustitutoTitulo: (actual: string, sustituto: string) =>
 		`Cambio: ${actual} por ${sustituto}`,
 	dolorSustitutoCuerpo: (zonas: string) =>
-		`Trabaja el mismo patrón sin pasar por ${zonas}.`,
-	anuncioBloqueadoPorDolor: 'Ejercicio bloqueado por dolor',
-	anuncioContinuarSustituto: (nombre: string) => `Sigues con ${nombre}`,
-	dolorSinReemplazoTitulo: 'No hay otro ejercicio que no cargue esa zona',
+		`Es del mismo grupo y no involucra ${zonas}.`,
+	anuncioEnPausaPorDolor: 'Ejercicio en pausa por dolor',
+	dolorSinReemplazoTitulo: 'No hay otro ejercicio que no involucre esa zona',
 	rachaCierreSemanaCompleta: (n: number) =>
 		`¡Semana completa! Racha: ${formatearSemanas(n)}`,
 	rachaCierre: (n: number) => `Racha: ${formatearSemanas(n)}`,
 	progresoCierre: (hechas: number, meta: number) =>
-		`Vas ${hechas} de ${formatearDias(meta)} esta semana`,
+		`Entrenaste ${hechas} de ${formatearDias(meta)} esta semana`,
 } as const;
