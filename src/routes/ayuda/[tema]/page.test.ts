@@ -8,9 +8,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaTema from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
+import { TOTAL_TEMAS } from '$lib/mensajes/ayuda';
 
 const estadoMock = vi.hoisted(() => ({
-	tema: 'racha',
+	tema: 'progreso',
 	de: null as string | null,
 	gotoMock: vi.fn(),
 	sonarMock: vi.fn(),
@@ -48,7 +49,7 @@ describe('Pantalla de tema de ayuda', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		estadoMock.gotoMock.mockReset();
-		estadoMock.tema = 'racha';
+		estadoMock.tema = 'progreso';
 		estadoMock.de = null;
 	});
 
@@ -68,10 +69,10 @@ describe('Pantalla de tema de ayuda', () => {
 		flushSync();
 
 		const h1 = document.body.querySelector('h1');
-		expect(h1?.textContent).toBe(M.ayuda.temas['racha'].titulo);
+		expect(h1?.textContent).toBe(M.ayuda.temas['progreso'].titulo);
 		const cuerpo = document.body.querySelector('p')?.textContent ?? '';
 		expect(cuerpo.length).toBeGreaterThan(0);
-		expect(cuerpo).toContain('La racha son semanas completas');
+		expect(cuerpo).toContain('La racha es la cantidad de semanas completas');
 	});
 
 	it('un id desconocido muestra "Tema no encontrado" e invita a volver', () => {
@@ -122,14 +123,14 @@ describe('Pantalla de tema de ayuda', () => {
 		flushSync();
 
 		const h1 = document.querySelector('h1');
-		expect(h1?.textContent).toBe(M.ayuda.temas['racha'].titulo);
+		expect(h1?.textContent).toBe(M.ayuda.temas['progreso'].titulo);
 		expect(document.activeElement).toBe(h1);
 	});
 });
 
 describe('Manual de uso completo', () => {
-	it('son 22 temas: si el bucle siguiente pasa con cero, este lo dice', () => {
-		expect(Object.keys(M.ayuda.temas).length).toBe(22);
+	it('son quince temas: si el bucle siguiente pasa con cero, este lo dice', () => {
+		expect(Object.keys(M.ayuda.temas).length).toBe(TOTAL_TEMAS);
 	});
 
 	it('cada tema tiene título y al menos un bloque no vacío', () => {
@@ -144,8 +145,8 @@ describe('Manual de uso completo', () => {
 
 	it('todo id de los grupos existe en los temas, sin repetir', () => {
 		const ids = M.ayuda.grupos.flatMap((g) => g.temas);
-		expect(ids.length).toBe(22);
-		expect(new Set(ids).size).toBe(22);
+		expect(ids.length).toBe(TOTAL_TEMAS);
+		expect(new Set(ids).size).toBe(TOTAL_TEMAS);
 		for (const id of ids) {
 			expect(M.ayuda.temas[id], `tema ${id} existe`).toBeDefined();
 		}
@@ -156,18 +157,13 @@ describe('Manual de uso completo', () => {
 		expect(textos).toContain('Detente ante un dolor agudo.');
 	});
 
-	it('copia no cambia nada si el archivo no es válido', () => {
-		const textos = M.ayuda.temas['copia'].bloques.map((b) => b.texto).join(' ');
-		expect(textos).toContain('si no es una copia válida, no cambia nada.');
-	});
-
 	it('salir descarta sin guardar si no hay series', () => {
 		const textos = M.ayuda.temas['salir'].bloques.map((b) => b.texto).join(' ');
-		expect(textos).toContain('Si todavía no hiciste ninguna, la sesión se descarta sin guardar nada.');
+		expect(textos).toContain('Si no completaste ninguna, la sesión no se guarda.');
 	});
 
-	it('pausa deja la pregunta para después con Más tarde', () => {
-		const textos = M.ayuda.temas['pausa'].bloques.map((b) => b.texto).join(' ');
-		expect(textos).toContain('«Más tarde» deja la pregunta para después.');
+	it('zonas deja la pregunta para después con Más tarde', () => {
+		const textos = M.ayuda.temas['zonas'].bloques.map((b) => b.texto).join(' ');
+		expect(textos).toContain('«Más tarde» pospone la pregunta.');
 	});
 });

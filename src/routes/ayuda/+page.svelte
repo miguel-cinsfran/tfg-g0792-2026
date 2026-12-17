@@ -60,3 +60,5 @@
 		</section>
 	{/if}
 {/each}
+
+<p class="mt-6">{M.ayuda.autoria}</p>

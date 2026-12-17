@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaAyuda from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
+import { TOTAL_TEMAS } from '$lib/mensajes/ayuda';
 
 const estadoMock = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
@@ -87,13 +88,13 @@ describe('Índice de ayuda', () => {
 		flushSync();
 
 		const fila = [...document.body.querySelectorAll<HTMLButtonElement>('button.fila-configuracion')].find(
-			(b) => b.textContent?.trim() === M.ayuda.temas['racha'].titulo
+			(b) => b.textContent?.trim() === M.ayuda.temas['progreso'].titulo
 		);
-		expect(fila, 'fila de racha presente').not.toBeUndefined();
+		expect(fila, 'fila de progreso presente').not.toBeUndefined();
 		fila?.click();
 		flushSync();
 
-		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/ayuda/racha');
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/ayuda/progreso');
 	});
 
 	it('con ?de=config la fila conserva el origen en el destino', () => {
@@ -119,11 +120,20 @@ describe('Índice de ayuda', () => {
 		expect(h1s[0].textContent).toBe(M.ayuda.titulo);
 	});
 
-	it('seis grupos y veintidós filas, uno por tema del manual', () => {
+	it('cuatro grupos y quince filas, uno por tema del manual', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
-		expect(document.body.querySelectorAll('h2').length).toBe(6);
-		expect(document.body.querySelectorAll('button.fila-configuracion').length).toBe(22);
+		expect(document.body.querySelectorAll('h2').length).toBe(M.ayuda.grupos.length);
+		expect(document.body.querySelectorAll('button.fila-configuracion').length).toBe(TOTAL_TEMAS);
+	});
+
+	it('la autoría es el último párrafo de la pantalla', () => {
+		instancia = mount(PaginaAyuda, { target: document.body });
+		flushSync();
+
+		const parrafos = [...document.body.querySelectorAll('p')];
+		expect(parrafos.length).toBeGreaterThan(0);
+		expect(parrafos.at(-1)?.textContent?.trim()).toBe(M.ayuda.autoria);
 	});
 });
