@@ -103,6 +103,8 @@ vi.mock('$lib/sonido/musica', () => ({
 	reanudar: (...args: unknown[]) => estadoMock.reanudarMusicaMock(...args),
 	musicaActivada: () => false,
 	establecerMusicaActivada: () => {},
+	pistaFondo: () => 'fondo-guitarra.ogg',
+	establecerPistaFondo: () => {},
 	volumenMusica: () => 0.15,
 	establecerVolumenMusica: () => {},
 }));
@@ -115,6 +117,7 @@ vi.mock('$lib/haptica/vibrar', () => ({
 // pantalla encendida): en jsdom el bridge nativo no existe.
 vi.mock('@capacitor/core', () => ({
 	Capacitor: { isNativePlatform: () => estadoMock.esPlataformaNativa },
+	registerPlugin: () => ({ anunciar: () => Promise.resolve() }),
 }));
 
 vi.mock('@capacitor/filesystem', () => ({

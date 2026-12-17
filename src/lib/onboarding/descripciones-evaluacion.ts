@@ -9,88 +9,89 @@ import type { DescripcionPropioceptiva } from '$lib/motor/schema';
 
 export const DESCRIPCION_FLEXIONES: DescripcionPropioceptiva = {
 	posicion_inicial: [
-		'Apoya las manos en el suelo, un poco más abiertas que los hombros, y la punta de los pies atrás.',
-		'Estira los brazos: el cuerpo queda en línea recta de la cabeza a los talones, con el abdomen y los glúteos firmes.',
+		'Boca abajo, apoya las manos a los costados del pecho, ligeramente más abiertas que los hombros, y la punta de los pies al ancho de las caderas.',
+		'Empuja el suelo y estira los brazos hasta que el cuerpo forme una línea recta de la cabeza a los talones. Aprieta el abdomen y los glúteos para sostener la línea.'
 	],
 	ejecucion: [
-		'Dobla los codos y baja el pecho hasta que quede a un puño del suelo.',
-		'Empuja con las manos para subir.',
-		'Cuenta cada repetición completa; sigue hasta que la forma se rompa.',
+		'Toma aire, dobla los codos y baja el cuerpo entero, con los codos cerca del cuerpo, hasta que el pecho esté a un puño del suelo.',
+		'Suelta el aire y empuja el suelo hasta estirar los brazos.',
+		'Cuenta cada repetición completa y detente cuando no puedas mantener la postura.'
 	],
 	referencias_propioceptivas: [
-		'El peso se reparte parejo en las dos manos.',
-		'El trabajo se siente en el pecho y los brazos, no en la espalda baja.',
-		'Apoya un puño bajo el pecho como tope: cuando el pecho lo roza, la repetición está.',
+		'Los hombros se colocan sobre las manos, con el abdomen y los glúteos firmes.',
+		'El cuerpo forma una línea recta de la cabeza a los talones y sube y baja en una sola pieza. La espalda baja se mantiene neutra y no duele.',
+		'Como referencia, apoya un puño bajo el pecho: la repetición es válida cuando el pecho lo roza.'
 	],
 	errores_comunes: [
-		'Si la cadera cae y la espalda se arquea, aprieta el abdomen.',
-		'Si bajas a medias o levantas el trasero para descansar, no cuenta la repetición.',
-		'Si no sale ni una, usa el botón "No puedo": es un punto de partida válido.',
+		'Si la cadera se cae y la espalda se arquea, aprieta los glúteos y el abdomen antes de cada repetición hasta recuperar la línea.',
+		'Si no completas el recorrido o subes la cadera para descansar, la repetición no cuenta.',
+		'Si no puedes hacer ninguna, toca «No puedo hacer ninguna». Es un resultado válido.'
 	],
 };
 
 export const DESCRIPCION_REMO_SUSPENSION: DescripcionPropioceptiva = {
 	posicion_inicial: [
-		'Cuelga una correa o unas anillas de un anclaje firme y tira fuerte antes para confirmar que aguanta tu peso.',
-		'Toma un agarre con cada mano, al ancho de los hombros, con los brazos estirados.',
-		'Estira las piernas con los talones en el suelo y el cuerpo recto, inclinado hacia atrás.',
+		'Cuelga la correa o las anillas de un anclaje firme. Tira fuerte de ellas antes de empezar para comprobar que resisten tu peso.',
+		'Toma los agarres al ancho de los hombros, con los brazos estirados.',
+		'Estira las piernas, con los talones en el suelo, y forma una línea recta de la cabeza a los talones, con el cuerpo inclinado hacia atrás.'
 	],
 	ejecucion: [
-		'Tira de los agarres y acerca el pecho a las manos, con los codos hacia atrás.',
-		'Baja despacio hasta estirar los brazos.',
-		'Cuenta cada vez que el pecho llega cerca de las manos; sigue hasta que la forma se rompa.',
+		'Tira de los agarres y acerca el pecho a las manos, con los codos hacia atrás y cerca del cuerpo.',
+		'Junta los omóplatos como si quisieras unirlos y detente un segundo arriba. Baja despacio hasta estirar los brazos del todo.',
+		'Cuenta cada repetición completa y detente cuando no puedas mantener la postura.'
 	],
 	referencias_propioceptivas: [
-		'El trabajo se siente entre los omóplatos, no en el cuello.',
-		'El cuerpo se mantiene recto; solo se mueven los brazos.',
-		'Cuanto más adelantes los pies, más cuesta.',
+		'El cuerpo forma una línea recta de la cabeza a los talones, sin que la cadera se hunda ni se eleve.',
+		'Los omóplatos se juntan arriba y los codos apuntan hacia atrás, cerca del cuerpo.',
+		'Una repetición es válida cuando el pecho se acerca a las manos. El ejercicio es más difícil cuanto más adelante estén los pies.'
 	],
 	errores_comunes: [
-		'Si te impulsas con sacudidas o encoges los hombros hacia las orejas, frena y hazlo limpio.',
-		'Si la cadera se hunde, aprieta los glúteos.',
-		'Si no tienes anclaje o no sale ni una, usa "No puedo" y sigue con la evaluación.',
+		'Si te impulsas o encoges los hombros hacia las orejas, reduce la velocidad.',
+		'Si la cadera se hunde, aprieta el abdomen y los glúteos hasta recuperar la línea recta.',
+		'Si no tienes anclaje o no puedes hacer ninguna, toca «No puedo hacer ninguna». Es un resultado válido.'
 	],
 };
 
 export const DESCRIPCION_SENTADILLAS: DescripcionPropioceptiva = {
 	posicion_inicial: [
-		'De pie, los pies al ancho de las caderas con las puntas un poco hacia afuera.',
-		'Reparte el peso entre el talón y la planta de cada pie. Espalda erguida, brazos al frente o cruzados sobre el pecho.',
+		'Ponte de pie con los pies ligeramente más abiertos que el ancho de las caderas y las puntas ligeramente hacia afuera.',
+		'Reparte el peso entre el talón y la planta de los dos pies. Mantén la espalda erguida con el pecho arriba y los brazos al frente.'
 	],
 	ejecucion: [
-		'Lleva la cadera hacia atrás y baja, como si te sentaras en una silla, hasta que los muslos queden cerca de la horizontal.',
-		'Empuja con los pies para subir.',
-		'Cuenta las repeticiones limpias; sigue hasta que la forma se rompa.',
+		'Toma aire, lleva la cadera hacia atrás y dobla las rodillas hasta que los muslos se acerquen a la horizontal, sin perder la espalda recta.',
+		'Empuja con los pies, suelta el aire y vuelve a ponerte de pie.',
+		'Cuenta cada repetición completa y detente cuando no puedas mantener la postura.'
 	],
 	referencias_propioceptivas: [
-		'El peso se queda en toda la planta del pie, sin que las puntas carguen ni los talones se despeguen.',
-		'Las rodillas siguen la línea de los pies.',
-		'Para confirmar la profundidad, apoya una mano en el muslo: cuando queda horizontal, la repetición está.',
+		'El peso se mantiene en toda la planta de los dos pies, sin despegar los talones.',
+		'Las rodillas siguen la línea de los pies, ni hacia adentro ni hacia afuera.',
+		'Para comprobar la profundidad, apoya una mano en el muslo: la repetición es válida cuando está cerca de la horizontal.'
 	],
 	errores_comunes: [
-		'Si te inclinas mucho hacia adelante o juntas las rodillas, corrige antes de seguir.',
-		'Baja solo hasta donde la espalda se mantenga recta.',
-		'Si no sale ni una, usa "No puedo": es un punto de partida válido.',
+		'Si las rodillas se juntan hacia adentro, ábrelas hacia afuera durante todo el movimiento.',
+		'Si la espalda baja se redondea, reduce la profundidad hasta mantenerla recta.',
+		'Si no puedes hacer ninguna, toca «No puedo hacer ninguna». Es un resultado válido.'
 	],
 };
 
 export const DESCRIPCION_PLANCHA: DescripcionPropioceptiva = {
 	posicion_inicial: [
-		'Boca abajo, apoya los antebrazos en el suelo con los codos justo debajo de los hombros y la punta de los pies atrás.',
-		'Levanta la cadera hasta que el cuerpo quede en línea recta de la cabeza a los talones.',
+		'Acuéstate boca abajo y apoya los antebrazos en el suelo, con los codos justo debajo de los hombros, y la punta de los pies al ancho de las caderas.',
+		'Empuja con los antebrazos y levanta el cuerpo hasta que forme una línea recta de la cabeza a los talones.'
 	],
 	ejecucion: [
-		'Mantente firme y respira normal mientras la app cuenta los segundos.',
-		'La medición termina cuando la cadera cae o sube y ya no puedes volver a la línea.',
+		'Sostén la posición sin moverte y respira con normalidad mientras la app mide el tiempo.',
+		'Aprieta el abdomen y los glúteos para mantener la línea recta.',
+		'Cuando la cadera caiga o suba y no puedas corregirla, finaliza la medición.'
 	],
 	referencias_propioceptivas: [
-		'El abdomen se siente activo y la espalda baja plana.',
-		'Los hombros se mantienen lejos de las orejas.',
-		'La respiración no se traba.',
+		'El abdomen se mantiene firme y la espalda baja forma un plano, sin hundirse ni arquearse.',
+		'El peso se reparte entre los antebrazos y la punta de los pies.',
+		'Los hombros se mantienen lejos de las orejas y el cuello en línea con la espalda.'
 	],
 	errores_comunes: [
-		'Si dejas caer la cadera arqueando la espalda o la subes en V, corrige o termina.',
-		'No contengas el aire.',
-		'Si no sale, usa "No puedo": es un punto de partida válido.',
+		'Si la cadera se hunde y la espalda se arquea, aprieta el abdomen y los glúteos hasta recuperar la línea.',
+		'Si subes la cadera en V, bájala hasta formar la línea recta. Si contienes el aire, respira de forma pareja.',
+		'Si no puedes sostenerla, toca «No puedo sostenerla». Es un resultado válido.'
 	],
 };

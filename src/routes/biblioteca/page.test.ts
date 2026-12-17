@@ -145,7 +145,7 @@ describe('Biblioteca - fuera del plan', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(botonesCon('No entra en tu plan: necesita barra o anclaje').length).toBe(6);
+			expect(botonesCon('No incluido en tu plan: requiere barra o anclaje').length).toBe(6);
 		});
 	});
 
@@ -155,9 +155,9 @@ describe('Biblioteca - fuera del plan', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(botonesCon('No entra en tu plan: carga muñecas').length).toBeGreaterThan(0);
+			expect(botonesCon('No incluido en tu plan: involucra muñecas').length).toBeGreaterThan(0);
 		});
-		expect(botonesCon('No entra en tu plan: necesita barra o anclaje')).toHaveLength(0);
+		expect(botonesCon('No incluido en tu plan: requiere barra o anclaje')).toHaveLength(0);
 	});
 });
 
@@ -205,9 +205,25 @@ describe('Biblioteca: segunda línea de la fila', () => {
 
 		const segundoId = (ejercicioCatalogo[1] as { id: string }).id;
 		await vi.waitFor(() => {
-			expect(segundaLinea(primerEjercicio.id)).toContain('bloqueado por dolor');
+			expect(segundaLinea(primerEjercicio.id)).toContain('en pausa por dolor');
 		});
-		expect(segundaLinea(primerEjercicio.id)).toBe('Nivel principiante, bloqueado por dolor');
+		expect(segundaLinea(primerEjercicio.id)).toBe('Nivel principiante, en pausa por dolor');
 		expect(segundaLinea(segundoId)).toBe('Nivel principiante');
+		const boton = document.getElementById(`ej-${primerEjercicio.id}`);
+		expect(boton?.getAttribute('aria-label')).toBe(
+			'Flexión en pared, nivel principiante, en pausa por dolor'
+		);
+	});
+
+	it('el nombre accesible de la fila lleva el nivel y no hay línea de cantidad', () => {
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		const boton = document.getElementById(`ej-${primerEjercicio.id}`);
+		expect(boton?.getAttribute('aria-label')).toBe('Flexión en pared, nivel principiante');
+		const conteos = [...document.body.querySelectorAll('p')].filter((p) =>
+			/^\d+ ejercicios$/.test(p.textContent?.trim() ?? '')
+		);
+		expect(conteos).toEqual([]);
 	});
 });

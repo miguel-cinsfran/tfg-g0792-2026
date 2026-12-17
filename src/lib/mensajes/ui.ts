@@ -9,11 +9,15 @@
 
 import type { CategoriaImc } from '$lib/salud/imc';
 import type { Nivel } from '$lib/motor/schema';
+import type { Unidad } from './formato';
 import { GRUPOS_AYUDA, TEMAS_AYUDA } from './ayuda';
 import { configuracion } from './configuracion';
+import { motivos } from './motivos';
 import {
+	enlistar,
 	formatearCantidad,
 	formatearDias,
+	formatearLineaHistorial,
 	formatearSemanas,
 	formatearTiempo
 } from './formato';
@@ -43,11 +47,14 @@ const FORMATO_DECIMAL_ES = new Intl.NumberFormat('es', {
 export const M = {
 	sesion,
 
+	motivos,
+
 	ayuda: {
 		titulo: 'Ayuda',
+		autoria: 'Desarrollada por Miguel Ángel Insfrán Caballero',
 		noEncontradoTitulo: 'Tema no encontrado',
 		noEncontradoTexto:
-			'Ese tema no existe. Vuelve a la Ayuda y elige un tema de la lista.',
+			'Este tema no existe. Elige otro en la Ayuda.',
 		grupos: GRUPOS_AYUDA,
 		temas: TEMAS_AYUDA,
 	},
@@ -67,61 +74,61 @@ export const M = {
 		tituloVariantes: 'Cambiar de variante',
 		botonVarianteDificil: 'Pasar a la variante más difícil desde la próxima sesión',
 		botonVarianteFacil: 'Volver a la variante más fácil desde la próxima sesión',
-		extremoDificil: 'Ya estás en la variante más difícil de esta cadena.',
-		extremoFacil: 'Ya estás en la variante más fácil de esta cadena.',
+		extremoDificil: 'Es la variante más difícil disponible.',
+		extremoFacil: 'Es la variante más fácil disponible.',
 		confirmarCambio: (nombre: string) =>
-			`Pasar a ${nombre}. El cambio se aplica desde la próxima sesión; la de hoy sigue igual.`,
-		cambioHecho: (nombre: string) => `${nombre} entra en tu próxima sesión.`,
-		nivelDeEjercicio: (nivel: string, bloqueado: boolean) =>
-			`Nivel ${nivel}${bloqueado ? ', bloqueado por dolor' : ''}`,
+			`Cambiar a ${nombre}. El cambio se aplica desde la próxima sesión.`,
+		cambioHecho: (nombre: string) => `${nombre} se incluye en tu próxima sesión.`,
+		nivelDeEjercicio: (nivel: string, enPausa: boolean) =>
+			`Nivel ${nivel}${enPausa ? ', en pausa por dolor' : ''}`,
+		// El nombre accesible repite lo visible en el mismo orden; solo
+		// baja la inicial de "nivel" porque va detrás de una coma.
+		nombreFila: (nombre: string, visible: string) =>
+			`${nombre}, ${visible.replace(/^Nivel /, 'nivel ')}`,
 		// Segunda línea cuando el perfil deja el ejercicio fuera: la
 		// causa visible y leible por el lector.
-		fueraPorAnclaje: 'No entra en tu plan: necesita barra o anclaje',
-		fueraPorDolor: (zonas: string) => `No entra en tu plan: carga ${zonas}`,
+		fueraPorAnclaje: 'No incluido en tu plan: requiere barra o anclaje',
+		fueraPorDolor: (zonas: string) => `No incluido en tu plan: involucra ${zonas}`,
 		// Las frases compuestas viven enteras acá: el lector las recorre
 		// de corrido, y partidas nadie puede revisar cómo suenan.
 		lineaNivel: (patron: string, nivel: Nivel) => `${patron}, nivel ${nivel}`,
 		bloqueadoPorDolor: (razon: string | null) =>
 			razon
-				? `Este ejercicio está bloqueado por dolor (${razon.toLowerCase()}).`
-				: 'Este ejercicio está bloqueado por dolor.',
-		fraseRevision: (fecha: string) => `La aplicación te pregunta si mejoró el ${fecha}.`,
-		anuncioReactivado: (nombre: string) => `${nombre} habilitado de nuevo`,
+				? `Este ejercicio está en pausa por dolor (${razon.toLowerCase()}).`
+				: 'Este ejercicio está en pausa por dolor.',
+		fraseRevision: (fecha: string) => `Fecha de revisión: ${fecha}.`,
+		anuncioReactivado: (nombre: string) => `${nombre} reactivado`,
 		// Reactivación de un ejercicio bloqueado por dolor.
 		botonReactivar: 'Reactivar ahora',
 		tituloReactivar: 'Reactivar ejercicio',
-		confirmarReactivar: 'Vuelve a aparecer en tus sesiones. ¿Confirmas?',
-		botonRehabilitar: 'Sí, rehabilitar',
+		confirmarReactivar: 'El ejercicio vuelve a incluirse en tus sesiones.',
+		botonRehabilitar: 'Sí, reactivar',
 		cancelar: 'Cancelar',
-		botonConfirmarCambio: 'Confirmar el cambio',
+		botonConfirmarCambio: 'Confirmar cambio',
 		// Respaldo del título cuando el id no está en el catálogo.
 		tituloRespaldo: 'Ejercicio',
 		tituloNoEncontrado: 'Ejercicio no encontrado',
-		textoNoEncontrado: 'El ejercicio que pediste no está en el catálogo.',
+		textoNoEncontrado: 'Este ejercicio no está en el catálogo.',
 	},
 
 	progreso: {
 		titulo: 'Progreso',
-		cargando: 'Cargando...',
+		cargando: 'Cargando…',
 		// Racha, sesiones y mejor racha: "Tu mejor racha: N" usa
 		// formatearSemanas para que no se lea "1 semanas".
 		llevasRacha: (n: number) =>
-			`Llevas ${formatearSemanas(n)} seguidas entrenando`,
+			`Racha actual: ${formatearSemanas(n)}`,
 		mejorRacha: (n: number) => `Tu mejor racha: ${formatearSemanas(n)}`,
-		completaste: (n: number) => `Completaste ${n} ${n === 1 ? 'sesión' : 'sesiones'}`,
-		mejorRachaTitulo: 'Mejor racha',
-		sesionesTitulo: 'Sesiones',
+		completaste: (n: number) => `Sesiones completadas: ${n}`,
 		historialTitulo: 'Historial de sesiones',
-		eventosDolorTitulo: 'Eventos de dolor',
-		botonIniciarPrimeraSesion: 'Empezar primera sesión',
-		eventoZonas: (detalle: string) => `Zonas: ${detalle}`,
-		eventoEstado: (detalle: string) => `Estado: ${detalle}`,
-		// Fallback cuando el evento de dolor no registró zonas.
-		sinDetalle: 'sin detalle',
-		// Estados visibles de un evento de dolor en el historial.
-		estadoBloqueado: 'Bloqueado',
-		estadoResuelto: 'Resuelto',
-		sinEventosDolor: 'No hay eventos de dolor registrados.',
+		reportesDolorTitulo: 'Reportes de dolor',
+		botonIniciarPrimeraSesion: 'Iniciar primera sesión',
+		// Un reporte se lee entero en una parada. Sin zonas no hay dos
+		// puntos ni texto de respaldo.
+		reporteDolor: (fecha: string, nombre: string, zonas: string[], enPausa: boolean) => {
+			const detalle = zonas.length > 0 ? `: ${enlistar(zonas)}` : '';
+			return `${fecha}, ${nombre}${detalle}. ${enPausa ? 'En pausa.' : 'Reactivado.'}`;
+		},
 		// La duración pasa por formatearTiempo para que no se lea
 		// "1 minutos", y el verbo de la cancelación es el mismo que usan
 		// el anuncio y el encabezado del cierre de sesión.
@@ -136,47 +143,50 @@ export const M = {
 		// catálogo: el id técnico ('ej-001-...') se deletrea sin sentido
 		// en lector de pantalla.
 		ejercicioNoDisponible: 'Ejercicio no disponible',
-		// Línea de un ejercicio del historial. Los valores llegan ya
-		// unidos con ", " desde la ruta; sin unidad (no siempre son
-		// repeticiones, hay segundos).
-		lineaHistorial: (nombre: string, hechas: number, planificadas: number, valores: string) =>
-			`${nombre}: ${hechas} de ${planificadas} series. Cada serie: ${valores}`,
+		// La unidad llega de medido_en; null es un ejercicio que ya no
+		// está en el catálogo, al que no se le puede atribuir unidad.
+		lineaHistorial: (
+			nombre: string,
+			planificadas: number,
+			completadas: number,
+			reps: number[],
+			unidad: Unidad | null
+		) => formatearLineaHistorial(nombre, planificadas, completadas, reps, unidad),
 		// Estados vacíos del contrato de voz: impersonal y tuteo.
-		sinRacha: 'Todavía no tienes racha. Empieza esta semana.',
-		sinSesiones: 'Todavía no tienes sesiones. Empieza la primera. Así empieza tu racha.',
+		sinRacha: 'Todavía no tienes racha.',
+		sinSesiones: 'Todavía no tienes sesiones.',
 	},
 
 	inicio: {
 		// El sufijo con el nombre lo arma la ruta; el módulo solo compone.
 		titulo: (sufijo: string) => `Tu entrenamiento${sufijo}`,
-		cargando: 'Cargando...',
-		botonEmpezarEntrenamiento: 'Empezar entrenamiento',
-		// Con una sesión guardada, el botón dice a dónde lleva: seguir.
-		botonEmpezarEntrenamientoSesion: 'Continuar sesión',
-		botonCompletarRegistro: 'Completar el registro',
-		// Card del bloqueo por dolor.
-		ejercicioBloqueadoTitulo: 'Ejercicio bloqueado',
-		bloqueado: (ejercicio: string, zona: string) =>
-			`Hace 28 días se bloqueó ${ejercicio} por molestia en ${zona}. ¿Cómo está esa zona ahora?`,
+		cargando: 'Cargando…',
+		botonEmpezarEntrenamiento: 'Iniciar entrenamiento',
+		// Con una sesión guardada, el botón dice a dónde lleva: reanudar.
+		botonEmpezarEntrenamientoSesion: 'Reanudar sesión',
+		botonCompletarRegistro: 'Completar registro',
+		// Card del ejercicio en pausa por dolor.
+		ejercicioEnPausaTitulo: '¿El dolor continúa?',
+		enPausa: (zona: string, ejercicio: string) =>
+			`Hace 28 días reportaste dolor en ${zona} con ${ejercicio}.`,
 		zonaSinDetalle: 'alguna zona',
 		botonSinDolor: 'Sin dolor',
-		botonSigueMolestando: 'Sigue molestando',
+		botonSigueMolestando: 'El dolor continúa',
 		botonLoDecidoMasTarde: 'Más tarde',
 		atencionTitulo: 'Atención',
-		atencionTexto: 'Si el dolor sigue, consulta al médico antes de volver a entrenar.',
+		atencionTexto: 'Si el dolor continúa, consulta a un médico antes de volver a entrenar.',
 		proximaSesionTitulo: 'Tu próxima sesión',
 		proximaSesionResumen: (tipo: string, ejercicios: number, duracionSegundos: number) =>
-			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, ~${formatearTiempo(duracionSegundos)}`,
+			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, unos ${formatearTiempo(duracionSegundos)}`,
 		patronesSinPool: (patrones: string) =>
-			`Hoy no hay ejercicios de ${patrones} que no carguen una zona con dolor.`,
+			`Hoy no hay ejercicios de ${patrones} compatibles con tus zonas con dolor.`,
 		progresoTitulo: 'Progreso',
-		semanaSinEmpezar: 'Sin empezar',
-		semana: (n: number) => `Semana ${n}`,
-		sinRacha: (dias: string) => `Todavía no tienes racha. Entrena tus ${dias} esta semana.`,
-		anuncioInicioListo: 'Inicio listo',
-		anuncioEjercicioHabilitado: 'Ejercicio habilitado de nuevo',
+		progresoResumen: (semana: number, hechas: number, meta: number) =>
+			`Semana ${semana}. Entrenaste ${hechas} de ${formatearDias(meta)}.`,
+		racha: (n: number) => `Racha: ${formatearSemanas(n)}`,
+		anuncioEjercicioHabilitado: 'Ejercicio reactivado',
 		anuncioRevisionReprogramada:
-			'Se reprogramó la revisión en 28 días. Si el dolor sigue, consulta al médico.',
+			'La pausa se extendió 28 días. Si el dolor continúa, consulta a un médico.',
 		consejo: {
 			titulo: 'Consejo',
 		},
@@ -188,9 +198,9 @@ export const M = {
 
 	perfil: {
 		titulo: 'Perfil',
-		cargando: 'Cargando...',
+		cargando: 'Cargando…',
 		// Sin perfil la pantalla se reduce al botón de registro.
-		sinPerfil: 'Completar el registro',
+		sinPerfil: 'Completar registro',
 
 		resumen: {
 			tuPlan: 'Tu plan',
@@ -205,13 +215,12 @@ export const M = {
 			zonasDolorNinguna: 'Zonas con dolor: ninguna',
 			imcTitulo: 'Índice de masa corporal',
 			imcValor: (valor: number) => FORMATO_DECIMAL_ES.format(valor),
-			imcCategoria: 'Categoría:',
 			categoriaImc: (categoria: CategoriaImc) => CATEGORIA_IMC[categoria],
-			imcFaltaPeso: 'No disponible. Carga tu peso para ver el IMC.',
-			imcFaltaAltura: 'No disponible. Carga tu altura para ver el IMC.',
-			imcFaltaAmbos: 'No disponible. Carga tu peso y tu altura para ver el IMC.',
-			imcSalvedad:
-				'El IMC es una razón entre tu peso y tu altura, un indicador general. No mide grasa corporal: su relación con la composición real cambia con la edad, la contextura y el origen.',
+			imcFaltaPeso: 'No disponible. Ingresa tu peso para ver el IMC.',
+			imcFaltaAltura: 'No disponible. Ingresa tu altura para ver el IMC.',
+			imcFaltaAmbos: 'No disponible. Ingresa tu peso y tu altura para ver el IMC.',
+			imcSalvedad: 'Es un indicador general y no mide la grasa corporal.',
+			fueraPorDolor: 'Tu plan no incluye los ejercicios que involucran esas zonas.',
 			botonConfiguracion: 'Configuración'
 		}
 	},
@@ -227,14 +236,18 @@ export const M = {
 		navegacionPrincipal: 'Navegación principal',
 		pestania: 'pestaña',
 		// Aviso del doble atrás y pantalla de error fatal del layout.
-		avisoSalir: 'Toca atrás otra vez para salir',
-		botonReintentar: 'Volver a intentar',
-		tituloError: 'Error'
+		avisoSalir: 'Toca Atrás otra vez para salir',
+		botonReintentar: 'Reintentar',
+		tituloError: 'Error',
+		tituloNoEncontrada: 'Esta pantalla no existe',
+		tituloErrorRuta: 'Se produjo un error',
+		textoErrorRuta: 'Vuelve a Inicio e inténtalo de nuevo.',
+		botonVolverAlInicio: 'Volver al inicio'
 	},
 
 	componentes: {
 		cronometro: {
-			empezar: 'Empezar a contar',
+			empezar: 'Iniciar',
 			detener: 'Detener',
 			// Cuenta atrás previa al conteo: 5 s para ponerse en posición.
 			cancelar: 'Cancelar',
@@ -269,9 +282,9 @@ export const M = {
 		},
 		importarRespaldo: {
 			etiquetaBoton: 'Importar y reemplazar tus datos',
-			eligeArchivo: 'Elige primero el archivo de exportación.',
+			eligeArchivo: 'Elige el archivo de la copia de seguridad.',
 			datosImportados: 'Datos importados',
-			etiquetaArchivo: 'Archivo de exportación (.json)'
+			etiquetaArchivo: 'Copia de seguridad (.json)'
 		},
 		botonVolver: {
 			atras: 'Atrás'
@@ -282,9 +295,9 @@ export const M = {
 		descripcionEjercicio: {
 			posicionInicial: 'Posición inicial',
 			ejecucion: 'Ejecución',
-			referenciasPropioceptivas: 'Cómo notar que lo haces bien',
+			referenciasPropioceptivas: 'Cómo comprobar la postura',
 			erroresComunes: 'Errores comunes',
-			clavesForma: 'Claves de forma y errores comunes'
+			clavesForma: 'Postura y errores comunes'
 		},
 		progresoOnboarding: {
 			pasoDe: (paso: number, total: number) => `Paso ${paso} de ${total}`

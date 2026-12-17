@@ -126,7 +126,8 @@
 :root[data-tema="contraste"] body {
 	font-size: 1.125rem;
 }
-:root[data-tema="contraste"] button {
+:root[data-tema="contraste"] button,
+:root[data-tema="contraste"] .fila-configuracion {
 	font-weight: 700;
 }
 
@@ -156,9 +157,21 @@
 		width: 1.5rem;
 		margin-inline-start: -1.5rem;
 	}
+	/* Igual que la viñeta: la marca nativa de la lista ordenada se
+	   anuncia como parada propia («1., 1 de 3») y el lector ya dice
+	   la posición. El número se dibuja con un contador y texto
+	   alternativo vacío para que cada paso cueste un solo gesto. */
 	ol:where(:not([class])) {
-		list-style: decimal;
+		list-style: none;
 		padding-inline-start: 1.5rem;
+		counter-reset: paso;
+	}
+	ol:where(:not([class])) > li::before {
+		counter-increment: paso;
+		content: counter(paso) ". " / "";
+		display: inline-block;
+		width: 1.5rem;
+		margin-inline-start: -1.5rem;
 	}
 	ul:where(:not([class])) li,
 	ol:where(:not([class])) li {
@@ -223,19 +236,18 @@
 		outline: none;
 	}
 
-	/* Escala tipografica base: las paginas no necesitan clases para tener
-	   jerarquia; un utility la pisa cuando hace falta. overflow-wrap solo
-	   parte palabras cuando desbordan (texto agrandado): a 1x no corta.
-	   hyphens parte con guion gracias al lang="es" del html (MDN:
-	   hyphens auto exige atributo de idioma); overflow-wrap queda como
-	   ultimo recurso cuando no hay punto de corte. */
+	/* Escala tipográfica base: las páginas no necesitan clases para tener
+	   jerarquía; un utility la pisa cuando hace falta. hyphens manual solo
+	   parte donde hay un guion suave escrito, y no hay ninguno: los títulos
+	   no se cortan con guion. overflow-wrap queda como último recurso
+	   cuando el texto agrandado no entra aun sin punto de corte. */
 	h1 {
 		font-size: 2rem;
 		line-height: 2.3rem;
 		font-weight: 800;
 		letter-spacing: -0.01em;
 		margin-block-end: 0.75rem;
-		hyphens: auto;
+		hyphens: manual;
 		overflow-wrap: break-word;
 		text-wrap: balance;
 	}
@@ -244,7 +256,7 @@
 		line-height: 1.75rem;
 		font-weight: 700;
 		margin-block: 1rem 0.5rem;
-		hyphens: auto;
+		hyphens: manual;
 		overflow-wrap: break-word;
 	}
 	h3 {
@@ -252,7 +264,7 @@
 		line-height: 1.5rem;
 		font-weight: 600;
 		margin-block: 0.75rem 0.5rem;
-		hyphens: auto;
+		hyphens: manual;
 		overflow-wrap: break-word;
 	}
 	p {

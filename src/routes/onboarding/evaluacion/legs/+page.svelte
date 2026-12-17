@@ -37,6 +37,5 @@
 <PruebaRepeticiones
 	ruta={RUTA}
 	campo="reps_legs"
-	tituloComoHacer={M.onboarding.evaluacion.legs.comoHacer}
 	descripcion={DESCRIPCION_SENTADILLAS}
 />

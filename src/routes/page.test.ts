@@ -15,9 +15,11 @@ import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { M } from '$lib/mensajes/ui';
 import type { SesionEnCursoGuardada } from '$lib/db/db';
+import type { SesionCompletada } from '$lib/motor/schema';
 
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as unknown,
+	historial: [] as SesionCompletada[],
 	sesionEnCurso: null as SesionEnCursoGuardada | null,
 	obtenerSesionEnCursoMock: vi.fn(),
 	gotoMock: vi.fn(),
@@ -58,7 +60,7 @@ vi.mock('$lib/db/estado', () => ({
 }));
 
 vi.mock('$lib/db/sesiones', () => ({
-	obtenerHistorial: () => Promise.resolve([]),
+	obtenerHistorial: () => Promise.resolve(estadoMock.historial),
 	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 
@@ -66,12 +68,85 @@ vi.mock('$lib/db/sesion-en-curso', () => ({
 	obtenerSesionEnCurso: (...args: unknown[]) => estadoMock.obtenerSesionEnCursoMock(...args),
 }));
 
+describe('Inicio sin anuncio de llegada', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.historial = [];
+		estadoMock.sesionEnCurso = null;
+		popularCatalogo(catalogoRaw);
+		estadoMock.anunciarPoliteMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('no dice Inicio listo al entrar', async () => {
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.body.querySelector('h1')).not.toBeNull();
+		});
+		await new Promise((r) => setTimeout(r, 50));
+		flushSync();
+
+		const anuncios = estadoMock.anunciarPoliteMock.mock.calls.flat().join(' | ');
+		expect(anuncios).not.toContain('Inicio listo');
+		expect(document.body.textContent).not.toContain('Inicio listo');
+		expect(document.body.textContent).not.toContain(M.inicio.progresoTitulo);
+	});
+});
+
+describe('Inicio - tarjeta Progreso', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase({
+			dias_semana: 3,
+			fecha_primera_sesion: Date.now() - 15 * 24 * 60 * 60 * 1000,
+		});
+		estadoMock.historial = [{
+			id: 'sesion-hoy',
+			fecha: Date.now(),
+			tipo: 'FULL_BODY',
+			ejercicios: [],
+			duracion_minutos: 30,
+			cancelada_por_dolor: false,
+		}];
+		estadoMock.sesionEnCurso = null;
+		popularCatalogo(catalogoRaw);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('la tarjeta dice la frase entera con una sola unidad de días', async () => {
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain('Semana 3. Entrenaste 1 de 3 días.');
+		});
+		expect(document.body.textContent).not.toContain('días días');
+	});
+});
+
 describe('Boton "Empezar entrenamiento" con sesion en curso', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		estadoMock.perfil = perfilBase();
+		estadoMock.historial = [];
 		estadoMock.sesionEnCurso = null;
 		popularCatalogo(catalogoRaw);
 		estadoMock.obtenerSesionEnCursoMock.mockReset();

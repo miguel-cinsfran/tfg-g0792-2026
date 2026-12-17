@@ -142,7 +142,7 @@ describe('Detalle de ejercicio', () => {
 		boton(M.biblioteca.botonVarianteDificil)?.click();
 		flushSync();
 
-		const confirmar = boton('Confirmar el cambio');
+		const confirmar = boton('Confirmar cambio');
 		expect(confirmar, 'modal de confirmación abierto').toBeDefined();
 		estadoMock.gotoMock.mockClear();
 		confirmar?.click();
@@ -177,7 +177,7 @@ describe('Detalle de ejercicio: texto renderizado', () => {
 
 	function parrafoBloqueo(): string {
 		const parrafo = Array.from(document.body.querySelectorAll('p')).find((p) =>
-			normalizar(p.textContent).includes('bloqueado por dolor')
+			normalizar(p.textContent).includes('en pausa por dolor')
 		);
 		expect(parrafo, 'párrafo de bloqueo presente').toBeDefined();
 		return normalizar(parrafo?.textContent);
@@ -219,10 +219,10 @@ describe('Detalle de ejercicio: texto renderizado', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(parrafoBloqueo()).toContain('bloqueado por dolor');
+			expect(parrafoBloqueo()).toContain('en pausa por dolor');
 		});
 		expect(parrafoBloqueo()).toBe(
-			'Este ejercicio está bloqueado por dolor (dolor en hombros). La aplicación te pregunta si mejoró el 10 de junio.'
+			'Este ejercicio está en pausa por dolor (dolor en hombros). Fecha de revisión: 10 de junio.'
 		);
 	});
 
@@ -243,9 +243,9 @@ describe('Detalle de ejercicio: texto renderizado', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(parrafoBloqueo()).toContain('bloqueado por dolor');
+			expect(parrafoBloqueo()).toContain('en pausa por dolor');
 		});
-		expect(parrafoBloqueo()).toBe('Este ejercicio está bloqueado por dolor (dolor en hombros).');
+		expect(parrafoBloqueo()).toBe('Este ejercicio está en pausa por dolor (dolor en hombros).');
 	});
 
 	it('bloqueo sin razón muestra la frase genérica', async () => {
@@ -265,8 +265,8 @@ describe('Detalle de ejercicio: texto renderizado', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(parrafoBloqueo()).toContain('bloqueado por dolor');
+			expect(parrafoBloqueo()).toContain('en pausa por dolor');
 		});
-		expect(parrafoBloqueo()).toBe('Este ejercicio está bloqueado por dolor.');
+		expect(parrafoBloqueo()).toBe('Este ejercicio está en pausa por dolor.');
 	});
 });

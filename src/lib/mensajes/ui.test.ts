@@ -3,11 +3,36 @@ import { M } from './ui';
 
 describe('M.progreso - línea del historial', () => {
 	// La única entrada del historial con lógica real: compone nombre,
-	// series y valores unidos; no nombra la unidad (no siempre son
-	// repeticiones, hay segundos).
-	it('lineaHistorial: "Flexiones: 3 de 3 series. Cada serie: 8, 8, 7"', () => {
-		expect(M.progreso.lineaHistorial('Flexiones', 3, 3, '8, 8, 7')).toBe(
-			'Flexiones: 3 de 3 series. Cada serie: 8, 8, 7',
+	// series y valores con la unidad que trae el catálogo.
+	it('lineaHistorial: series iguales, distintas, incompletas y sin unidad', () => {
+		expect(M.progreso.lineaHistorial('Flexiones', 3, 3, [12, 12, 12], 'repeticiones')).toBe(
+			'Flexiones: 3 series de 12 repeticiones',
+		);
+		expect(M.progreso.lineaHistorial('Flexiones', 3, 3, [10, 10, 9], 'repeticiones')).toBe(
+			'Flexiones: 10, 10 y 9 repeticiones',
+		);
+		expect(M.progreso.lineaHistorial('Flexiones', 3, 1, [10], 'repeticiones')).toBe(
+			'Flexiones: 10 repeticiones, 1 de 3 series',
+		);
+		expect(M.progreso.lineaHistorial('Flexiones', 3, 0, [], 'repeticiones')).toBe(
+			'Flexiones: 0 de 3 series',
+		);
+		expect(M.progreso.lineaHistorial('Plancha', 3, 3, [30, 30, 30], 'segundos')).toBe(
+			'Plancha: 3 series de 30 segundos',
+		);
+		expect(M.progreso.lineaHistorial('Plancha', 1, 1, [1], 'segundos')).toBe(
+			'Plancha: 1 serie de 1 segundo',
+		);
+		expect(M.progreso.lineaHistorial('Sin catálogo', 2, 2, [8, 8], null)).toBe(
+			'Sin catálogo: 2 series de 8',
+		);
+	});
+});
+
+describe('M.inicio - resumen de la próxima sesión', () => {
+	it('dice "unos" en vez de la tilde', () => {
+		expect(M.inicio.proximaSesionResumen('Cuerpo completo', 5, 1800)).toBe(
+			'Cuerpo completo, 5 ejercicios, unos 30 minutos'
 		);
 	});
 });
@@ -58,73 +83,72 @@ describe('M.perfil.resumen - lineas del plan', () => {
 describe('M.onboarding.resumen.patronDebil - lenguaje llano', () => {
 	it('PUSH se lee empujar y CORE se lee abdomen', () => {
 		expect(M.onboarding.resumen.patronDebil('PUSH')).toBe(
-			'Tu punto más débil es empujar (flexiones). Sus ejercicios se eligen según esa prueba, no según tu nivel general.'
+			'Empujar (flexiones). Sus ejercicios se eligen según esa prueba, no según tu nivel.'
 		);
 		expect(M.onboarding.resumen.patronDebil('CORE')).toBe(
-			'Tu punto más débil es abdomen (plancha). Sus ejercicios se eligen según esa prueba, no según tu nivel general.'
+			'Abdomen (plancha). Sus ejercicios se eligen según esa prueba, no según tu nivel.'
 		);
 	});
 
 	it('PULL se lee tirar', () => {
 		expect(M.onboarding.resumen.patronDebil('PULL')).toBe(
-			'Tu punto más débil es tirar (remo). Sus ejercicios se eligen según esa prueba, no según tu nivel general.'
+			'Tirar (remo). Sus ejercicios se eligen según esa prueba, no según tu nivel.'
 		);
 	});
 });
 
 describe('textos llanos de sesion, inicio y biblioteca', () => {
 	it('omitir habla de ejercicio y el reemplazo de cargar la zona', () => {
-		expect(M.sesion.botonOmitirPatron).toBe('Saltar este ejercicio hoy');
-		expect(M.sesion.patronOmitido).toBe('Ejercicio saltado');
-		expect(M.sesion.dolorSinReemplazoTitulo).toBe('No hay otro ejercicio que no cargue esa zona');
+		expect(M.sesion.botonOmitirPatron).toBe('Omitir este ejercicio hoy');
+		expect(M.sesion.dolorSinReemplazoTitulo).toBe('No hay otro ejercicio que no involucre esa zona');
 	});
 
 	it('patronesSinPool nombra los patrones y la causa (dolor)', () => {
 		expect(M.inicio.patronesSinPool('sentadillas')).toBe(
-			'Hoy no hay ejercicios de sentadillas que no carguen una zona con dolor.'
+			'Hoy no hay ejercicios de sentadillas compatibles con tus zonas con dolor.'
 		);
 	});
 
 	it('la bienvenida a las pruebas no dice patron de movimiento ni nucleo', () => {
 		const texto = M.onboarding.evaluacion.push.introduccion(4);
-		expect(texto).toContain('empujar, tirar, piernas y abdomen');
+		expect(texto).toContain('Faltan cuatro pruebas físicas breves.');
 		expect(texto).not.toContain('patrón de movimiento');
 		expect(texto).not.toContain('núcleo');
 	});
 
 	it('las claves de forma se llaman como lo que son', () => {
 		expect(M.componentes.descripcionEjercicio.referenciasPropioceptivas).toBe(
-			'Cómo notar que lo haces bien'
+			'Cómo comprobar la postura'
 		);
 	});
 });
 
 describe('M.onboarding.evaluacion.push.introduccion - conteo dinamico', () => {
 	it('cuatro pruebas: ultimas cuatro preguntas', () => {
-		expect(M.onboarding.evaluacion.push.introduccion(4)).toContain('Últimas cuatro preguntas');
+		expect(M.onboarding.evaluacion.push.introduccion(4)).toContain('Faltan cuatro pruebas físicas breves.');
 	});
 
 	it('tres pruebas: ultimas tres preguntas', () => {
-		expect(M.onboarding.evaluacion.push.introduccion(3)).toContain('Últimas tres preguntas');
+		expect(M.onboarding.evaluacion.push.introduccion(3)).toContain('Faltan tres pruebas físicas breves.');
 	});
 
 	it('una prueba: ultima pregunta en singular', () => {
 		const texto = M.onboarding.evaluacion.push.introduccion(1);
-		expect(texto).toContain('Última pregunta');
-		expect(texto).not.toContain('Últimas');
+		expect(texto).toContain('Falta una prueba física breve.');
+		expect(texto).not.toContain('Faltan');
 	});
 });
 
 describe('M.onboarding.resumen - lineas del alta', () => {
 	it('fraseNivel con cuatro pruebas dice por que', () => {
-		expect(M.onboarding.resumen.fraseNivel('principiante', 4)).toBe(
-			'Tu nivel es principiante: es el que más se repitió en tus cuatro pruebas.'
+		expect(M.onboarding.resumen.fraseNivel(4)).toBe(
+			'Es el resultado más frecuente de tus cuatro pruebas.'
 		);
 	});
 
 	it('fraseNivel con una prueba va en singular', () => {
-		expect(M.onboarding.resumen.fraseNivel('intermedio', 1)).toBe(
-			'Tu nivel es intermedio: es el de tu única prueba.'
+		expect(M.onboarding.resumen.fraseNivel(1)).toBe(
+			'Corresponde a tu única prueba.'
 		);
 	});
 
@@ -139,16 +163,16 @@ describe('M.onboarding.resumen - lineas del alta', () => {
 
 	it('pruebaSalteadaDolor nombra el grupo y la zona', () => {
 		expect(M.onboarding.resumen.pruebaSalteadaDolor('PUSH', 'muñecas')).toBe(
-			'Empujar: no se probó por el dolor en muñecas.'
+			'Empujar: prueba omitida por dolor en muñecas.'
 		);
 	});
 
 	it('frases de fuera del plan con la causa', () => {
 		expect(M.onboarding.resumen.fraseFueraPorAnclaje).toBe(
-			'Tu plan no incluye ejercicios de tirar porque necesitan una barra o un anclaje.'
+			'Tu plan no incluye ejercicios de tirar porque requieren una barra o un anclaje.'
 		);
 		expect(M.onboarding.resumen.fraseFueraPorDolor('muñecas')).toBe(
-			'Tu plan deja fuera los ejercicios que cargan las zonas con dolor que marcaste: muñecas.'
+			'Tu plan no incluye los ejercicios que involucran tus zonas con dolor: muñecas.'
 		);
 	});
 
@@ -174,11 +198,11 @@ describe('M.perfil.resumen.imcValor - decimal con coma', () => {
 
 describe('M.biblioteca - fuera del plan', () => {
 	it('por anclaje dice la causa', () => {
-		expect(M.biblioteca.fueraPorAnclaje).toBe('No entra en tu plan: necesita barra o anclaje');
+		expect(M.biblioteca.fueraPorAnclaje).toBe('No incluido en tu plan: requiere barra o anclaje');
 	});
 
 	it('por dolor nombra las zonas que toca', () => {
-		expect(M.biblioteca.fueraPorDolor('muñecas')).toBe('No entra en tu plan: carga muñecas');
+		expect(M.biblioteca.fueraPorDolor('muñecas')).toBe('No incluido en tu plan: involucra muñecas');
 	});
 });
 
@@ -188,7 +212,7 @@ describe('M.sesion - descanso extendido', () => {
 	});
 
 	it('lineaDespues sin siguiente dice que terminas', () => {
-		expect(M.sesion.lineaDespues(null, 0, 0)).toBe('Después: terminas la sesión');
+		expect(M.sesion.lineaDespues(null, 0, 0)).toBe('Después: final de la sesión');
 	});
 
 	it('anuncioDescansoExtendido dice el restante con formato', () => {
@@ -198,8 +222,8 @@ describe('M.sesion - descanso extendido', () => {
 });
 
 describe('M.inicio - boton con sesion guardada', () => {
-	it('dice Continuar sesion, no Empezar entrenamiento', () => {
-		expect(M.inicio.botonEmpezarEntrenamientoSesion).toBe('Continuar sesión');
+	it('dice Reanudar sesion, no Empezar entrenamiento', () => {
+		expect(M.inicio.botonEmpezarEntrenamientoSesion).toBe('Reanudar sesión');
 	});
 
 	it('difiere del boton sin sesion', () => {
@@ -220,7 +244,7 @@ describe('M.modal - cierres del dialogo', () => {
 describe('M.sesion.errorPlanVacio - plan vacio', () => {
 	it('texto exacto del contrato', () => {
 		expect(M.sesion.errorPlanVacio).toBe(
-			'No hay ejercicios seguros para tus zonas con dolor actuales. Revisa tus zonas para desbloquear ejercicios.',
+			'No hay ejercicios compatibles con tus zonas con dolor. Revisa las zonas marcadas.',
 		);
 	});
 });
@@ -239,5 +263,17 @@ describe('M.ayuda.titulo - nombre de la pantalla de ayuda', () => {
 	// que lleva hasta ahí.
 	it('texto exacto del contrato', () => {
 		expect(M.ayuda.titulo).toBe('Ayuda');
+	});
+});
+
+describe('M.sesion.esfuerzoNinguna - la opción final concuerda con la unidad', () => {
+	const ninguna = M.sesion.esfuerzoNinguna as unknown as (unidad: 'segundos' | 'repeticiones') => string;
+
+	it('en segundos se habla de tiempo', () => {
+		expect(ninguna('segundos')).toBe('Nada más');
+	});
+
+	it('en repeticiones se habla de cantidad', () => {
+		expect(ninguna('repeticiones')).toBe('Ninguna más');
 	});
 });

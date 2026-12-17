@@ -84,9 +84,7 @@
 </Cabecera>
 
 <div class="space-y-6">
-	<Card titulo={M.onboarding.evaluacion.core.comoHacer}>
-		<DescripcionEjercicio descripcion={DESCRIPCION_PLANCHA} plegarClaves />
-	</Card>
+	<DescripcionEjercicio descripcion={DESCRIPCION_PLANCHA} encabezado="h2" plegarClaves />
 
 	<Card titulo={M.onboarding.evaluacion.core.medicion}>
 		<p>
@@ -105,7 +103,7 @@
 
 	<details class="clase-tema-anotar desplegable" bind:open={anotarAbierto}>
 		<summary>{M.onboarding.evaluacion.core.anotarAMano}</summary>
-		<label for="segundos-input" class="block text-text-primary">
+		<label id="etiqueta-segundos" for="segundos-input" class="block text-text-primary" aria-hidden="true">
 			{M.onboarding.evaluacion.core.preguntaSegundos}
 		</label>
 		<input
@@ -116,11 +114,11 @@
 			pattern="[0-9]*"
 			autocomplete="off"
 			bind:value={valor}
+			aria-labelledby="etiqueta-segundos"
 			aria-invalid={error !== null ? 'true' : undefined}
 			aria-describedby={error !== null ? 'error-segundos' : undefined}
 			class="mt-2 text-2xl font-bold tabular-nums font-mono"
 		/>
-		<p class="mt-1 text-sm text-text-secondary">{M.onboarding.evaluacion.comun.rangoValido}</p>
 		{#if error}
 			<p id="error-segundos" class="mt-1 text-sm text-error">{error}</p>
 		{/if}

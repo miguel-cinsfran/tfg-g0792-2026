@@ -45,6 +45,5 @@
 <PruebaRepeticiones
 	ruta={RUTA}
 	campo="reps_pull"
-	tituloComoHacer={M.onboarding.evaluacion.pull.comoHacer}
 	descripcion={DESCRIPCION_REMO_SUSPENSION}
 />

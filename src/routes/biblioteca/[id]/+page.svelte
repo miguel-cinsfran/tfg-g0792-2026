@@ -13,7 +13,7 @@
 	import { obtenerPerfil } from '$lib/db/perfil';
 	import { progresar, retroceder } from '$lib/motor/progresion';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
-	import { mensajePara } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import {
 		leerOrigenDetalle,
 		limpiarOrigenDetalle,
@@ -39,7 +39,7 @@
 		const id = page.params.id;
 		const sub = liveQuery(() => obtenerEstadosBloqueados()).subscribe({
 			next: (lista) => { bloqueo = lista.find((b) => b.ejercicio_id === id) ?? null; },
-			error: () => { anunciarAssertive(mensajePara('ERR-DB-READ')); },
+			error: (e) => { anunciarAssertive(textoDeError(e, 'ERR-DB-READ')); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -52,7 +52,7 @@
 	$effect(() => {
 		obtenerPerfil().then(
 			(p) => { perfil = p ?? null; },
-			() => { anunciarAssertive(mensajePara('ERR-DB-READ')); },
+			(e) => { anunciarAssertive(textoDeError(e, 'ERR-DB-READ')); },
 		);
 	});
 
@@ -80,8 +80,8 @@
 			propuesta = null;
 			anunciarPolite(M.biblioteca.cambioHecho(destino.nombre));
 			goto(resolve('/biblioteca/[id]', { id: destino.id }));
-		} catch {
-			anunciarAssertive(mensajePara('ERR-DB-WRITE'));
+		} catch (e) {
+			anunciarAssertive(textoDeError(e, 'ERR-DB-WRITE'));
 		} finally {
 			guardandoCambio = false;
 		}
@@ -92,8 +92,8 @@
 		try {
 			await marcarResuelto(ejercicio.id, Date.now());
 			anunciarPolite(M.biblioteca.anuncioReactivado(ejercicio.nombre));
-		} catch {
-			anunciarAssertive(mensajePara('ERR-DB-WRITE'));
+		} catch (e) {
+			anunciarAssertive(textoDeError(e, 'ERR-DB-WRITE'));
 		}
 		confirmando = false;
 	}

@@ -103,7 +103,7 @@ describe('Pagina de evaluacion core - "No puedo sostenerla"', () => {
 		expect(estadoMock.actualizarMock).toHaveBeenCalledWith({ segundos_core: 0 });
 		expect((document.getElementById('segundos-input') as HTMLInputElement).value).toBe('0');
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
-			'Anotado: ninguna. Toca «Continuar» para seguir.'
+			'Registrado: ninguna. Toca «Continuar».'
 		);
 		expect(document.activeElement).toBe(document.getElementById('continuar'));
 	});

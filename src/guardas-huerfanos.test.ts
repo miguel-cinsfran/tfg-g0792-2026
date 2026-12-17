@@ -9,7 +9,6 @@ import { M } from '$lib/mensajes/ui';
 // Delegados: rinden parte de una pantalla pero viven fuera de su
 // +page.svelte, así sus claves cuentan como usadas en esa pantalla.
 const DELEGADOS: ReadonlySet<string> = new Set<string>([
-	'src/routes/config/SeccionesAjustes.svelte',
 	'src/routes/onboarding/evaluacion/PruebaRepeticiones.svelte',
 ]);
 
@@ -80,8 +79,10 @@ describe('guarda de huérfanos', () => {
 	it('ninguna clave de M queda sin renderizar en una pantalla', () => {
 		const mapa = new Map<string, unknown>();
 		colectarClaves(M, 'M', mapa);
-		const pantallas = [...listarArchivosSrc('src/routes').filter((p) => p.endsWith('+page.svelte') || p.endsWith('+layout.svelte')), ...DELEGADOS];
-		const componentes = [...listarArchivosSrc('src/lib/components')];
+		const pantallas = [...listarArchivosSrc('src/routes').filter((p) => p.endsWith('+page.svelte') || p.endsWith('+layout.svelte') || p.endsWith('+error.svelte')), ...DELEGADOS];
+		// src/lib/sesion cuenta también: la cuenta hablada usa claves de M
+		// sin ser un componente.
+		const componentes = [...listarArchivosSrc('src/lib/components'), ...listarArchivosSrc('src/lib/sesion')];
 		const huerfanas: string[] = [];
 		for (const [clave, valor] of mapa.entries()) {
 			const usadaEnPantalla = pantallas.some((ruta) => readFileSync(ruta, 'utf-8').includes(clave));
@@ -98,6 +99,20 @@ describe('guarda de huérfanos', () => {
 			if (clave.startsWith('M.ayuda.temas.')) {
 				const padre = 'M.ayuda.temas';
 				const padreUsado = pantallas.some((r) => readFileSync(r, 'utf-8').includes(padre)) || componentes.some((r) => readFileSync(r, 'utf-8').includes(padre));
+				if (padreUsado) continue;
+			}
+			// Caso motivos: acceso dinámico via M.motivos.frases[id] desde
+			// el componente, que recorre los motivos del ejercicio.
+			if (clave.startsWith('M.motivos.frases.')) {
+				const padre = 'M.motivos.frases';
+				const padreUsado = pantallas.some((r) => readFileSync(r, 'utf-8').includes(padre)) || componentes.some((r) => readFileSync(r, 'utf-8').includes(padre));
+				if (padreUsado) continue;
+			}
+			// Caso reporte: las etiquetas del texto salen de reporte.ts,
+			// que arma el pre que la pantalla renderiza desde el padre.
+			if (clave.startsWith('M.configuracion.reportar.')) {
+				const padre = 'M.configuracion.reportar';
+				const padreUsado = pantallas.some((r) => readFileSync(r, 'utf-8').includes(padre));
 				if (padreUsado) continue;
 			}
 			if (typeof valor === 'string' && pantallas.some((r) => readFileSync(r, 'utf-8').includes(valor))) continue;

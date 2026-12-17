@@ -6,10 +6,11 @@
 	import { obtenerHistorial } from '$lib/db/sesiones';
 	import { obtenerHistorialDolor } from '$lib/db/dolor';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
-	import { mensajePara } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import { calcularRacha, calcularMejorRacha } from '$lib/motor/racha';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
-	import { M } from '$lib/mensajes/ui';
+	import { M, type Unidad } from '$lib/mensajes/ui';
+	import { formatearFechaHistorial } from '$lib/mensajes/formato';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import Card from '$lib/components/Card.svelte';
 	import Boton from '$lib/components/Boton.svelte';
@@ -18,7 +19,6 @@
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
 	import Medalla from '$lib/components/iconos/Medalla.svelte';
 
-	const FORMATO_FECHA = new Intl.DateTimeFormat('es', { day: '2-digit', month: '2-digit', year: 'numeric' });
 	// Valor de datos del evento de dolor; la etiqueta visible vive en M.
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
 
@@ -35,7 +35,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerPerfil()).subscribe({
 			next: (v) => { perfil = v ?? null; },
-			error: (e) => { errorLectura = mensajePara((e as { code?: string }).code ?? 'ERR-DB-READ'); },
+			error: (e) => { errorLectura = textoDeError(e, 'ERR-DB-READ'); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -43,7 +43,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerHistorial()).subscribe({
 			next: (v) => { historial = v; },
-			error: (e) => { errorLectura = mensajePara((e as { code?: string }).code ?? 'ERR-DB-READ'); },
+			error: (e) => { errorLectura = textoDeError(e, 'ERR-DB-READ'); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -51,7 +51,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerHistorialDolor()).subscribe({
 			next: (v) => { eventosDolor = v; },
-			error: (e) => { errorLectura = mensajePara((e as { code?: string }).code ?? 'ERR-DB-READ'); },
+			error: (e) => { errorLectura = textoDeError(e, 'ERR-DB-READ'); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -73,6 +73,17 @@
 	function nombreDe(ejercicio_id: string): string {
 		return obtenerEjercicio(ejercicio_id)?.nombre ?? M.progreso.ejercicioNoDisponible;
 	}
+
+	// Sin catálogo no hay manera de saber si el ejercicio era de
+	// repeticiones o de segundos: los números se dejan sin unidad.
+	function unidadDe(ejercicio_id: string): Unidad | null {
+		const ejercicio = obtenerEjercicio(ejercicio_id);
+		return ejercicio === undefined ? null : ejercicio.medido_en ?? 'repeticiones';
+	}
+
+	function fechaEnPalabras(fecha: number): string {
+		return formatearFechaHistorial(fecha, Date.now());
+	}
 </script>
 
 <svelte:head><title>{M.progreso.titulo}</title></svelte:head>
@@ -84,81 +95,69 @@
 	<p>{M.progreso.cargando}</p>
 {:else}
 	<div class="space-y-4">
-		{#if racha > 0}
+		{#if historial.length === 0}
+			<p>{M.progreso.sinSesiones}</p>
+			<Boton variante="primario" tamano="grande" onclick={() => goto(resolve('/sesion'))}>{M.progreso.botonIniciarPrimeraSesion}</Boton>
+		{:else}
 			<Card>
-				<div class="flex items-center gap-2 tabular-nums">
-					<Llama clase="text-naranja" />
-				<p class="m-0">
-					<span aria-hidden="true" class="text-5xl font-mono font-bold tabular-nums text-naranja">{racha}</span>
-					{M.progreso.llevasRacha(racha)}
-				</p>
-			</div>
-		</Card>
-		{:else if totalCompletadas > 0}
-			<p class="tabular-nums">{M.progreso.sinRacha}</p>
-		{/if}
-
-		<Card titulo={M.progreso.sesionesTitulo}>
-			<div class="flex items-center gap-2 tabular-nums">
-				<CirculoCheque />
-				<p class="m-0">{M.progreso.completaste(totalCompletadas)}</p>
-			</div>
-		</Card>
-
-		{#if mejorRacha > 0}
-			<Card titulo={M.progreso.mejorRachaTitulo}>
-				<div class="flex items-center gap-2 tabular-nums">
-					<Medalla clase="text-naranja" />
-					<p class="m-0">{M.progreso.mejorRacha(mejorRacha)}</p>
+				<div class="space-y-2">
+					{#if racha > 0}
+						<div class="flex items-center gap-2 tabular-nums">
+							<Llama clase="text-naranja" />
+							<p class="m-0">
+								<span aria-hidden="true" class="text-5xl font-mono font-bold tabular-nums text-naranja">{racha}</span>
+								{M.progreso.llevasRacha(racha)}
+							</p>
+						</div>
+					{:else}
+						<p class="tabular-nums">{M.progreso.sinRacha}</p>
+					{/if}
+					<div class="flex items-center gap-2 tabular-nums">
+						<CirculoCheque />
+						<p class="m-0">{M.progreso.completaste(totalCompletadas)}</p>
+					</div>
+					{#if mejorRacha > racha}
+						<div class="flex items-center gap-2 tabular-nums">
+							<Medalla clase="text-naranja" />
+							<p class="m-0">{M.progreso.mejorRacha(mejorRacha)}</p>
+						</div>
+					{/if}
 				</div>
 			</Card>
-		{/if}
 
-		<section aria-labelledby="progreso-historial-titulo">
-			<h2 id="progreso-historial-titulo">{M.progreso.historialTitulo}</h2>
-			{#if historial.length === 0}
-				<Card>
-					<p>{M.progreso.sinSesiones}</p>
-					<Boton variante="primario" tamano="grande" onclick={() => goto(resolve('/sesion'))}>{M.progreso.botonIniciarPrimeraSesion}</Boton>
-				</Card>
-			{:else}
+			<section aria-labelledby="progreso-historial-titulo">
+				<h2 id="progreso-historial-titulo">{M.progreso.historialTitulo}</h2>
 				<section class="bg-surface-alt border-2 border-borde-bloque rounded-lg p-4">
 					<div class="space-y-2">
 						{#each historial as sesion (sesion.id)}
 							<details class="desplegable">
 								<summary class="tabular-nums flex items-start gap-2">
 									<Calendario clase="shrink-0" />
-									<span class="min-w-0">{M.progreso.resumenSesionHistorial(FORMATO_FECHA.format(sesion.fecha), etiquetaTipoSesion(sesion.tipo), sesion.duracion_minutos, sesion.cancelada_por_dolor)}</span>
+									<span class="min-w-0">{M.progreso.resumenSesionHistorial(fechaEnPalabras(sesion.fecha), etiquetaTipoSesion(sesion.tipo), sesion.duracion_minutos, sesion.cancelada_por_dolor)}</span>
 								</summary>
 								<ul>
 									{#each sesion.ejercicios as ejecutado (ejecutado.ejercicio_id)}
-										<li>{M.progreso.lineaHistorial(nombreDe(ejecutado.ejercicio_id), ejecutado.series_completadas, ejecutado.series_planificadas, ejecutado.reps_reales.join(', '))}</li>
+										<li>{M.progreso.lineaHistorial(nombreDe(ejecutado.ejercicio_id), ejecutado.series_planificadas, ejecutado.series_completadas, ejecutado.reps_reales, unidadDe(ejecutado.ejercicio_id))}</li>
 									{/each}
 								</ul>
 							</details>
 						{/each}
 					</div>
 				</section>
-			{/if}
-		</section>
+			</section>
+		{/if}
 
-		<section aria-labelledby="progreso-eventos-dolor-titulo">
-			<h2 id="progreso-eventos-dolor-titulo">{M.progreso.eventosDolorTitulo}</h2>
-			{#if eventosDolor.length === 0}
-				<p>{M.progreso.sinEventosDolor}</p>
-			{:else}
+		{#if eventosDolor.length > 0}
+			<section aria-labelledby="progreso-reportes-titulo">
+				<h2 id="progreso-reportes-titulo">{M.progreso.reportesDolorTitulo}</h2>
 				<section class="bg-surface-alt border-2 border-borde-bloque rounded-lg p-4">
-					<div class="space-y-2">
+					<ul>
 						{#each eventosDolor as evento (evento.id)}
-						<details class="desplegable">
-							<summary>{FORMATO_FECHA.format(evento.fecha)}: {nombreDe(evento.ejercicio_id)}</summary>
-							<p>{M.progreso.eventoZonas(evento.zonas.length > 0 ? evento.zonas.map((z) => etiquetaZona(z)).join(', ') : M.progreso.sinDetalle)}</p>
-							<p>{M.progreso.eventoEstado(evento.estado === ESTADO_EVENTO_BLOQUEADO ? M.progreso.estadoBloqueado : M.progreso.estadoResuelto)}</p>
-						</details>
+							<li>{M.progreso.reporteDolor(fechaEnPalabras(evento.fecha), nombreDe(evento.ejercicio_id), evento.zonas.map((z) => etiquetaZona(z).toLowerCase()), evento.estado === ESTADO_EVENTO_BLOQUEADO)}</li>
 						{/each}
-					</div>
+					</ul>
 				</section>
-			{/if}
-		</section>
+			</section>
+		{/if}
 	</div>
 {/if}

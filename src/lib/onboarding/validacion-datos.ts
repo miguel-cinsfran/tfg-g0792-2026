@@ -128,12 +128,12 @@ export interface ErroresDatos {
 // Mensajes de validación de datos personales. Fuente única: la página
 // de datos del onboarding y los componentes consumen estas constantes,
 // no literales repetidos.
-export const MENSAJE_NOMBRE_VACIO = 'Escribe tu nombre.';
-export const MENSAJE_EDAD_INVALIDA = 'Escribe tu edad en años, entre 14 y 100.';
+export const MENSAJE_NOMBRE_VACIO = 'Ingresa tu nombre.';
+export const MENSAJE_EDAD_INVALIDA = 'Ingresa tu edad en años, entre 14 y 100.';
 export const MENSAJE_PESO_INVALIDO =
-	'Escribe tu peso en kilos, entre 20 y 300, o déjalo vacío. Puedes usar un decimal para los gramos (por ejemplo 66,8).';
+	'Ingresa tu peso en kilos, entre 20 y 300, o déjalo vacío. Puedes usar un decimal para los gramos (por ejemplo 66,8).';
 export const MENSAJE_ALTURA_INVALIDA =
-	'Escribe tu altura en metros (por ejemplo 1,60), o déjala vacía.';
+	'Ingresa tu altura en metros (por ejemplo 1,60), o déjala vacía.';
 
 export const ERRORES_VACIOS: ErroresDatos = {
 	nombre: null,

@@ -21,7 +21,7 @@ export const CONSEJOS: Consejo[] = [
 	{
 		id: 'uso-02',
 		familia: 'uso_app',
-		texto: 'Al cambiar de pantalla, el foco va al título.'
+		texto: 'Al cambiar de pantalla, el foco se ubica en el título.'
 	},
 	{
 		id: 'uso-03',
@@ -31,17 +31,17 @@ export const CONSEJOS: Consejo[] = [
 	{
 		id: 'uso-04',
 		familia: 'uso_app',
-		texto: 'Todo funciona sin conexión: tus datos no salen del teléfono.'
+		texto: 'La app funciona sin conexión y tus datos se guardan solo en el teléfono.'
 	},
 	{
 		id: 'uso-05',
 		familia: 'uso_app',
-		texto: 'Después de terminar una serie puedes corregir la cantidad.'
+		texto: 'Durante el descanso puedes corregir la cantidad de la última serie.'
 	},
 	{
 		id: 'uso-06',
 		familia: 'uso_app',
-		texto: 'Si aparece dolor en un ejercicio, la sesión te ofrece otro en su lugar.'
+		texto: 'Si reportas dolor en un ejercicio, la app propone otro.'
 	},
 	{
 		id: 'uso-07',
@@ -51,16 +51,16 @@ export const CONSEJOS: Consejo[] = [
 	{
 		id: 'uso-08',
 		familia: 'uso_app',
-		texto: 'Puedes guardar una copia de tus datos desde Configuración y volver a cargarla.'
+		texto: 'Puedes exportar una copia de tus datos e importarla desde Configuración.'
 	},
 	{
 		id: 'uso-09',
 		familia: 'uso_app',
-		texto: 'En la portada, el botón atrás pide una segunda vez para salir.'
+		texto: 'En Inicio, toca Atrás dos veces para salir de la app.'
 	},
 	{
 		id: 'uso-10',
 		familia: 'uso_app',
-		texto: 'Los consejos se apagan desde Configuración.'
+		texto: 'Los consejos se desactivan en Configuración, Pantalla.'
 	}
 ];

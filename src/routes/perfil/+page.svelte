@@ -82,11 +82,7 @@
 			? fuera
 			: fuera.filter((p) => p !== 'PULL_H' && p !== 'PULL_V');
 		if (perfil.zonas_dolor_preexistente.length > 0 && restoFuera.length > 0) {
-			frases.push(
-				M.onboarding.resumen.fraseFueraPorDolor(
-					perfil.zonas_dolor_preexistente.map((z) => etiquetaZona(z).toLowerCase()).join(', '),
-				),
-			);
+			frases.push(M.perfil.resumen.fueraPorDolor);
 		}
 		return frases;
 	});
@@ -138,8 +134,7 @@
 			{@const imc = calcularImc(perfil.peso_kg, perfil.altura_cm)}
 			{#if imc !== null}
 				<Card titulo={M.perfil.resumen.imcTitulo}>
-					<p class="m-0 text-4xl font-bold font-mono tabular-nums">{M.perfil.resumen.imcValor(imc.valor)}</p>
-					<p class="m-0 text-text-secondary">{M.perfil.resumen.imcCategoria} {M.perfil.resumen.categoriaImc(imc.categoria)}.</p>
+					<p class="m-0 text-text-secondary"><span class="text-4xl font-bold font-mono tabular-nums">{M.perfil.resumen.imcValor(imc.valor)}</span>, {M.perfil.resumen.categoriaImc(imc.categoria)}</p>
 					<p class="m-0 text-sm text-text-secondary">{M.perfil.resumen.imcSalvedad}</p>
 				</Card>
 			{:else}

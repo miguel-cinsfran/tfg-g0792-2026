@@ -52,6 +52,5 @@
 <PruebaRepeticiones
 	ruta={RUTA}
 	campo="reps_push"
-	tituloComoHacer={M.onboarding.evaluacion.push.comoHacer}
 	descripcion={DESCRIPCION_FLEXIONES}
 />

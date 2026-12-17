@@ -4,6 +4,7 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
 	import { M } from '$lib/mensajes/ui';
+	import { rules } from '$lib/motor/reglas';
 	import { obtener, actualizar, pasoPendiente, puedeVisitar, pasoAnterior } from '$lib/onboarding/estado';
 	import {
 		entero,
@@ -52,7 +53,7 @@
 	let anunciado = $state(false);
 
 	const edadNumero = $derived(entero(edad) ?? 0);
-	const mayorDe40 = $derived(edadNumero >= 40);
+	const mayorDe40 = $derived(edadNumero >= rules.registro['RULE-AVISO-MEDICO-EDAD']);
 
 	$effect(() => {
 		if (mayorDe40 && !anunciado) {
@@ -165,13 +166,14 @@
 
 <form onsubmit={manejarEnvio} novalidate>
 	<div class="space-y-6">
-		<Card titulo={M.onboarding.datos.sobreTi}>
-			<div class="space-y-4">
+	<Card>
+		<div class="space-y-4">
 				<div>
-					<label for="nombre">Nombre</label>
+					<label id="etiqueta-nombre" for="nombre" aria-hidden="true">Nombre</label>
 					<input
 						type="text"
 						id="nombre"
+						aria-labelledby="etiqueta-nombre"
 						bind:value={nombre}
 						autocomplete="name"
 						autocapitalize="words"
@@ -185,19 +187,15 @@
 						</p>
 					{/if}
 				</div>
-			</div>
-		</Card>
-
-		<Card titulo={M.onboarding.datos.medidas}>
-			<div class="space-y-4">
 				<div>
-					<label for="edad">Edad</label>
+					<label id="etiqueta-edad" for="edad" aria-hidden="true">Edad</label>
 					<input
 						type="text"
 						inputmode="numeric"
 						pattern="[0-9]*"
 						autocomplete="off"
 						id="edad"
+						aria-labelledby="etiqueta-edad"
 						bind:value={edad}
 						aria-invalid={errorEdad !== null ? 'true' : undefined}
 						aria-describedby={errorEdad !== null ? 'error-edad' : undefined}
@@ -210,7 +208,7 @@
 					{/if}
 				</div>
 				<div>
-					<label for="peso">Peso</label>
+					<label id="etiqueta-peso" for="peso" aria-hidden="true">Peso</label>
 					<div class="flex items-center gap-2">
 						<input
 							type="text"
@@ -218,11 +216,12 @@
 							pattern="[0-9]+([.,][0-9])?"
 							autocomplete="off"
 							id="peso"
+							aria-labelledby="etiqueta-peso"
 							bind:value={peso}
 							aria-invalid={errorPeso !== null ? 'true' : undefined}
 							aria-describedby={'unidad-peso' + (errorPeso !== null ? ' error-peso' : '')}
 						/>
-						<span id="unidad-peso" class="text-text-secondary shrink-0">kg</span>
+						<span id="unidad-peso" aria-hidden="true" class="text-text-secondary shrink-0">kg</span>
 					</div>
 					{#if errorPeso}
 						<p id="error-peso" class="mt-1 text-sm text-error">
@@ -231,7 +230,7 @@
 					{/if}
 				</div>
 				<div>
-					<label for="altura">Altura</label>
+					<label id="etiqueta-altura" for="altura" aria-hidden="true">Altura</label>
 					<div class="flex items-center gap-2">
 						<input
 							type="text"
@@ -239,11 +238,12 @@
 							pattern="[0-9]*"
 							autocomplete="off"
 							id="altura"
+							aria-labelledby="etiqueta-altura"
 							bind:value={altura}
 							aria-invalid={errorAltura !== null ? 'true' : undefined}
 							aria-describedby={'unidad-altura' + (errorAltura !== null ? ' error-altura' : '')}
 						/>
-						<span id="unidad-altura" class="text-text-secondary shrink-0">cm</span>
+						<span id="unidad-altura" aria-hidden="true" class="text-text-secondary shrink-0">cm</span>
 					</div>
 					{#if errorAltura}
 						<p id="error-altura" class="mt-1 text-sm text-error">
@@ -251,12 +251,11 @@
 						</p>
 					{/if}
 				</div>
-			</div>
-		</Card>
-
-		{#if mayorDe40}
-			<p class="text-sm">{M.onboarding.datos.avisoEdad}</p>
-		{/if}
+		</div>
+	</Card>
+	{#if mayorDe40}
+		<p class="text-sm">{M.onboarding.datos.avisoEdad}</p>
+	{/if}
 	</div>
 </form>
 <BarraAccion>

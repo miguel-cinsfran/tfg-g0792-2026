@@ -46,10 +46,10 @@ const ETIQUETAS_OBJETIVO: Record<Objetivo, string> = {
 };
 
 const DESCRIPCIONES_OBJETIVO: Record<Objetivo, string> = {
-	fuerza: 'Pocas repeticiones de la variante más exigente que puedes hacer, con pausas largas',
-	hipertrofia: 'Ganar músculo con 8 a 12 repeticiones, cerca de tu límite',
+	fuerza: 'Pocas repeticiones de la variante más difícil que puedas hacer, con descansos largos',
+	hipertrofia: 'Aumento de masa muscular con 8 a 12 repeticiones, cerca de tu límite',
 	resistencia:
-		'Muchas repeticiones con pausas cortas. Si quieres bajar de peso, elige esta opción. El peso depende sobre todo de la alimentación',
+		'Muchas repeticiones con descansos cortos. Recomendado si quieres bajar de peso, aunque el peso depende sobre todo de la alimentación',
 };
 
 export function etiquetaObjetivo(objetivo: Objetivo): string {

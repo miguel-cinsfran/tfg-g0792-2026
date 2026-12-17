@@ -131,7 +131,7 @@ describe('Pagina de disclaimer', () => {
 		flushSync();
 
 		const TECNICA =
-			'La aplicación no ve cómo haces cada ejercicio: no usa la cámara ni sensores de movimiento. Cuidar la técnica, y decidir si cambias de variante o vuelves a activar un ejercicio en pausa, depende de ti.';
+			'La app no comprueba la técnica: no usa la cámara ni sensores de movimiento. La técnica, el cambio de variante y la reactivación de un ejercicio en pausa dependen de ti.';
 		expect(M.onboarding.disclaimer.tecnicaCuerpo).toBe(TECNICA);
 
 		const tarjeta = Array.from(document.body.querySelectorAll('section')).find((s) =>

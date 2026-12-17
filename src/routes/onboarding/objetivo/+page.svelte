@@ -12,6 +12,7 @@
 	import { etiquetaObjetivo, descripcionObjetivo } from '$lib/catalogo/etiquetas';
 
 	const RUTA = '/onboarding/objetivo';
+	const idTitulo = 'titulo-objetivo';
 
 	const OPCIONES = OBJETIVOS.map((obj) => ({
 		valor: obj,
@@ -60,11 +61,11 @@
 <svelte:head><title>{M.onboarding.objetivo.titulo}</title></svelte:head>
 
 <Cabecera onclick={atras}>
-	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.objetivo.titulo}</h1>
+	<h1 id="titulo-objetivo" tabindex="-1" bind:this={heading}>{M.onboarding.objetivo.titulo}</h1>
 </Cabecera>
 
 <GrupoSeleccion
-	leyenda={M.onboarding.objetivo.leyenda}
+	etiquetadoPor={idTitulo}
 	nombre="objetivo"
 	opciones={OPCIONES}
 	bind:valor={seleccionado}

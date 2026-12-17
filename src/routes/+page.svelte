@@ -17,7 +17,7 @@
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { etiquetaTipoSesion, etiquetaPatron } from '$lib/catalogo/etiquetas';
 	import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
-	import { M, formatearDias } from '$lib/mensajes/ui';
+	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
 	import Llama from '$lib/components/iconos/Llama.svelte';
@@ -55,7 +55,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerPerfil()).subscribe({
 			next: (v) => { perfil = v ?? null; },
-			error: () => { anunciarError('ERR-DB-READ'); },
+			error: (e) => { anunciarError('ERR-DB-READ', e); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -63,7 +63,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerEstadosTodos()).subscribe({
 			next: (v) => { estados = v; },
-			error: () => { anunciarError('ERR-DB-READ'); },
+			error: (e) => { anunciarError('ERR-DB-READ', e); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -71,7 +71,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerHistorial()).subscribe({
 			next: (v) => { historial = v; },
-			error: () => { anunciarError('ERR-DB-READ'); },
+			error: (e) => { anunciarError('ERR-DB-READ', e); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -79,7 +79,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerUltimaSesion()).subscribe({
 			next: (v) => { ultimaSesion = v ?? null; },
-			error: () => { anunciarError('ERR-DB-READ'); },
+			error: (e) => { anunciarError('ERR-DB-READ', e); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -88,20 +88,10 @@
 		enfocarPrincipal(heading);
 	});
 
-	// Se anuncia UNA vez por montaje: sin la guarda, cada emisión de los
-	// liveQuery re-dispara el anuncio (ruido para el lector de pantalla).
-	let dashboardAnunciado = false;
-	$effect(() => {
-		if (!dashboardAnunciado && perfil && estados && historial && ultimaSesion !== undefined) {
-			dashboardAnunciado = true;
-			anunciarPolite(M.inicio.anuncioInicioListo);
-		}
-	});
-
 	// La selección vive en el módulo (estable por arranque): $derived la
 	// lee una vez y queda fija para la visita.
 	let consejo = $derived(consejoDelArranque());
-	// 1,5 s dejan pasar la lectura del h1 y el anuncio de "Inicio listo".
+	// 1,5 s dejan pasar la lectura del h1 antes del consejo.
 	$effect(() => {
 		if (!consejo || !consejosActivados() || !anuncioConsejoActivado() || consejoAnunciado()) {
 			return;
@@ -129,8 +119,8 @@
 			await marcarResuelto(id, Date.now());
 			anunciarPolite(M.inicio.anuncioEjercicioHabilitado);
 			sonar('ejercicio-desbloqueado');
-		} catch {
-			anunciarError('ERR-DB-WRITE');
+		} catch (e) {
+			anunciarError('ERR-DB-WRITE', e);
 		} finally {
 			cargando = false;
 		}
@@ -142,8 +132,8 @@
 			await reprogramarRevision(id, Date.now());
 			anunciarPolite(M.inicio.anuncioRevisionReprogramada);
 			recomendacionMedica = true;
-		} catch {
-			anunciarError('ERR-DB-WRITE');
+		} catch (e) {
+			anunciarError('ERR-DB-WRITE', e);
 		} finally {
 			cargando = false;
 		}
@@ -171,8 +161,8 @@
 		{#if vencidos.length > 0 && !pospuestoLocal}
 			{@const bloqueado = vencidos[0]}
 			{@const ejercicio = obtenerEjercicio(bloqueado.ejercicio_id)}
-			<Card titulo={M.inicio.ejercicioBloqueadoTitulo}>
-				<p>{M.inicio.bloqueado(ejercicio?.nombre ?? bloqueado.ejercicio_id, bloqueado.razon_bloqueo?.replace(PREFIJO_RAZON_DOLOR, '') ?? M.inicio.zonaSinDetalle)}</p>
+			<Card titulo={M.inicio.ejercicioEnPausaTitulo}>
+				<p>{M.inicio.enPausa(bloqueado.razon_bloqueo?.replace(PREFIJO_RAZON_DOLOR, '') ?? M.inicio.zonaSinDetalle, ejercicio?.nombre ?? bloqueado.ejercicio_id)}</p>
 				<div class="flex flex-col gap-2 mt-2">
 					<Boton variante="primario" onclick={() => manejarResolver(bloqueado.ejercicio_id)} deshabilitado={cargando} silencioso>{M.inicio.botonSinDolor}</Boton>
 					<Boton variante="secundario" onclick={() => manejarReprogramar(bloqueado.ejercicio_id)} deshabilitado={cargando}>{M.inicio.botonSigueMolestando}</Boton>
@@ -202,26 +192,21 @@
 				</Card>
 			{/if}
 		</section>
-		<Card titulo={M.inicio.progresoTitulo}>
-			<div class="flex items-center gap-2 tabular-nums">
-				<Calendario />
-				<p class="m-0">{perfil.fecha_primera_sesion === null ? M.inicio.semanaSinEmpezar : M.inicio.semana(numeroSemana(perfil.fecha_primera_sesion, Date.now()))}</p>
-			</div>
-			{#if completadas > 0}
-				{@const progreso = contarProgresoSemana(historial, perfil.dias_semana, Date.now())}
-				<p class="m-0 tabular-nums">{M.sesion.progresoCierre(progreso.hechas, progreso.meta)}</p>
+		{#if completadas > 0 && perfil.fecha_primera_sesion !== null}
+			{@const progreso = contarProgresoSemana(historial, perfil.dias_semana, Date.now())}
+			<Card titulo={M.inicio.progresoTitulo}>
+				<div class="flex items-center gap-2 tabular-nums">
+					<Calendario />
+					<p class="m-0">{M.inicio.progresoResumen(numeroSemana(perfil.fecha_primera_sesion, Date.now()), progreso.hechas, progreso.meta)}</p>
+				</div>
 				{#if racha > 0}
 					<div class="flex items-center gap-2 tabular-nums">
 						<Llama clase="text-naranja" />
-						<p class="m-0"><span class="text-naranja">{M.sesion.rachaCierre(racha)}</span></p>
+						<p class="m-0"><span class="text-naranja">{M.inicio.racha(racha)}</span></p>
 					</div>
-				{:else if progreso.hechas === 0}
-					<p class="m-0 tabular-nums">{M.inicio.sinRacha(formatearDias(perfil.dias_semana))}</p>
 				{/if}
-			{:else}
-				<p class="m-0">{M.progreso.sinSesiones}</p>
-			{/if}
-		</Card>
+			</Card>
+		{/if}
 		{#if consejo && consejosActivados()}
 			<Card titulo={M.inicio.consejo.titulo}>
 				<p>{consejo.texto}</p>

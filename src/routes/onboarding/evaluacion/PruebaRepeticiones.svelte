@@ -6,7 +6,6 @@
 	import { entero, validarConteo } from '$lib/onboarding/validacion-datos';
 	import type { DescripcionPropioceptiva } from '$lib/motor/schema';
 	import Boton from '$lib/components/Boton.svelte';
-	import Card from '$lib/components/Card.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
 
@@ -14,12 +13,10 @@
 	// igual en las tres pruebas y la guarda queda en cada página.
 	let {
 		campo,
-		tituloComoHacer,
 		descripcion
 	}: {
 		ruta: string;
 		campo: 'reps_push' | 'reps_pull' | 'reps_legs';
-		tituloComoHacer: string;
 		descripcion: DescripcionPropioceptiva;
 	} = $props();
 
@@ -63,12 +60,10 @@
 </script>
 
 <div class="space-y-6">
-	<Card titulo={tituloComoHacer}>
-		<DescripcionEjercicio descripcion={descripcion} plegarClaves />
-	</Card>
+	<DescripcionEjercicio descripcion={descripcion} encabezado="h2" plegarClaves />
 
-	<Card titulo={M.onboarding.evaluacion.comun.tituloConteo}>
-		<label for="reps-input" class="block text-text-primary">
+	<div>
+		<label id="etiqueta-reps" for="reps-input" class="block text-text-primary" aria-hidden="true">
 			{M.onboarding.evaluacion.comun.preguntaRepeticiones}
 		</label>
 		<input
@@ -79,15 +74,15 @@
 			pattern="[0-9]*"
 			autocomplete="off"
 			bind:value={valor}
+			aria-labelledby="etiqueta-reps"
 			aria-invalid={error !== null ? 'true' : undefined}
 			aria-describedby={error !== null ? 'error-reps' : undefined}
 			class="mt-2 text-2xl font-bold tabular-nums font-mono"
 		/>
-		<p class="mt-1 text-sm text-text-secondary">{M.onboarding.evaluacion.comun.rangoValido}</p>
 		{#if error}
 			<p id="error-reps" class="mt-1 text-sm text-error">{error}</p>
 		{/if}
-	</Card>
+	</div>
 
 	<!-- "No puedo" es una respuesta, no avance: queda con el grupo, NO en la barra. -->
 	<div class="mt-4">

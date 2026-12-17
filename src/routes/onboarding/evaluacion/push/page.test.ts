@@ -113,7 +113,7 @@ describe('Pagina de evaluacion push', () => {
 		// Mismo tick: el anuncio corre sin esperar el flush que nace el párrafo.
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledTimes(1);
 		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
-			'Escribe cuántas repeticiones hiciste, o usa «No puedo hacer ninguna».'
+			'Ingresa un número entre 0 y 300, o toca «No puedo hacer ninguna».'
 		);
 		// El error va por assertive, no por polite.
 		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalled();
@@ -122,7 +122,7 @@ describe('Pagina de evaluacion push', () => {
 
 		const parrafo = document.body.querySelector('#error-reps');
 		expect(parrafo?.textContent).toBe(
-			'Escribe cuántas repeticiones hiciste, o usa «No puedo hacer ninguna».'
+			'Ingresa un número entre 0 y 300, o toca «No puedo hacer ninguna».'
 		);
 		expect(document.getElementById('reps-input')).toBe(document.activeElement);
 	});
@@ -182,7 +182,7 @@ describe('Pagina de evaluacion push - "No puedo hacer ninguna"', () => {
 		expect(estadoMock.actualizarMock).toHaveBeenCalledWith({ reps_push: 0 });
 		expect((document.getElementById('reps-input') as HTMLInputElement).value).toBe('0');
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
-			'Anotado: ninguna. Toca «Continuar» para seguir.'
+			'Registrado: ninguna. Toca «Continuar».'
 		);
 		expect(document.activeElement).toBe(document.getElementById('continuar'));
 	});
@@ -240,7 +240,7 @@ describe('Pagina de evaluacion push - conteo de preguntas', () => {
 		instancia = mount(PaginaPushEvaluacion, { target: document.body });
 		flushSync();
 
-		expect(document.body.textContent).toContain('Últimas cuatro preguntas');
+		expect(document.body.textContent).toContain('Faltan cuatro pruebas físicas breves.');
 	});
 
 	it('sin anclaje: ultimas tres preguntas', () => {
@@ -248,8 +248,8 @@ describe('Pagina de evaluacion push - conteo de preguntas', () => {
 		instancia = mount(PaginaPushEvaluacion, { target: document.body });
 		flushSync();
 
-		expect(document.body.textContent).toContain('Últimas tres preguntas');
-		expect(document.body.textContent).not.toContain('Últimas cuatro preguntas');
+		expect(document.body.textContent).toContain('Faltan tres pruebas físicas breves.');
+		expect(document.body.textContent).not.toContain('Faltan cuatro pruebas físicas breves.');
 	});
 
 	it('con tres grupos salteados por dolor: ultima pregunta en singular', () => {
@@ -258,7 +258,7 @@ describe('Pagina de evaluacion push - conteo de preguntas', () => {
 		instancia = mount(PaginaPushEvaluacion, { target: document.body });
 		flushSync();
 
-		expect(document.body.textContent).toContain('Última pregunta');
-		expect(document.body.textContent).not.toContain('Últimas');
+		expect(document.body.textContent).toContain('Falta una prueba física breve.');
+		expect(document.body.textContent).not.toContain('Faltan');
 	});
 });

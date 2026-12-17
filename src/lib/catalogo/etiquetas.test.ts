@@ -32,13 +32,13 @@ describe('etiquetaPatron', () => {
 describe('descripcionObjetivo', () => {
 	it('cada objetivo dice lo que el motor hace', () => {
 		expect(descripcionObjetivo('fuerza')).toBe(
-			'Pocas repeticiones de la variante más exigente que puedes hacer, con pausas largas',
+			'Pocas repeticiones de la variante más difícil que puedas hacer, con descansos largos',
 		);
 		expect(descripcionObjetivo('hipertrofia')).toBe(
-			'Ganar músculo con 8 a 12 repeticiones, cerca de tu límite',
+			'Aumento de masa muscular con 8 a 12 repeticiones, cerca de tu límite',
 		);
 		expect(descripcionObjetivo('resistencia')).toBe(
-			'Muchas repeticiones con pausas cortas. Si quieres bajar de peso, elige esta opción. El peso depende sobre todo de la alimentación',
+			'Muchas repeticiones con descansos cortos. Recomendado si quieres bajar de peso, aunque el peso depende sobre todo de la alimentación',
 		);
 	});
 

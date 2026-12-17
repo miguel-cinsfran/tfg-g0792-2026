@@ -8,6 +8,8 @@
 	import RouteAnnouncer from '$lib/a11y/RouteAnnouncer.svelte';
 	import AvisoVisible from '$lib/a11y/AvisoVisible.svelte';
 	import { mensajePara } from '$lib/errores/mensajes';
+	import { guardarError } from '$lib/errores/registro';
+	import { instalarCapturaGlobal } from '$lib/errores/captura-global';
 	import { M } from '$lib/mensajes/ui';
 	import { sonar } from '$lib/sonido/reproducir';
 	import { reproducirFondo, pausar as pausarMusica, reanudar as reanudarMusica } from '$lib/sonido/musica';
@@ -32,6 +34,7 @@
 	let dobleAtrasArmado: 'desarmado' | 'armado' = 'desarmado';
 	let timerDobleAtras: ReturnType<typeof setTimeout> | null = null;
 	let detenerEscuchaAspecto: (() => void) | null = null;
+	let detenerCapturaGlobal: (() => void) | null = null;
 
 	// Traemos a la vista cada focusin porque el WebView no scrollea solo
 	// con TalkBack. 'nearest' es idempotente y respeta el scroll-padding
@@ -136,6 +139,7 @@
 	}
 
 	onMount(async () => {
+		detenerCapturaGlobal = instalarCapturaGlobal();
 		sonar('inicio-app');
 
 		await limpiarServiceWorkerNativo();
@@ -149,6 +153,7 @@
 	});
 
 	onDestroy(() => {
+		detenerCapturaGlobal?.();
 		document.removeEventListener('focusin', onFocusIn);
 		detenerEscuchaAspecto?.();
 		detenerEscuchaAspecto = null;
@@ -218,8 +223,12 @@
 	// del sistema agrandada el pb-24 fijo no alcanzaba y el final del
 	// contenido quedaba tapado. Mismo patrón que BarraAccion.
 	let altoBarra = $state(0);
+	// El relleno final de <main> cubre ambas barras. Cada una publica su
+	// altura como variable en el documento; el mayor de los dos espacios
+	// deja la reserva al final del flujo, sin un div que abra un hueco
+	// entre el contenido y lo que sigue.
 	let rellenoInferior = $derived(
-		mostrarBarraPestanas && altoBarra > 0 ? `calc(${altoBarra}px + 1.5rem)` : '6rem',
+		`max(${mostrarBarraPestanas && altoBarra > 0 ? `calc(${altoBarra}px + 1.5rem)` : '6rem'}, calc(var(--alto-barra-accion, 0px) + 1.5rem))`,
 	);
 
 	// El control enfocado por el lector tampoco debe quedar tapado: el
@@ -234,6 +243,12 @@
 			document.documentElement.style.removeProperty('--espacio-barra-pestanas');
 			document.documentElement.style.removeProperty('--alto-barra-pestanas');
 		}
+	});
+
+	// El error de arranque no pasa por textoDeError: data.error ya es el
+	// código y la pantalla fatal no monta el resto de la interfaz.
+	$effect(() => {
+		if (data?.error) guardarError({ code: data.error }, undefined, data.error);
 	});
 
 	$effect(() => {
@@ -325,3 +340,13 @@
 		</nav>
 	{/if}
 {/if}
+
+<style>
+	/* Con la ventana baja la barra vuelve al flujo: no se reserva su alto
+	   aunque siga publicándolo para el aviso visible. */
+	@media (max-height: 640px) {
+		main {
+			--alto-barra-accion: 0px;
+		}
+	}
+</style>

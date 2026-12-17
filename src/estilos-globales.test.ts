@@ -20,6 +20,11 @@ describe('estilos globales (app.css)', () => {
 		expect(bloque(selector)).toMatch(/overflow-wrap:\s*break-word/);
 	});
 
+	it.each(['h1', 'h2', 'h3'])('%s no parte palabras con guion (hyphens: manual)', (selector) => {
+		expect(bloque(selector)).toMatch(/hyphens:\s*manual/);
+		expect(bloque(selector)).not.toMatch(/hyphens:\s*auto/);
+	});
+
 	// Las view transitions de ruta están declaradas en CSS: sin estas
 	// reglas, startViewTransition produce el fundido por defecto que se
 	// lee como web. El desplazamiento lateral va en los keyframes.

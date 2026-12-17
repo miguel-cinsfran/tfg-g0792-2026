@@ -11,6 +11,7 @@
 	import { etiquetaZona } from '$lib/catalogo/etiquetas';
 
 	const RUTA = '/onboarding/dolor-preexistente';
+	const idTitulo = 'titulo-dolor';
 
 	let heading = $state<HTMLElement>();
 	let zonas = $state<Zona[]>([]);
@@ -47,7 +48,7 @@
 <svelte:head><title>{M.onboarding.dolor.titulo}</title></svelte:head>
 
 <Cabecera onclick={atras}>
-	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.dolor.titulo}</h1>
+	<h1 id="titulo-dolor" tabindex="-1" bind:this={heading}>{M.onboarding.dolor.titulo}</h1>
 </Cabecera>
 
 <p id="explicacion-dolor" class="mt-3 text-sm text-text-secondary">
@@ -55,7 +56,7 @@
 </p>
 
 <GrupoSeleccionMultiple
-	leyenda={M.onboarding.dolor.leyenda}
+	etiquetadoPor={idTitulo}
 	nombre="zonas_dolor"
 	opciones={ZONAS.map((zona) => ({ valor: zona, etiqueta: etiquetaZona(zona) }))}
 	bind:valores={zonas}

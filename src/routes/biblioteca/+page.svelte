@@ -14,7 +14,8 @@
 	import { obtenerEstadosBloqueados } from '$lib/db/estado';
 	import { obtenerPerfil } from '$lib/db/perfil';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
-	import { mensajePara, CODIGO_LECTURA_FALLIDA } from '$lib/errores/mensajes';
+	import { CODIGO_LECTURA_FALLIDA } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import {
 		registrarOrigenDetalle,
@@ -52,7 +53,7 @@
 	$effect(() => {
 		const sub = liveQuery(() => obtenerEstadosBloqueados()).subscribe({
 			next: (lista) => { bloqueos = new Map(lista.map((b) => [b.ejercicio_id, b])); },
-			error: () => { anunciarAssertive(mensajePara(CODIGO_LECTURA_FALLIDA)); },
+			error: (e) => { anunciarAssertive(textoDeError(e, CODIGO_LECTURA_FALLIDA)); },
 		});
 		return () => sub.unsubscribe();
 	});
@@ -112,11 +113,6 @@
 			<h2 id="patron-{grupo.patron}">
 				{capitalizar(etiquetaPatron(grupo.patron))}
 			</h2>
-			{#if grupo.ejercicios.length > 1}
-				<p class="m-0 text-sm font-normal text-text-secondary">
-					{grupo.ejercicios.length} ejercicios
-				</p>
-			{/if}
 		</div>
 		<!-- Un bloque por grupo: las filas se separan con divide, sin fondo
 		     ni borde propios. El anillo de foco va hacia adentro para que
@@ -127,6 +123,7 @@
 					<button
 						type="button"
 						id="ej-{ej.id}"
+						aria-label={M.biblioteca.nombreFila(ej.nombre, segundaLinea(ej, bloqueos.has(ej.id)))}
 						class="w-full min-h-12 flex items-center gap-3 text-left px-4 py-3 transition-colors hover:bg-surface-raised active:bg-surface-raised focus-visible:outline-2 focus-visible:outline-acento focus-visible:-outline-offset-2 group"
 						onclick={() => abrir(ej)}
 					>

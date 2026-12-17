@@ -137,6 +137,8 @@ globalThis.ResizeObserver =
 	ResizeObserverStub as unknown as typeof ResizeObserver;
 
 import Layout from './+layout.svelte';
+import { mensajePara } from '$lib/errores/mensajes';
+import { leerErrores } from '$lib/errores/registro';
 import { guardarAspecto } from '$lib/aspecto/aspecto';
 import {
 	marcarProximaComoVolver,
@@ -868,5 +870,59 @@ describe('Pausa de la música (+layout.svelte)', () => {
 
 		alCambiarEstado({ isActive: true });
 		expect(estadoMock.reanudarMusicaMock).toHaveBeenCalledOnce();
+	});
+});
+
+describe('Captura de errores inesperados (+layout.svelte)', () => {
+	let instancia: ReturnType<typeof mount> | null = null;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.esPlataformaNativa = false;
+		estadoMock.sonarMock.mockReset();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = null;
+	});
+
+	it('guarda el código del error de arranque', () => {
+		localStorage.clear();
+		const children = (() => {}) as unknown as ComponentProps<
+			typeof Layout
+		>['children'];
+		instancia = mount(Layout, {
+			target: document.body,
+			props: { data: { error: 'ERR-BOOT-DEXIE' }, children }
+		});
+		flushSync();
+
+		expect(leerErrores().at(-1)?.codigo).toBe('ERR-BOOT-DEXIE');
+	});
+
+	it('instala la captura al montar y la quita al desmontar', async () => {
+		instancia = montar('/');
+		const ahora = Date.now();
+		const reloj = vi.spyOn(Date, 'now').mockReturnValue(ahora);
+
+		window.dispatchEvent(new Event('unhandledrejection'));
+		const region = document.body.querySelector('#live-assertive');
+		await vi.waitFor(() =>
+			expect(region?.textContent).toBe(mensajePara('ERR-INESPERADO'))
+		);
+
+		unmount(instancia);
+		instancia = null;
+
+		const regionPropia = document.createElement('div');
+		regionPropia.id = 'live-assertive';
+		document.body.appendChild(regionPropia);
+		reloj.mockReturnValue(ahora + 10000);
+		window.dispatchEvent(new Event('unhandledrejection'));
+		await new Promise((r) => setTimeout(r, 120));
+
+		expect(regionPropia.textContent).toBe('');
+		reloj.mockRestore();
 	});
 });

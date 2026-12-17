@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { M } from '$lib/mensajes/ui';
 
-// Recorrido estructural de las 23 pantallas con cabecera: lee cada
+// Recorrido estructural de las 27 pantallas con cabecera: lee cada
 // archivo de ruta como texto (patrón de contraste-tokens.test.ts) y
 // fija el contrato de la cabecera unificada. El orden real del DOM lo
 // cubre Cabecera.test.ts; acá se fija que la pantalla usa el componente
@@ -15,7 +15,7 @@ type Pantalla = {
 	// {#if}/{:else} excluyentes (un solo h1 renderizado).
 	titulos: string[];
 	// El h1 no lleva bind:this (el foco va a una subvista, como en la
-	// sesión, cuyo componente de cierre enfoca su h2).
+	// sesión, cuyo componente de cierre enfoca su h1).
 	sinBinding?: boolean;
 	// La rama de cierre queda fuera de la Cabecera: en CIERRE no hay
 	// botón de salida a propósito.
@@ -77,7 +77,7 @@ const PANTALLAS: Pantalla[] = [
 		titulos: ['{M.configuracion.borrarConfirmar.titulo}'],
 	},
 	{ ruta: 'config/audio', titulos: ['{M.configuracion.audio.titulo}'] },
-	{ ruta: 'config/acerca', titulos: ['{M.configuracion.acerca.titulo}'] },
+	{ ruta: 'config/reportar', titulos: ['{M.configuracion.reportar.titulo}'] },
 	{
 		ruta: 'config/equipamiento',
 		titulos: [
@@ -90,8 +90,16 @@ const PANTALLAS: Pantalla[] = [
 		'{M.configuracion.indice.titulo}',
 		'{M.configuracion.indice.titulo}',
 		'{M.configuracion.indice.titulo}',
-		'{M.configuracion.indice.titulo}',
 	] },
+	{ ruta: 'config/plan', titulos: [
+		'{M.configuracion.indice.plan.titulo}',
+		'{M.configuracion.indice.plan.titulo}',
+		'{M.configuracion.indice.plan.titulo}',
+		'{M.configuracion.indice.plan.titulo}',
+	] },
+	{ ruta: 'config/sesion', titulos: ['{M.configuracion.indice.sesion.titulo}'] },
+	{ ruta: 'config/pantalla', titulos: ['{M.configuracion.indice.pantalla.titulo}'] },
+	{ ruta: 'config/tus-datos', titulos: ['{M.configuracion.indice.tusDatos.titulo}'] },
 	{ ruta: 'config/aspecto', titulos: ['{M.configuracion.aspecto.titulo}'] },
 	{ ruta: 'config/importar', titulos: ['{M.configuracion.importar.titulo}'] },
 	{ ruta: 'config/rehacer', titulos: ['{M.configuracion.rehacer.titulo}'] },
@@ -129,18 +137,22 @@ const RETORNOS: Retorno[] = [
 	{ ruta: 'biblioteca/[id]', destino: '/biblioteca' },
 	{ ruta: 'sesion', destino: '/' },
 	{ ruta: 'config/audio', destino: '/config' },
-	{ ruta: 'config/acerca', destino: '/config' },
+	{ ruta: 'config/reportar', destino: '/config' },
 	{ ruta: 'config', destino: '/perfil' },
-	{ ruta: 'config/aspecto', destino: '/config' },
-	{ ruta: 'config/borrar', destino: '/config' },
+	{ ruta: 'config/aspecto', destino: '/config/pantalla' },
+	{ ruta: 'config/borrar', destino: '/config/tus-datos' },
 	{ ruta: 'config/borrar/confirmar', destino: '/config/borrar' },
-	{ ruta: 'config/datos', destino: '/config' },
+	{ ruta: 'config/datos', destino: '/config/plan' },
 	{ ruta: 'config/dolor', destino: '/config' },
-	{ ruta: 'config/equipamiento', destino: '/config' },
-	{ ruta: 'config/importar', destino: '/config' },
-	{ ruta: 'config/objetivo', destino: '/config' },
-	{ ruta: 'config/rehacer', destino: '/config' },
+	{ ruta: 'config/equipamiento', destino: '/config/plan' },
+	{ ruta: 'config/importar', destino: '/config/tus-datos' },
+	{ ruta: 'config/objetivo', destino: '/config/plan' },
+	{ ruta: 'config/rehacer', destino: '/config/plan' },
 	{ ruta: 'config/rehacer/confirmar', destino: '/config/rehacer' },
+	{ ruta: 'config/plan', destino: '/config' },
+	{ ruta: 'config/sesion', destino: '/config' },
+	{ ruta: 'config/pantalla', destino: '/config' },
+	{ ruta: 'config/tus-datos', destino: '/config' },
 ];
 
 describe('cabecera unificada en las pantallas con cabecera', () => {
@@ -188,12 +200,33 @@ describe('cabecera unificada en las pantallas con cabecera', () => {
 			}
 
 			// El foco a la pantalla sigue vivo aunque el h1 no se bindee:
-			// el componente del cierre enfoca su h2 y la página lo monta.
+			// el componente del cierre enfoca su h1 y la página lo monta.
 			if (pantalla.sinBinding) {
 				const componente = readFileSync('src/lib/components/CierreSesion.svelte', 'utf-8');
 				expect(componente).toMatch(/bind:this=\{refCierre\}/);
 				expect(archivo).toMatch(/<\s*CierreSesion\b/);
 			}
+		});
+	}
+});
+
+describe('etiquetadoPor nombra un encabezado presente', () => {
+	const PANTALLAS_CON_GRUPO = [
+		'config/aspecto',
+		'config/objetivo',
+		'config/dolor',
+		'onboarding/objetivo',
+		'onboarding/dolor-preexistente',
+	];
+
+	for (const ruta of PANTALLAS_CON_GRUPO) {
+		it(`${ruta} apunta al encabezado que da nombre al grupo`, () => {
+			const archivo = readFileSync(`src/routes/${ruta}/+page.svelte`, 'utf-8');
+			const id = archivo.match(/const idTitulo = '([^']+)'/)?.[1];
+			expect(id, 'declara el id del encabezado').toBeDefined();
+			expect(archivo, 'el id pertenece a un encabezado de la pantalla').toMatch(
+				new RegExp(`<h[12] id="${id}"`),
+			);
 		});
 	}
 });

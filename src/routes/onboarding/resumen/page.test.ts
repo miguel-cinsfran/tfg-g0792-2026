@@ -257,7 +257,7 @@ describe('Resumen: contenido del alta', () => {
 		instancia = mount(PaginaResumen, { target: document.body });
 		flushSync();
 
-		expect(texto()).toContain('Tu nivel es intermedio: es el que más se repitió en tus cuatro pruebas.');
+		expect(texto()).toContain('Es el resultado más frecuente de tus cuatro pruebas.');
 		expect(texto()).toContain('Empujar: 15 flexiones');
 		expect(texto()).toContain('Tirar: 10 repeticiones de remo');
 		expect(texto()).toContain('Piernas: 20 sentadillas');
@@ -273,11 +273,11 @@ describe('Resumen: contenido del alta', () => {
 		instancia = mount(PaginaResumen, { target: document.body });
 		flushSync();
 
-		expect(texto()).toContain('Tirar: no se probó, no tienes barra ni anclaje.');
+		expect(texto()).toContain('Tirar: prueba omitida, sin barra ni anclaje.');
 		expect(texto()).toContain(
-			'Tu plan no incluye ejercicios de tirar porque necesitan una barra o un anclaje.'
+			'Tu plan no incluye ejercicios de tirar porque requieren una barra o un anclaje.'
 		);
-		expect(texto()).toContain('en tus tres pruebas');
+		expect(texto()).toContain('de tus tres pruebas');
 	});
 
 	it('con dolor en munecas: Empujar no se probo y el plan lo dice con su causa', () => {
@@ -288,9 +288,9 @@ describe('Resumen: contenido del alta', () => {
 		instancia = mount(PaginaResumen, { target: document.body });
 		flushSync();
 
-		expect(texto()).toContain('Empujar: no se probó por el dolor en muñecas.');
+		expect(texto()).toContain('Empujar: prueba omitida por dolor en muñecas.');
 		expect(texto()).toContain(
-			'Tu plan deja fuera los ejercicios que cargan las zonas con dolor que marcaste: muñecas.'
+			'Tu plan no incluye los ejercicios que involucran tus zonas con dolor: muñecas.'
 		);
 	});
 });

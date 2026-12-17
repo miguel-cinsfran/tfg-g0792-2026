@@ -97,6 +97,32 @@ describe('Perfil - Tu plan', () => {
 		expect(texto()).toContain(M.perfil.resumen.imcValor(22.9));
 	});
 
+	it('el IMC y la categoría se leen en un solo párrafo con salvedad corta', async () => {
+		estadoMock.perfil = perfilBase({ peso_kg: 70, altura_cm: 175 });
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain('22,9, normal');
+		});
+		const parrafo = [...document.body.querySelectorAll('p')].find((p) =>
+			p.textContent?.includes('22,9')
+		);
+		expect(parrafo?.textContent).toBe('22,9, normal');
+		expect(texto()).toContain('Es un indicador general y no mide la grasa corporal.');
+	});
+
+	it('con dolor que deja ejercicios afuera no vuelve a nombrar las zonas', async () => {
+		estadoMock.perfil = perfilBase({ tiene_anclaje: true, zonas_dolor_preexistente: ['muñecas'] });
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain('Tu plan no incluye los ejercicios que involucran esas zonas.');
+		});
+		expect(texto()).not.toContain('zonas con dolor que marcaste');
+	});
+
 	it('sin peso dice que falta el peso sin nombrar la altura', async () => {
 		const sinPeso = { ...perfilBase({ altura_cm: 175 }) };
 		delete sinPeso.peso_kg;
@@ -143,7 +169,7 @@ describe('Perfil - Tu plan', () => {
 		});
 		await vi.waitFor(() => {
 			expect(texto()).toContain(
-				'Tu plan no incluye ejercicios de tirar porque necesitan una barra o un anclaje.'
+				'Tu plan no incluye ejercicios de tirar porque requieren una barra o un anclaje.'
 			);
 		});
 	});

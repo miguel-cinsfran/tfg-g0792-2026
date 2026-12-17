@@ -12,7 +12,7 @@
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import type { Zona } from '$lib/motor/schema';
-	import { mensajePara } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import { M, formatearTiempo } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
@@ -217,8 +217,8 @@
 		try {
 			await finalizar(obtener(), Date.now());
 			goto(resolve('/sesion'));
-		} catch {
-			const msg = mensajePara('ERR-DB-WRITE');
+		} catch (e) {
+			const msg = textoDeError(e, 'ERR-DB-WRITE');
 			anunciarAssertive(msg);
 			errorMsg = msg;
 			finalizando = false;
@@ -239,7 +239,7 @@
 				{M.onboarding.resumen.nivel[resultado.nivel_global]}
 			</p>
 			<p class="m-0 mt-2">
-				{M.onboarding.resumen.fraseNivel(resultado.nivel_global, pruebasHechas)}
+				{M.onboarding.resumen.fraseNivel(pruebasHechas)}
 			</p>
 		</Card>
 
