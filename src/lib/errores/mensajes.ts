@@ -3,21 +3,25 @@
 
 const mensajes: Record<string, string> = {
 	'ERR-BOOT-CATALOGO':
-		'No se pudo cargar el catálogo de ejercicios. Reinstala la aplicación.',
+		'No se pudo cargar el catálogo de ejercicios. Cierra la app y vuelve a abrirla. Si el error continúa, instala de nuevo la última versión.',
 	'ERR-BOOT-DEXIE':
-		'La base de datos local no responde. Cierra la aplicación y vuelve a abrirla.',
+		'La base de datos local no responde. Cierra la app y vuelve a abrirla.',
 	'ERR-BOOT-CONSTANTES':
-		'Error interno al cargar las reglas de entrenamiento. Reinstala la aplicación.',
+		'No se pudieron cargar las reglas de entrenamiento. Cierra la app y vuelve a abrirla. Si el error continúa, instala de nuevo la última versión.',
 	'ERR-DB-WRITE':
 		'No se pudieron guardar los datos. Inténtalo de nuevo.',
 	'ERR-DB-READ':
 		'No se pudieron leer los datos. Inténtalo de nuevo.',
 	'ERR-IMPORT-INVALID':
-		'El archivo no tiene el formato esperado. Revísalo e inténtalo de nuevo.',
+		'El archivo no tiene el formato esperado. Elige otro archivo.',
 	'ERR-IMPORT-VERSION':
-		'El archivo corresponde a una versión anterior de la aplicación. Genera una exportación nueva.',
+		'El archivo es de una versión anterior de la app. Exporta una copia nueva.',
 	'ERR-IMPORT-NO-BACKUP':
-		'El archivo no es una copia de seguridad de la aplicación. Elige el archivo que generaste desde Exportar mis datos.',
+		'El archivo no es una copia de seguridad de la app. Elige el archivo creado con «Exportar tus datos».',
+	'ERR-IMPORT-TAMANO':
+		'El archivo es demasiado grande para ser una copia de seguridad de la app. Elige el archivo creado con «Exportar tus datos».',
+	'ERR-INESPERADO':
+		'Se produjo un error. Si la app no responde, vuelve a Inicio.',
 };
 
 // Códigos de fallback que las rutas usan al traducir un error: la

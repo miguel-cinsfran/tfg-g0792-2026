@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { anunciarError } from './anunciar';
 import { mensajePara } from './mensajes';
+import { leerErrores } from './registro';
 
 const { anunciarAssertiveMock, sonarMock } = vi.hoisted(() => ({
 	anunciarAssertiveMock: vi.fn(),
@@ -49,5 +50,11 @@ describe('anunciarError', () => {
 		const anunciarOrder = anunciarAssertiveMock.mock.invocationCallOrder[0];
 		const sonarOrder = sonarMock.mock.invocationCallOrder[0];
 		expect(anunciarOrder).toBeLessThan(sonarOrder);
+	});
+
+	it('guarda el código que anuncia cuando llega el error original', () => {
+		anunciarError('ERR-DB-READ', new Error('fallo de lectura'));
+
+		expect(leerErrores().at(-1)?.codigo).toBe('ERR-DB-READ');
 	});
 });
