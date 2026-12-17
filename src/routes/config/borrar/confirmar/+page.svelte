@@ -4,7 +4,8 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
-	import { mensajePara, CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import { restablecerBase } from '$lib/db/perfil';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
@@ -29,7 +30,7 @@
 		avisar(M.configuracion.borrarConfirmar.avisoBorrado, 'exito', 'papelera');
 			goto(resolve('/onboarding'));
 		} catch (e) {
-			errorEscritura = mensajePara((e as { code?: string }).code ?? CODIGO_ESCRITURA_FALLIDA);
+			errorEscritura = textoDeError(e, CODIGO_ESCRITURA_FALLIDA);
 			anunciarAssertive(errorEscritura);
 		} finally {
 			guardando = false;
@@ -41,7 +42,7 @@
 	}
 
 	function conservar() {
-		goto(resolve('/config'));
+		goto(resolve('/config/tus-datos'));
 	}
 </script>
 
@@ -50,12 +51,11 @@
 <Cabecera onclick={volverAlPasoAnterior}>
 	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.borrarConfirmar.titulo}</h1>
 </Cabecera>
-<h2>{M.configuracion.borrarConfirmar.estasSeguro}</h2>
 <p>{M.configuracion.borrarConfirmar.explicacion}</p>
 {#if errorEscritura !== null}
 	<p>{errorEscritura}</p>
 {/if}
 <div class="mt-6 flex flex-col gap-2">
-	<Boton variante="secundario" onclick={conservar} deshabilitado={guardando}>{M.configuracion.borrarConfirmar.botonConservar}</Boton>
-	<Boton variante="primario" onclick={confirmar} deshabilitado={guardando} silencioso>{M.configuracion.borrarConfirmar.botonConfirmar}</Boton>
+	<Boton variante="primario" onclick={conservar} deshabilitado={guardando}>{M.configuracion.borrarConfirmar.botonConservar}</Boton>
+	<Boton variante="secundario" onclick={confirmar} deshabilitado={guardando} silencioso>{M.configuracion.borrarConfirmar.botonConfirmar}</Boton>
 </div>

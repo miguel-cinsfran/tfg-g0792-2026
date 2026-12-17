@@ -159,4 +159,12 @@ describe('Pagina de configuracion de objetivo', () => {
 		});
 		expect(estadoMock.gotoMock).not.toHaveBeenCalled();
 	});
+
+	it('el Atrás vuelve a Tu plan', () => {
+		instancia = mount(PaginaObjetivo, { target: document.body });
+		flushSync();
+
+		(document.querySelector('header button') as HTMLButtonElement).click();
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+	});
 });

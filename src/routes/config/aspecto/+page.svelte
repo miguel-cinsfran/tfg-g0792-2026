@@ -14,6 +14,7 @@
 	import Cabecera from '$lib/components/Cabecera.svelte';
 
 	const OPCIONES: PreferenciaAspecto[] = ['sistema', 'claro', 'oscuro', 'contraste'];
+	const idTitulo = 'titulo-aspecto';
 
 	// Etiquetas y descripciones citadas acá: la guarda de huérfanos exige
 	// que cada clave de M aparezca en una pantalla o un componente.
@@ -49,17 +50,17 @@
 	});
 
 	function volver() {
-		goto(resolve('/config'));
+		goto(resolve('/config/pantalla'));
 	}
 </script>
 
 <svelte:head><title>{M.configuracion.aspecto.titulo}</title></svelte:head>
 
 <Cabecera onclick={volver}>
-	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.aspecto.titulo}</h1>
+	<h1 id="titulo-aspecto" tabindex="-1" bind:this={heading}>{M.configuracion.aspecto.titulo}</h1>
 </Cabecera>
 <GrupoSeleccion
-	leyenda={M.configuracion.aspecto.leyenda}
+	etiquetadoPor={idTitulo}
 	nombre="aspecto"
 	opciones={OPCIONES.map((opcion) => ({
 		valor: opcion,

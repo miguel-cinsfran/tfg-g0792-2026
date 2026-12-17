@@ -7,7 +7,8 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
-	import { mensajePara, CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import { ZONAS, type Zona, type EstadoEjercicio, type Perfil } from '$lib/motor/schema';
 	import { etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
@@ -16,6 +17,7 @@
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
 
 	const FORMATO_FECHA = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long' });
+	const idTitulo = 'sec-dolor-zonas';
 
 	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
@@ -80,7 +82,7 @@
 			// Vuelve a lo guardado: el grupo muestra lo elegido, no lo
 			// que quedó.
 			zonasElegidas = [...(perfil?.zonas_dolor_preexistente ?? [])];
-			errorEscritura = mensajePara((e as { code?: string }).code ?? CODIGO_ESCRITURA_FALLIDA);
+			errorEscritura = textoDeError(e, CODIGO_ESCRITURA_FALLIDA);
 			anunciarAssertive(errorEscritura);
 		}
 	}
@@ -112,7 +114,7 @@
 		<p>{M.configuracion.dolor.explicacion}</p>
 		<GrupoSeleccionMultiple
 			id="grupo-zonas-config"
-			leyenda={M.configuracion.dolor.leyendaZonas}
+			etiquetadoPor={idTitulo}
 			nombre="zonas-config"
 			opciones={ZONAS.map((zona) => ({ valor: zona, etiqueta: etiquetaZona(zona) }))}
 			bind:valores={zonasElegidas}

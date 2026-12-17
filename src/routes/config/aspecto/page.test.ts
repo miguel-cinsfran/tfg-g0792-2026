@@ -91,9 +91,10 @@ describe('Pagina de configuracion de aspecto', () => {
 			M.configuracion.aspecto.titulo,
 		);
 		expect(document.title).toBe(M.configuracion.aspecto.titulo);
-		expect(document.body.querySelector('legend')?.textContent?.trim()).toBe(
-			M.configuracion.aspecto.leyenda,
+		expect(document.body.querySelector('fieldset')?.getAttribute('aria-labelledby')).toBe(
+			'titulo-aspecto',
 		);
+		expect(document.body.querySelector('legend')).toBeNull();
 	});
 
 	it('cada radio tiene su label con el texto del contrato', () => {
@@ -107,7 +108,7 @@ describe('Pagina de configuracion de aspecto', () => {
 
 	it('el alto contraste no promete letra mas grande', () => {
 		expect(M.configuracion.aspecto.contrasteDescripcion).toBe(
-			'Negro, blanco y amarillo, con bordes marcados. Pensado para baja visión.'
+			'Negro, blanco y amarillo, con bordes marcados. Para baja visión.'
 		);
 	});
 

@@ -19,7 +19,7 @@
 	}
 
 	function volver() {
-		goto(resolve('/config'));
+		goto(resolve('/config/plan'));
 	}
 </script>
 

@@ -109,7 +109,7 @@ describe('Pagina de configuracion de datos personales', () => {
 		if (instancia) unmount(instancia);
 	});
 
-	it('Cancelar no guarda lo escrito y vuelve a Configuración', () => {
+	it('Cancelar no guarda lo escrito y vuelve a Tu plan', () => {
 		instancia = mount(PaginaDatos, { target: document.body });
 		flushSync();
 
@@ -118,10 +118,10 @@ describe('Pagina de configuracion de datos personales', () => {
 		flushSync();
 
 		expect(estadoMock.actualizarPerfilMock).not.toHaveBeenCalled();
-		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config');
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
 	});
 
-	it('Guardar persiste los datos y vuelve a Configuración', async () => {
+	it('Guardar persiste los datos y vuelve a Tu plan', async () => {
 		instancia = mount(PaginaDatos, { target: document.body });
 		flushSync();
 
@@ -131,7 +131,7 @@ describe('Pagina de configuracion de datos personales', () => {
 			expect(estadoMock.actualizarPerfilMock).toHaveBeenCalledOnce();
 		});
 		await vi.waitFor(() => {
-			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config');
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
 		});
 	});
 
@@ -196,7 +196,7 @@ describe('Pagina de configuracion de datos personales', () => {
 		expect('peso_kg' in parche).toBe(true);
 		expect(parche.peso_kg).toBeUndefined();
 		await vi.waitFor(() => {
-			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config');
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
 		});
 
 		// Al volver con el perfil ya sin peso, el campo aparece vacío.
@@ -226,7 +226,7 @@ describe('Pagina de configuracion de datos personales', () => {
 		expect(parche.altura_cm).toBeUndefined();
 		expect(parche.peso_kg).toBe(80);
 		await vi.waitFor(() => {
-			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config');
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
 		});
 	});
 

@@ -4,7 +4,8 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
-	import { mensajePara, CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import { borrarPerfil } from '$lib/db/perfil';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
@@ -26,7 +27,7 @@
 		avisar(M.configuracion.rehacerConfirmar.avisoBorrado, 'exito');
 			goto(resolve('/onboarding'));
 		} catch (e) {
-			errorEscritura = mensajePara((e as { code?: string }).code ?? CODIGO_ESCRITURA_FALLIDA);
+			errorEscritura = textoDeError(e, CODIGO_ESCRITURA_FALLIDA);
 			anunciarAssertive(errorEscritura);
 		} finally {
 			guardando = false;
@@ -38,7 +39,7 @@
 	}
 
 	function conservar() {
-		goto(resolve('/config'));
+		goto(resolve('/config/plan'));
 	}
 </script>
 
@@ -47,12 +48,11 @@
 <Cabecera onclick={volverAlPasoAnterior}>
 	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.rehacerConfirmar.titulo}</h1>
 </Cabecera>
-<h2>{M.configuracion.rehacerConfirmar.estasSeguro}</h2>
 <p>{M.configuracion.rehacerConfirmar.noSePuedeDeshacer}</p>
 {#if errorEscritura !== null}
 	<p>{errorEscritura}</p>
 {/if}
 <div class="mt-6 flex flex-col gap-2">
-	<Boton variante="secundario" onclick={conservar} deshabilitado={guardando}>{M.configuracion.rehacerConfirmar.botonConservar}</Boton>
-	<Boton variante="primario" onclick={confirmar} deshabilitado={guardando} silencioso>{M.configuracion.rehacerConfirmar.botonConfirmar}</Boton>
+	<Boton variante="primario" onclick={conservar} deshabilitado={guardando}>{M.configuracion.rehacerConfirmar.botonConservar}</Boton>
+	<Boton variante="secundario" onclick={confirmar} deshabilitado={guardando} silencioso>{M.configuracion.rehacerConfirmar.botonConfirmar}</Boton>
 </div>

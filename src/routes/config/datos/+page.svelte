@@ -6,7 +6,8 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
-	import { mensajePara, CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import {
 		armarParcheDatos,
 		inputsDesdePerfil,
@@ -97,9 +98,9 @@
 			const parche = armarParcheDatos(nombreEdit, edadEdit, pesoEdit, alturaEdit, anioActual);
 			await actualizarPerfil(parche);
 			avisar(M.configuracion.datos.avisoGuardado, 'exito');
-			goto(resolve('/config'));
+			goto(resolve('/config/plan'));
 		} catch (e) {
-			errorEscritura = mensajePara((e as { code?: string }).code ?? CODIGO_ESCRITURA_FALLIDA);
+			errorEscritura = textoDeError(e, CODIGO_ESCRITURA_FALLIDA);
 			anunciarAssertive(errorEscritura);
 		} finally {
 			guardando = false;
@@ -107,7 +108,7 @@
 	}
 
 	function cancelar() {
-		goto(resolve('/config'));
+		goto(resolve('/config/plan'));
 	}
 </script>
 
@@ -129,14 +130,14 @@
 	</Cabecera>
 	<p>{M.configuracion.datos.introduccion}</p>
 	<form onsubmit={(e) => { e.preventDefault(); void guardar(); }} novalidate>
-		<div class="space-y-6">
-			<Card titulo={M.configuracion.datos.sobreTi}>
-				<div class="space-y-4">
+		<Card>
+			<div class="space-y-4">
 					<div>
-						<label for="datos-nombre">Nombre</label>
+						<label id="etiqueta-datos-nombre" for="datos-nombre" aria-hidden="true">Nombre</label>
 						<input
 							type="text"
 							id="datos-nombre"
+							aria-labelledby="etiqueta-datos-nombre"
 							bind:value={nombreEdit}
 							autocomplete="name"
 							autocapitalize="words"
@@ -148,18 +149,15 @@
 							<p id="error-datos-nombre" class="mt-1 text-sm text-error">{errorNombreEdit}</p>
 						{/if}
 					</div>
-				</div>
-			</Card>
-			<Card titulo={M.configuracion.datos.medidas}>
-				<div class="space-y-4">
 					<div>
-						<label for="datos-edad">Edad</label>
+						<label id="etiqueta-datos-edad" for="datos-edad" aria-hidden="true">Edad</label>
 						<input
 							type="text"
 							inputmode="numeric"
 							pattern="[0-9]*"
 							autocomplete="off"
 							id="datos-edad"
+							aria-labelledby="etiqueta-datos-edad"
 							bind:value={edadEdit}
 							aria-invalid={errorEdadEdit !== null ? 'true' : undefined}
 							aria-describedby={errorEdadEdit !== null ? M.configuracion.datos.campos.errorEdad : undefined}
@@ -170,7 +168,7 @@
 						{/if}
 					</div>
 					<div>
-						<label for="datos-peso">Peso</label>
+						<label id="etiqueta-datos-peso" for="datos-peso" aria-hidden="true">Peso</label>
 						<div class="flex items-center gap-2">
 							<input
 								type="text"
@@ -178,18 +176,19 @@
 								pattern="[0-9]+([.,][0-9])?"
 								autocomplete="off"
 								id="datos-peso"
+								aria-labelledby="etiqueta-datos-peso"
 								bind:value={pesoEdit}
 								aria-invalid={errorPesoEdit !== null ? 'true' : undefined}
 								aria-describedby={errorPesoEdit !== null ? M.configuracion.datos.campos.unidadPeso + ' ' + M.configuracion.datos.campos.errorPeso : M.configuracion.datos.campos.unidadPeso}
 							/>
-							<span id="unidad-datos-peso" class="text-text-secondary shrink-0">kg</span>
+							<span id="unidad-datos-peso" aria-hidden="true" class="text-text-secondary shrink-0">kg</span>
 						</div>
 						{#if errorPesoEdit}
 							<p id="error-datos-peso" class="mt-1 text-sm text-error">{errorPesoEdit}</p>
 						{/if}
 					</div>
 					<div>
-						<label for="datos-altura">Altura</label>
+						<label id="etiqueta-datos-altura" for="datos-altura" aria-hidden="true">Altura</label>
 						<div class="flex items-center gap-2">
 							<input
 								type="text"
@@ -197,19 +196,19 @@
 								pattern="[0-9]*"
 								autocomplete="off"
 								id="datos-altura"
+								aria-labelledby="etiqueta-datos-altura"
 								bind:value={alturaEdit}
 								aria-invalid={errorAlturaEdit !== null ? 'true' : undefined}
 								aria-describedby={errorAlturaEdit !== null ? M.configuracion.datos.campos.unidadAltura + ' ' + M.configuracion.datos.campos.errorAltura : M.configuracion.datos.campos.unidadAltura}
 							/>
-							<span id="unidad-datos-altura" class="text-text-secondary shrink-0">cm</span>
+							<span id="unidad-datos-altura" aria-hidden="true" class="text-text-secondary shrink-0">cm</span>
 						</div>
 						{#if errorAlturaEdit}
 							<p id="error-datos-altura" class="mt-1 text-sm text-error">{errorAlturaEdit}</p>
 						{/if}
 					</div>
-				</div>
-			</Card>
-		</div>
+			</div>
+		</Card>
 		{#if errorEscritura !== null}
 			<p class="mt-4">{errorEscritura}</p>
 		{/if}

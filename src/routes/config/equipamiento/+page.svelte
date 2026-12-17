@@ -6,7 +6,8 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
-	import { mensajePara, CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import type { Perfil } from '$lib/motor/schema';
 	import { M } from '$lib/mensajes/ui';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
@@ -59,13 +60,13 @@
 			// Vuelve a lo guardado: la tarjeta muestra lo elegido, no lo
 			// que quedó.
 			eleccion = perfil?.tiene_anclaje ? 'si' : 'no';
-			errorEscritura = mensajePara((e as { code?: string }).code ?? CODIGO_ESCRITURA_FALLIDA);
+			errorEscritura = textoDeError(e, CODIGO_ESCRITURA_FALLIDA);
 			anunciarAssertive(errorEscritura);
 		}
 	}
 
 	function volver() {
-		goto(resolve('/config'));
+		goto(resolve('/config/plan'));
 	}
 </script>
 

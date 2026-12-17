@@ -4,7 +4,8 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
-	import { mensajePara, CODIGO_LECTURA_FALLIDA } from '$lib/errores/mensajes';
+	import { CODIGO_LECTURA_FALLIDA } from '$lib/errores/mensajes';
+	import { textoDeError } from '$lib/errores/texto';
 	import { exportarDatos } from '$lib/importar/importar';
 	import { manejarExportar as manejarExportarArchivo } from '$lib/importar/compartir';
 	import { precargar } from '$lib/sonido/reproducir';
@@ -29,7 +30,7 @@
 			await manejarExportarArchivo(json, datos.perfil?.nombre ?? 'usuario', Date.now());
 			avisar(M.configuracion.indice.copiaGuardada, 'exito');
 		} catch (e) {
-			errorEscritura = mensajePara((e as { code?: string }).code ?? CODIGO_LECTURA_FALLIDA);
+			errorEscritura = textoDeError(e, CODIGO_LECTURA_FALLIDA);
 			anunciarAssertive(errorEscritura);
 		} finally {
 			guardando = false;
@@ -42,7 +43,7 @@
 	}
 
 	function volver() {
-		goto(resolve('/config'));
+		goto(resolve('/config/tus-datos'));
 	}
 </script>
 
@@ -51,7 +52,6 @@
 <Cabecera onclick={volver}>
 	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.borrar.titulo}</h1>
 </Cabecera>
-<h2>{M.configuracion.borrar.avisoBorrar}</h2>
 <p>{M.configuracion.borrar.explicacion}</p>
 <p>{M.configuracion.borrar.sugerenciaExportar}</p>
 {#if errorEscritura !== null}

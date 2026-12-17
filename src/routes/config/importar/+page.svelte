@@ -13,7 +13,7 @@
 	});
 
 	function volver() {
-		goto(resolve('/config'));
+		goto(resolve('/config/tus-datos'));
 	}
 </script>
 
