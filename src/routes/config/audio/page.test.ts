@@ -43,7 +43,7 @@ function radio(valor: string): HTMLInputElement {
 	return input as HTMLInputElement;
 }
 
-describe('página de efectos y música: tema de sonidos', () => {
+describe('página de Sonido y música: tema de sonidos', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	beforeEach(() => {
@@ -91,5 +91,52 @@ describe('página de efectos y música: tema de sonidos', () => {
 		flushSync();
 
 		expect(gotoMock).toHaveBeenCalledWith('/config/audio/sonidos');
+	});
+});
+
+describe('página de música de fondo', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		instalarRegiones();
+		localStorage.clear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('el grupo tiene las dos opciones entre la fila y el volumen', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const grupo = Array.from(document.body.querySelectorAll('fieldset')).find(
+			(f) => f.querySelector('legend')?.textContent === M.configuracion.audio.musicaDeFondo
+		);
+		expect(grupo, 'existe el grupo Música de fondo').toBeDefined();
+		const etiquetas = Array.from(grupo?.querySelectorAll('label') ?? []).map((l) => l.textContent?.trim());
+		expect(etiquetas).toContain(M.configuracion.audio.guitarraAcustica);
+		expect(etiquetas).toContain(M.configuracion.audio.electronica);
+
+		const hijos = Array.from(grupo?.parentElement?.children ?? []);
+		const indiceFila = hijos.findIndex((n) => n.classList.contains('fila-configuracion'));
+		const indiceGrupo = hijos.findIndex((n) => n.tagName === 'FIELDSET');
+		const indiceVolumen = hijos.findIndex(
+			(n) => n.querySelector('[aria-label="' + M.configuracion.audio.volumenMusica.grupo + '"]') !== null
+		);
+		expect(indiceFila).toBeLessThan(indiceGrupo);
+		expect(indiceGrupo).toBeLessThan(indiceVolumen);
+	});
+
+	it('elegir Electrónica guarda fondo-electronica', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const opcion = radio('fondo-electronica.ogg');
+		opcion.click();
+		flushSync();
+
+		expect(localStorage.getItem('pista-fondo')).toBe('fondo-electronica.ogg');
 	});
 });

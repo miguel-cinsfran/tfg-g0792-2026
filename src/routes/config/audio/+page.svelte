@@ -15,8 +15,8 @@
 		type TemaSonidos
 	} from '$lib/sonido/reproducir';
 	import {
-		musicaActivada,
-		establecerMusicaActivada,
+		pistaFondo,
+		establecerPistaFondo,
 		establecerVolumenMusica,
 		volumenMusica
 	} from '$lib/sonido/musica';
@@ -27,6 +27,7 @@
 	import ContadorReps from '$lib/components/ContadorReps.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Interruptor from '$lib/components/Interruptor.svelte';
+	import FilaMusica from '$lib/components/FilaMusica.svelte';
 
 	let heading = $state<HTMLElement>();
 
@@ -34,10 +35,10 @@
 	// del almacén, así si otra parte del sistema lo cambió, la UI no se
 	// desincroniza.
 	let sonidos = $state(sonidosActivados());
-	let musica = $state(musicaActivada());
 	let volumenEfectosPct = $state(volumenAPorcentaje(volumenEfectos()));
 	let volumenMusicaPct = $state(volumenAPorcentaje(volumenMusica()));
 	let tema = $state<TemaSonidos>(temaSonidos());
+	let pista = $state(pistaFondo());
 
 	$effect(() => {
 		enfocarPrincipal(heading);
@@ -52,17 +53,20 @@
 		sonarMuestra('serie-completada', elegido);
 	});
 
+	// Elegir la pista la guarda y, si el fondo está sonando, la cambia
+	// en el acto. El módulo decide cuándo debe interrumpir.
+	$effect(() => {
+		const elegida = pista;
+		if (elegida === pistaFondo()) return;
+		establecerPistaFondo(elegida);
+	});
+
 	function alternarSonidos() {
 		sonidos = !sonidos;
 		establecerSonidos(sonidos);
 		avisar(sonidos ? M.configuracion.audio.estadoEfectos.activado : M.configuracion.audio.estadoEfectos.desactivado, 'exito');
 	}
 
-	function alternarMusica() {
-		musica = !musica;
-		establecerMusicaActivada(musica);
-		avisar(musica ? M.configuracion.audio.estadoMusica.activado : M.configuracion.audio.estadoMusica.desactivado, 'exito');
-	}
 
 	// Cada toque es la decisión final: persiste y emite la muestra en
 	// el mismo handler. Para efectos, suena un `tic` corto como muestra
@@ -91,8 +95,7 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.audio.titulo}</h1>
 </Cabecera>
 
-<section aria-labelledby="sec-audio-efectos" class="mt-4">
-	<h2 id="sec-audio-efectos">{M.configuracion.audio.efectos}</h2>
+<div class="mt-4">
 	<div class="flex flex-col gap-4">
 		<button
 			type="button"
@@ -136,23 +139,20 @@
 			{M.configuracion.audio.elegirSonidos}
 		</Boton>
 	</div>
-</section>
+</div>
 
-<section aria-labelledby="sec-audio-musica" class="mt-6">
-	<h2 id="sec-audio-musica">{M.configuracion.audio.musica}</h2>
+<div class="mt-6">
 	<div class="flex flex-col gap-4">
-		<button
-			type="button"
-			onclick={alternarMusica}
-			aria-label={musica ? M.configuracion.audio.ariaEstadoMusica.activado : M.configuracion.audio.ariaEstadoMusica.desactivado}
-			class="fila-configuracion"
-		>
-			<span>{M.configuracion.audio.musicaDeFondo}</span>
-			<span class="flex flex-wrap items-center justify-end gap-2 min-w-0">
-				<span class="text-text-secondary break-normal">{musica ? M.configuracion.audio.estadoVisibleMusica.activado : M.configuracion.audio.estadoVisibleMusica.desactivado}</span>
-				<Interruptor activado={musica} />
-			</span>
-		</button>
+		<FilaMusica />
+		<GrupoSeleccion
+			leyenda={M.configuracion.audio.musicaDeFondo}
+			nombre="pista-fondo"
+			opciones={[
+				{ valor: 'fondo-guitarra.ogg', etiqueta: M.configuracion.audio.guitarraAcustica },
+				{ valor: 'fondo-electronica.ogg', etiqueta: M.configuracion.audio.electronica }
+			]}
+			bind:valor={pista}
+		/>
 		<!-- El módulo de música aplica el volumen al Audio sonando en vivo,
 		     así que el cambio se oye al toque sin muestra extra. -->
 		<div>
@@ -169,4 +169,4 @@
 			/>
 		</div>
 	</div>
-</section>
+</div>

@@ -2,8 +2,18 @@ import { base } from '$app/paths';
 
 export type ContextoMusica = 'fondo' | 'sesion';
 
+export const PISTAS_FONDO = ['fondo-guitarra.ogg', 'fondo-electronica.ogg'] as const;
+
+export const PISTAS_SESION = [
+	'sesion-lofi.ogg',
+	'sesion-electro.ogg',
+	'sesion-melodic-techno.ogg',
+	'sesion-prog-house.ogg'
+] as const;
+
 const CLAVE_ACTIVADA = 'musica-activada';
 const CLAVE_VOLUMEN = 'volumen-musica';
+const CLAVE_PISTA_FONDO = 'pista-fondo';
 // 15%: al 50% tapaba demasiado. Así no compite con TalkBack ni con los efectos.
 const VOLUMEN_POR_DEFECTO = 0.15;
 
@@ -57,6 +67,30 @@ export function volumenMusica(): number {
 	}
 }
 
+export function pistaFondo(): string {
+	try {
+		const guardada = localStorage.getItem(CLAVE_PISTA_FONDO);
+		if (guardada !== null && (PISTAS_FONDO as readonly string[]).includes(guardada)) {
+			return guardada;
+		}
+	} catch {
+		// sin storage vale la primera
+	}
+	return PISTAS_FONDO[0];
+}
+
+export function establecerPistaFondo(pista: string): void {
+	try {
+		localStorage.setItem(CLAVE_PISTA_FONDO, pista);
+	} catch {
+		// sin storage la elección no persiste
+	}
+	// Solo interrumpe si el fondo está sonando. Con la sesión sonando
+	// se guarda para la próxima; sin música, no creamos un Audio nuevo.
+	if (contextoDeseado !== 'fondo' || !musicaActivada() || audio === null) return;
+	intentarPlay('fondo');
+}
+
 export function establecerVolumenMusica(v: number): void {
 	const n = clamp(v, 0, 1);
 	try {
@@ -77,10 +111,13 @@ export function establecerVolumenMusica(v: number): void {
 // Lo que el caller pidió por última vez. Persiste aunque la música esté apagada.
 let contextoDeseado: ContextoMusica = 'fondo';
 
-// Contexto ya cargado en el elemento. Evita resetear el src (y reiniciar
+// Pista de sesión elegida en la última llamada. Se mantiene hasta la próxima.
+let pistaSesion: string = PISTAS_SESION[0];
+
+// Archivo ya cargado en el elemento. Evita resetear el src (y reiniciar
 // el loop) cuando ya coincide. No se compara audio.src directo: su getter
 // devuelve la URL absoluta resuelta, que nunca iguala la ruta relativa.
-let contextoCargado: ContextoMusica | null = null;
+let pistaCargada: string | null = null;
 
 // Audio único, lazy. Reutilizo el mismo elemento para cambiar el src
 // sin destruir el caché del browser.
@@ -96,8 +133,9 @@ function audioLazy(): HTMLAudioElement | null {
 		a.loop = true;
 		a.preload = 'auto';
 		a.volume = volumenMusica();
-		// Si sesion.mp3 no está, caemos a fondo. Si fondo tampoco, el evento
-		// vuelve a dispararse pero contextoDeseado ya es 'fondo' y no hace nada.
+		// Si la pista de sesión no carga, caemos al fondo elegido. Si ese
+		// tampoco, el evento vuelve a dispararse pero contextoDeseado ya es
+		// 'fondo' y no hace nada.
 		a.addEventListener('error', () => {
 			if (contextoDeseado === 'sesion') {
 				contextoDeseado = 'fondo';
@@ -111,8 +149,12 @@ function audioLazy(): HTMLAudioElement | null {
 	}
 }
 
-function srcPara(contexto: ContextoMusica): string {
-	return `${base}/musica/${contexto}.mp3`;
+function srcPara(pista: string): string {
+	return `${base}/musica/${pista}`;
+}
+
+function pistaPara(contexto: ContextoMusica): string {
+	return contexto === 'fondo' ? pistaFondo() : pistaSesion;
 }
 
 function intentarPlay(contexto: ContextoMusica): void {
@@ -121,10 +163,11 @@ function intentarPlay(contexto: ContextoMusica): void {
 	const a = audioLazy();
 	if (a === null) return;
 	try {
-		// Solo cambiamos src (y reiniciamos el loop) si el contexto difiere.
-		if (contextoCargado !== contexto) {
-			a.src = srcPara(contexto);
-			contextoCargado = contexto;
+		// Solo cambiamos src (y reiniciamos el loop) si cambia el archivo.
+		const pista = pistaPara(contexto);
+		if (pistaCargada !== pista) {
+			a.src = srcPara(pista);
+			pistaCargada = pista;
 		}
 		const promesa = a.play();
 		if (promesa) {
@@ -158,6 +201,7 @@ export function reproducirFondo(): void {
 }
 
 export function reproducirSesion(): void {
+	pistaSesion = PISTAS_SESION[Math.floor(Math.random() * PISTAS_SESION.length)] ?? PISTAS_SESION[0];
 	contextoDeseado = 'sesion';
 	intentarPlay('sesion');
 }

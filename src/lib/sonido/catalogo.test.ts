@@ -31,7 +31,11 @@ const EVENTOS: EventoSonido[] = [
 	'inicio-app',
 	'cambio-pestania',
 	'navegacion-atras',
-	'seleccion'
+	'seleccion',
+	'repeticion',
+	'inicio-preparacion',
+	'cuenta-largada',
+	'largada'
 ];
 
 beforeEach(() => {
@@ -40,7 +44,7 @@ beforeEach(() => {
 
 describe('catálogo de sonidos', () => {
 	it('cada EventoSonido tiene su entrada (tic y tac en reloj)', () => {
-		expect(EVENTOS).toHaveLength(20);
+		expect(EVENTOS).toHaveLength(24);
 		for (const evento of EVENTOS) {
 			expect(entradaDe(evento), `entrada de ${evento}`).toBeDefined();
 		}
@@ -60,6 +64,10 @@ describe('catálogo de sonidos', () => {
 
 	it('el catálogo sigue el orden de familias: entrenamiento, logros, avisos, confirmaciones, navegación', () => {
 		expect(CATALOGO_SONIDOS.map((e) => e.familia)).toEqual([
+			'entrenamiento',
+			'entrenamiento',
+			'entrenamiento',
+			'entrenamiento',
 			'entrenamiento',
 			'entrenamiento',
 			'entrenamiento',
@@ -92,10 +100,28 @@ describe('catálogo de sonidos', () => {
 
 	it('los nombres del catálogo viven en mensajes', () => {
 		expect(configuracion.audio.nombres.serieCompletada).toBe('Serie registrada');
-		expect(configuracion.audio.nombres.reloj).toBe('Reloj que marca los segundos');
-		expect(configuracion.audio.nombres.seleccion).toBe('Tocar un botón u opción');
+		expect(configuracion.audio.nombres.reloj).toBe('Segundos del reloj');
+		expect(configuracion.audio.nombres.seleccion).toBe('Toque en un botón u opción');
 		expect(configuracion.audio.nombres.racha).toBe('Semana completa');
-		expect(configuracion.audio.nombres.logro).toBe('Subes de nivel');
+		expect(configuracion.audio.nombres.logro).toBe('Subida de nivel');
+		expect(configuracion.audio.nombres.repeticion).toBe('Cada repetición');
+		expect(configuracion.audio.nombres.inicioPreparacion).toBe('Inicio de la preparación');
+		expect(configuracion.audio.nombres.cuentaLargada).toBe('Cuenta regresiva');
+		expect(configuracion.audio.nombres.largada).toBe('Inicio del ejercicio');
+	});
+
+	it('los cuatro nuevos suenan de fábrica en la familia entrenamiento', () => {
+		for (const evento of [
+			'repeticion',
+			'inicio-preparacion',
+			'cuenta-largada',
+			'largada'
+		] as const) {
+			const entrada = entradaDe(evento);
+			expect(entrada?.familia).toBe('entrenamiento');
+			expect(entrada?.encendidaPorDefecto).toBe(true);
+			expect(sonidoEncendido(evento)).toBe(true);
+		}
 	});
 
 	it('fijarSonido guarda solo lo que difiere de fábrica', () => {

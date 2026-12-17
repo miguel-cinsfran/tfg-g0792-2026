@@ -27,7 +27,11 @@ export type EventoSonido =
 	| 'inicio-app'
 	| 'cambio-pestania'
 	| 'navegacion-atras'
-	| 'seleccion';
+	| 'seleccion'
+	| 'repeticion'
+	| 'inicio-preparacion'
+	| 'cuenta-largada'
+	| 'largada';
 
 export type FamiliaSonido = 'entrenamiento' | 'logros' | 'avisos' | 'confirmaciones' | 'navegacion';
 
@@ -55,11 +59,15 @@ export const CATALOGO_SONIDOS: readonly EntradaSonido[] = [
 	{ clave: 'fin-descanso', nombre: NOMBRES.finDescanso, familia: 'entrenamiento', motivo: 'Avisa que el descanso terminó.', encendidaPorDefecto: true },
 	{ clave: 'reloj', nombre: NOMBRES.reloj, familia: 'entrenamiento', motivo: 'Marca cada segundo para sostener el ritmo sin mirar.', encendidaPorDefecto: true },
 	{ clave: 'mitad-tiempo', nombre: NOMBRES.mitadTiempo, familia: 'entrenamiento', motivo: 'Avisa la mitad del esfuerzo en ejercicios por tiempo.', encendidaPorDefecto: true },
+	{ clave: 'inicio-preparacion', nombre: NOMBRES.inicioPreparacion, familia: 'entrenamiento', motivo: 'Avisa el tiempo de preparación antes de un ejercicio.', encendidaPorDefecto: true },
+	{ clave: 'cuenta-largada', nombre: NOMBRES.cuentaLargada, familia: 'entrenamiento', motivo: 'Marca cada segundo final antes de que empiece el ejercicio.', encendidaPorDefecto: true },
+	{ clave: 'largada', nombre: NOMBRES.largada, familia: 'entrenamiento', motivo: 'Avisa que empieza el ejercicio.', encendidaPorDefecto: true },
+	{ clave: 'repeticion', nombre: NOMBRES.repeticion, familia: 'entrenamiento', motivo: 'Marca cada repetición para seguir el ritmo sin mirar.', encendidaPorDefecto: true },
 	{ clave: 'sesion-completada', nombre: NOMBRES.sesionCompletada, familia: 'logros', motivo: 'Festeja que la sesión terminó.', encendidaPorDefecto: true },
 	{ clave: 'racha', nombre: NOMBRES.racha, familia: 'logros', motivo: 'Marca que la semana de entrenamiento quedó completa.', encendidaPorDefecto: true },
 	{ clave: 'logro', nombre: NOMBRES.logro, familia: 'logros', motivo: 'Festeja que el plan subió de nivel.', encendidaPorDefecto: true },
 	{ clave: 'ejercicio-desbloqueado', nombre: NOMBRES.ejercicioDesbloqueado, familia: 'logros', motivo: 'Avisa que un ejercicio vuelve al plan tras el dolor.', encendidaPorDefecto: true },
-	{ clave: 'error', nombre: NOMBRES.error, familia: 'avisos', motivo: 'Alerta que algo salió mal.', encendidaPorDefecto: true },
+	{ clave: 'error', nombre: NOMBRES.error, familia: 'avisos', motivo: 'Alerta de error.', encendidaPorDefecto: true },
 	{ clave: 'dolor-registrado', nombre: NOMBRES.dolorRegistrado, familia: 'avisos', motivo: 'Confirma que el dolor quedó registrado.', encendidaPorDefecto: true },
 	{ clave: 'listo', nombre: NOMBRES.listo, familia: 'confirmaciones', motivo: 'Confirma que lo pedido está hecho.', encendidaPorDefecto: true },
 	{ clave: 'papelera', nombre: NOMBRES.papelera, familia: 'confirmaciones', motivo: 'Confirma que los datos se borraron.', encendidaPorDefecto: true },

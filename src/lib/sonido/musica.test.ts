@@ -206,3 +206,117 @@ afterEach(() => {
 	// Documentado en el módulo.
 	vi.restoreAllMocks();
 });
+
+describe('pistas y src del elemento Audio', () => {
+	let creados: { src: string }[] = [];
+
+	class AudioFalso {
+		src = '';
+		loop = false;
+		preload = '';
+		volume = 1;
+
+		constructor() {
+			creados.push(this);
+		}
+
+		addEventListener(): void {}
+
+		play(): Promise<void> {
+			return Promise.resolve();
+		}
+
+		pause(): void {}
+	}
+
+	beforeEach(() => {
+		creados = [];
+		vi.stubGlobal('Audio', AudioFalso);
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	async function moduloNuevo() {
+		vi.resetModules();
+		return import('./musica');
+	}
+
+	it('reproducirSesion con random en 0 pone la primera pista de sesion', async () => {
+		vi.spyOn(Math, 'random').mockReturnValue(0);
+		const modulo = await moduloNuevo();
+		modulo.establecerMusicaActivada(true);
+		modulo.reproducirSesion();
+
+		expect(creados).toHaveLength(1);
+		expect(creados[0].src).toContain('sesion-lofi.ogg');
+	});
+
+	it('reproducirSesion con random en 0,99 pone la ultima pista de sesion', async () => {
+		vi.spyOn(Math, 'random').mockReturnValue(0.99);
+		const modulo = await moduloNuevo();
+		modulo.establecerMusicaActivada(true);
+		modulo.reproducirSesion();
+
+		expect(creados[0].src).toContain('sesion-prog-house.ogg');
+	});
+
+	it('dos llamadas con valores distintos cambian el src', async () => {
+		vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0.99);
+		const modulo = await moduloNuevo();
+		modulo.establecerMusicaActivada(true);
+		modulo.reproducirSesion();
+		const primero = creados[0].src;
+
+		modulo.reproducirSesion();
+
+		expect(creados[0].src).not.toBe(primero);
+		expect(creados[0].src).toContain('sesion-prog-house.ogg');
+	});
+
+	it('pistaFondo vale guitarra sin nada guardado y con un valor desconocido', async () => {
+		const modulo = await moduloNuevo();
+		expect(modulo.pistaFondo()).toBe('fondo-guitarra.ogg');
+
+		localStorage.setItem('pista-fondo', 'no-existe.ogg');
+		expect(modulo.pistaFondo()).toBe('fondo-guitarra.ogg');
+	});
+
+	it('establecerPistaFondo cambia el src con el fondo sonando', async () => {
+		const modulo = await moduloNuevo();
+		modulo.establecerMusicaActivada(true);
+		modulo.reproducirFondo();
+		expect(creados[0].src).toContain('fondo-guitarra.ogg');
+
+		modulo.establecerPistaFondo('fondo-electronica.ogg');
+
+		expect(creados[0].src).toContain('fondo-electronica.ogg');
+		expect(modulo.pistaFondo()).toBe('fondo-electronica.ogg');
+	});
+
+	it('establecerPistaFondo no toca la pista de sesion', async () => {
+		vi.spyOn(Math, 'random').mockReturnValue(0);
+		const modulo = await moduloNuevo();
+		modulo.establecerMusicaActivada(true);
+		modulo.reproducirSesion();
+		const antes = creados[0].src;
+
+		modulo.establecerPistaFondo('fondo-electronica.ogg');
+
+		expect(creados[0].src).toBe(antes);
+		expect(modulo.pistaFondo()).toBe('fondo-electronica.ogg');
+	});
+
+	it('prender la musica durante la sesion suena la pista de sesion al instante', async () => {
+		vi.spyOn(Math, 'random').mockReturnValue(0);
+		const modulo = await moduloNuevo();
+		modulo.reproducirSesion();
+		expect(creados).toHaveLength(0);
+
+		modulo.establecerMusicaActivada(true);
+
+		expect(creados).toHaveLength(1);
+		expect(creados[0].src).toContain('sesion-lofi.ogg');
+	});
+});
