@@ -22,6 +22,14 @@ export default ts.config(
 		}
 	},
 	{
+		files: ['tests/e2e/**/*.mjs'],
+		languageOptions: { globals: { ...globals.node, ...globals.browser } }
+	},
+	{
+		files: ['scripts/**/*.mjs'],
+		languageOptions: { globals: globals.node }
+	},
+	{
 		ignores: ['.svelte-kit/', 'build/', 'android/']
 	}
 );

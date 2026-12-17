@@ -11,7 +11,9 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "eslint .",
-		"test": "vitest --passWithNoTests"
+		"test": "vitest --passWithNoTests",
+		"e2e": "npm run build && node tests/e2e/correr.mjs",
+		"qa": "npm run check && npm run lint && vitest run && npm run e2e"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
@@ -26,6 +28,7 @@
 		"fake-indexeddb": "^6.2.5",
 		"fast-check": "4.11.0",
 		"jsdom": "^29.1.1",
+		"playwright-core": "1.65.1",
 		"prettier": "^3.8.3",
 		"prettier-plugin-svelte": "^4.1.0",
 		"svelte": "^5.55.2",

@@ -1,0 +1,89 @@
+1
+12
+175
+2
+3
+30
+4
+5
+5 segundos
+70
+Acciones disponible, usa Alt + SPACE para verlo
+Acciones disponible, usa Tocar con 3 dedos para verlo
+Antes de empezar
+Atrás
+Ayuda
+Calistenia Accesible
+Cancelar
+Configuración
+Continuar
+Cómo hacer Flexión en pared
+Cómo hacer Flexión estándar
+Cómo se hace
+Descanso
+Dolor durante la sesión
+Editando,
+Editando.
+Equipamiento disponible
+Equipo disponible
+Evaluación: flexiones
+Evaluación: plancha
+Evaluación: remo en suspensión
+Evaluación: sentadillas
+Falta 1 segundo
+Faltan 10 segundos
+Faltan 2 segundos
+Faltan 3 segundos
+Faltan 4 segundos
+Faltan 5 segundos
+Finalizar serie
+Flexión de rodillas
+Flexión en pared
+Flexión en pica
+Flexión en pica con manos elevadas
+Flexión estándar
+Flexión inclinada en superficie firme
+Hoy corresponde la revisión semanal. Al final de cada ejercicio hay una pregunta sobre el esfuerzo para ajustar tu plan.
+Hoy corresponde la revisión semanal. Al terminar cada ejercicio hay una pregunta corta sobre el esfuerzo. Con esa respuesta se ajusta tu plan.
+Iniciar
+Iniciar mi primer entrenamiento
+Inicio listo
+Mostrando Teclado numérico
+Obligatorio
+Perfil
+Plancha abdominal
+Prueba
+Puente de glúteos a una pierna
+Pulsa Alt + ENTER para activar
+Remo invertido en suspensión
+Reportar un problema
+Reportar un problema: Con los últimos errores de la app
+Sentadilla con peso corporal
+Serie 2 de 2 terminada
+Serie 4 de 4 completada
+Serie 4 de 4 terminada
+Sesión completada
+Sesión de entrenamiento
+Si algo duele durante la sesión
+Sosteniendo: 20 segundos
+Tiempo de descanso concluido
+Tiempo: 6 segundos
+Tienes una sesión sin terminar
+Toca dos veces para activar
+Todo funciona sin conexión: tus datos no salen del teléfono.
+Tu disponibilidad
+Tu entrenamiento
+Tu entrenamiento, Prueba
+Tu objetivo
+Tu plan
+Tu resumen
+Tus datos
+Vista web
+Ya
+Zonas con dolor previo
+botón
+encabezado 1
+encabezado 2
+seleccionado,
+seleccionado.
+teclado oculto
