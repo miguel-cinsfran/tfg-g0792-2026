@@ -4,10 +4,11 @@
 	import type { SesionEnCurso } from '$lib/motor/schema';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import Boton from '$lib/components/Boton.svelte';
-	import Card from '$lib/components/Card.svelte';
+	import Tarima from '$lib/components/Tarima.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
 	import MotivosEjercicio from '$lib/components/MotivosEjercicio.svelte';
+	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
 	import Bandera from '$lib/components/iconos/Bandera.svelte';
 	import Informacion from '$lib/components/iconos/Informacion.svelte';
@@ -15,6 +16,8 @@
 	import Saltar from '$lib/components/iconos/Saltar.svelte';
 	import { avisarSesion, limpiarAvisoSesion } from '$lib/sesion/aviso-de-sesion';
 	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
+	import { recorrido } from '$lib/sesion/recorrido';
+	import Guia from '$lib/components/Guia.svelte';
 
 	let {
 		sesion,
@@ -30,12 +33,18 @@
 		onCronometroParado: (segundos: number) => void;
 	} = $props();
 
+	const ESPACIO = ' ';
+
 	let modalAbierto = $state(false);
 	let modalAnterior = false;
 
 	let slot = $derived(sesion.plan[sesion.indice_ejercicio]);
 	let ejercicio = $derived(obtenerEjercicio(slot.ejercicio_id));
 	let unidad = $derived(ejercicio?.medido_en ?? 'repeticiones');
+	let partesObjetivo = $derived(
+		M.sesion.objetivoPartes(slot.reps_objetivo, unidad, slot.rir_objetivo),
+	);
+	let guia = $derived(recorrido(sesion, true));
 	let estado = $derived(piloto.obtenerEstado());
 	let enCuenta = $derived(estado?.accion === 'preparar' || estado?.accion === 'arranque');
 	let iniciarManual = $derived(unidad === 'segundos' && piloto.modo() === 'manual' && estado === null);
@@ -96,15 +105,17 @@
 </script>
 
 {#key `${sesion.indice_ejercicio}-${sesion.indice_serie}`}
-	<!-- El nombre del ejercicio es el h1 de la pantalla; acá queda el
-	     progreso con el objetivo. -->
-	<Card>
-		<p class="m-0 text-xl font-bold">
-			{M.sesion.progresoEjercicio(sesion.indice_ejercicio + 1, sesion.plan.length)},
-				{M.sesion.progresoSerie(sesion.indice_serie + 1, slot.series)}.
-		</p>
-		<p class="m-0 mt-1">{M.sesion.objetivo(slot.reps_objetivo, unidad, slot.rir_objetivo)}</p>
-	</Card>
+	<!-- El nombre del ejercicio es el h1 de la pantalla; la figura va en la
+	     tarima y acá quedan el progreso con el objetivo, sobre el fondo. -->
+	<Tarima>
+		<FiguraEjercicio id={slot.ejercicio_id} panel tamano="9rem" />
+		<Guia grupos={guia} clase="mt-4 justify-center" />
+	</Tarima>
+	<p class="m-0 text-base font-semibold text-text-secondary">
+		{M.sesion.progresoEjercicio(sesion.indice_ejercicio + 1, sesion.plan.length)},
+			{M.sesion.progresoSerie(sesion.indice_serie + 1, slot.series, true)}.
+	</p>
+	<p class="m-0 mt-1"><span aria-hidden="true"><span>{partesObjetivo.rotulo}</span>{ESPACIO}<span class="block text-3xl font-bold">{partesObjetivo.valor}</span>{partesObjetivo.resto === '' ? '' : ESPACIO}<span>{partesObjetivo.resto}</span></span><span class="sr-only">{M.sesion.objetivo(slot.reps_objetivo, unidad, slot.rir_objetivo)}</span></p>
 	<div class="mt-6 flex flex-col gap-2">
 		{#if ejercicio}
 			<Boton variante="secundario" onclick={abrirComoHacer}>

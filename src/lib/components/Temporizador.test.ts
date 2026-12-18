@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
+import { readFileSync } from 'node:fs';
 import Temporizador from './Temporizador.svelte';
+
+const codigoAnillo = readFileSync('src/lib/components/AnilloTiempo.svelte', 'utf-8');
 
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: vi.fn(),
@@ -273,7 +276,7 @@ describe('Temporizador - agregarSegundos', () => {
 
 		expect(instancia.agregarSegundos(30)).toBe(90);
 		flushSync();
-		expect(document.body.textContent).toContain('Descanso: 90 segundos');
+		expect(document.body.textContent).toContain('1:30');
 	});
 
 	it('dos llamadas acumulan sin tocar lo ya contado', () => {
@@ -286,12 +289,12 @@ describe('Temporizador - agregarSegundos', () => {
 
 		vi.advanceTimersByTime(10_000);
 		flushSync();
-		expect(document.body.textContent).toContain('Descanso: 50 segundos');
+		expect(document.body.textContent).toContain('0:50');
 
 		expect(instancia.agregarSegundos(30)).toBe(80);
 		expect(instancia.agregarSegundos(30)).toBe(110);
 		flushSync();
-		expect(document.body.textContent).toContain('Descanso: 110 segundos');
+		expect(document.body.textContent).toContain('1:50');
 	});
 
 	it('sumar tiempo vuelve a decir los números por debajo del nuevo restante', () => {
@@ -317,5 +320,113 @@ describe('Temporizador - agregarSegundos', () => {
 		expect(anunciarPoliteMock.mock.calls.map((c) => c[0])).toEqual([
 			'Faltan 10 segundos', '5', '4', '3', '2', '1',
 		]);
+	});
+});
+
+describe('Temporizador - reloj visible y texto del lector', () => {
+	let instancia: ReturnType<typeof mount> | undefined;
+
+	function relojVisible(): string {
+		return document.querySelector('p [aria-hidden="true"]')?.textContent?.trim() ?? '';
+	}
+
+	function textoAccesible(): string {
+		const partes: string[] = [];
+		const visitar = (nodo: Node): void => {
+			if (nodo.nodeType === Node.ELEMENT_NODE) {
+				const elemento = nodo as Element;
+				if (elemento.getAttribute('aria-hidden') === 'true') return;
+				for (const hijo of elemento.childNodes) visitar(hijo);
+			} else if (nodo.nodeType === Node.TEXT_NODE) {
+				partes.push(nodo.textContent ?? '');
+			}
+		};
+		visitar(document.body);
+		return partes.join('');
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		vi.useFakeTimers();
+		anunciarPoliteMock.mockClear();
+		sonarMock.mockClear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		vi.useRealTimers();
+	});
+
+	it('el reloj visible pasa de 1:30 a 1:29 al correr un segundo y sube con +30', () => {
+		const montado = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 90, reloj: false },
+		});
+		instancia = montado;
+		flushSync();
+		expect(relojVisible()).toBe('1:30');
+
+		vi.advanceTimersByTime(1_000);
+		flushSync();
+		expect(relojVisible()).toBe('1:29');
+
+		(montado as unknown as { agregarSegundos: (n: number) => number }).agregarSegundos(30);
+		flushSync();
+		expect(relojVisible()).toBe('1:59');
+	});
+
+	it('el texto del lector es el mismo en 149, 60 y 5 segundos', () => {
+		const casos = [
+			{ segundos: 149, esperado: 'Descanso: 2 minutos 29 segundos' },
+			{ segundos: 60, esperado: 'Descanso: 1 minuto' },
+			{ segundos: 5, esperado: 'Descanso: 5 segundos' },
+		];
+		for (const caso of casos) {
+			const montado = mount(Temporizador, {
+				target: document.body,
+				props: { segundos: caso.segundos, reloj: false },
+			});
+			flushSync();
+			expect(document.querySelector('.sr-only')?.textContent?.trim()).toBe(caso.esperado);
+			unmount(montado);
+		}
+	});
+
+	it('el reloj grande y el anillo no existen para el lector', () => {
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 90, reloj: false },
+		});
+		flushSync();
+
+		const accesible = textoAccesible();
+		expect(accesible).toContain('Descanso: 1 minuto 30 segundos');
+		expect(accesible).not.toContain('1:30');
+	});
+});
+
+// jsdom no aplica CSS: el ancho del anillo y el tamaño de los números se
+// fijan leyendo el componente, como en estilos-globales.test.ts. El anillo
+// no puede ensanchar su contenedor ni dejar los números por fuera.
+describe('AnilloTiempo - ancho del anillo y tamaño de los números', () => {
+	it('el anillo limita su ancho y los números escalan con cqi', () => {
+		const contenedor = codigoAnillo.match(/<span[^>]*class="([^"]*anillo-tiempo[^"]*)"/)?.[1] ?? '';
+		expect(contenedor).toMatch(/w-48/);
+		expect(contenedor).not.toMatch(/h-48/);
+
+		const estilo = codigoAnillo.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
+		const anillo = estilo.match(/\.anillo-tiempo\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		expect(anillo).toMatch(/max-width:\s*100%/);
+		expect(anillo).toMatch(/aspect-ratio:\s*1/);
+		expect(anillo).toMatch(/container-type:\s*inline-size/);
+
+		const numeros = estilo.match(/\.numeros\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		expect(numeros).toMatch(/font-size:\s*3\.75rem/);
+		expect(numeros).toMatch(/font-size:\s*min\(3\.75rem,\s*32cqi\)/);
+		expect(numeros).toMatch(/line-height:\s*1/);
+
+		const claseNumeros = codigoAnillo.match(/<span class="([^"]*\bnumeros\b[^"]*)"[^>]*>{formatearReloj/)?.[1] ?? '';
+		expect(claseNumeros).not.toMatch(/text-6xl/);
 	});
 });

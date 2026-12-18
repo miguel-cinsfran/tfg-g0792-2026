@@ -26,7 +26,7 @@ describe('ControlPiloto', () => {
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
-		piloto.estado = { accion: 'preparar', restantes: 15, enPausa: false, ciclo: 1 };
+		piloto.estado = { accion: 'preparar', restantes: 15, duracion: 15, enPausa: false, ciclo: 1 };
 	});
 
 	afterEach(() => {
@@ -50,5 +50,90 @@ describe('ControlPiloto', () => {
 		const botones = document.body.querySelectorAll('button');
 		expect(botones[0]?.id).toBe('piloto-pausa');
 		expect(document.activeElement?.id).not.toBe('piloto-pausa');
+	});
+
+	function textoAccesible(): string {
+		const partes: string[] = [];
+		const visitar = (nodo: Node): void => {
+			if (nodo.nodeType === Node.ELEMENT_NODE) {
+				const elemento = nodo as Element;
+				if (elemento.getAttribute('aria-hidden') === 'true') return;
+				for (const hijo of elemento.childNodes) visitar(hijo);
+			} else if (nodo.nodeType === Node.TEXT_NODE) {
+				partes.push(nodo.textContent ?? '');
+			}
+		};
+		visitar(document.body);
+		return partes.join('').replace(/\s+/g, ' ').trim();
+	}
+
+	it('el lector oye lo mismo en preparar, sostener y ritmo, en marcha y en pausa', () => {
+		const casos = [
+			{
+				nombre: 'preparar en marcha',
+				estado: { accion: 'preparar', restantes: 15, duracion: 15, enPausa: false, ciclo: 1 },
+				enPausa: false,
+				esperado: 'Preparación: 15 segundos',
+				oculto: '0:15',
+			},
+			{
+				nombre: 'sostener en marcha',
+				estado: { accion: 'sostener', restantes: 45, duracion: 45, enPausa: false, ciclo: 1 },
+				enPausa: false,
+				esperado: 'Sosteniendo: 45 segundos',
+				oculto: '0:45',
+			},
+			{
+				nombre: 'preparar en pausa',
+				estado: { accion: 'preparar', restantes: 7, duracion: 15, enPausa: true, ciclo: 1 },
+				enPausa: true,
+				esperado: 'Preparación: 7 segundos',
+				oculto: '0:07',
+			},
+			{
+				nombre: 'sostener en pausa',
+				estado: { accion: 'sostener', restantes: 30, duracion: 45, enPausa: true, ciclo: 1 },
+				enPausa: true,
+				esperado: 'Sosteniendo: 30 segundos',
+				oculto: '0:30',
+			},
+		];
+		for (const caso of casos) {
+			document.body.innerHTML = '';
+			piloto.estado = caso.estado;
+			const montado = mount(ControlPiloto, {
+				target: document.body,
+				props: { enPausa: caso.enPausa },
+			});
+			flushSync();
+			const accesible = textoAccesible();
+			expect(accesible, caso.nombre).toContain(caso.esperado);
+			expect(accesible, caso.nombre).not.toContain(caso.oculto);
+			unmount(montado);
+		}
+	});
+
+	it('en ritmo el lector calla en marcha y oye la repetición al pausar', () => {
+		piloto.estado = { accion: 'ritmo', repeticion: 1, total: 10, enPausa: false, ciclo: 1 };
+		instancia = mount(ControlPiloto, { target: document.body });
+		flushSync();
+		expect(textoAccesible()).toBe(M.sesion.botonPausar);
+		unmount(instancia);
+
+		document.body.innerHTML = '';
+		piloto.estado = { accion: 'ritmo', repeticion: 1, total: 10, enPausa: true, ciclo: 1 };
+		instancia = mount(ControlPiloto, { target: document.body, props: { enPausa: true } });
+		flushSync();
+		expect(textoAccesible()).toBe(`${M.sesion.botonReanudarPiloto} Repetición 1 de 10`);
+	});
+
+	it('el anillo muestra la etiqueta sobre el reloj en minutos y segundos', () => {
+		piloto.estado = { accion: 'preparar', restantes: 15, duracion: 15, enPausa: false, ciclo: 1 };
+		instancia = mount(ControlPiloto, { target: document.body });
+		flushSync();
+
+		const anillo = document.querySelector('.anillo-tiempo');
+		expect(anillo?.getAttribute('aria-hidden')).toBe('true');
+		expect(anillo?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Preparación 0:15');
 	});
 });

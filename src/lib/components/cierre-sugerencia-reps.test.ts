@@ -11,6 +11,7 @@ import { M } from '$lib/mensajes/ui';
 import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
 import type { SesionCompletada } from '$lib/motor/schema';
+import type { EstadoSerie } from '$lib/sesion/recorrido';
 import type { SugerenciaProgresion } from '$lib/motor/progresion-sugerida';
 
 const avisos = vi.hoisted(() => ({
@@ -76,6 +77,7 @@ function montar(sugerencias: SugerenciaProgresion[], completada: SesionCompletad
 			vistaPreviaCierre: null,
 			sugerencias,
 			objetivo: 'hipertrofia' as const,
+			recorrido: [['hecha']] as EstadoSerie[][],
 			onReintentar: () => Promise.resolve(),
 		},
 	});

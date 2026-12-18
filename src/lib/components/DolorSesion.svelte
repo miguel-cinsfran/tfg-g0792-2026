@@ -73,7 +73,7 @@
 	{@const slot = sesion.plan[sesion.indice_ejercicio]}
 	{@const actual = obtenerEjercicio(slot.ejercicio_id)}
 	<Card>
-		<h2 tabindex="-1" bind:this={refDolorSustituto}>{M.sesion.dolorSustitutoTitulo(actual?.nombre ?? slot.ejercicio_id, sustitutoPropuesto.nombre)}</h2>
+		<h2 class="mt-0 mb-2" tabindex="-1" bind:this={refDolorSustituto}>{M.sesion.dolorSustitutoTitulo(actual?.nombre ?? slot.ejercicio_id, sustitutoPropuesto.nombre)}</h2>
 		<p class="text-text-secondary">
 			{M.sesion.dolorSustitutoCuerpo(zonasDolor.map((z) => etiquetaZona(z).toLowerCase()).join(', '))}
 		</p>
@@ -96,7 +96,7 @@
 	</BarraAccion>
 {:else if subvista === 'DOLOR_POOL'}
 	<Card>
-		<h2 tabindex="-1" bind:this={refDolorPool}>{M.sesion.dolorSinReemplazoTitulo}</h2>
+		<h2 class="mt-0 mb-2" tabindex="-1" bind:this={refDolorPool}>{M.sesion.dolorSinReemplazoTitulo}</h2>
 	</Card>
 	<BarraAccion>
 		{#snippet primaria()}

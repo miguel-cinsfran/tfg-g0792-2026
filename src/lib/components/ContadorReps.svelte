@@ -12,6 +12,7 @@
 		etiquetaGrupo,
 		etiquetaMenos,
 		etiquetaMas,
+		rotulo,
 		onCambiar
 	}: {
 		valor?: number;
@@ -29,6 +30,9 @@
 		etiquetaGrupo?: string;
 		etiquetaMenos?: string;
 		etiquetaMas?: string;
+		// Rótulo visible a la izquierda del control. El grupo ya tiene
+		// nombre accesible, así que el rótulo se oculta al lector.
+		rotulo?: string;
 		// Llamado SOLO cuando el valor efectivamente cambia (los toques
 		// contra los límites no disparan). Útil para persistir o sonar.
 		onCambiar?: (nuevo: number) => void;
@@ -60,9 +64,6 @@
 						}
 	);
 
-	// Para repeticiones/segundos, el número crudo. Para porcentaje, "N%".
-	const visible = $derived(unidad === 'porcentaje' ? `${valor}%` : `${valor}`);
-
 	// Anuncio: porcentaje -> "N por ciento"; rep/seg -> "N unidad".
 	// Sale por la región global; el consumer no debería duplicarlo.
 	function anunciar(): void {
@@ -87,36 +88,45 @@
 <!-- Ambos extremos con el mismo Botón secundario en línea: mismo estilo,
      signos grandes y conjunto centrado. En los límites, aria-disabled en
      vez de disabled para que el lector siga encontrando el control. El
-     espacio entre botones y valor es chico y el valor puede ceder hasta
-     cero para que la fila entre siempre en su contenedor con la letra
-     agrandada; los botones conservan su mínimo táctil (min-w-12). Sin
-     piso fijo: el ancho sigue al número y los botones se reacomodan al
-     cambiar los digitos. -->
-<div class="flex w-full max-w-full items-center justify-center gap-1" role="group" aria-label={etiquetas.grupo}>
-	<Boton
-		variante="secundario"
-		enLinea
-		silencioso
-		deshabilitado={valor <= min}
-		onclick={() => cambiar(-paso)}
-		etiqueta={etiquetas.menos}
-	>
-		<span class="text-3xl leading-none" aria-hidden="true">−</span>
-	</Boton>
-	<!-- Sin aria-live acá: el anuncio sale por la región global via anunciarPolite.
-	     Sin ancho mínimo: con la letra agrandada el valor cede y parte en
-	     otro renglon en vez de empujar la fila fuera de la pantalla. -->
-	<span class="max-w-full min-w-0 shrink text-3xl font-bold tabular-nums font-mono text-text-primary text-center [overflow-wrap:anywhere]">
-		{visible}
+     grupo cede y baja de renglón con la letra agrandada; los botones
+     conservan su mínimo táctil (min-w-12). Con rótulo visible, el texto
+     crece a la izquierda y el control baja de línea si no caben juntos. -->
+<div class="flex w-full max-w-full flex-wrap items-center gap-3 {rotulo === undefined ? 'justify-center' : ''}" role="group" aria-label={etiquetas.grupo}>
+	{#if rotulo !== undefined}
+		<div class="min-w-0 flex-auto text-text-primary" aria-hidden="true">{rotulo}</div>
+	{/if}
+	<span class="inline-flex min-w-0 max-w-full items-center gap-[min(0.75rem,2vw)]">
+		<Boton
+			variante="secundario"
+			enLinea
+			silencioso
+			deshabilitado={valor <= min}
+			onclick={() => cambiar(-paso)}
+			etiqueta={etiquetas.menos}
+		>
+			<span class="text-3xl leading-none" aria-hidden="true">−</span>
+		</Boton>
+		<!-- Sin aria-live acá: el anuncio sale por la región global via anunciarPolite.
+		     El valor mide a lo sumo 1.875rem y cede con la letra agrandada;
+		     el wbr deja partir "100%" solo entre el número y el signo. -->
+		<span data-valor class="valor max-w-full min-w-0 shrink font-bold tabular-nums font-mono text-text-primary text-center [overflow-wrap:anywhere]" aria-hidden={unidad === 'porcentaje' ? 'true' : undefined}>{#if unidad === 'porcentaje'}{valor}<wbr />%{:else}{valor}{/if}</span>
+		{#if unidad === 'porcentaje'}<span class="sr-only">{valor}%</span>{/if}
+		<Boton
+			variante="secundario"
+			enLinea
+			silencioso
+			deshabilitado={valor >= max}
+			onclick={() => cambiar(paso)}
+			etiqueta={etiquetas.mas}
+		>
+			<span class="text-3xl leading-none" aria-hidden="true">+</span>
+		</Boton>
 	</span>
-	<Boton
-		variante="secundario"
-		enLinea
-		silencioso
-		deshabilitado={valor >= max}
-		onclick={() => cambiar(paso)}
-		etiqueta={etiquetas.mas}
-	>
-		<span class="text-3xl leading-none" aria-hidden="true">+</span>
-	</Boton>
 </div>
+
+<style>
+	.valor {
+		font-size: min(1.875rem, 12vw);
+		line-height: 2rem;
+	}
+</style>

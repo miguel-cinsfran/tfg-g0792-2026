@@ -356,7 +356,7 @@ describe('avisos y sonidos en /sesion', () => {
 		flushSync();
 		(document.querySelector('#grupo-esfuerzo input[value="3"]') as HTMLElement).click();
 		flushSync();
-		const texto = 'Serie 1 de 1, 10 repeticiones. Llevas 1 de 2 series en la sesión.';
+		const texto = 'Serie 1 de 1, 10 repeticiones. Series completadas en la sesión: 1 de 2.';
 		const desde = estadoMock.sonarMock.mock.calls.length;
 		buscarBoton(M.sesion.botonContinuar)?.click();
 		flushSync();
@@ -383,7 +383,7 @@ describe('avisos y sonidos en /sesion', () => {
 		flushSync();
 		(document.querySelector('#grupo-esfuerzo input[value="3"]') as HTMLElement).click();
 		flushSync();
-		const texto = 'Serie 1 de 1, 10 repeticiones. Llevas 1 de 2 series en la sesión.';
+		const texto = 'Serie 1 de 1, 10 repeticiones. Series completadas en la sesión: 1 de 2.';
 		buscarBoton(M.sesion.botonContinuar)?.click();
 		flushSync();
 

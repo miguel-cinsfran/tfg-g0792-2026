@@ -6,15 +6,17 @@
 	import { sonar } from '$lib/sonido/reproducir';
 	import { M } from '$lib/mensajes/ui';
 	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
+	import { recorrido } from '$lib/sesion/recorrido';
 	import type { SesionEnCurso } from '$lib/motor/schema';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import Boton from '$lib/components/Boton.svelte';
-	import Card from '$lib/components/Card.svelte';
+	import Tarima from '$lib/components/Tarima.svelte';
 	import ContadorReps from '$lib/components/ContadorReps.svelte';
 	import Temporizador from '$lib/components/Temporizador.svelte';
 	import Alerta from '$lib/components/iconos/Alerta.svelte';
 	import Bandera from '$lib/components/iconos/Bandera.svelte';
 	import Saltar from '$lib/components/iconos/Saltar.svelte';
+	import Guia from '$lib/components/Guia.svelte';
 
 	let {
 		sesion,
@@ -42,6 +44,8 @@
 
 	let slot = $derived(sesion.plan[sesion.indice_ejercicio]);
 	let unidad = $derived(obtenerEjercicio(slot.ejercicio_id)?.medido_en ?? 'repeticiones');
+	// En descanso la serie recién cerrada ya está en ejecutados: no hay actual.
+	let guia = $derived(recorrido(sesion, false));
 
 	// Lo que viene tras el descanso en curso: la serie siguiente del
 	// mismo ejercicio, o el final si era la última serie de la sesión
@@ -103,7 +107,7 @@
 		{/snippet}
 	</BarraAccion>
 {:else}
-	<Card>
+	<Tarima>
 		<div class="text-center my-4">
 			{#key sesion.indice_ejercicio + '-' + sesion.indice_serie}
 				<Temporizador
@@ -121,7 +125,8 @@
 			{/key}
 		</div>
 		<p class="m-0 mt-2 text-center text-text-secondary">{lineaDespuesTexto}</p>
-	</Card>
+		<Guia grupos={guia} clase="mt-4 justify-center" />
+	</Tarima>
 	<!-- Herramientas: sumar descanso, corregir cantidad, reportar dolor. Viven en el contenido. -->
 	<div class="mt-4 flex flex-col gap-2">
 		<Boton variante="secundario" onclick={manejarSumarDescanso}>{M.sesion.botonSumarDescanso}</Boton>

@@ -636,7 +636,7 @@ describe('Omitir patron desde DOLOR_POOL', () => {
 		flushSync();
 
 		await vi.waitFor(() => expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
-			'Serie 1 de 2, 10 repeticiones. Llevas 0 de 4 series en la sesión.',
+			'Serie 1 de 2, 10 repeticiones. Series completadas en la sesión: 0 de 4.',
 		), { timeout: 2500 });
 	});
 });
@@ -1163,7 +1163,7 @@ describe('Rótulo al corregir en DESCANSO', () => {
 		await llegarADescanso();
 		buscarBoton(M.sesion.botonSumarDescanso)?.click();
 		flushSync();
-		expect(document.body.textContent).toContain('Descanso: 90 segundos');
+		expect(document.body.textContent).toContain('1:30');
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith('Descanso: 1 minuto 30 segundos');
 	});
 });
@@ -1216,7 +1216,19 @@ describe('h1 de fase en /sesion', () => {
 		});
 		expect(document.activeElement).toBe(document.body.querySelector('h1'));
 		expect(document.body.textContent).toContain(M.sesion.progresoEjercicio(1, 1));
-		expect(document.body.textContent).toContain(M.sesion.progresoSerie(1, 2));
+		expect(document.body.textContent).toContain('serie 1 de 2');
+	});
+
+	it('el párrafo de la serie se lee en una frase con serie en minúscula', async () => {
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			const parrafo = Array.from(document.body.querySelectorAll('p')).find(
+				(p) => p.textContent?.includes('Ejercicio 1 de 1')
+			);
+			expect(parrafo?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ejercicio 1 de 1, serie 1 de 2.');
+		});
 	});
 
 	it('al reportar dolor el h1 es Reportar dolor', async () => {
@@ -1340,7 +1352,7 @@ describe('Botones del reporte de dolor', () => {
 		);
 		await vi.waitFor(() => {
 			expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
-				'Serie 1 de 2, 10 repeticiones. Llevas 0 de 2 series en la sesión.',
+				'Serie 1 de 2, 10 repeticiones. Series completadas en la sesión: 0 de 2.',
 			);
 		}, { timeout: 2500 });
 		await vi.waitFor(() => {

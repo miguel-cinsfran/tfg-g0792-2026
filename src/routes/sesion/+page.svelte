@@ -12,6 +12,7 @@
 	import { esSesionDeChequeo } from '$lib/motor/chequeo';
 	import { registrarReporte, buscarSustitutoDelReporte } from '$lib/sesion/reporte-dolor';
 	import { calcularDatosDeCierre } from '$lib/sesion/datos-de-cierre';
+	import { recorrido } from '$lib/sesion/recorrido';
 	import { datosSiguientesDe, textoEnSerie, textoEnSerieSinNombre } from '$lib/sesion/anuncios-de-serie';
 	import { avisarSesion, limpiarAvisoSesion } from '$lib/sesion/aviso-de-sesion';
 	import { obtenerVistaPrevia, type VistaPrevia } from '$lib/motor/vista-previa';
@@ -78,6 +79,7 @@
 	let errorEsfuerzo: string | null = $state(null);
 	let errorGeneracion = $state<string | null>(null);
 	let completada = $state<SesionCompletada | null>(null);
+	let recorridoCierre = $state<ReturnType<typeof recorrido> | null>(null);
 	let cerrando = $state(false);
 	let errorCerrar = $state<string | null>(null);
 	let rachaCierre = $state<number | null>(null);
@@ -429,7 +431,6 @@
 		const s = obtenerSesion();
 		if (!s) return;
 
-
 		transicionar(
 			armarEventoCerrarSerie({
 				indiceEjercicio: s.indice_ejercicio,
@@ -643,20 +644,18 @@
 		errorCerrar = null;
 		try {
 			vibrar('fin');
+			const antesDeCerrar = obtenerSesion();
+			if (antesDeCerrar) recorridoCierre = recorrido(antesDeCerrar, false);
 			const resultado = await cerrar(Date.now());
 			// Datos frescos post-cierre: no depender del refresco del
 			// liveQuery, que podría llegar tarde y dejar la racha desfasada.
 			const [perfilFresco, estadosFrescos, historialFresco] = await Promise.all([
-				obtenerPerfil(),
-				obtenerEstadosTodos(),
-				obtenerHistorial(),
+				obtenerPerfil(), obtenerEstadosTodos(), obtenerHistorial(),
 			]);
 			const datos = calcularDatosDeCierre({ perfil: perfilFresco ?? null, estados: estadosFrescos,
 				historial: historialFresco, resultado, catalogo: [...obtenerCatalogo()],
 				reglaProgresion: rules.progresion['RULE-PROG-SESIONES-CONSEC'], ahora: Date.now() });
-			rachaCierre = datos.racha;
-			progresoCierre = datos.progreso;
-			vistaPreviaCierre = datos.vistaPrevia;
+			({ racha: rachaCierre, progreso: progresoCierre, vistaPrevia: vistaPreviaCierre } = datos);
 			completada = resultado;
 			if (datos.sonido !== null) {
 				sonar(datos.sonido);
@@ -749,6 +748,7 @@
 		rachaCierre={rachaCierre}
 		progresoCierre={progresoCierre}
 		vistaPreviaCierre={vistaPreviaCierre}
+		recorrido={recorridoCierre}
 		sugerencias={sugerenciasProgresion}
 		objetivo={perfil?.objetivo}
 		onReintentar={manejarCerrar}

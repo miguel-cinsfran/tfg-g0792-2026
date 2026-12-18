@@ -175,6 +175,10 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 		return document.querySelector('.tabular-nums')?.textContent;
 	}
 
+	function anilloVisible(): string {
+		return document.querySelector('.anillo-tiempo')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+	}
+
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		vi.useFakeTimers();
@@ -264,6 +268,14 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 		expect(document.activeElement).toBe(nodo);
 	});
 
+	it('el reloj visible del anillo baja un segundo en la preparación', async () => {
+		await montarReps('automatico', 2);
+		expect(anilloVisible()).toBe('Preparación 0:15');
+
+		await avanzar(1_000);
+		expect(anilloVisible()).toBe('Preparación 0:14');
+	});
+
 	it('automático: con el foco en Volver al inicio durante el ritmo, el paso al descanso no lo mueve', async () => {
 		await montarReps('automatico', 2);
 		await avanzar(15_000);
@@ -311,7 +323,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 		tocar(finalizarSerie() ?? undefined);
 
 		await avanzar(2_000);
-		expect(cuenta()).toBe(M.componentes.temporizador.contador(M.componentes.temporizador.descanso, 58));
+		expect(cuenta()).toBe('0:58');
 
 		tocar(pausa() ?? undefined);
 		expect(buscarBoton(M.sesion.botonReanudarPiloto)).toBeDefined();
@@ -320,7 +332,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 		const anunciosAntes = estadoMock.anunciarPoliteMock.mock.calls.length;
 		const sonidosAntes = estadoMock.sonarMock.mock.calls.length;
 		await avanzar(5_000);
-		expect(cuenta()).toBe(M.componentes.temporizador.contador(M.componentes.temporizador.descanso, 58));
+		expect(cuenta()).toBe('0:58');
 		expect(estadoMock.anunciarPoliteMock.mock.calls.length).toBe(anunciosAntes);
 		expect(estadoMock.sonarMock.mock.calls.length).toBe(sonidosAntes);
 	});
@@ -350,7 +362,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 		expect(pausa()?.textContent?.trim()).toBe(M.sesion.botonPausar);
 
 		await avanzar(2_000);
-		expect(cuenta()).toBe(M.componentes.temporizador.contador(M.componentes.temporizador.descanso, 56));
+		expect(cuenta()).toBe('0:56');
 	});
 
 	it('descanso en pausa: +30 segundos suma y no reanuda', async () => {
@@ -360,11 +372,11 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 		tocar(pausa() ?? undefined);
 
 		tocar(buscarBoton(M.sesion.botonSumarDescanso));
-		expect(cuenta()).toBe(M.componentes.temporizador.contador(M.componentes.temporizador.descanso, 90));
+		expect(cuenta()).toBe('1:30');
 		expect(buscarBoton(M.sesion.botonReanudarPiloto)).toBeDefined();
 
 		await avanzar(5_000);
-		expect(cuenta()).toBe(M.componentes.temporizador.contador(M.componentes.temporizador.descanso, 90));
+		expect(cuenta()).toBe('1:30');
 	});
 
 	it('descanso en pausa: omitir deja el descanso en pausa y el siguiente corre', async () => {
@@ -378,7 +390,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 
 		await avanzar(2_000);
 		expect(buscarBoton(M.sesion.botonReanudarPiloto)).toBeUndefined();
-		expect(cuenta()).toContain(M.sesion.preparacionEtiqueta);
+		expect(anilloVisible()).toContain(M.sesion.preparacionEtiqueta);
 	});
 
 	it('manual: no hay Pausar y el foco va al título en el ejercicio y en el descanso', async () => {

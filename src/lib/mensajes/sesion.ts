@@ -1,6 +1,23 @@
 // Textos de la sesión de entrenamiento.
-import { formatearCantidad, formatearDias, formatearSemanas, formatearTiempo } from './formato';
+import { formatearCantidad, formatearSemanas, formatearTiempo } from './formato';
 import type { Unidad } from './formato';
+
+function objetivoPartes(cantidad: number, unidad: Unidad, margen: number): {
+	rotulo: string;
+	valor: string;
+	resto: string;
+} {
+	// El margen RIR no aplica a segundos: en un sostener no se
+	// mide "reserva", se sostiene lo objetivo.
+	if (unidad === 'segundos') {
+		return { rotulo: 'Sostén', valor: `${formatearCantidad(cantidad, unidad)}.`, resto: '' };
+	}
+	return {
+		rotulo: 'Objetivo:',
+		valor: `${formatearCantidad(cantidad, unidad)}.`,
+		resto: `Finaliza la serie cuando creas que podrías hacer ${margen} más.`,
+	};
+}
 
 export const sesion = {
 	botonSerieTerminada: 'Finalizar serie',
@@ -50,14 +67,14 @@ export const sesion = {
 	anuncioPatronesSinPool: 'Hoy no hay ejercicios disponibles para algunos grupos',
 
 	progresoEjercicio: (n: number, total: number) => `Ejercicio ${n} de ${total}`,
-	progresoSerie: (s: number, total: number) => `Serie ${s} de ${total}`,
+	// Dentro de la línea de progreso la palabra va en minúscula; al abrir
+	// una frase se mantiene la mayúscula.
+	progresoSerie: (s: number, total: number, enLinea = false) =>
+		`${enLinea ? 'serie' : 'Serie'} ${s} de ${total}`,
+	objetivoPartes,
 	objetivo: (cantidad: number, unidad: Unidad, margen: number) => {
-		// El margen RIR no aplica a segundos: en un sostener no se
-		// mide "reserva", se sostiene lo objetivo.
-		if (unidad === 'segundos') {
-			return `Sostén ${formatearCantidad(cantidad, unidad)}.`;
-		}
-		return `Objetivo: ${formatearCantidad(cantidad, unidad)}. Finaliza la serie cuando creas que podrías hacer ${margen} más.`;
+		const p = objetivoPartes(cantidad, unidad, margen);
+		return [p.rotulo, p.valor, p.resto].filter((parte) => parte !== '').join(' ');
 	},
 
 	tituloPostSerie: (s: number, total: number) => `Serie ${s} de ${total} completada`,
@@ -75,12 +92,11 @@ export const sesion = {
 	anuncioSerieConDescanso: (s: number, total: number, descanso: number, cantidad?: string | null) =>
 		`Serie ${s} de ${total} completada${cantidad == null ? '' : `, con ${cantidad}`}. Descansa ${formatearCantidad(descanso, 'segundos')}.`,
 	anuncioCambioEjercicioManual: (frase: string, hechas: number, total: number) =>
-		`${frase}. Llevas ${hechas} de ${total} series en la sesión.`,
+		`${frase}. Series completadas en la sesión: ${hechas} de ${total}.`,
 	anuncioSesionCompletada: 'Sesión completada',
 	anuncioSesionCancelada: 'Sesión interrumpida por dolor',
-	// Duración del cierre cuando no llega al minuto: formatearTiempo
-	// diría "0 segundos", que no dice lo que la persona percibió.
-	duracionCierreMenosDeUnMinuto: 'Menos de 1 minuto',
+	duracionCierre: (duracion: string, hechas: number, total: number) =>
+		`${duracion}, ${hechas} de ${total} ${total === 1 ? 'serie' : 'series'}`,
 
 	sugerenciaProgresionTitulo: 'Sugerencia: subir la dificultad',
 	sugerenciaProgresionPregunta: (nombre: string) =>
@@ -145,8 +161,8 @@ export const sesion = {
 	anuncioEnPausaPorDolor: 'Ejercicio en pausa por dolor',
 	dolorSinReemplazoTitulo: 'No hay otro ejercicio que no involucre esa zona',
 	rachaCierreSemanaCompleta: (n: number) =>
-		`¡Semana completa! Racha: ${formatearSemanas(n)}`,
+		`Semana completa. Racha: ${formatearSemanas(n)}`,
 	rachaCierre: (n: number) => `Racha: ${formatearSemanas(n)}`,
 	progresoCierre: (hechas: number, meta: number) =>
-		`Entrenaste ${hechas} de ${formatearDias(meta)} esta semana`,
+		`Días entrenados esta semana: ${hechas} de ${meta}`,
 } as const;

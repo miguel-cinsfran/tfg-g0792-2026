@@ -5,6 +5,7 @@
 	import { M } from '$lib/mensajes/ui';
 	import { anuncioDeCuenta, textoParaLector } from '$lib/sesion/cuenta-hablada';
 	import { SvelteSet } from 'svelte/reactivity';
+	import AnilloTiempo from './AnilloTiempo.svelte';
 
 	let {
 		segundos,
@@ -109,10 +110,8 @@
 	});
 </script>
 
-<p class="text-2xl font-bold font-mono text-text-primary">
-	<span class="tabular-nums" aria-hidden="true">
-		{M.componentes.temporizador.contador(etiqueta, restantes)}
-	</span>
+<p class="m-0">
+	<AnilloTiempo {duracion} {restantes} />
 	<span class="sr-only">
 		{textoParaLector(etiqueta, duracion, restantes, pausado)}
 	</span>
