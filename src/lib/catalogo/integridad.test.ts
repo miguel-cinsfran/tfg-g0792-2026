@@ -132,6 +132,33 @@ describe('catalogo: integridad referencial', () => {
 		}
 	});
 
+	it('ninguna descripcion usa expresiones coloquiales', () => {
+		const prohibidas = [
+			'te salga',
+			'falta base',
+			'respirando tranquilo',
+			'respiras tranquilo',
+			'camina los pies',
+			'camina las manos',
+			'roce a un puño',
+			'bien firmes',
+			'bien apoyado'
+		];
+		const hallazgos: string[] = [];
+		for (const e of catalogo) {
+			for (const [seccion, pasos] of Object.entries(e.descripcion)) {
+				for (const paso of pasos) {
+					for (const expresion of prohibidas) {
+						if (paso.toLowerCase().includes(expresion)) {
+							hallazgos.push(`${e.id} ${seccion}: ${expresion}`);
+						}
+					}
+				}
+			}
+		}
+		expect(hallazgos, 'expresiones coloquiales en descripciones').toEqual([]);
+	});
+
 	it('los dos remos en suspension traen la instalacion completa', () => {
 		const instalacion =
 			'Cuelga la correa o las anillas de un anclaje firme. Tira fuerte de ellas antes de empezar para comprobar que resisten tu peso.';
