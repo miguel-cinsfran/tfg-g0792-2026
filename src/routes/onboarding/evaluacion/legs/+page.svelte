@@ -5,7 +5,6 @@
 	import { pasoPendiente, puedeVisitar, pasoAnterior } from '$lib/onboarding/estado';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import PruebaRepeticiones from '../PruebaRepeticiones.svelte';
-	import { DESCRIPCION_SENTADILLAS } from '$lib/onboarding/descripciones-evaluacion';
 
 	const RUTA = '/onboarding/evaluacion/legs';
 
@@ -34,9 +33,8 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.evaluacion.legs.titulo}</h1>
 </Cabecera>
 
-<PruebaRepeticiones
-	ruta={RUTA}
-	campo="reps_legs"
-	descripcion={DESCRIPCION_SENTADILLAS}
-	idFigura="ej-040-squat-sentadilla"
-/>
+<p class="mt-2 text-text-secondary">
+	{M.onboarding.evaluacion.legs.instruccion}
+</p>
+
+<PruebaRepeticiones ruta={RUTA} campo="reps_legs" idFigura="ej-040-squat-sentadilla" />

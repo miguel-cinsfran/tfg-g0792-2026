@@ -5,7 +5,6 @@
 	import { obtener, pasoPendiente, puedeVisitar, pasoAnterior } from '$lib/onboarding/estado';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import PruebaRepeticiones from '../PruebaRepeticiones.svelte';
-	import { DESCRIPCION_REMO_SUSPENSION } from '$lib/onboarding/descripciones-evaluacion';
 
 	const RUTA = '/onboarding/evaluacion/pull';
 
@@ -42,9 +41,8 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.evaluacion.pull.titulo}</h1>
 </Cabecera>
 
-<PruebaRepeticiones
-	ruta={RUTA}
-	campo="reps_pull"
-	descripcion={DESCRIPCION_REMO_SUSPENSION}
-	idFigura="ej-020-pull-h-remo-suspension"
-/>
+<p class="mt-2 text-text-secondary">
+	{M.onboarding.evaluacion.pull.instruccion}
+</p>
+
+<PruebaRepeticiones ruta={RUTA} campo="reps_pull" idFigura="ej-020-pull-h-remo-suspension" />

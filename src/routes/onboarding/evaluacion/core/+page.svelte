@@ -3,6 +3,7 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
 	import { M } from '$lib/mensajes/ui';
+	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { obtener, actualizar, pasoPendiente, puedeVisitar, pasoAnterior } from '$lib/onboarding/estado';
 	import { entero, validarConteo } from '$lib/onboarding/validacion-datos';
 	import Boton from '$lib/components/Boton.svelte';
@@ -13,10 +14,12 @@
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
-	import { DESCRIPCION_PLANCHA } from '$lib/onboarding/descripciones-evaluacion';
 
 	const RUTA = '/onboarding/evaluacion/core';
 	const CAMPO = 'segundos_core' as const;
+	const ID_FIGURA = 'ej-070-core-plancha';
+
+	let descripcion = $derived(obtenerEjercicio(ID_FIGURA)?.descripcion);
 
 	let heading = $state<HTMLElement>();
 	let input = $state<HTMLInputElement>();
@@ -85,11 +88,17 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.evaluacion.core.titulo}</h1>
 </Cabecera>
 
+<p class="mt-2 text-text-secondary">
+	{M.onboarding.evaluacion.core.instruccion}
+</p>
+
 <div class="space-y-6">
 	<Tarima>
-		<FiguraEjercicio id="ej-070-core-plancha" panel animada tamano="9rem" />
+		<FiguraEjercicio id={ID_FIGURA} panel animada tamano="9rem" />
 	</Tarima>
-	<DescripcionEjercicio descripcion={DESCRIPCION_PLANCHA} encabezado="h2" plegarClaves />
+	{#if descripcion}
+		<DescripcionEjercicio descripcion={descripcion} encabezado="h2" plegarClaves />
+	{/if}
 
 	<Card titulo={M.onboarding.evaluacion.core.medicion}>
 		<p>

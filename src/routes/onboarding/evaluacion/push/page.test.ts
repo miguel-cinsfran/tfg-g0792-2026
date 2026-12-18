@@ -16,6 +16,10 @@ import PaginaPushEvaluacion from './+page.svelte';
 import PaginaPullEvaluacion from '../pull/+page.svelte';
 import PaginaLegsEvaluacion from '../legs/+page.svelte';
 import PaginaCoreEvaluacion from '../core/+page.svelte';
+import { popularCatalogo } from '$lib/catalogo/cargar';
+import { establecerCatalogo } from '$lib/catalogo/estado';
+import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
+import { M } from '$lib/mensajes/ui';
 
 // jsdom no trae ResizeObserver, que Svelte usa para bind:clientHeight
 // (el espaciador de BarraAccion). Stub inerte, como en BarraAccion.test.ts.
@@ -69,8 +73,7 @@ vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args)
 }));
 
-// validarConteo y DESCRIPCION_FLEXIONES quedan reales: funciones puras
-// y dato estático, sin I/O ni estado compartido.
+// validarConteo queda real: función pura, sin I/O ni estado compartido.
 
 describe('Pagina de evaluacion push', () => {
 	let instancia: ReturnType<typeof mount>;
@@ -303,5 +306,102 @@ describe('figuras de las cuatro pruebas del registro', () => {
 			document.body.innerHTML = '';
 		}
 		expect(new Set(dibujos).size).toBe(4);
+	});
+});
+
+describe('descripción del catálogo en las cuatro pruebas del registro', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	const pruebas = [
+		{ Pagina: PaginaPushEvaluacion, id: 'ej-004-push-h-flexion-estandar', instruccion: M.onboarding.evaluacion.push.instruccion },
+		{ Pagina: PaginaPullEvaluacion, id: 'ej-020-pull-h-remo-suspension', instruccion: M.onboarding.evaluacion.pull.instruccion },
+		{ Pagina: PaginaLegsEvaluacion, id: 'ej-040-squat-sentadilla', instruccion: M.onboarding.evaluacion.legs.instruccion },
+		{ Pagina: PaginaCoreEvaluacion, id: 'ej-070-core-plancha', instruccion: M.onboarding.evaluacion.core.instruccion }
+	];
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.obtenerMock.mockReset();
+		estadoMock.gruposOmitidosMock.mockReset();
+		estadoMock.gruposOmitidosMock.mockReturnValue([]);
+		estadoMock.obtenerMock.mockReturnValue({
+			tiene_anclaje: true,
+			zonas_dolor_preexistente: [],
+			reps_push: null,
+			reps_pull: null,
+			reps_legs: null,
+			segundos_core: null
+		});
+		popularCatalogo(catalogoRaw);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		establecerCatalogo([]);
+	});
+
+	for (const { Pagina, id, instruccion } of pruebas) {
+		it(`${id}: muestra la descripción del catálogo y la instrucción antes que esta`, () => {
+			const ejercicio = catalogoRaw.ejercicios.find((e) => e.id === id);
+			expect(ejercicio, 'el id de la figura está en el catálogo').toBeDefined();
+
+			instancia = mount(Pagina, { target: document.body });
+			flushSync();
+
+			const pasos = Array.from(document.body.querySelector('ol')?.querySelectorAll('li') ?? []).map((li) => li.textContent?.trim());
+			expect(pasos).toEqual(ejercicio?.descripcion.posicion_inicial);
+
+			const parrafo = Array.from(document.body.querySelectorAll('p')).find((p) => p.textContent?.trim() === instruccion);
+			const lista = document.body.querySelector('ol');
+			if (!parrafo || !lista) throw new Error('Faltan la instrucción o la descripción en la página');
+			expect(parrafo.tagName).toBe('P');
+			expect(parrafo.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		});
+	}
+});
+
+describe('prueba sin el ejercicio en el catálogo', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.obtenerMock.mockReset();
+		estadoMock.actualizarMock.mockReset();
+		estadoMock.anunciarPoliteMock.mockReset();
+		estadoMock.obtenerMock.mockReturnValue({
+			tiene_anclaje: true,
+			zonas_dolor_preexistente: [],
+			reps_push: null,
+			reps_pull: null,
+			reps_legs: null,
+			segundos_core: null
+		});
+		popularCatalogo({
+			ejercicios: catalogoRaw.ejercicios.filter((e) => e.id !== 'ej-004-push-h-flexion-estandar')
+		});
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		establecerCatalogo([]);
+	});
+
+	it('monta sin descripción y "No puedo hacer ninguna" sigue anotando cero', () => {
+		instancia = mount(PaginaPushEvaluacion, { target: document.body });
+		flushSync();
+
+		expect(document.body.querySelector('h1')?.textContent).toBe(M.onboarding.evaluacion.push.titulo);
+		expect(document.body.querySelector('ol')).toBeNull();
+		expect(document.body.textContent).not.toContain(M.componentes.descripcionEjercicio.posicionInicial);
+
+		const boton = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === 'No puedo hacer ninguna'
+		);
+		boton?.click();
+		flushSync();
+
+		expect(estadoMock.actualizarMock).toHaveBeenCalledWith({ reps_push: 0 });
+		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith('Registrado: ninguna. Toca «Continuar».');
+		expect(document.activeElement).toBe(document.getElementById('continuar'));
 	});
 });

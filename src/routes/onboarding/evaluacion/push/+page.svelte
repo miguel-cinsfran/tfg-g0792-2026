@@ -6,7 +6,6 @@
 	import { obtener, pasoPendiente, puedeVisitar, pasoAnterior, gruposOmitidosPorDolor } from '$lib/onboarding/estado';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import PruebaRepeticiones from '../PruebaRepeticiones.svelte';
-	import { DESCRIPCION_FLEXIONES } from '$lib/onboarding/descripciones-evaluacion';
 
 	const RUTA = '/onboarding/evaluacion/push';
 
@@ -49,9 +48,8 @@
 	{M.onboarding.evaluacion.push.introduccion(pruebasRestantes)}
 </p>
 
-<PruebaRepeticiones
-	ruta={RUTA}
-	campo="reps_push"
-	descripcion={DESCRIPCION_FLEXIONES}
-	idFigura="ej-004-push-h-flexion-estandar"
-/>
+<p class="mt-2 text-text-secondary">
+	{M.onboarding.evaluacion.push.instruccion}
+</p>
+
+<PruebaRepeticiones ruta={RUTA} campo="reps_push" idFigura="ej-004-push-h-flexion-estandar" />

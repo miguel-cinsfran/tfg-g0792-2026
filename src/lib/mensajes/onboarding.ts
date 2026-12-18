@@ -120,16 +120,24 @@ export const onboarding = {
 			introduccion: (restantes: number) =>
 				restantes <= 1
 				? 'Falta una prueba física breve. El resultado determina los ejercicios de tus primeras sesiones. Si no puedes hacer el ejercicio, toca «No puedo hacer ninguna».'
-				: `Faltan ${NUMERO_PREGUNTAS[restantes] ?? restantes} pruebas físicas breves. Los resultados determinan los ejercicios de tus primeras sesiones. Si no puedes hacer un ejercicio, toca «No puedo hacer ninguna». Descansa lo necesario entre las pruebas.`
+				: `Faltan ${NUMERO_PREGUNTAS[restantes] ?? restantes} pruebas físicas breves. Los resultados determinan los ejercicios de tus primeras sesiones. Si no puedes hacer un ejercicio, toca «No puedo hacer ninguna». Descansa lo necesario entre las pruebas.`,
+			instruccion:
+				'Haz todas las flexiones que puedas con buena técnica. Cuenta cada repetición completa y detente cuando no puedas mantener la postura.'
 		},
 		legs: {
-			titulo: 'Evaluación: sentadillas'
+			titulo: 'Evaluación: sentadillas',
+			instruccion:
+				'Haz todas las sentadillas que puedas con buena técnica. Cuenta cada repetición completa y detente cuando no puedas mantener la postura.'
 		},
 		pull: {
-			titulo: 'Evaluación: remo en suspensión'
+			titulo: 'Evaluación: remo en suspensión',
+			instruccion:
+				'Haz todos los remos que puedas con buena técnica. Cuenta cada repetición completa y detente cuando no puedas mantener la postura.'
 		},
 		core: {
 			titulo: 'Evaluación: plancha',
+			instruccion:
+				'Sostén la plancha todo lo que puedas con buena técnica. Detén la medición cuando la cadera caiga o suba y no puedas corregirla.',
 			medicion: 'Medición',
 			introduccion:
 				'Toca «Iniciar»: tienes 5 segundos para ponerte en posición. Cuando no puedas sostener más la plancha, toca «Detener» y el tiempo se registra automáticamente. También puedes usar «Ingresar manualmente».',

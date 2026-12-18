@@ -2,9 +2,9 @@
 	import { goto } from '$app/navigation';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
 	import { M } from '$lib/mensajes/ui';
+	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { obtener, actualizar, pasoPendiente } from '$lib/onboarding/estado';
 	import { entero, validarConteo } from '$lib/onboarding/validacion-datos';
-	import type { DescripcionPropioceptiva } from '$lib/motor/schema';
 	import Boton from '$lib/components/Boton.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import Tarima from '$lib/components/Tarima.svelte';
@@ -15,14 +15,14 @@
 	// igual en las tres pruebas y la guarda queda en cada página.
 	let {
 		campo,
-		descripcion,
 		idFigura
 	}: {
 		ruta: string;
 		campo: 'reps_push' | 'reps_pull' | 'reps_legs';
-		descripcion: DescripcionPropioceptiva;
 		idFigura: string;
 	} = $props();
+
+	let descripcion = $derived(obtenerEjercicio(idFigura)?.descripcion);
 
 	let input = $state<HTMLInputElement>();
 	// Texto + inputmode=numeric (no type=number): con TalkBack el valor
@@ -67,7 +67,9 @@
 	<Tarima>
 		<FiguraEjercicio id={idFigura} panel animada tamano="9rem" />
 	</Tarima>
-	<DescripcionEjercicio descripcion={descripcion} encabezado="h2" plegarClaves />
+	{#if descripcion}
+		<DescripcionEjercicio descripcion={descripcion} encabezado="h2" plegarClaves />
+	{/if}
 
 	<div>
 		<label id="etiqueta-reps" for="reps-input" class="block text-text-primary" aria-hidden="true">
