@@ -24,7 +24,6 @@
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import Boton from '$lib/components/Boton.svelte';
-	import ContadorReps from '$lib/components/ContadorReps.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Interruptor from '$lib/components/Interruptor.svelte';
 	import FilaMusica from '$lib/components/FilaMusica.svelte';
@@ -67,9 +66,7 @@
 		avisar(sonidos ? M.configuracion.audio.estadoEfectos.activado : M.configuracion.audio.estadoEfectos.desactivado, 'exito');
 	}
 
-
-	// Cada toque es la decisión final: persiste y emite la muestra en
-	// el mismo handler. Para efectos, suena un `tic` corto como muestra
+	// Soltar el deslizador guarda y suena un `tic` corto como muestra
 	// audible del nivel (el módulo no lanza si el .mp3 no está).
 	function onCambiarVolumenEfectos() {
 		establecerVolumenEfectos(porcentajeAVolumen(volumenEfectosPct));
@@ -109,21 +106,28 @@
 				<Interruptor activado={sonidos} />
 			</span>
 		</button>
-		<!-- El <input type="range"> es inaccesible con TalkBack en WebView
-		     (no anuncia el valor al cambiar, ajusta por porcentaje con
-		     las teclas de volumen). Reusamos ContadorReps. Queda operable
-		     aun con efectos apagados: el on/off es el interruptor maestro. -->
-		<div>
-			<ContadorReps
-				bind:valor={volumenEfectosPct}
-				min={0}
-				max={100}
-				paso={5}
-				unidad="porcentaje"
-				etiquetaGrupo={M.configuracion.audio.volumenEfectos.grupo}
-				etiquetaMenos={M.configuracion.audio.volumenEfectos.menos}
-				etiquetaMas={M.configuracion.audio.volumenEfectos.mas}
-				onCambiar={onCambiarVolumenEfectos}
+		<!-- El rótulo y el valor van por encima del deslizador y se ocultan
+		     al lector: el control ya dice ambos y su valor en cada paso.
+		     Queda operable aun con efectos apagados: el on/off es el
+		     interruptor maestro. -->
+		<div class="flex flex-col gap-2">
+			<div class="flex items-center justify-between gap-3">
+				<span class="tabular-nums" aria-hidden="true">{M.configuracion.audio.volumenEfectos.grupo}</span>
+				<span class="tabular-nums" aria-hidden="true">{M.configuracion.audio.volumenEfectos.valor(volumenEfectosPct)}</span>
+			</div>
+			<input
+				type="range"
+				min="0"
+				max="100"
+				step="5"
+				value={volumenEfectosPct}
+				aria-label={M.configuracion.audio.volumenEfectos.grupo}
+				aria-valuetext={M.configuracion.audio.volumenEfectos.valor(volumenEfectosPct)}
+				oninput={(e) => {
+					volumenEfectosPct = Number(e.currentTarget.value);
+					establecerVolumenEfectos(porcentajeAVolumen(volumenEfectosPct));
+				}}
+				onchange={onCambiarVolumenEfectos}
 			/>
 		</div>
 		<GrupoSeleccion
@@ -154,18 +158,25 @@
 			bind:valor={pista}
 		/>
 		<!-- El módulo de música aplica el volumen al Audio sonando en vivo,
-		     así que el cambio se oye al toque sin muestra extra. -->
-		<div>
-			<ContadorReps
-				bind:valor={volumenMusicaPct}
-				min={0}
-				max={100}
-				paso={5}
-				unidad="porcentaje"
-				etiquetaGrupo={M.configuracion.audio.volumenMusica.grupo}
-				etiquetaMenos={M.configuracion.audio.volumenMusica.menos}
-				etiquetaMas={M.configuracion.audio.volumenMusica.mas}
-				onCambiar={onCambiarVolumenMusica}
+		     así que el cambio se oye al mover el deslizador, sin muestra. -->
+		<div class="flex flex-col gap-2">
+			<div class="flex items-center justify-between gap-3">
+				<span class="tabular-nums" aria-hidden="true">{M.configuracion.audio.volumenMusica.grupo}</span>
+				<span class="tabular-nums" aria-hidden="true">{M.configuracion.audio.volumenMusica.valor(volumenMusicaPct)}</span>
+			</div>
+			<input
+				type="range"
+				min="0"
+				max="100"
+				step="5"
+				value={volumenMusicaPct}
+				aria-label={M.configuracion.audio.volumenMusica.grupo}
+				aria-valuetext={M.configuracion.audio.volumenMusica.valor(volumenMusicaPct)}
+				oninput={(e) => {
+					volumenMusicaPct = Number(e.currentTarget.value);
+					establecerVolumenMusica(porcentajeAVolumen(volumenMusicaPct));
+				}}
+				onchange={onCambiarVolumenMusica}
 			/>
 		</div>
 	</div>

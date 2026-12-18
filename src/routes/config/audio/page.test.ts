@@ -2,15 +2,20 @@
 //
 // Página /config/audio: el grupo de tema guarda al instante y suena la
 // muestra de ese tema; el botón nuevo lleva a elegir qué sonidos suenan.
+// Los volúmenes son deslizadores nativos: el valor se aplica al moverlos y
+// la muestra de efectos suena al soltar.
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaAudio from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { temaSonidos } from '$lib/sonido/reproducir';
 
-const { muestraMock, gotoMock } = vi.hoisted(() => ({
+const { muestraMock, sonarMock, gotoMock, anunciarPoliteMock } = vi.hoisted(() => ({
 	muestraMock: vi.fn(),
-	gotoMock: vi.fn()
+	sonarMock: vi.fn(),
+	gotoMock: vi.fn(),
+	anunciarPoliteMock: vi.fn()
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -22,11 +27,16 @@ vi.mock('$app/paths', () => ({
 	base: ''
 }));
 
+vi.mock('$lib/a11y/live-region', () => ({
+	anunciarPolite: (...args: unknown[]) => anunciarPoliteMock(...args),
+	anunciarAssertive: vi.fn()
+}));
+
 vi.mock('$lib/sonido/reproducir', async (importOriginal) => {
 	const mod = await importOriginal<typeof import('$lib/sonido/reproducir')>();
 	return {
 		...mod,
-		sonar: vi.fn(),
+		sonar: (...args: unknown[]) => sonarMock(...args),
 		sonarMuestra: (...args: unknown[]) => muestraMock(...args)
 	};
 });
@@ -41,6 +51,16 @@ function radio(valor: string): HTMLInputElement {
 	const input = document.querySelector(`input[value="${valor}"]`);
 	expect(input, `existe el radio ${valor}`).not.toBeNull();
 	return input as HTMLInputElement;
+}
+
+function deslizadores(): HTMLInputElement[] {
+	return [...document.body.querySelectorAll('input[type="range"]')] as HTMLInputElement[];
+}
+
+function mover(deslizador: HTMLInputElement, valor: number, tipo: 'input' | 'change'): void {
+	deslizador.value = String(valor);
+	deslizador.dispatchEvent(new Event(tipo, { bubbles: true }));
+	flushSync();
 }
 
 describe('página de Sonido y música: tema de sonidos', () => {
@@ -138,5 +158,128 @@ describe('página de música de fondo', () => {
 		flushSync();
 
 		expect(localStorage.getItem('pista-fondo')).toBe('fondo-electronica.ogg');
+	});
+});
+
+describe('página de Sonido y música: deslizadores de volumen', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		instalarRegiones();
+		localStorage.clear();
+		muestraMock.mockClear();
+		sonarMock.mockClear();
+		anunciarPoliteMock.mockClear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('los dos volúmenes son deslizadores nativos en el orden de la pantalla', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const [efectos, musica] = deslizadores();
+		expect(deslizadores()).toHaveLength(2);
+		expect(efectos?.getAttribute('aria-label')).toBe(M.configuracion.audio.volumenEfectos.grupo);
+		expect(musica?.getAttribute('aria-label')).toBe(M.configuracion.audio.volumenMusica.grupo);
+		for (const deslizador of deslizadores()) {
+			expect(deslizador.getAttribute('min')).toBe('0');
+			expect(deslizador.getAttribute('max')).toBe('100');
+			expect(deslizador.getAttribute('step')).toBe('5');
+			expect(deslizador.getAttribute('aria-valuetext')).toMatch(/^\d+ %$/);
+		}
+
+		const interruptor = document.body.querySelector('button.fila-configuracion');
+		const tema = document.body.querySelector('fieldset');
+		const elegir = [...document.body.querySelectorAll('button')].find(
+			(b) => b.textContent?.trim() === M.configuracion.audio.elegirSonidos
+		);
+		expect(interruptor!.compareDocumentPosition(efectos!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(efectos!.compareDocumentPosition(tema!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(tema!.compareDocumentPosition(elegir!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(elegir!.compareDocumentPosition(musica!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('al mover efectos aplica el volumen en vivo y actualiza el valor que dice el lector', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const efectos = deslizadores()[0]!;
+		mover(efectos, 40, 'input');
+
+		expect(localStorage.getItem('volumen-efectos')).toBe('0.4');
+		expect(efectos.getAttribute('aria-valuetext')).toBe('40 %');
+		expect(sonarMock).not.toHaveBeenCalled();
+
+		mover(efectos, 45, 'input');
+		expect(efectos.getAttribute('aria-valuetext')).toBe('45 %');
+	});
+
+	it('al soltar efectos guarda y suena la muestra una sola vez', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const efectos = deslizadores()[0]!;
+		mover(efectos, 40, 'input');
+		mover(efectos, 40, 'change');
+
+		expect(localStorage.getItem('volumen-efectos')).toBe('0.4');
+		expect(sonarMock).toHaveBeenCalledTimes(1);
+		expect(sonarMock).toHaveBeenCalledWith('tic');
+	});
+
+	it('al mover música aplica en vivo, guarda al soltar y no suena muestra', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const musica = deslizadores()[1]!;
+		mover(musica, 75, 'input');
+
+		expect(localStorage.getItem('volumen-musica')).toBe('0.75');
+		expect(musica.getAttribute('aria-valuetext')).toBe('75 %');
+
+		mover(musica, 75, 'change');
+		expect(localStorage.getItem('volumen-musica')).toBe('0.75');
+		expect(sonarMock).not.toHaveBeenCalled();
+	});
+
+	it('el rótulo y el valor visibles quedan fuera del árbol accesible', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const grupos = [M.configuracion.audio.volumenEfectos.grupo, M.configuracion.audio.volumenMusica.grupo];
+		for (const [i, grupo] of grupos.entries()) {
+			const fila = deslizadores()[i]!.previousElementSibling;
+			const visibles = [...(fila?.querySelectorAll('span') ?? [])];
+			expect(visibles).toHaveLength(2);
+			for (const visible of visibles) expect(visible.getAttribute('aria-hidden')).toBe('true');
+			expect(visibles[0]?.textContent).toBe(grupo);
+			expect(visibles[1]?.textContent?.trim()).toMatch(/^\d+ %$/);
+		}
+	});
+
+	it('cambiar el volumen no anuncia nada por la región global', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		for (const [i, valor] of [40, 75].entries()) {
+			const deslizador = deslizadores()[i]!;
+			mover(deslizador, valor, 'input');
+			mover(deslizador, valor, 'change');
+		}
+
+		expect(anunciarPoliteMock).not.toHaveBeenCalled();
+	});
+
+	it('el deslizador ocupa todo el ancho, mide 48 px y toma el color del tema', () => {
+		const css = readFileSync('src/app.css', 'utf-8');
+		const bloque = css.match(/input\[type=['"]range['"]\]\s*\{([^}]*)\}/)?.[1] ?? '';
+
+		expect(bloque).toMatch(/width:\s*100%/);
+		expect(bloque).toMatch(/min-height:\s*3rem/);
+		expect(bloque).toMatch(/accent-color:\s*var\(--color-acento\)/);
 	});
 });
