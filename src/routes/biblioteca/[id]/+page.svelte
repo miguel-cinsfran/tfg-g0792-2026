@@ -24,7 +24,9 @@
 	import { capitalizar } from '$lib/ui/texto';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
+	import Tarima from '$lib/components/Tarima.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
+	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 
 	const FORMATO_FECHA = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long' });
@@ -120,6 +122,9 @@
 		<h1 bind:this={heading} tabindex="-1">{ejercicio.nombre}</h1>
 	</Cabecera>
 	<p class="text-text-secondary">{M.biblioteca.lineaNivel(capitalizar(etiquetaPatron(ejercicio.patron)), ejercicio.nivel_requerido)}</p>
+	<Tarima>
+		<FiguraEjercicio id={ejercicio.id} panel animada tamano="11rem" />
+	</Tarima>
 
 	{#if bloqueo}
 		<p>
@@ -153,7 +158,7 @@
 			{/if}
 		</div>
 		<!-- Confirmación en diálogo modal, no inline: el reemplazo de
-		     botones bajo el dedo desorientaba (QA 0.6.0). -->
+		     botones bajo el dedo desorientaba. -->
 		{#if propuesta?.tipo === 'cambio'}
 			{@const destino = propuesta.destino}
 			<Modal abierto={true} titulo={M.biblioteca.tituloVariantes} alCerrar={() => { propuesta = null; }}>

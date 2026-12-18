@@ -8,9 +8,11 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import Card from '$lib/components/Card.svelte';
+	import Tarima from '$lib/components/Tarima.svelte';
 	import Cronometro from '$lib/components/Cronometro.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
+	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import { DESCRIPCION_PLANCHA } from '$lib/onboarding/descripciones-evaluacion';
 
 	const RUTA = '/onboarding/evaluacion/core';
@@ -84,6 +86,9 @@
 </Cabecera>
 
 <div class="space-y-6">
+	<Tarima>
+		<FiguraEjercicio id="ej-070-core-plancha" panel animada tamano="9rem" />
+	</Tarima>
 	<DescripcionEjercicio descripcion={DESCRIPCION_PLANCHA} encabezado="h2" plegarClaves />
 
 	<Card titulo={M.onboarding.evaluacion.core.medicion}>

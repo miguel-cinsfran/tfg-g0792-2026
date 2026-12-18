@@ -7,17 +7,21 @@
 	import type { DescripcionPropioceptiva } from '$lib/motor/schema';
 	import Boton from '$lib/components/Boton.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
+	import Tarima from '$lib/components/Tarima.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
+	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 
 	// La ruta va en el tipo aunque no se lea: esta parte rinde
 	// igual en las tres pruebas y la guarda queda en cada página.
 	let {
 		campo,
-		descripcion
+		descripcion,
+		idFigura
 	}: {
 		ruta: string;
 		campo: 'reps_push' | 'reps_pull' | 'reps_legs';
 		descripcion: DescripcionPropioceptiva;
+		idFigura: string;
 	} = $props();
 
 	let input = $state<HTMLInputElement>();
@@ -60,6 +64,9 @@
 </script>
 
 <div class="space-y-6">
+	<Tarima>
+		<FiguraEjercicio id={idFigura} panel animada tamano="9rem" />
+	</Tarima>
 	<DescripcionEjercicio descripcion={descripcion} encabezado="h2" plegarClaves />
 
 	<div>

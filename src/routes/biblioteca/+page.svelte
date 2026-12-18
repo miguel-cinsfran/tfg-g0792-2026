@@ -1,9 +1,7 @@
 <script lang="ts">
 	// Lista de la biblioteca: un botón por ejercicio que navega al
-	// detalle a pantalla completa (/biblioteca/[id]). El acordeon
-	// details/summary anterior resulto confuso en la prueba con
-	// TalkBack en el Redmi: el detalle quedaba intercalado entre los
-	// demás ejercicios.
+	// detalle a pantalla completa (/biblioteca/[id]). El detalle se abre
+	// aparte porque intercalado entre los ejercicios confundía al lector.
 	import { liveQuery } from 'dexie';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -26,7 +24,7 @@
 	import { etiquetaPatron, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { capitalizar } from '$lib/ui/texto';
 	import type { EjercicioValidado } from '$lib/catalogo/schema';
-	import Haltera from '$lib/components/iconos/Haltera.svelte';
+	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
 	import Candado from '$lib/components/iconos/Candado.svelte';
 
@@ -127,11 +125,13 @@
 						class="w-full min-h-12 flex items-center gap-3 text-left px-4 py-3 transition-colors hover:bg-surface-raised active:bg-surface-raised focus-visible:outline-2 focus-visible:outline-acento focus-visible:-outline-offset-2 group"
 						onclick={() => abrir(ej)}
 					>
-						{#if bloqueos.has(ej.id)}
-							<Candado tamano="1.25em" clase="text-text-secondary shrink-0" />
-						{:else}
-							<Haltera tamano="1.25em" clase="text-text-secondary shrink-0" />
-						{/if}
+						<div class="w-12 shrink-0">
+							{#if bloqueos.has(ej.id)}
+								<Candado tamano="1.25em" clase="text-text-secondary" />
+							{:else}
+								<FiguraEjercicio id={ej.id} tamano="3rem" />
+							{/if}
+						</div>
 						<div class="flex-1 min-w-0">
 							<span class="block font-semibold text-text-primary">
 								{ej.nombre}

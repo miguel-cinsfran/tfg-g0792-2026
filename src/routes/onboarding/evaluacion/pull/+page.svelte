@@ -46,4 +46,5 @@
 	ruta={RUTA}
 	campo="reps_pull"
 	descripcion={DESCRIPCION_REMO_SUSPENSION}
+	idFigura="ej-020-pull-h-remo-suspension"
 />

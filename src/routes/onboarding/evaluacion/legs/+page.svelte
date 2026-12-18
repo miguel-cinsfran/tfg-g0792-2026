@@ -38,4 +38,5 @@
 	ruta={RUTA}
 	campo="reps_legs"
 	descripcion={DESCRIPCION_SENTADILLAS}
+	idFigura="ej-040-squat-sentadilla"
 />

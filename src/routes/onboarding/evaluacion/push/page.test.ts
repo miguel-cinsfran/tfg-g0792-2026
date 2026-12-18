@@ -13,6 +13,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaPushEvaluacion from './+page.svelte';
+import PaginaPullEvaluacion from '../pull/+page.svelte';
+import PaginaLegsEvaluacion from '../legs/+page.svelte';
+import PaginaCoreEvaluacion from '../core/+page.svelte';
 
 // jsdom no trae ResizeObserver, que Svelte usa para bind:clientHeight
 // (el espaciador de BarraAccion). Stub inerte, como en BarraAccion.test.ts.
@@ -50,6 +53,7 @@ vi.mock('$lib/onboarding/estado', () => ({
 	obtener: () => estadoMock.obtenerMock(),
 	actualizar: (...args: unknown[]) => estadoMock.actualizarMock(...args),
 	pasoPendiente: () => '/siguiente',
+	pasoAnterior: () => '/anterior',
 	puedeVisitar: () => true,
 	gruposOmitidosPorDolor: () => estadoMock.gruposOmitidosMock()
 }));
@@ -260,5 +264,44 @@ describe('Pagina de evaluacion push - conteo de preguntas', () => {
 
 		expect(document.body.textContent).toContain('Falta una prueba física breve.');
 		expect(document.body.textContent).not.toContain('Faltan');
+	});
+});
+
+describe('figuras de las cuatro pruebas del registro', () => {
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.obtenerMock.mockReset();
+		estadoMock.gruposOmitidosMock.mockReset();
+		estadoMock.gruposOmitidosMock.mockReturnValue([]);
+		estadoMock.obtenerMock.mockReturnValue({
+			tiene_anclaje: true,
+			zonas_dolor_preexistente: [],
+			reps_push: null,
+			reps_pull: null,
+			reps_legs: null,
+			segundos_core: null
+		});
+	});
+
+	it('cada prueba dibuja su figura, decorativa y distinta de las otras', () => {
+		const paginas = [
+			PaginaPushEvaluacion,
+			PaginaPullEvaluacion,
+			PaginaLegsEvaluacion,
+			PaginaCoreEvaluacion
+		];
+		const dibujos: string[] = [];
+		for (const Pagina of paginas) {
+			const instancia = mount(Pagina, { target: document.body });
+			flushSync();
+			const figura = document.body.querySelector('svg[height="9rem"]');
+			expect(figura, 'cada prueba muestra su figura').not.toBeNull();
+			expect(figura?.getAttribute('aria-hidden')).toBe('true');
+			expect(figura?.querySelectorAll('path, circle, rect').length).toBeGreaterThan(0);
+			dibujos.push(figura?.innerHTML ?? '');
+			unmount(instancia);
+			document.body.innerHTML = '';
+		}
+		expect(new Set(dibujos).size).toBe(4);
 	});
 });

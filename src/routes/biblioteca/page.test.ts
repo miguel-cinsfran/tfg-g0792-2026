@@ -227,3 +227,53 @@ describe('Biblioteca: segunda línea de la fila', () => {
 		expect(conteos).toEqual([]);
 	});
 });
+
+describe('Biblioteca: figura propia en cada fila', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(async () => {
+		document.body.innerHTML = '';
+		popularCatalogo(catalogoRaw);
+		await Promise.all(db.tables.map((t) => t.clear()));
+	});
+
+	afterEach(async () => {
+		if (instancia) unmount(instancia);
+		await Promise.all(db.tables.map((t) => t.clear()));
+	});
+
+	it('cada fila dibuja su figura y la fila en pausa dibuja el candado', async () => {
+		await guardarPerfil(perfilBase({ tiene_anclaje: true, zonas_dolor_preexistente: [] }));
+		await db.estado_ejercicios.put({
+			ejercicio_id: primerEjercicio.id,
+			series_objetivo: 3,
+			reps_objetivo: 10,
+			bloqueado: true,
+			razon_bloqueo: 'Dolor en hombros',
+			fecha_bloqueo: Date.UTC(2026, 5, 10, 12, 0, 0),
+			fecha_revision: Date.UTC(2026, 5, 10, 12, 0, 0),
+			fecha_ultimo_uso: null,
+		});
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		const dibujos = ejercicioCatalogo.map((ej) => {
+			const svg = document.getElementById(`ej-${ej.id}`)?.querySelector('svg');
+			expect(svg?.getAttribute('aria-hidden'), `figura para ${ej.id}`).toBe('true');
+			return svg?.outerHTML;
+		});
+		expect(new Set(dibujos).size).toBe(ejercicioCatalogo.length);
+
+		const bloqueado = document.getElementById(`ej-${primerEjercicio.id}`);
+		await vi.waitFor(() => {
+			expect(bloqueado?.textContent).toContain('en pausa por dolor');
+		});
+		const otro = document.getElementById(`ej-${(ejercicioCatalogo[1] as { id: string }).id}`);
+		expect(bloqueado?.querySelector('svg')?.outerHTML).not.toBe(
+			otro?.querySelector('svg')?.outerHTML,
+		);
+		expect(bloqueado?.getAttribute('aria-label')).toBe(
+			'Flexión en pared, nivel principiante, en pausa por dolor',
+		);
+	});
+});

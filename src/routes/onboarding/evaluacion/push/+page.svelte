@@ -53,4 +53,5 @@
 	ruta={RUTA}
 	campo="reps_push"
 	descripcion={DESCRIPCION_FLEXIONES}
+	idFigura="ej-004-push-h-flexion-estandar"
 />
