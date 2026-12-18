@@ -7,7 +7,8 @@
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { etiquetaTipoSesion } from '$lib/catalogo/etiquetas';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
-	import { M, formatearTiempo } from '$lib/mensajes/ui';
+	import { M, formatearDuracionSesion } from '$lib/mensajes/ui';
+	import { capitalizar } from '$lib/ui/texto';
 	import { textoDeError } from '$lib/errores/texto';
 	import { anunciarError } from '$lib/errores/anunciar';
 	import { progresar, retroceder } from '$lib/motor/progresion';
@@ -15,13 +16,15 @@
 	import type { SugerenciaProgresion, SugerenciaReps } from '$lib/motor/progresion-sugerida';
 	import { parametrosDeObjetivo } from '$lib/motor/reglas';
 	import type { Objetivo, SesionCompletada } from '$lib/motor/schema';
+	import type { EstadoSerie } from '$lib/sesion/recorrido';
 	import type { ProgresoSemanal } from '$lib/ui/progreso-semanal';
 	import type { VistaPrevia } from '$lib/motor/vista-previa';
 	import { sonar } from '$lib/sonido/reproducir';
 	import Card from '$lib/components/Card.svelte';
+	import Tarima from '$lib/components/Tarima.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import Boton from '$lib/components/Boton.svelte';
-	import Medalla from '$lib/components/iconos/Medalla.svelte';
+	import Pavimento from '$lib/components/Pavimento.svelte';
 
 	let {
 		cerrando,
@@ -32,6 +35,7 @@
 		vistaPreviaCierre,
 		sugerencias,
 		objetivo,
+		recorrido,
 		onReintentar,
 	}: {
 		cerrando: boolean;
@@ -42,6 +46,7 @@
 		vistaPreviaCierre: VistaPrevia | null;
 		sugerencias: SugerenciaProgresion[] | null;
 		objetivo: Objetivo | undefined;
+		recorrido: EstadoSerie[][] | null;
 		onReintentar: () => Promise<void>;
 	} = $props();
 
@@ -145,6 +150,11 @@
 					.map((e) => obtenerEjercicio(e.ejercicio_id)?.nombre ?? e.ejercicio_id)
 			: [],
 	);
+
+	let totalSeries = $derived(recorrido?.reduce((n, grupo) => n + grupo.length, 0) ?? 0);
+	let hechasSeries = $derived(
+		recorrido?.reduce((n, grupo) => n + grupo.filter((e) => e === 'hecha').length, 0) ?? 0,
+	);
 </script>
 
 <!-- Va antes del chequeo de sesión: cerrar() deja el store en null
@@ -160,21 +170,21 @@
 	</Card>
 {:else if completada !== null}
 	{@const completadaLograda = !completada.cancelada_por_dolor}
+	<h1 tabindex="-1" bind:this={refCierre}>
+		{completadaLograda ? M.sesion.anuncioSesionCompletada : M.sesion.anuncioSesionCancelada}
+	</h1>
+	{#if completadaLograda && recorrido !== null}
+		<Tarima>
+			<Pavimento grupos={recorrido} />
+		</Tarima>
+	{/if}
 	<Card>
-		<div class="flex items-center gap-3">
-			<h1 tabindex="-1" bind:this={refCierre} class="m-0 flex-1 min-w-0">
-				{completadaLograda ? M.sesion.anuncioSesionCompletada : M.sesion.anuncioSesionCancelada}
-			</h1>
-			{#if completadaLograda}
-				<!-- El color naranja es solo para logro; cancelada por dolor no aplica. -->
-				<Medalla tamano="1.75em" clase="text-naranja shrink-0" />
-			{/if}
-		</div>
-
-		<p class="text-3xl font-bold font-mono tabular-nums text-text-primary mt-2">
-			{completada.duracion_minutos < 1
-				? M.sesion.duracionCierreMenosDeUnMinuto
-				: formatearTiempo(completada.duracion_minutos * 60)}
+		<p class="text-lg font-semibold font-mono tabular-nums text-text-primary mt-2">
+			{M.sesion.duracionCierre(
+				capitalizar(formatearDuracionSesion(completada.duracion_minutos)),
+				hechasSeries,
+				totalSeries,
+			)}
 		</p>
 
 		<h2 class="font-semibold text-text-primary mt-4">{M.sesion.ejerciciosHechosTitulo}</h2>
@@ -189,7 +199,7 @@
 			{@const yaEstabaCompleta = progresoCierre.meta > 0 && progresoCierre.hechas > progresoCierre.meta}
 			<div class="mt-4">
 				{#if cerroLaSemana}
-					<p class="tabular-nums text-naranja m-0">{M.sesion.rachaCierreSemanaCompleta(rachaCierre)}</p>
+					<p class="tabular-nums text-logro m-0">{M.sesion.rachaCierreSemanaCompleta(rachaCierre)}</p>
 				{:else if yaEstabaCompleta}
 					<p class="tabular-nums text-text-secondary m-0">{M.sesion.rachaCierre(rachaCierre)}</p>
 				{:else}
