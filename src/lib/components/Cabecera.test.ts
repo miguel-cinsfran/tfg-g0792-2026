@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, unmount, flushSync, createRawSnippet } from 'svelte';
+import { readFileSync } from 'node:fs';
 import Cabecera from './Cabecera.svelte';
+
+const codigo = readFileSync('src/lib/components/Cabecera.svelte', 'utf-8');
 
 function snippetTitulo(texto: string) {
 	return createRawSnippet(() => ({ render: () => `<h1>${texto}</h1>` }));
@@ -74,5 +77,26 @@ describe('Cabecera', () => {
 
 		const h1 = document.body.querySelector('h1');
 		expect(h1?.textContent).toBe('Ayuda');
+	});
+});
+
+// jsdom no mide anchos: la estructura se fija leyendo el componente, como
+// en estilos-globales.test.ts. Con la letra al 200 %, el título no ensancha
+// la fila: si su palabra más larga no cabe al lado del botón, baja de renglón.
+describe('Cabecera - ancho del título con letra agrandada', () => {
+	it('la fila envuelve y el h1 crece sin ser un elemento flexible', () => {
+		const fila = codigo.match(/<header[^>]*>/)?.[0] ?? '';
+		expect(fila).toMatch(/flex-wrap/);
+
+		const estilo = codigo.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
+		const h1 = estilo.match(/\.cabecera :global\(h1\)\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		expect(h1).toMatch(/flex:\s*1 1 min-content/);
+		expect(h1).toMatch(/min-width:\s*0/);
+		expect(h1).toMatch(/max-width:\s*100%/);
+		expect(h1).toMatch(/margin:\s*0/);
+		expect(h1).toMatch(/padding-top:\s*0\.35rem/);
+		expect(h1).not.toMatch(/display:/);
+		expect(h1).not.toMatch(/align-items:/);
+		expect(h1).not.toMatch(/min-height:/);
 	});
 });

@@ -84,6 +84,7 @@
 		<h1 id="titulo-objetivo" tabindex="-1" bind:this={heading}>{M.configuracion.objetivo.titulo}</h1>
 	</Cabecera>
 	<GrupoSeleccion
+		primero
 		etiquetadoPor={idTitulo}
 		nombre="objetivo"
 		opciones={OBJETIVOS.map((obj) => ({

@@ -41,6 +41,9 @@ _spec.loader.exec_module(lector)
 # Lo que tarda TalkBack en decir una frase corta a velocidad real: con
 # menos, cada acción del recorrido corta la frase anterior.
 PAUSA_MS = 2500
+AVISO_REVISION = "Hoy corresponde la revisión semanal"
+SIN_FRASES = "NO SE HIZO: TalkBack no anotó ninguna frase; reinicia el lector con la voz muda"
+SIN_AVISO = "FALLO  TalkBack no anotó el aviso de la revisión semanal entre las frases"
 APROBADO = os.path.join(AQUI, "recorrido-aprobado.txt")
 # Relativo a la carpeta de la aplicación, que es desde donde se lo lanza.
 RECORRIDO = r"tests\e2e\flujo-completo.mjs"
@@ -99,6 +102,15 @@ def frases_desde(inicio_emulador):
             texto = partes[5].split("VozAnotada:", 1)[-1].strip()
             frases.append((cuando, texto))
     return frases
+
+
+def problema_en_frases(frases):
+    """Devuelve el problema de lo que anotó el lector, o None si no hay."""
+    if not frases:
+        return SIN_FRASES
+    if not any(AVISO_REVISION in frase for frase in frases):
+        return SIN_AVISO
+    return None
 
 
 def repartir(pasos, frases, corrimiento):
@@ -191,8 +203,15 @@ def main():
     inicio = time.time() + corrimiento
     lector.adb("logcat", "-c")
     pasos, codigo = correr_recorrido(destino and destino + ".pasos", pausa)
-    informe = repartir(pasos, frases_desde(inicio), corrimiento)
+    frases = frases_desde(inicio)
+    informe = repartir(pasos, frases, corrimiento)
     escribir(informe, destino)
+    problema = problema_en_frases([texto for _, texto in frases])
+    if problema is not None:
+        print(problema, flush=True)
+        if problema == SIN_FRASES:
+            return 2
+        codigo = 1
     oidas_enteras = frases_enteras(informe)
     if "--aprobar" in sys.argv:
         aprobar(oidas_enteras)

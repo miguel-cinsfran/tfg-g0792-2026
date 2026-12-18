@@ -15,9 +15,11 @@
 		clase?: string;
 		relleno?: boolean;
 	} = $props();
+
+	const MANCHA = 'M216,120v96H152V152H104v64H40V120a8,8,0,0,1,2.34-5.66l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,216,120Z';
 </script>
 
-<IconoBase {tamano} {clase}>
+<IconoBase {tamano} {clase} mancha={relleno ? undefined : MANCHA}>
 	{#if relleno}
 		<path d="M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z"/>
 	{:else}

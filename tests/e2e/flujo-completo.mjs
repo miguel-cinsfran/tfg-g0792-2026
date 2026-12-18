@@ -236,7 +236,7 @@ if (page.url().includes('/sesion')) ok('onboarding completo: el resumen abre la 
 else fallo(`el resumen no abrió la sesión (h1: "${await h1()}")`);
 
 // ---------- Sesión 1: la primera de la vida, sin chequeo ----------
-if (await visible(TEXTOS.avisoRevision) || await visible(TEXTOS.avisoRevision))
+if (await visible(TEXTOS.avisoRevision))
 	fallo('la primera sesión de la vida no debía ser de chequeo (recién evaluado)');
 else ok('primera sesión de la vida sin aviso de chequeo');
 
@@ -366,8 +366,10 @@ await clickBoton('Perfil');
 await page.waitForTimeout(800);
 if ((await h1()) === 'Perfil') ok('la pestaña Perfil abre la pantalla Perfil');
 else fallo(`/config no muestra h1 Perfil (h1: "${await h1()}")`);
-if (await visible('Entrenas 3 días por semana')) ok('Perfil muestra los datos del usuario');
-if (await visible('Sesiones de 45 minutos')) ok('Perfil muestra la duración de la sesión');
+if (await visible('Días por semana: 3')) ok('Perfil muestra los datos del usuario');
+else fallo('Perfil no muestra los días por semana');
+if (await visible('Duración: 45 minutos')) ok('Perfil muestra la duración de la sesión');
+else fallo('Perfil no muestra la duración de la sesión');
 await clickBoton('Configuración');
 await page.waitForTimeout(500);
 // Configuración es una lista de categorías, como en Android: cada una abre
@@ -464,11 +466,22 @@ await page.clock.setFixedTime(Date.now() + 8 * 24 * 60 * 60 * 1000);
 await page.goto(BASE + '/');
 await page.waitForTimeout(1200);
 await clickBoton(TEXTOS.empezarEntrenamiento);
-await page.waitForTimeout(1600);
-const avisoVisto = await page.getByText(TEXTOS.avisoRevision, { exact: false }).first()
-	.waitFor({ state: 'visible', timeout: 6000 }).then(() => true).catch(() => false);
-if (avisoVisto) ok('semana nueva con historial real: vuelve el aviso de chequeo');
-else fallo('en la semana nueva NO apareció el aviso de chequeo');
+await page.waitForFunction(
+	() => !(document.querySelector('h1')?.textContent ?? '').includes('Tu entrenamiento'),
+	undefined,
+	{ timeout: 30000 },
+);
+if (ANDROID) {
+	// En Android el aviso va directo al lector y no pasa por el documento:
+	// en la página no se puede leer. Lo comprueba el recorrido hablado
+	// entre las frases que dijo TalkBack.
+	console.log(`SE OYE  ${TEXTOS.avisoRevision}`);
+} else {
+	const avisoVisto = await page.getByText(TEXTOS.avisoRevision, { exact: false }).first()
+		.waitFor({ state: 'visible', timeout: 30000 }).then(() => true).catch(() => false);
+	if (avisoVisto) ok('semana nueva con historial real: vuelve el aviso de chequeo');
+	else fallo('en la semana nueva NO apareció el aviso de chequeo');
+}
 // La sesión abre directamente en el primer ejercicio.
 await page.waitForTimeout(500);
 // La pregunta de esfuerzo sale solo en la última serie de cada ejercicio:

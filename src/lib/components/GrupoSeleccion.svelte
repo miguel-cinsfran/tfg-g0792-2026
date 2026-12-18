@@ -21,6 +21,7 @@
 		valor = $bindable<V | null>(null),
 		error = null,
 		id,
+		primero = false,
 		// Id de la explicación que va ANTES del grupo: el lector la oye
 		// antes de elegir, no después.
 		descripcionId
@@ -30,6 +31,7 @@
 		valor: V | null;
 		error?: string | null;
 		id?: string;
+		primero?: boolean;
 		descripcionId?: string;
 	} = $props();
 
@@ -45,13 +47,14 @@
 	);
 </script>
 
-<!-- El grupo trae su propia separación (arriba mayor que abajo) con
-     important: el space-y del padre la pisaria por especificidad. -->
+<!-- El grupo trae su propia separación con important: el space-y del
+     padre la pisaria por especificidad. Como primero bajo el título, el
+     margen superior se anula para igualar al contenido del resto. -->
 <fieldset
 	id={fieldsetId}
 	aria-labelledby={etiquetadoPor}
 	aria-describedby={describedby}
-	class="border-0 p-0 mt-8! mb-4"
+	class="border-0 p-0 {primero ? 'mt-0!' : 'mt-8!'} mb-4"
 >
 	{#if leyenda !== undefined}
 		<legend class="text-text-primary font-semibold mb-2">{leyenda}</legend>

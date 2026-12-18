@@ -21,6 +21,22 @@ export function formatearTiempo(segundos: number): string {
 	return `${parteMin} ${parteSec}`;
 }
 
+/** Duración de una sesión terminada: menos de un minuto no se dice en segundos. */
+export function formatearDuracionSesion(minutos: number): string {
+	if (minutos < 1) {
+		return 'menos de 1 minuto';
+	}
+	return formatearTiempo(minutos * 60);
+}
+
+/** Reloj de cuenta atrás: minutos y segundos con dos cifras, sin bajar de cero. */
+export function formatearReloj(segundos: number): string {
+	const total = Math.max(0, Math.floor(segundos));
+	const minutos = Math.floor(total / 60);
+	const segundosParte = total % 60;
+	return `${minutos}:${String(segundosParte).padStart(2, '0')}`;
+}
+
 /** Cantidad con su unidad en español neutro. 'segundos' delega en formatearTiempo. */
 export function formatearCantidad(n: number, unidad: Unidad): string {
 	if (unidad === 'segundos') return formatearTiempo(n);

@@ -23,6 +23,7 @@
 		valores = $bindable<V[]>([]),
 		error = null,
 		id,
+		primero = false,
 		// Id de la explicación que va ANTES del grupo: el lector la oye
 		// antes de elegir, no después.
 		descripcionId
@@ -32,6 +33,7 @@
 		valores: V[];
 		error?: string | null;
 		id?: string;
+		primero?: boolean;
 		descripcionId?: string;
 	} = $props();
 
@@ -57,7 +59,7 @@
 	id={fieldsetId}
 	aria-labelledby={etiquetadoPor}
 	aria-describedby={describedby}
-	class="m-0 border-0 p-0"
+	class="m-0 border-0 p-0 {primero ? 'mt-0!' : ''}"
 >
 	{#if leyenda !== undefined}
 		<legend class="text-text-primary font-semibold mb-2">{leyenda}</legend>

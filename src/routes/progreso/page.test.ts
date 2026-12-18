@@ -11,6 +11,7 @@ import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import type { EjercicioEjecutado, RegistroDolor, SesionCompletada } from '$lib/motor/schema';
+import { inicioSemana } from '$lib/motor/racha';
 
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as unknown,
@@ -123,16 +124,16 @@ describe('Progreso - historial en palabras', () => {
 		});
 		const encabezados = [...document.body.querySelectorAll('h2')].map((h) => h.textContent?.trim());
 		expect(encabezados).toEqual(['Historial de sesiones']);
-		expect(texto()).toContain('Todavía no tienes racha.');
+		expect(texto()).toContain('Racha actual: ninguna');
 		expect(texto()).toContain('Sesiones completadas: 1');
-		expect(texto()).not.toContain('Tu mejor racha:');
+		expect(texto()).not.toContain('Mejor racha:');
 	});
 
 	it('sin sesiones ni dolor muestra solo la frase y el botón', async () => {
 		instancia = mount(PaginaProgreso, { target: document.body });
 		flushSync();
 		await vi.waitFor(() => {
-			expect(texto()).toContain('Todavía no tienes sesiones.');
+			expect(texto()).toContain('No hay sesiones');
 		});
 		expect(texto()).toContain('Iniciar primera sesión');
 		expect(document.body.querySelector('h2')).toBeNull();
@@ -156,5 +157,81 @@ describe('Progreso - historial en palabras', () => {
 		);
 		expect(texto()).not.toContain('Zonas:');
 		expect(texto()).not.toContain('Estado:');
+	});
+});
+
+describe('Progreso - el texto de la racha según el historial', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function texto(): string {
+		return (document.body.textContent ?? '').replace(/\s+/g, ' ').trim();
+	}
+
+	function filaDeRacha(): HTMLElement | undefined {
+		return [...document.body.querySelectorAll('p')].find((p) =>
+			(p.textContent ?? '').includes('Racha actual:'),
+		);
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		popularCatalogo(catalogoRaw);
+		estadoMock.dolor = [];
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('sin racha pero con una mejor racha anterior informa la racha actual y la mejor', async () => {
+		estadoMock.perfil = perfilBase({ dias_semana: 1 });
+		const lunes = new Date(inicioSemana(Date.now()));
+		lunes.setDate(lunes.getDate() - 14);
+		estadoMock.historial = [sesion(lunes.getTime(), [])];
+		instancia = mount(PaginaProgreso, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain('Racha actual: ninguna');
+		});
+		expect(texto()).toContain('Mejor racha: 1 semana');
+		expect(filaDeRacha()?.parentElement?.querySelector('svg')).not.toBeNull();
+	});
+
+	it('si nunca hubo racha dice lo mismo y no muestra la mejor', async () => {
+		estadoMock.perfil = perfilBase();
+		estadoMock.historial = [sesion(new Date(2025, 11, 15, 12).getTime(), [])];
+		instancia = mount(PaginaProgreso, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain('Racha actual: ninguna');
+		});
+		expect(texto()).not.toContain('Mejor racha:');
+	});
+
+	it('con racha de 3 dice el número una sola vez dentro del rótulo', async () => {
+		estadoMock.perfil = perfilBase({ dias_semana: 3 });
+		const lunes = new Date(inicioSemana(Date.now()));
+		const fechas: number[] = [];
+		for (let semana = 0; semana < 3; semana++) {
+			for (let dia = 0; dia < 3; dia++) {
+				const fecha = new Date(lunes);
+				fecha.setDate(fecha.getDate() - semana * 7 + dia);
+				fechas.push(fecha.getTime());
+			}
+		}
+		estadoMock.historial = fechas.map((fecha) => sesion(fecha, []));
+		instancia = mount(PaginaProgreso, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain('Racha actual: 3 semanas');
+		});
+		const fila = filaDeRacha();
+		expect(fila?.textContent?.trim()).toBe('Racha actual: 3 semanas');
+		expect(fila?.childNodes).toHaveLength(1);
+		expect(fila?.querySelector('[aria-hidden="true"]')).toBeNull();
+		expect((fila?.closest('.space-y-2')?.textContent ?? '').match(/3/g)).toHaveLength(1);
 	});
 });

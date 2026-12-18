@@ -22,3 +22,10 @@
 		{@render children()}
 	</div>
 {/if}
+
+<style>
+	section > :global(p:last-child),
+	div > :global(p:last-child) {
+		margin-bottom: 0;
+	}
+</style>

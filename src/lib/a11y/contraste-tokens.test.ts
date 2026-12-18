@@ -52,7 +52,9 @@ function contraste(a: string, b: string): number {
 
 const superficies = ['surface', 'surface-alt', 'surface-raised'] as const;
 // Texto (1.4.3) en cada tema: mínimo 4.5:1 sobre cada superficie
-const textos = ['text-primary', 'text-secondary', 'acento', 'error', 'success', 'warning', 'naranja'];
+const textos = ['text-primary', 'text-secondary', 'acento', 'error', 'success', 'logro'];
+// Sobre la tarima solo se usan estos cuatro: error y success nunca aparecen ahí.
+const enTarima = ['text-primary', 'text-secondary', 'acento', 'logro'] as const;
 
 const TEMAS: Tema[] = ['claro', 'oscuro', 'contraste'];
 
@@ -61,6 +63,14 @@ describe('borde de bloque por tema', () => {
 		expect(token('claro', 'borde-bloque')).toBe('transparent');
 		expect(token('oscuro', 'borde-bloque')).toBe('transparent');
 		expect(token('contraste', 'borde-bloque').toLowerCase()).toBe('#ffffff');
+	});
+});
+
+describe('naranja y warning ya no existen', () => {
+	it('ningún tema define esos tokens', () => {
+		expect(css).not.toMatch(/--color-(naranja|warning)\s*:/);
+		expect(textos).not.toContain('naranja');
+		expect(textos).not.toContain('warning');
 	});
 });
 
@@ -94,7 +104,23 @@ for (const tema of TEMAS) {
 			it(`accion-borde sobre ${bg} >= 3:1 (delimita el boton primario)`, () => {
 				expect(contraste(token(tema, 'accion-borde'), token(tema, bg))).toBeGreaterThanOrEqual(3);
 			});
+			it(`accion sobre ${bg} >= 3:1 (relleno del boton primario)`, () => {
+				expect(contraste(token(tema, 'accion'), token(tema, bg))).toBeGreaterThanOrEqual(3);
+			});
 		}
+	});
+}
+
+for (const tema of TEMAS) {
+	describe(`la tarima del tema ${tema}`, () => {
+		for (const fg of enTarima) {
+			it(`${fg} sobre tarima >= 4.5:1`, () => {
+				expect(contraste(token(tema, fg), token(tema, 'tarima'))).toBeGreaterThanOrEqual(4.5);
+			});
+		}
+		it('border-strong sobre tarima >= 3:1', () => {
+			expect(contraste(token(tema, 'border-strong'), token(tema, 'tarima'))).toBeGreaterThanOrEqual(3);
+		});
 	});
 }
 
@@ -113,5 +139,41 @@ describe('contraste AAA del tema contraste (7:1)', () => {
 	});
 	it('sobre-accion sobre accion-hover >= 7:1', () => {
 		expect(contraste(token('contraste', 'sobre-accion'), token('contraste', 'accion-hover'))).toBeGreaterThanOrEqual(7);
+	});
+});
+
+describe('mancha de los iconos en dos capas', () => {
+	it('el trazo sigue legible sobre la mancha en claro y en oscuro', () => {
+		expect(contraste(token('claro', 'text-primary'), token('claro', 'icono-fondo'))).toBeGreaterThanOrEqual(4.5);
+		expect(contraste(token('claro', 'text-secondary'), token('claro', 'icono-fondo'))).toBeGreaterThanOrEqual(3);
+		expect(contraste(token('oscuro', 'text-primary'), token('oscuro', 'icono-fondo'))).toBeGreaterThanOrEqual(4.5);
+		expect(contraste(token('oscuro', 'text-secondary'), token('oscuro', 'icono-fondo'))).toBeGreaterThanOrEqual(3);
+	});
+
+	it('el color nuevo es el acordado y alto contraste lo apaga', () => {
+		expect(token('claro', 'icono-fondo')).toBe('#e9e1d3');
+		expect(token('oscuro', 'icono-fondo')).toBe('#57504a');
+		expect(token('contraste', 'icono-fondo')).toBe('transparent');
+	});
+
+	it('dentro del boton primario la mancha no se ve', () => {
+		expect(css).toMatch(/button\.bg-accion\s*\{[^}]*--color-icono-fondo:\s*transparent/);
+	});
+});
+
+describe('bloque de filas', () => {
+	it('el contenedor recorta, lleva borde de bloque y separa las filas con una linea fina', () => {
+		expect(css).toMatch(/\.grupo-filas\s*\{[^}]*background-color:\s*var\(--color-surface-alt\)[^}]*border:\s*2px solid var\(--color-borde-bloque\)[^}]*border-radius:\s*var\(--radius-lg\)[^}]*overflow:\s*hidden[^}]*\}/);
+		expect(css).toMatch(/\.grupo-filas \.fila-configuracion\s*\{[^}]*border:\s*0[^}]*\}/);
+		expect(css).toMatch(/\.grupo-filas \.fila-configuracion:not\(:last-child\)\s*\{[^}]*border-bottom:\s*1px solid var\(--color-border\)[^}]*\}/);
+		expect(css).toMatch(/\.grupo-filas \.fila-configuracion:focus-visible\s*\{[^}]*outline-offset:\s*-2px[^}]*\}/);
+	});
+
+	it('el color al pasar el puntero solo existe en dispositivos con puntero', () => {
+		const media = css.match(/@media\s*\(hover:\s*hover\)\s*\{([\s\S]*?)\}/);
+		expect(media, 'existe @media (hover: hover)').not.toBeNull();
+		expect(media![1]).toMatch(/\.fila-configuracion:hover/);
+		const fuera = css.slice(0, media!.index) + css.slice((media!.index ?? 0) + media![0].length);
+		expect(fuera).not.toMatch(/\.fila-configuracion:hover/);
 	});
 });

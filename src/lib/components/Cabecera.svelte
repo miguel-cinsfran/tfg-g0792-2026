@@ -18,17 +18,22 @@
 	} = $props();
 </script>
 
-<header class="cabecera flex items-start gap-3 mb-4">
+<header class="cabecera flex flex-wrap items-start gap-3 mb-4">
 	<BotonVolver {onclick} {etiqueta} />
 	{@render children()}
 </header>
 
 <style>
-	/* El h1 de la pantalla ocupa el resto de la fila y puede envolver
-	   sin desbordar; el espaciado con el contenido lo da la propia barra. */
+	/* La fila envuelve: si la palabra más larga del título no cabe al lado
+	   del botón, el h1 entero baja al renglón de abajo en vez de ensanchar
+	   la página. Como h1 es un bloque, una sola línea con 0.35rem de padding
+	   alto centra el texto con los 48 px del botón: 0.35rem es la mitad de
+	   lo que le falta a una línea de 2.3rem para medir los 3rem del botón. */
 	.cabecera :global(h1) {
-		flex: 1;
+		flex: 1 1 min-content;
 		min-width: 0;
+		max-width: 100%;
 		margin: 0;
+		padding-top: 0.35rem;
 	}
 </style>

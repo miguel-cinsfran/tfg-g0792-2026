@@ -134,6 +134,24 @@ describe('Indice de configuracion', () => {
 		expect(lista.join(' ')).not.toContain('Acerca de');
 	});
 
+	it('las nueve filas llevan su dibujo antes del texto y fuera del árbol accesible', () => {
+		instancia = mount(IndiceConfig, { target: document.body });
+		flushSync();
+
+		const lista = filas();
+		expect(lista.length).toBe(9);
+		for (const fila of lista) {
+			const svg = fila.querySelector('svg');
+			expect(svg, 'cada fila lleva un dibujo').not.toBeNull();
+			expect(svg?.getAttribute('aria-hidden')).toBe('true');
+			expect(svg?.getAttribute('width')).toBe('1.5em');
+			const texto = fila.querySelector('span.block');
+			expect(texto, 'la fila conserva su texto').not.toBeNull();
+			expect(svg!.compareDocumentPosition(texto as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+			expect((fila.getAttribute('aria-label') ?? '').length).toBeGreaterThan(0);
+		}
+	});
+
 	it('las filas de reporte y ayuda son botones y la de actualizaciones es un enlace con la versión', () => {
 		instancia = mount(IndiceConfig, { target: document.body });
 		flushSync();

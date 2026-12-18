@@ -56,6 +56,7 @@
 </p>
 
 <GrupoSeleccionMultiple
+	primero
 	etiquetadoPor={idTitulo}
 	nombre="zonas_dolor"
 	opciones={ZONAS.map((zona) => ({ valor: zona, etiqueta: etiquetaZona(zona) }))}

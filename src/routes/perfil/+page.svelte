@@ -101,7 +101,7 @@
 	<Boton variante="primario" onclick={() => goto(resolve('/onboarding'))}>{M.perfil.sinPerfil}</Boton>
  {:else}
 	<header class="flex items-center justify-between gap-3 mb-4">
-		<h1 tabindex="-1" bind:this={heading}>{M.perfil.titulo}</h1>
+		<h1 class="m-0" tabindex="-1" bind:this={heading}>{M.perfil.titulo}</h1>
 		<button
 			type="button"
 			onclick={() => goto(resolve('/config'))}
@@ -134,7 +134,7 @@
 			{@const imc = calcularImc(perfil.peso_kg, perfil.altura_cm)}
 			{#if imc !== null}
 				<Card titulo={M.perfil.resumen.imcTitulo}>
-					<p class="m-0 text-text-secondary"><span class="text-4xl font-bold font-mono tabular-nums">{M.perfil.resumen.imcValor(imc.valor)}</span>, {M.perfil.resumen.categoriaImc(imc.categoria)}</p>
+					<p class="m-0 tabular-nums text-text-primary">{M.perfil.resumen.imcValor(imc.valor)}, {M.perfil.resumen.categoriaImc(imc.categoria)}</p>
 					<p class="m-0 text-sm text-text-secondary">{M.perfil.resumen.imcSalvedad}</p>
 				</Card>
 			{:else}

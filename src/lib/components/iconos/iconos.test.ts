@@ -6,14 +6,17 @@ import FlechaDerecha from './FlechaDerecha.svelte';
 import Equis from './Equis.svelte';
 import Bandera from './Bandera.svelte';
 import Casa from './Casa.svelte';
-import Llama from './Llama.svelte';
 import GraficoBarras from './GraficoBarras.svelte';
+import Alerta from './Alerta.svelte';
+import Persona from './Persona.svelte';
+import TramoGuia from './TramoGuia.svelte';
 
 describe.each([
 	['Cronometro', Cronometro],
 	['FlechaDerecha', FlechaDerecha],
 	['Equis', Equis],
 	['Bandera', Bandera],
+	['TramoGuia', TramoGuia],
 ])('icono %s', (_nombre, Componente) => {
 	let instancia: ReturnType<typeof mount>;
 
@@ -59,12 +62,6 @@ const casosRelleno: Array<[string, typeof Casa, string, string]> = [
 		'M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z',
 	],
 	[
-		'Llama',
-		Llama,
-		'M176.69,48.72a225,225,0,0,0-42.52-35,12,12,0,0,0-12.34,0,225,225,0,0,0-42.52,35C51,78.47,36,111.42,36,144a92,92,0,0,0,184,0C220,111.42,205,78.47,176.69,48.72ZM100,184c0-13.33,5.53-26.26,16.45-38.45A93,93,0,0,1,128,134.72a93,93,0,0,1,11.55,10.83C150.47,157.74,156,170.67,156,184a28,28,0,0,1-56,0Zm79.84,3.94c.09-1.3.16-2.61.16-3.94,0-46.26-44-73.17-45.83-74.29a12,12,0,0,0-12.34,0C120,110.83,76,137.74,76,184c0,1.33.07,2.64.16,3.94A67.68,67.68,0,0,1,60,144c0-26.52,12.21-52.86,36.28-78.3A213.07,213.07,0,0,1,128,38.39C145.82,50.86,196,90.71,196,144A67.68,67.68,0,0,1,179.84,187.94Z',
-		'M173.79,51.48a221.25,221.25,0,0,0-41.67-34.34,8,8,0,0,0-8.24,0A221.25,221.25,0,0,0,82.21,51.48C54.59,80.48,40,112.47,40,144a88,88,0,0,0,176,0C216,112.47,201.41,80.48,173.79,51.48ZM96,184c0-27.67,22.53-47.28,32-54.3,9.48,7,32,26.63,32,54.3a32,32,0,0,1-64,0Z',
-	],
-	[
 		'GraficoBarras',
 		GraficoBarras,
 		'M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z',
@@ -77,7 +74,9 @@ describe.each(casosRelleno)('icono con relleno %s', (_nombre, Componente, dibujo
 		document.body.innerHTML = '';
 		const instancia = mount(Componente, { target: document.body, props: { relleno } });
 		flushSync();
-		const d = document.body.querySelector('svg path')?.getAttribute('d') ?? null;
+		// La mancha va antes del contenido; el trazo que fija el peso
+		// es el último path del svg.
+		const d = [...document.body.querySelectorAll('svg path')].at(-1)?.getAttribute('d') ?? null;
 		unmount(instancia);
 		document.body.innerHTML = '';
 		return d;
@@ -89,5 +88,101 @@ describe.each(casosRelleno)('icono con relleno %s', (_nombre, Componente, dibujo
 		expect(sinRelleno).toBe(dibujoBold);
 		expect(conRelleno).toBe(dibujoFill);
 		expect(conRelleno).not.toBe(sinRelleno);
+	});
+});
+
+const MANCHA_ALERTA = 'M215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22c6.3-11,22.52-11,28.82,0l87.46,151.87C236,202.79,228.08,216,215.46,216Z';
+const MANCHA_CASA = 'M216,120v96H152V152H104v64H40V120a8,8,0,0,1,2.34-5.66l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,216,120Z';
+const TRAZO_PERSONA = 'M128,84A36,36,0,1,0,92,48';
+const PERSONA_LLENA = 'M96,48a32,32,0,1,1,32,32A32,32,0,0,1,96,48Z';
+
+describe('iconos en dos capas', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+	});
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	it('sin relleno pinta la mancha antes del trazo y el lector no la oye', () => {
+		instancia = mount(Alerta, { target: document.body });
+		flushSync();
+
+		const svg = document.body.querySelector('svg');
+		const paths = [...document.body.querySelectorAll('svg path')];
+		expect(svg?.getAttribute('aria-hidden')).toBe('true');
+		expect(paths.length).toBe(2);
+		expect(paths[0].getAttribute('d')).toBe(MANCHA_ALERTA);
+		expect(paths[0].getAttribute('fill')).toBe('var(--color-icono-fondo)');
+		expect(paths[1].getAttribute('d')).not.toBe(MANCHA_ALERTA);
+	});
+
+	it('con relleno, propio de la pestaña activa, no hay mancha', () => {
+		instancia = mount(Casa, { target: document.body, props: { relleno: true } });
+		flushSync();
+
+		const paths = [...document.body.querySelectorAll('svg path')];
+		expect(paths.length).toBe(1);
+		expect(paths[0].getAttribute('d')).not.toBe(MANCHA_CASA);
+		expect(paths[0].getAttribute('fill')).not.toBe('var(--color-icono-fondo)');
+	});
+});
+
+describe('icono de la pestaña Ejercicios', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+	});
+
+	it('Persona dibuja la persona en movimiento en los dos pesos', () => {
+		instancia = mount(Persona, { target: document.body });
+		flushSync();
+		const paths = [...document.body.querySelectorAll('svg path')];
+		expect(paths).toHaveLength(2);
+		expect(paths.at(-1)?.getAttribute('d')).toContain(TRAZO_PERSONA);
+
+		unmount(instancia);
+		document.body.innerHTML = '';
+		instancia = mount(Persona, { target: document.body, props: { relleno: true } });
+		flushSync();
+		const llenos = [...document.body.querySelectorAll('svg path')];
+		expect(llenos).toHaveLength(1);
+		expect(llenos[0].getAttribute('d')).toContain(PERSONA_LLENA);
+	});
+});
+
+describe('tramo de la guía', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+	});
+
+	it('dibuja tres píldoras anchas, centradas y con la misma separación', () => {
+		instancia = mount(TramoGuia, { target: document.body });
+		flushSync();
+
+		const svg = document.body.querySelector('svg');
+		expect(svg?.getAttribute('fill')).toBe('currentColor');
+		const pildoras = [...document.body.querySelectorAll('svg rect')];
+		expect(pildoras).toHaveLength(3);
+		expect(pildoras.map((p) => p.getAttribute('height'))).toEqual(['40', '40', '40']);
+		expect(pildoras.map((p) => p.getAttribute('y'))).toEqual(['108', '108', '108']);
+		expect(pildoras.every((p) => p.getAttribute('rx') === '20')).toBe(true);
+		expect(pildoras.every((p) => p.getAttribute('fill') === 'currentColor')).toBe(true);
+		expect(pildoras.every((p) => Number(p.getAttribute('width')) > Number(p.getAttribute('height')))).toBe(true);
+		const izquierdas = pildoras.map((p) => Number(p.getAttribute('x')));
+		const anchos = pildoras.map((p) => Number(p.getAttribute('width')));
+		expect(anchos).toEqual([72, 72, 72]);
+		const huecos = izquierdas.slice(1).map((x, i) => x - (izquierdas[i] + anchos[i]));
+		expect(huecos).toEqual([20, 20]);
+		expect(izquierdas[0] + anchos[0] + huecos[0] + anchos[1] + huecos[1] + anchos[2]).toBe(256);
 	});
 });

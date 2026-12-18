@@ -49,7 +49,7 @@
 	{#if grupo.temas.length > 0}
 		<section aria-labelledby={grupo.id} class={i === 0 ? 'mt-4' : 'mt-6'}>
 			<h2 id={grupo.id}>{grupo.titulo}</h2>
-			<div class="flex flex-col gap-2">
+			<div class="grupo-filas">
 				{#each grupo.temas as id (id)}
 					<button type="button" onclick={() => irAlTema(id)} class="fila-configuracion">
 						<span class="flex-1">{M.ayuda.temas[id].titulo}</span>

@@ -88,6 +88,7 @@
 
 <div class="space-y-6">
 	<GrupoSeleccion
+		primero
 		leyenda={M.onboarding.disponibilidad.leyendaDias}
 		nombre="dias"
 		opciones={OPCIONES_DIAS}

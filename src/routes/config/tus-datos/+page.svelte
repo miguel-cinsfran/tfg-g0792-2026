@@ -49,7 +49,7 @@
 </Cabecera>
 <p class="mt-4">{M.configuracion.indice.tusDatos.datosLocales}</p>
 
-<div class="mt-4 flex flex-col gap-2">
+<div class="mt-4 grupo-filas">
 	<button
 		type="button"
 		onclick={manejarExportar}

@@ -63,6 +63,25 @@ describe('Perfil - Tu plan', () => {
 		return document.body.textContent ?? '';
 	}
 
+	// TalkBack para en cada nodo de texto con contenido que no esté dentro
+	// de un aria-hidden: el textContent del párrafo no distingue paradas.
+	function nodosDelLector(raiz: Element): string[] {
+		const nodos: string[] = [];
+		function visitar(nodo: Node): void {
+			if (
+				nodo.nodeType === Node.ELEMENT_NODE &&
+				(nodo as Element).getAttribute('aria-hidden') === 'true'
+			) return;
+			if (nodo.nodeType === Node.TEXT_NODE) {
+				const textoNodo = nodo.textContent ?? '';
+				if (textoNodo.trim() !== '') nodos.push(textoNodo);
+			}
+			for (const hijo of Array.from(nodo.childNodes)) visitar(hijo);
+		}
+		visitar(raiz);
+		return nodos;
+	}
+
 	it('lineas en formato Etiqueta: valor sin punto final', async () => {
 		estadoMock.perfil = perfilBase();
 		instancia = mount(PaginaPerfil, { target: document.body });
@@ -97,7 +116,7 @@ describe('Perfil - Tu plan', () => {
 		expect(texto()).toContain(M.perfil.resumen.imcValor(22.9));
 	});
 
-	it('el IMC y la categoría se leen en un solo párrafo con salvedad corta', async () => {
+	it('el IMC y la categoría llegan en un solo nodo al lector', async () => {
 		estadoMock.perfil = perfilBase({ peso_kg: 70, altura_cm: 175 });
 		instancia = mount(PaginaPerfil, { target: document.body });
 		flushSync();
@@ -108,7 +127,8 @@ describe('Perfil - Tu plan', () => {
 		const parrafo = [...document.body.querySelectorAll('p')].find((p) =>
 			p.textContent?.includes('22,9')
 		);
-		expect(parrafo?.textContent).toBe('22,9, normal');
+		expect(parrafo).toBeDefined();
+		expect(nodosDelLector(parrafo as HTMLElement)).toEqual(['22,9, normal']);
 		expect(texto()).toContain('Es un indicador general y no mide la grasa corporal.');
 	});
 

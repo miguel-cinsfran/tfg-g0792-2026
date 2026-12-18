@@ -17,17 +17,20 @@
 	   de foco). Ya no rellena el boton primario; eso es accion. */
 	--color-acento: #3f5b3a;
 
-	/* Accion principal: salvia pálida con texto oscuro. El relleno roza
-	   el fondo (1,36:1), así que el borde oscuro es lo que delimita el
-	   boton: NO tocar accion-borde sin correr el test de contraste. */
-	--color-accion: #cad7c5;
-	--color-accion-hover: #bccbb6;
-	--color-sobre-accion: #333333;
+	/* Accion principal: verde profundo con texto crema. El relleno se
+	   separa del fondo (6,9:1), así que el botón se distingue sin
+	   depender del borde: NO cambiar sin correr el test de contraste. */
+	--color-accion: #3f5b3a;
+	--color-accion-hover: #344c30;
+	--color-sobre-accion: #f7f4ee;
 	--color-accion-borde: #3f5b3a;
 
-	/* Terracota, para momentos de logro (racha, sesion completada,
-	   progreso). Distinto del warning (ocre). */
-	--color-naranja: #9a4a2e;
+	/* Tarima salvia, el lugar donde se entrena. */
+	--color-tarima: #cad7c5;
+
+	/* Lapacho, para lo que ya se logró (racha, sesión completada,
+	   semana completa). */
+	--color-logro: #8e2a63;
 
 	/* Bordes: border decorativo (divisores); border-strong para limites
 	   de componentes interactivos (>= 3:1, WCAG 1.4.11) */
@@ -37,13 +40,23 @@
 	/* Semanticos para fondo claro: legibles sin brillo neon */
 	--color-error: #b3261e;
 	--color-success: #3f5b3a;
-	--color-warning: #7a5700;
 
 	/* Delimita bloques solo en alto contraste: en claro y oscuro es
 	   invisible y los bloques se ven igual que sin borde. */
 	--color-borde-bloque: transparent;
 
+	/* Segunda capa de los iconos: mancha debajo del trazo */
+	--color-icono-fondo: #e9e1d3;
+
 	--radius-lg: 0.375rem;
+
+	/* Movimiento: curvas y duraciones con nombre, compartidas por toda
+	   la app. Ninguna respuesta supera 250 ms. */
+	--curva-respuesta: cubic-bezier(0.23, 1, 0.32, 1);
+	--curva-traslado: cubic-bezier(0.77, 0, 0.175, 1);
+	--duracion-toque: 160ms;
+	--duracion-corta: 200ms;
+	--duracion-media: 250ms;
 
 	--font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
 
@@ -76,16 +89,19 @@
 	--color-sobre-accion: #1c1917;
 	--color-accion-borde: #cad7c5;
 
-	--color-naranja: #e3a277;
+	--color-tarima: #2f3b2b;
+
+	--color-logro: #f0a6cc;
 
 	--color-border: #44403c;
 	--color-border-strong: #8a837d;
 
 	--color-error: #ff9b85;
 	--color-success: #a9c9a0;
-	--color-warning: #e0ae4e;
 
 	--color-borde-bloque: transparent;
+
+	--color-icono-fondo: #57504a;
 
 	color-scheme: dark;
 }
@@ -108,16 +124,19 @@
 	--color-sobre-accion: #000000;
 	--color-accion-borde: #ffd60a;
 
-	--color-naranja: #ffd60a;
+	--color-tarima: #1a1a1a;
+
+	--color-logro: #f2f2f2;
 
 	--color-border: #ffffff;
 	--color-border-strong: #ffffff;
 
 	--color-error: #ff9e94;
 	--color-success: #7ee38f;
-	--color-warning: #ffd60a;
 
 	--color-borde-bloque: #ffffff;
+
+	--color-icono-fondo: transparent;
 
 	color-scheme: dark;
 }
@@ -129,6 +148,12 @@
 :root[data-tema="contraste"] button,
 :root[data-tema="contraste"] .fila-configuracion {
 	font-weight: 700;
+}
+
+/* Dentro del boton primario la mancha se confunde con el relleno:
+   solo queda el trazo del icono. */
+button.bg-accion {
+	--color-icono-fondo: transparent;
 }
 
 /* Atkinson Hyperlegible Next: variable 400 a 800, subconjunto latino.
@@ -211,16 +236,15 @@
 		user-select: none;
 	}
 
-	/* WCAG 2.3.3: si el sistema pide reducir movimiento, se reduce todo
-	   (las view transitions ya se omiten por JS; esto es el cinturon) */
-	@media (prefers-reduced-motion: reduce) {
-		*,
-		*::before,
-		*::after {
-			transition-duration: 0.01ms !important;
-			animation-duration: 0.01ms !important;
-			animation-iteration-count: 1 !important;
-		}
+	/* WCAG 2.3.3: la preferencia de la app y la del teléfono se juntan en
+	   un solo atributo que el script inicial publica antes del primer
+	   cuadro. Las view transitions también se omiten por JS. */
+	:root[data-movimiento='quieto'] *,
+	:root[data-movimiento='quieto'] *::before,
+	:root[data-movimiento='quieto'] *::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
 	}
 
 	/* Foco visible por defecto para TODO foco de teclado (resorte de
@@ -292,6 +316,13 @@
 		margin-block-start: 0.125rem;
 		accent-color: var(--color-acento);
 	}
+	/* El deslizador nativo toma el acento de cada tema sin riel dibujado
+	   y conserva un área táctil de 48 px. */
+	input[type='range'] {
+		width: 100%;
+		min-height: 3rem;
+		accent-color: var(--color-acento);
+	}
 
 	/* Disclosure: padding de 0.75rem garantiza ~48px de area tactil
 	   para los summary sin min-height propio. Consistente con el
@@ -310,16 +341,16 @@
    web. Solo visual: el foco y los anuncios no esperan la animacion. El
    sentido lo marca onNavigate en <html>; volver desliza al reves. */
 html[data-sentido-transicion='adelante']::view-transition-old(root) {
-	animation: salida-adelante 0.2s ease-out both;
+	animation: salida-adelante var(--duracion-corta) var(--curva-respuesta) both;
 }
 html[data-sentido-transicion='adelante']::view-transition-new(root) {
-	animation: entrada-adelante 0.2s ease-out both;
+	animation: entrada-adelante var(--duracion-corta) var(--curva-respuesta) both;
 }
 html[data-sentido-transicion='atras']::view-transition-old(root) {
-	animation: salida-atras 0.2s ease-out both;
+	animation: salida-atras var(--duracion-corta) var(--curva-respuesta) both;
 }
 html[data-sentido-transicion='atras']::view-transition-new(root) {
-	animation: entrada-atras 0.2s ease-out both;
+	animation: entrada-atras var(--duracion-corta) var(--curva-respuesta) both;
 }
 @keyframes salida-adelante {
 	to {
@@ -354,12 +385,24 @@ html[data-sentido-transicion='atras']::view-transition-new(root) {
 ::view-transition-group(franja-abajo) {
 	animation: none;
 }
-/* Movimiento reducido: la transicion se corta y el cambio es directo */
-@media (prefers-reduced-motion: reduce) {
-	::view-transition-old(root),
-	::view-transition-new(root) {
-		animation: none;
+/* Con el movimiento quitado la transicion se corta y el cambio es directo */
+:root[data-movimiento='quieto']::view-transition-old(root),
+:root[data-movimiento='quieto']::view-transition-new(root) {
+	animation: none;
+}
+
+/* La pestaña que se activa da un pulso breve sobre su icono. La regla
+   global de movimiento quitado ya corta esta animacion. */
+@keyframes pulso-pestania {
+	from {
+		transform: scale(0.85);
 	}
+	to {
+		transform: scale(1);
+	}
+}
+.pestana-activa svg {
+	animation: pulso-pestania var(--duracion-media) var(--curva-respuesta);
 }
 
 /* Desplegable estandar: chevron indicador a la derecha, apunta a la
@@ -384,7 +427,7 @@ details.desplegable > summary::after {
 	border-right: 2px solid var(--color-acento);
 	border-bottom: 2px solid var(--color-acento);
 	transform: rotate(-45deg);
-	transition: transform 0.15s;
+	transition: transform var(--duracion-toque) var(--curva-respuesta);
 }
 details.desplegable[open] > summary::after {
 	transform: rotate(45deg);
@@ -404,6 +447,26 @@ details.desplegable[open] > summary::after {
 	border-width: 0;
 }
 
+/* Bloque de filas seguidas: el borde, el radio y el recorte los pone el
+   contenedor, no cada fila. Las divisiones van entre filas. */
+.grupo-filas {
+	background-color: var(--color-surface-alt);
+	border: 2px solid var(--color-borde-bloque);
+	border-radius: var(--radius-lg);
+	overflow: hidden;
+}
+.grupo-filas .fila-configuracion {
+	border: 0;
+	border-radius: 0;
+}
+.grupo-filas .fila-configuracion:not(:last-child) {
+	border-bottom: 1px solid var(--color-border);
+}
+/* El recorte cortaria un anillo hacia fuera: se mete hacia adentro. */
+.grupo-filas .fila-configuracion:focus-visible {
+	outline-offset: -2px;
+}
+
 /* Fila de la lista de Configuracion: la comparten la lista, dolor y
    audio. Mismo lenguaje visual que el Boton variante secundario. */
 .fila-configuracion {
@@ -421,7 +484,10 @@ details.desplegable[open] > summary::after {
 	color: var(--color-text-primary);
 	font-weight: 500;
 	text-align: left;
-	transition: background-color 0.15s;
+	transition:
+		transform var(--duracion-toque) var(--curva-respuesta),
+		background-color var(--duracion-toque) var(--curva-respuesta),
+		border-color var(--duracion-toque) var(--curva-respuesta);
 	touch-action: manipulation;
 }
 /* Con el texto agrandado, etiqueta y estado no entran en una sola linea:
@@ -431,12 +497,23 @@ details.desplegable[open] > summary::after {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
+/* La etiqueta ocupa lo que sobra y se parte adentro; con letra agrandada
+   el estado baja de línea y queda a la derecha sin estrechar la página. */
+.fila-configuracion > span:first-child {
+	flex: 1 1 7rem;
+}
+.fila-configuracion > :last-child {
+	margin-inline-start: auto;
+}
 /* La exclusión va por aria-disabled, no por :disabled: la fila deshabilitada
    se marca así para que TalkBack no la salte en silencio. */
-.fila-configuracion:hover:not([aria-disabled="true"]) {
-	background-color: var(--color-border);
+@media (hover: hover) {
+	.fila-configuracion:hover:not([aria-disabled="true"]) {
+		background-color: var(--color-border);
+	}
 }
 .fila-configuracion:active:not([aria-disabled="true"]) {
+	transform: scale(0.99);
 	filter: brightness(0.9);
 }
 .fila-configuracion:focus {
@@ -450,6 +527,52 @@ details.desplegable[open] > summary::after {
    se marca con aria-disabled. Misma opacidad que Boton (0.5). */
 .fila-configuracion[aria-disabled="true"] {
 	opacity: 0.5;
+}
+
+/* Las filas de lista con divisor son el mismo lenguaje que las filas de
+   Configuración: ocupan todo el ancho y se hunden lo mismo. */
+.divide-y > li > button {
+	transition:
+		transform var(--duracion-toque) var(--curva-respuesta),
+		background-color var(--duracion-toque) var(--curva-respuesta);
+	touch-action: manipulation;
+}
+.divide-y > li > button:active {
+	transform: scale(0.99);
+}
+
+/* Respuesta al toque en botones, opciones y controles sueltos: se hunde
+   y vuelve con la misma curva. Los colores conservan su transición. */
+.hundirse {
+	transition:
+		transform var(--duracion-toque) var(--curva-respuesta),
+		background-color var(--duracion-toque) var(--curva-respuesta),
+		border-color var(--duracion-toque) var(--curva-respuesta),
+		color var(--duracion-toque) var(--curva-respuesta),
+		filter var(--duracion-toque) var(--curva-respuesta);
+}
+.hundirse:active {
+	transform: scale(0.97);
+}
+
+/* El control de archivo del navegador no trae estilo: se viste como el
+   botón secundario y el nombre del archivo puede partirse en otra línea. */
+input[type="file"] {
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+input[type="file"]::file-selector-button {
+	min-height: 3rem;
+	margin-right: 0.75rem;
+	padding: 0.5rem 1rem;
+	background-color: var(--color-surface-alt);
+	border: 1px solid var(--color-border-strong);
+	border-radius: 0.5rem;
+	color: var(--color-text-primary);
+	font: inherit;
+	font-weight: 500;
+	cursor: pointer;
+	touch-action: manipulation;
 }
 
 /* Desplegable con aspecto de fila: mismo alto, sangria, borde y fondo

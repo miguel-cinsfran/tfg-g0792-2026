@@ -29,6 +29,14 @@ describe('M.progreso - línea del historial', () => {
 	});
 });
 
+describe('M.progreso.resumenSesionHistorial - duración corta', () => {
+	it('menos de un minuto va en minúscula en medio de la frase, sin cero segundos', () => {
+		const texto = M.progreso.resumenSesionHistorial('01/01/2026', 'Cuerpo completo', 0, false);
+		expect(texto).toBe('01/01/2026, Cuerpo completo, menos de 1 minuto');
+		expect(texto).not.toContain('0 segundos');
+	});
+});
+
 describe('M.inicio - resumen de la próxima sesión', () => {
 	it('dice "unos" en vez de la tilde', () => {
 		expect(M.inicio.proximaSesionResumen('Cuerpo completo', 5, 1800)).toBe(
@@ -49,6 +57,26 @@ describe('M.sesion.objetivo - camino isometrico', () => {
 	it('isometrico: formatea como tiempo si supera 60s', () => {
 		const resultado = M.sesion.objetivo(90, 'segundos', 2);
 		expect(resultado).toBe('Sostén 1 minuto 30 segundos.');
+	});
+});
+
+describe('M.sesion.objetivoPartes - las tres partes del objetivo', () => {
+	it('repeticiones: rotulo, valor y resto dan el texto de siempre', () => {
+		const partes = M.sesion.objetivoPartes(6, 'repeticiones', 2);
+		expect(partes).toEqual({
+			rotulo: 'Objetivo:',
+			valor: '6 repeticiones.',
+			resto: 'Finaliza la serie cuando creas que podrías hacer 2 más.',
+		});
+		expect(`${partes.rotulo} ${partes.valor} ${partes.resto}`).toBe(
+			M.sesion.objetivo(6, 'repeticiones', 2),
+		);
+	});
+
+	it('segundos: Sostén, valor y resto vacio dan el texto de siempre', () => {
+		const partes = M.sesion.objetivoPartes(30, 'segundos', 2);
+		expect(partes).toEqual({ rotulo: 'Sostén', valor: '30 segundos.', resto: '' });
+		expect(M.sesion.objetivo(30, 'segundos', 2)).toBe('Sostén 30 segundos.');
 	});
 });
 
@@ -178,10 +206,10 @@ describe('M.onboarding.resumen - lineas del alta', () => {
 
 	it('planResumen y primeraSesion componen dias, duracion y nombres', () => {
 		expect(M.onboarding.resumen.planResumen(3, '30 minutos')).toBe(
-			'Entrenas 3 días por semana en sesiones de 30 minutos.'
+			'3 días por semana, sesiones de 30 minutos.'
 		);
 		expect(M.onboarding.resumen.primeraSesion('cuerpo completo', 'Flexiones, Sentadillas')).toBe(
-			'Tu primera sesión es de cuerpo completo: Flexiones, Sentadillas.'
+			'Primera sesión, cuerpo completo: Flexiones, Sentadillas.'
 		);
 	});
 });
@@ -275,5 +303,14 @@ describe('M.sesion.esfuerzoNinguna - la opción final concuerda con la unidad', 
 
 	it('en repeticiones se habla de cantidad', () => {
 		expect(ninguna('repeticiones')).toBe('Ninguna más');
+	});
+});
+
+describe('datos informados con rótulo y valor', () => {
+	it('el resumen de Inicio y el cierre de la sesión no se dirigen a la persona', () => {
+		expect(M.inicio.progresoResumen(3, 1, 3)).toBe('Semana 3. Días entrenados: 1 de 3.');
+		expect(M.sesion.progresoCierre(1, 3)).toBe('Días entrenados esta semana: 1 de 3');
+		expect(M.sesion.rachaCierreSemanaCompleta(2)).toBe('Semana completa. Racha: 2 semanas');
+		expect(M.configuracion.dolor.sinBloqueados).toBe('No hay ejercicios en pausa');
 	});
 });

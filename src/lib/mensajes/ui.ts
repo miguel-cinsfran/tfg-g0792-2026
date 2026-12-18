@@ -17,6 +17,7 @@ import {
 	enlistar,
 	formatearCantidad,
 	formatearDias,
+	formatearDuracionSesion,
 	formatearLineaHistorial,
 	formatearSemanas,
 	formatearTiempo
@@ -24,7 +25,13 @@ import {
 import { onboarding } from './onboarding';
 import { sesion } from './sesion';
 
-export { formatearCantidad, formatearDias, formatearSemanas, formatearTiempo };
+export {
+	formatearCantidad,
+	formatearDias,
+	formatearDuracionSesion,
+	formatearSemanas,
+	formatearTiempo
+};
 export type { Unidad } from './formato';
 export type { BloqueAyuda, GrupoAyuda, TemaAyuda } from './ayuda';
 
@@ -114,11 +121,11 @@ export const M = {
 	progreso: {
 		titulo: 'Progreso',
 		cargando: 'Cargando…',
-		// Racha, sesiones y mejor racha: "Tu mejor racha: N" usa
-		// formatearSemanas para que no se lea "1 semanas".
+		// Racha, sesiones y mejor racha: el rótulo y el valor van juntos,
+		// y formatearSemanas evita que se lea "1 semanas".
 		llevasRacha: (n: number) =>
 			`Racha actual: ${formatearSemanas(n)}`,
-		mejorRacha: (n: number) => `Tu mejor racha: ${formatearSemanas(n)}`,
+		mejorRacha: (n: number) => `Mejor racha: ${formatearSemanas(n)}`,
 		completaste: (n: number) => `Sesiones completadas: ${n}`,
 		historialTitulo: 'Historial de sesiones',
 		reportesDolorTitulo: 'Reportes de dolor',
@@ -129,16 +136,16 @@ export const M = {
 			const detalle = zonas.length > 0 ? `: ${enlistar(zonas)}` : '';
 			return `${fecha}, ${nombre}${detalle}. ${enPausa ? 'En pausa.' : 'Reactivado.'}`;
 		},
-		// La duración pasa por formatearTiempo para que no se lea
-		// "1 minutos", y el verbo de la cancelación es el mismo que usan
-		// el anuncio y el encabezado del cierre de sesión.
+		// La duración pasa por formatearDuracionSesion para que una sesión
+		// corta no se lea "0 segundos", y el verbo de la cancelación es el
+		// mismo que usan el anuncio y el encabezado del cierre de sesión.
 		resumenSesionHistorial: (
 			fecha: string,
 			tipo: string,
 			minutos: number,
 			canceladaPorDolor: boolean
 		) =>
-			`${fecha}, ${tipo}, ${formatearTiempo(minutos * 60)}${canceladaPorDolor ? ', interrumpida por dolor' : ''}`,
+			`${fecha}, ${tipo}, ${formatearDuracionSesion(minutos)}${canceladaPorDolor ? ', interrumpida por dolor' : ''}`,
 		// Reemplazo cuando un ejercicio del historial dejó de estar en el
 		// catálogo: el id técnico ('ej-001-...') se deletrea sin sentido
 		// en lector de pantalla.
@@ -152,9 +159,9 @@ export const M = {
 			reps: number[],
 			unidad: Unidad | null
 		) => formatearLineaHistorial(nombre, planificadas, completadas, reps, unidad),
-		// Estados vacíos del contrato de voz: impersonal y tuteo.
-		sinRacha: 'Todavía no tienes racha.',
-		sinSesiones: 'Todavía no tienes sesiones.',
+		// Estados vacíos del contrato de voz: el dato se da con su rótulo.
+		sinRacha: 'Racha actual: ninguna',
+		sinSesiones: 'No hay sesiones',
 	},
 
 	inicio: {
@@ -182,7 +189,7 @@ export const M = {
 			`Hoy no hay ejercicios de ${patrones} compatibles con tus zonas con dolor.`,
 		progresoTitulo: 'Progreso',
 		progresoResumen: (semana: number, hechas: number, meta: number) =>
-			`Semana ${semana}. Entrenaste ${hechas} de ${formatearDias(meta)}.`,
+			`Semana ${semana}. Días entrenados: ${hechas} de ${meta}.`,
 		racha: (n: number) => `Racha: ${formatearSemanas(n)}`,
 		anuncioEjercicioHabilitado: 'Ejercicio reactivado',
 		anuncioRevisionReprogramada:
@@ -260,12 +267,7 @@ export const M = {
 		temporizador: {
 			descanso: 'Descanso',
 			// Singular con una sola unidad: el tiempo llega formateado y empieza con "1 ".
-			faltan: (tiempo: string) => `${tiempo.startsWith('1 ') ? 'Falta' : 'Faltan'} ${tiempo}`,
-			// La línea visible del conteo: etiqueta más los segundos
-			// que restan, tal como se lee (sin pasar por formatearTiempo,
-			// que cambia el texto a partir del minuto).
-			contador: (etiqueta: string, restantes: number) =>
-				`${etiqueta}: ${restantes} segundos`
+			faltan: (tiempo: string) => `${tiempo.startsWith('1 ') ? 'Falta' : 'Faltan'} ${tiempo}`
 		},
 		contadorReps: {
 			grupoRepeticiones: 'Repeticiones',

@@ -126,7 +126,7 @@
 		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.plan.titulo}</h1>
 	</Cabecera>
 
-	<div class="mt-4 flex flex-col gap-2">
+	<div class="mt-4 grupo-filas">
 		<button
 			type="button"
 			onclick={() => goto(resolve('/config/objetivo'))}

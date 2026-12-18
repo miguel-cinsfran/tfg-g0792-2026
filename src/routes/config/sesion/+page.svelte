@@ -102,6 +102,7 @@
 </Cabecera>
 
 <GrupoSeleccion
+	primero
 	leyenda={M.configuracion.sesion.leyendaModo}
 	nombre="modo-sesion"
 	opciones={MODOS.map((opcion) => ({

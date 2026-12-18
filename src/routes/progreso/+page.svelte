@@ -14,10 +14,8 @@
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import Card from '$lib/components/Card.svelte';
 	import Boton from '$lib/components/Boton.svelte';
-	import Llama from '$lib/components/iconos/Llama.svelte';
-	import Calendario from '$lib/components/iconos/Calendario.svelte';
+	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
-	import Medalla from '$lib/components/iconos/Medalla.svelte';
 
 	// Valor de datos del evento de dolor; la etiqueta visible vive en M.
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
@@ -101,24 +99,17 @@
 		{:else}
 			<Card>
 				<div class="space-y-2">
-					{#if racha > 0}
-						<div class="flex items-center gap-2 tabular-nums">
-							<Llama clase="text-naranja" />
-							<p class="m-0">
-								<span aria-hidden="true" class="text-5xl font-mono font-bold tabular-nums text-naranja">{racha}</span>
-								{M.progreso.llevasRacha(racha)}
-							</p>
-						</div>
-					{:else}
-						<p class="tabular-nums">{M.progreso.sinRacha}</p>
-					{/if}
+					<div class="flex items-center gap-2 tabular-nums">
+						<TramoGuia clase={racha > 0 ? 'text-logro' : 'text-text-secondary'} />
+						<p class="m-0 {racha > 0 ? 'font-semibold' : ''}">{racha > 0 ? M.progreso.llevasRacha(racha) : M.progreso.sinRacha}</p>
+					</div>
 					<div class="flex items-center gap-2 tabular-nums">
 						<CirculoCheque />
 						<p class="m-0">{M.progreso.completaste(totalCompletadas)}</p>
 					</div>
 					{#if mejorRacha > racha}
 						<div class="flex items-center gap-2 tabular-nums">
-							<Medalla clase="text-naranja" />
+							<TramoGuia clase="text-logro" />
 							<p class="m-0">{M.progreso.mejorRacha(mejorRacha)}</p>
 						</div>
 					{/if}
@@ -128,11 +119,10 @@
 			<section aria-labelledby="progreso-historial-titulo">
 				<h2 id="progreso-historial-titulo">{M.progreso.historialTitulo}</h2>
 				<section class="bg-surface-alt border-2 border-borde-bloque rounded-lg p-4">
-					<div class="space-y-2">
+					<div class="divide-y divide-border">
 						{#each historial as sesion (sesion.id)}
 							<details class="desplegable">
-								<summary class="tabular-nums flex items-start gap-2">
-									<Calendario clase="shrink-0" />
+								<summary class="tabular-nums flex min-h-12 items-center py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-acento focus-visible:outline-offset-2">
 									<span class="min-w-0">{M.progreso.resumenSesionHistorial(fechaEnPalabras(sesion.fecha), etiquetaTipoSesion(sesion.tipo), sesion.duracion_minutos, sesion.cancelada_por_dolor)}</span>
 								</summary>
 								<ul>

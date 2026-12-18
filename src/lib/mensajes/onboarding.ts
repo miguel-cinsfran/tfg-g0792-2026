@@ -172,8 +172,8 @@ export const onboarding = {
 		fraseFueraPorDolor: (zonas: string) =>
 			`Tu plan no incluye los ejercicios que involucran tus zonas con dolor: ${zonas}.`,
 		planResumen: (dias: number, duracion: string) =>
-			`Entrenas ${formatearDias(dias)} por semana en sesiones de ${duracion}.`,
+			`${formatearDias(dias)} por semana, sesiones de ${duracion}.`,
 		primeraSesion: (tipo: string, ejercicios: string) =>
-			`Tu primera sesión es de ${tipo}: ${ejercicios}.`
+			`Primera sesión, ${tipo}: ${ejercicios}.`
 	}
 } as const;

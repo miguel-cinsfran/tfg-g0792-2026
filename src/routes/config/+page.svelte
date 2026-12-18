@@ -9,6 +9,15 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import Calendario from '$lib/components/iconos/Calendario.svelte';
+	import Cronometro from '$lib/components/iconos/Cronometro.svelte';
+	import Botiquin from '$lib/components/iconos/Botiquin.svelte';
+	import Altavoz from '$lib/components/iconos/Altavoz.svelte';
+	import Sol from '$lib/components/iconos/Sol.svelte';
+	import BaseDatos from '$lib/components/iconos/BaseDatos.svelte';
+	import Insecto from '$lib/components/iconos/Insecto.svelte';
+	import Descargar from '$lib/components/iconos/Descargar.svelte';
+	import Pregunta from '$lib/components/iconos/Pregunta.svelte';
 	import paquete from '../../../package.json' with { type: 'json' };
 
 	const URL_ACTUALIZAR = 'https://miguel-cinsfran.github.io/tfg-g0792-2026/#';
@@ -84,13 +93,14 @@
 		</div>
 	{/if}
 
-	<div class="mt-4 flex flex-col gap-2">
+	<div class="mt-4 grupo-filas">
 		<button
 			type="button"
 			onclick={() => goto(resolve('/config/plan'))}
 			aria-label={`${M.configuracion.indice.plan.titulo}: ${M.configuracion.indice.categorias.tuPlan}`}
 			class="fila-configuracion"
 		>
+			<Calendario clase="shrink-0" />
 			<span class="flex-1 min-w-0 text-left">
 				<span class="block">{M.configuracion.indice.plan.titulo}</span>
 				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.tuPlan}</span>
@@ -103,6 +113,7 @@
 			aria-label={`${M.configuracion.indice.sesion.titulo}: ${M.configuracion.indice.categorias.sesion}`}
 			class="fila-configuracion"
 		>
+			<Cronometro clase="shrink-0" />
 			<span class="flex-1 min-w-0 text-left">
 				<span class="block">{M.configuracion.indice.sesion.titulo}</span>
 				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.sesion}</span>
@@ -115,6 +126,7 @@
 			aria-label={etiquetaDolor()}
 			class="fila-configuracion"
 		>
+			<Botiquin clase="shrink-0" />
 			<span class="flex-1 min-w-0 text-left">
 				<span class="block">{M.configuracion.indice.dolor.titulo}</span>
 				<span class="block text-sm text-text-secondary">{resumenDolor()}</span>
@@ -127,6 +139,7 @@
 			aria-label={`${M.configuracion.indice.sonidoYMusica.titulo}: ${M.configuracion.indice.categorias.sonido}`}
 			class="fila-configuracion"
 		>
+			<Altavoz clase="shrink-0" />
 			<span class="flex-1 min-w-0 text-left">
 				<span class="block">{M.configuracion.indice.sonidoYMusica.titulo}</span>
 				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.sonido}</span>
@@ -139,6 +152,7 @@
 			aria-label={`${M.configuracion.indice.pantalla.titulo}: ${M.configuracion.indice.categorias.pantalla}`}
 			class="fila-configuracion"
 		>
+			<Sol clase="shrink-0" />
 			<span class="flex-1 min-w-0 text-left">
 				<span class="block">{M.configuracion.indice.pantalla.titulo}</span>
 				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.pantalla}</span>
@@ -151,6 +165,7 @@
 			aria-label={`${M.configuracion.indice.tusDatos.titulo}: ${M.configuracion.indice.categorias.tusDatos}`}
 			class="fila-configuracion"
 		>
+			<BaseDatos clase="shrink-0" />
 			<span class="flex-1 min-w-0 text-left">
 				<span class="block">{M.configuracion.indice.tusDatos.titulo}</span>
 				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.tusDatos}</span>
@@ -163,6 +178,7 @@
 			aria-label={`${M.configuracion.indice.servicios.reportar.titulo}: ${M.configuracion.indice.servicios.reportar.segundaLinea}`}
 			class="fila-configuracion"
 		>
+			<Insecto clase="shrink-0" />
 			<span class="flex-1 min-w-0 text-left">
 				<span class="block">{M.configuracion.indice.servicios.reportar.titulo}</span>
 				<span class="block text-sm text-text-secondary">{M.configuracion.indice.servicios.reportar.segundaLinea}</span>
@@ -175,6 +191,7 @@
 			aria-label={M.configuracion.indice.servicios.actualizar.nombreEnlace(versionApp)}
 			class="fila-configuracion"
 		>
+			<Descargar clase="shrink-0" />
 			<span class="flex-1 min-w-0 text-left">
 				<span class="block">{M.configuracion.indice.servicios.actualizar.titulo}</span>
 				<span class="block text-sm text-text-secondary">{M.configuracion.indice.servicios.actualizar.segundaLinea(versionApp)}</span>
@@ -191,6 +208,7 @@
 			aria-label={`${M.ayuda.titulo}: ${M.configuracion.indice.categorias.ayuda}`}
 			class="fila-configuracion"
 		>
+			<Pregunta clase="shrink-0" />
 			<span class="flex-1 min-w-0 text-left">
 				<span class="block">{M.ayuda.titulo}</span>
 				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.ayuda}</span>

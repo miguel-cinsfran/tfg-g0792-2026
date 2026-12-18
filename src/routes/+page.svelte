@@ -20,8 +20,12 @@
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
-	import Llama from '$lib/components/iconos/Llama.svelte';
+	import Tarima from '$lib/components/Tarima.svelte';
+	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
+	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
 	import Calendario from '$lib/components/iconos/Calendario.svelte';
+	import Guia from '$lib/components/Guia.svelte';
+	import type { EstadoSerie } from '$lib/sesion/recorrido';
 	import { numeroSemana } from './semana';
 	import {
 		consejoDelArranque,
@@ -184,12 +188,35 @@
 				{/if}
 			</Boton>
 			{#if vistaPrevia}
-				<Card titulo={M.inicio.proximaSesionTitulo}>
+				<section>
+					<h2 class="text-lg font-semibold text-text-primary mt-0 mb-2">{M.inicio.proximaSesionTitulo}</h2>
 					<p class="tabular-nums">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, perfil.duracion_sesion_min * 60)}</p>
+					{#if vistaPrevia.plan.length > 0}
+						<Tarima>
+							<div class="flex items-end justify-around gap-1">
+								{#each vistaPrevia.plan as slot (slot.ejercicio_id)}
+									{@const ejercicio = obtenerEjercicio(slot.ejercicio_id)}
+									{#if ejercicio}
+										<FiguraEjercicio id={ejercicio.id} panel clase="flex-1 min-w-0 max-w-[7rem] h-auto" />
+									{/if}
+								{/each}
+							</div>
+						</Tarima>
+					{/if}
 					{#if vistaPrevia.patrones_sin_pool.length > 0}
 						<p>{M.inicio.patronesSinPool(vistaPrevia.patrones_sin_pool.map((p) => etiquetaPatron(p)).join(', '))}</p>
 					{/if}
-				</Card>
+					{#if vistaPrevia.plan.length > 0}
+						<ol>
+							{#each vistaPrevia.plan as slot (slot.ejercicio_id)}
+								{@const ejercicio = obtenerEjercicio(slot.ejercicio_id)}
+								{#if ejercicio}
+									<li>{ejercicio.nombre}</li>
+								{/if}
+							{/each}
+						</ol>
+					{/if}
+				</section>
 			{/if}
 		</section>
 		{#if completadas > 0 && perfil.fecha_primera_sesion !== null}
@@ -199,10 +226,19 @@
 					<Calendario />
 					<p class="m-0">{M.inicio.progresoResumen(numeroSemana(perfil.fecha_primera_sesion, Date.now()), progreso.hechas, progreso.meta)}</p>
 				</div>
+				{@const dias = perfil.dias_semana}
+				<Guia
+					grupos={[
+						Array.from({ length: dias }, (_, i): EstadoSerie =>
+							i < Math.min(progreso.hechas, dias) ? 'hecha' : 'falta',
+						),
+					]}
+					clase="justify-start mt-2"
+				/>
 				{#if racha > 0}
 					<div class="flex items-center gap-2 tabular-nums">
-						<Llama clase="text-naranja" />
-						<p class="m-0"><span class="text-naranja">{M.inicio.racha(racha)}</span></p>
+						<TramoGuia clase="text-logro" />
+						<p class="m-0"><span class="text-logro">{M.inicio.racha(racha)}</span></p>
 					</div>
 				{/if}
 			</Card>

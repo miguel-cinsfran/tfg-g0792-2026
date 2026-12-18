@@ -8,10 +8,12 @@
 	let {
 		tamano = '1.5em',
 		clase = '',
+		mancha,
 		children,
 	}: {
 		tamano?: string;
 		clase?: string;
+		mancha?: string;
 		children: Snippet;
 	} = $props();
 </script>
@@ -25,5 +27,8 @@
 	aria-hidden="true"
 	class={clase}
 >
+	{#if mancha !== undefined}
+		<path d={mancha} fill="var(--color-icono-fondo)" />
+	{/if}
 	{@render children()}
 </svg>

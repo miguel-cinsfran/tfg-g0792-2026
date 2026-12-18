@@ -65,6 +65,7 @@
 </Cabecera>
 
 <GrupoSeleccion
+	primero
 	etiquetadoPor={idTitulo}
 	nombre="objetivo"
 	opciones={OPCIONES}
