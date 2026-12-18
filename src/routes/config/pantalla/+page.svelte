@@ -5,6 +5,12 @@
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { leerAspecto, etiquetaAspecto } from '$lib/aspecto/aspecto';
 	import {
+		leerQuitarAnimaciones,
+		guardarQuitarAnimaciones,
+		sistemaReduceMovimiento,
+		aplicarMovimiento
+	} from '$lib/aspecto/movimiento';
+	import {
 		consejosActivados as leerConsejosActivados,
 		establecerConsejosActivados,
 		anuncioConsejoActivado as leerAnuncioConsejoActivado,
@@ -26,6 +32,11 @@
 	let consejosActivados = $state(leerConsejosActivados());
 	let anuncioConsejoActivado = $state(leerAnuncioConsejoActivado());
 
+	// La preferencia de la app y la del teléfono se leen por separado:
+	// con la del teléfono activa la fila solo informa y no se puede cambiar.
+	let quitarAnimaciones = $state(leerQuitarAnimaciones());
+	let quitarEnTelefono = $state(sistemaReduceMovimiento());
+
 	function volver() {
 		goto(resolve('/config'));
 	}
@@ -33,6 +44,22 @@
 	$effect(() => {
 		enfocarPrincipal(heading);
 	});
+
+	function alternarQuitarAnimaciones() {
+		if (quitarEnTelefono) {
+			avisar(M.configuracion.indice.quitarAnimaciones.aviso.enTelefono, 'exito');
+			return;
+		}
+		quitarAnimaciones = !quitarAnimaciones;
+		guardarQuitarAnimaciones(quitarAnimaciones);
+		aplicarMovimiento();
+		avisar(
+			quitarAnimaciones
+				? M.configuracion.indice.quitarAnimaciones.aviso.activado
+				: M.configuracion.indice.quitarAnimaciones.aviso.desactivado,
+			'exito'
+		);
+	}
 
 	async function alternarConsejos() {
 		consejosActivados = !consejosActivados;
@@ -53,7 +80,7 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.pantalla.titulo}</h1>
 </Cabecera>
 
-<div class="mt-4 flex flex-col gap-2">
+<div class="mt-4 grupo-filas">
 	<button
 		type="button"
 		onclick={() => goto(resolve('/config/aspecto'))}
@@ -64,6 +91,26 @@
 		<span class="flex items-center gap-2 min-w-0">
 			<span class="min-w-0 text-text-secondary">{etiquetaAspecto(aspecto)}</span>
 			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
+		</span>
+	</button>
+	<button
+		type="button"
+		onclick={alternarQuitarAnimaciones}
+		aria-label={quitarEnTelefono
+			? M.configuracion.indice.quitarAnimaciones.estado.enTelefono
+			: quitarAnimaciones
+				? M.configuracion.indice.quitarAnimaciones.estado.activado
+				: M.configuracion.indice.quitarAnimaciones.estado.desactivado}
+		class="fila-configuracion"
+	>
+		<span>{M.configuracion.indice.quitarAnimaciones.titulo}</span>
+		<span class="flex flex-wrap items-center justify-end gap-2 min-w-0">
+			<span class="text-text-secondary break-normal">{quitarEnTelefono
+				? M.configuracion.indice.estado.enTelefono
+				: quitarAnimaciones
+					? M.configuracion.indice.estado.activado
+					: M.configuracion.indice.estado.desactivado}</span>
+			<Interruptor activado={quitarEnTelefono || quitarAnimaciones} />
 		</span>
 	</button>
 	<button

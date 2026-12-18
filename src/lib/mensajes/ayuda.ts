@@ -201,6 +201,9 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				texto: 'En Configuración, Pantalla, «Aspecto» cambia los colores. «Alto contraste» usa negro, blanco y amarillo, para baja visión.',
 			},
 			{
+				texto: 'En Configuración, Pantalla, «Quitar animaciones» deja la app quieta. Si ya lo activaste en el teléfono, la app también queda quieta.',
+			},
+			{
 				texto: 'El tamaño del texto es el que elegiste en Android. También puedes ampliar la pantalla con dos dedos.',
 			},
 			{

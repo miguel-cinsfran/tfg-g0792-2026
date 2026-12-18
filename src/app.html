@@ -33,6 +33,17 @@
 			} catch (e) {
 				// Sin storage o sin matchMedia queda el claro por defecto.
 			}
+			// Duplica la regla de src/lib/aspecto/movimiento.ts para fijar el
+			// atributo antes del primer cuadro, igual que el tema.
+			var hayMovimiento = true;
+			try {
+				var quitarAnimaciones = localStorage.getItem('quitar-animaciones') === '1';
+				var reduceMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+				hayMovimiento = !quitarAnimaciones && !reduceMovimiento;
+			} catch (e) {
+				// Sin storage o sin matchMedia el movimiento queda activo.
+			}
+			document.documentElement.setAttribute('data-movimiento', hayMovimiento ? 'activo' : 'quieto');
 		</script>
 		<link rel="manifest" href="%sveltekit.assets%/manifest.json" />
 		<link rel="icon" href="%sveltekit.assets%/favicon.png" type="image/png" />

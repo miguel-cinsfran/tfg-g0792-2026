@@ -10,13 +10,26 @@
 
 <span
 	aria-hidden="true"
-	class="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors {activado
+	class="interruptor-pista relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border {activado
 		? 'bg-accion border-accion-borde'
 		: 'bg-surface-alt border-border-strong'}"
 >
 	<span
-		class="inline-block h-5 w-5 rounded-full transition-all {activado
+		class="interruptor-bolita inline-block h-5 w-5 rounded-full {activado
 			? 'translate-x-6 bg-sobre-accion'
 			: 'translate-x-1 bg-text-secondary'}"
 	></span>
 </span>
+
+<style>
+	.interruptor-pista {
+		transition:
+			background-color var(--duracion-corta) var(--curva-traslado),
+			border-color var(--duracion-corta) var(--curva-traslado);
+	}
+	.interruptor-bolita {
+		transition:
+			transform var(--duracion-corta) var(--curva-traslado),
+			background-color var(--duracion-corta) var(--curva-traslado);
+	}
+</style>

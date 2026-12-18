@@ -68,8 +68,8 @@ describe('AvisoVisible', () => {
 		const aviso = document.body.querySelector('.aviso-visible');
 		expect(aviso?.classList.contains('aviso-visible--exito')).toBe(true);
 		expect(aviso?.classList.contains('aviso-visible--error')).toBe(false);
-		// CirculoCheque de Phosphor: un solo <path> macizo
-		expect(aviso?.querySelectorAll('svg path').length).toBe(1);
+		// CirculoCheque de Phosphor: la mancha y el trazo macizo
+		expect(aviso?.querySelectorAll('svg path').length).toBe(2);
 	});
 
 	it('aplica clase de error y muestra el icono de alerta', () => {
@@ -80,8 +80,8 @@ describe('AvisoVisible', () => {
 		const aviso = document.body.querySelector('.aviso-visible');
 		expect(aviso?.classList.contains('aviso-visible--error')).toBe(true);
 		expect(aviso?.classList.contains('aviso-visible--exito')).toBe(false);
-		// Alerta (warning) de Phosphor: un solo <path>
-		expect(aviso?.querySelectorAll('svg path').length).toBe(1);
+		// Alerta (warning) de Phosphor: la mancha y el trazo
+		expect(aviso?.querySelectorAll('svg path').length).toBe(2);
 	});
 
 	it('se vacia al expirar el temporizador de exito (4s)', () => {

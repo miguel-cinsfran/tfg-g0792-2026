@@ -34,9 +34,9 @@ describe('estilos globales (app.css)', () => {
 		expect(css).toMatch(/translateX/);
 	});
 
-	it('prefers-reduced-motion desactiva las transiciones de ruta', () => {
+	it('sin movimiento desactiva las transiciones de ruta', () => {
 		const bloqueReducido = css.match(
-			/@media \(prefers-reduced-motion: reduce\)\s*\{\s*::view-transition-old\(root\),\s*::view-transition-new\(root\)\s*\{([\s\S]*?)\}\s*\}/,
+			/:root\[data-movimiento='quieto'\]::view-transition-old\(root\),\s*:root\[data-movimiento='quieto'\]::view-transition-new\(root\)\s*\{([\s\S]*?)\}\s*\}/,
 		);
 		expect(bloqueReducido).not.toBeNull();
 		expect(bloqueReducido![1]).toMatch(/animation:\s*none/);

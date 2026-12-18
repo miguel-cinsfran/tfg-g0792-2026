@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync, createRawSnippet } from 'svelte';
 import EnvolturaModalTest from './EnvolturaModalTest.svelte';
 import EnvolturaModalCondicionalTest from './EnvolturaModalCondicionalTest.svelte';
@@ -8,6 +9,22 @@ import { M } from '$lib/mensajes/ui';
 const contenidoSnippet = createRawSnippet(() => ({
 	render: () => '<span>Contenido del modal</span>',
 }));
+
+describe('Modal: animaciones del diálogo', () => {
+	const fuente = readFileSync('src/lib/components/Modal.svelte', 'utf-8');
+	const estilo = fuente.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
+
+	it('los keyframes del diálogo solo escalan y funden, sin desplazar', () => {
+		for (const nombre of ['dialogo-entrar', 'dialogo-salir']) {
+			const bloque = estilo.match(
+				new RegExp(`@keyframes ${nombre}\\s*\\{([\\s\\S]*?)\\}`)
+			);
+			expect(bloque, `keyframes ${nombre}`).not.toBeNull();
+			expect(bloque![1], `keyframes ${nombre}`).not.toMatch(/translate/i);
+			expect(bloque![1], `keyframes ${nombre}`).toMatch(/scale\(/);
+		}
+	});
+});
 
 describe('Modal', () => {
 	let instancia: ReturnType<typeof mount>;

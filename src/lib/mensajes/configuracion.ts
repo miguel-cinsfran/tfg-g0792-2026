@@ -72,7 +72,14 @@ export const configuracion = {
 		// consejos y pantalla encendida muestran 'Activado'/'Desactivado'.
 		estado: {
 			activado: 'Activado',
-			desactivado: 'Desactivado'
+			desactivado: 'Desactivado',
+			enTelefono: 'Activado en el teléfono'
+		},
+		quitarAnimaciones: {
+			titulo: 'Quitar animaciones',
+			// El nombre accesible repite nombre y estado en una sola parada.
+			estado: { activado: 'Quitar animaciones: activado', desactivado: 'Quitar animaciones: desactivado', enTelefono: 'Quitar animaciones: activado en el teléfono' },
+			aviso: { activado: 'Animaciones quitadas', desactivado: 'Animaciones activadas', enTelefono: 'Se cambia en la Configuración del teléfono, en Accesibilidad' }
 		},
 		tuEvaluacion: {
 			volverAHacerEvaluacion: 'Volver a hacer la evaluación'
@@ -107,7 +114,7 @@ export const configuracion = {
 			tuPlan: 'Objetivo, días, duración, equipo y evaluación',
 			sesion: 'Modo, tiempos y pantalla encendida',
 			sonido: 'Volumen, pistas y efectos',
-			pantalla: 'Aspecto y consejos',
+			pantalla: 'Aspecto, animaciones y consejos',
 			tusDatos: 'Copia de seguridad y borrar todo',
 			ayuda: 'Cómo usar la app'
 		},
@@ -243,7 +250,7 @@ export const configuracion = {
 		explicacion:
 			'Los ejercicios que involucran estas zonas no se incluyen en tus sesiones. Si una zona mejoró, desmárcala.',
 		bloqueadosTitulo: 'Ejercicios en pausa',
-		sinBloqueados: 'No tienes ejercicios en pausa.',
+		sinBloqueados: 'No hay ejercicios en pausa',
 		detalleBloqueado: 'Toca un ejercicio para ver el detalle o reactivarlo.',
 		fechaRevision: (fecha: string) => `Fecha de revisión: ${fecha}`,
 		// Elegir aplica al instante: el aviso nombra las zonas nuevas.
@@ -292,16 +299,15 @@ export const configuracion = {
 				activado: 'Activada',
 				desactivado: 'Desactivada'
 			},
-		// Etiquetas del ContadorReps de cada volumen.
+		// Nombre del deslizador y valor con el signo de por ciento: el
+		// lector los dice juntos al llegar y en cada paso.
 		volumenEfectos: {
 			grupo: 'Volumen de efectos',
-			menos: 'Bajar volumen de efectos',
-			mas: 'Subir volumen de efectos'
+			valor: (n: number) => `${n} %`
 		},
 		volumenMusica: {
 			grupo: 'Volumen de música',
-			menos: 'Bajar volumen de música',
-			mas: 'Subir volumen de música'
+			valor: (n: number) => `${n} %`
 		},
 		// Tema de sonidos (efectos o tonos) y elección por sonido. Los
 		// nombres de familia y de sonido viven acá: el catálogo

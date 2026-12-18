@@ -5,13 +5,14 @@
 // prueba ata los dos ejecutando el script en jsdom y comparando el
 // data-tema que deja con lo que devuelve resolverTemaAspecto.
 
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
 	aplicarTema,
 	leerAspecto,
 	resolverTemaAspecto
 } from '$lib/aspecto/aspecto';
+import { resolverMovimiento } from '$lib/aspecto/movimiento';
 
 const html = readFileSync('src/app.html', 'utf-8');
 
@@ -43,6 +44,7 @@ function preparar(preferencia: string | null, sistemaEnOscuro: boolean): void {
 		dispatchEvent: () => false
 	})) as unknown as typeof window.matchMedia;
 	document.documentElement.removeAttribute('data-tema');
+	document.documentElement.removeAttribute('data-movimiento');
 	document.head.innerHTML = '<meta name="theme-color" content="#F7F4EE" />';
 }
 
@@ -59,6 +61,7 @@ function temaDelGuion(
 describe('script previo al dibujo de app.html', () => {
 	beforeEach(() => {
 		document.documentElement.removeAttribute('data-tema');
+		document.documentElement.removeAttribute('data-movimiento');
 	});
 
 	it('sistema con telefono en oscuro deja "oscuro"', () => {
@@ -106,6 +109,46 @@ describe('color de theme-color del script previo al dibujo', () => {
 			await aplicarTema(tema);
 			expect(delGuion).toMatch(/^#[0-9A-Fa-f]{6}$/);
 			expect(delGuion).toBe(meta());
+		});
+	}
+});
+
+// El atributo decide el CSS desde el primer cuadro: el script no puede
+// importar el módulo, así que se comprueba que coincide con resolverMovimiento.
+describe('movimiento del script previo al dibujo de app.html', () => {
+	const matchMediaOriginal = window.matchMedia;
+
+	function estadoMovimiento(quitar: boolean, reduce: boolean): string {
+		localStorage.clear();
+		if (quitar) localStorage.setItem('quitar-animaciones', '1');
+		window.matchMedia = ((consulta: string) => ({
+			matches: consulta.includes('prefers-reduced-motion') ? reduce : false,
+			media: consulta,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+			dispatchEvent: () => false
+		})) as unknown as typeof window.matchMedia;
+		document.documentElement.removeAttribute('data-movimiento');
+		new Function(guion)();
+		const puesto = document.documentElement.getAttribute('data-movimiento');
+		const esperado = resolverMovimiento(quitar, reduce) ? 'activo' : 'quieto';
+		return `${puesto}|${esperado}`;
+	}
+
+	afterEach(() => {
+		window.matchMedia = matchMediaOriginal;
+	});
+
+	for (const [quitar, reduce] of [
+		[false, false],
+		[true, false],
+		[false, true],
+		[true, true]
+	] as const) {
+		it(`pone "${resolverMovimiento(quitar, reduce) ? 'activo' : 'quieto'}" con preferencia ${quitar} y teléfono ${reduce}`, () => {
+			const [puesto, esperado] = estadoMovimiento(quitar, reduce).split('|');
+			expect(esperado).toBe(resolverMovimiento(quitar, reduce) ? 'activo' : 'quieto');
+			expect(puesto).toBe(esperado);
 		});
 	}
 });

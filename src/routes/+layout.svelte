@@ -15,13 +15,14 @@
 	import { reproducirFondo, pausar as pausarMusica, reanudar as reanudarMusica } from '$lib/sonido/musica';
 	import { aplicarAlEntrarSesion, aplicarAlSalirSesion, transicionSesion } from '$lib/pantalla/despierta';
 	import { aplicarPreferenciaAspecto, iniciarEscuchaSistema } from '$lib/aspecto/aspecto';
+	import { aplicarMovimiento, hayMovimiento, iniciarEscuchaMovimiento } from '$lib/aspecto/movimiento';
 	import { esRutaConBarraDePestanas } from '$lib/a11y/barra-pestanas';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { decidirAccionAtras, PLAZO_DOBLE_ATRAS_MS } from '$lib/navegacion/atras-telefono';
 	import { obtenerVolver } from '$lib/navegacion/atras-pantalla';
 	import { decidirTransicion, consumirMarcaVolver } from '$lib/navegacion/transicion';
 	import Casa from '$lib/components/iconos/Casa.svelte';
-	import Haltera from '$lib/components/iconos/Haltera.svelte';
+	import Persona from '$lib/components/iconos/Persona.svelte';
 	import GraficoBarras from '$lib/components/iconos/GraficoBarras.svelte';
 	import CirculoUsuario from '$lib/components/iconos/CirculoUsuario.svelte';
 	import type { Component } from 'svelte';
@@ -34,6 +35,7 @@
 	let dobleAtrasArmado: 'desarmado' | 'armado' = 'desarmado';
 	let timerDobleAtras: ReturnType<typeof setTimeout> | null = null;
 	let detenerEscuchaAspecto: (() => void) | null = null;
+	let detenerEscuchaMovimiento: (() => void) | null = null;
 	let detenerCapturaGlobal: (() => void) | null = null;
 
 	// Traemos a la vista cada focusin porque el WebView no scrollea solo
@@ -76,6 +78,12 @@
 		// cambiar el ajuste del teléfono.
 		void aplicarPreferenciaAspecto();
 		detenerEscuchaAspecto = iniciarEscuchaSistema();
+
+		// El atributo ya lo puso el script de app.html; se vuelve a
+		// publicar por si la preferencia cambió antes del bundle, y se
+		// sigue al sistema mientras la app esté abierta.
+		aplicarMovimiento();
+		detenerEscuchaMovimiento = iniciarEscuchaMovimiento();
 	}
 
 	// Sin manejador, Capacitor cierra la app con un solo atrás (modal
@@ -157,6 +165,8 @@
 		document.removeEventListener('focusin', onFocusIn);
 		detenerEscuchaAspecto?.();
 		detenerEscuchaAspecto = null;
+		detenerEscuchaMovimiento?.();
+		detenerEscuchaMovimiento = null;
 		void appStateListener?.remove();
 		appStateListener = null;
 		// Defensivo ante HMR/tests: no dejar el setTimeout vivo.
@@ -169,11 +179,11 @@
 	// Fundido breve entre rutas (View Transitions). Solo visual: el foco y
 	// los anuncios siguen en manos de RouteAnnouncer/enfocarPrincipal.
 	// Entre pestañas el cambio es directo; volver desliza al revés (el
-	// sentido viaja en <html> y las reglas CSS lo leen). Se omite si el
-	// sistema pide reducir movimiento.
+	// sentido viaja en <html> y las reglas CSS lo leen). Se omite si la
+	// preferencia de la app o la del teléfono quitan el movimiento.
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (!hayMovimiento()) return;
 		const sentido = decidirTransicion(
 			navigation.from?.url.pathname ?? null,
 			navigation.to?.url.pathname ?? null,
@@ -199,7 +209,7 @@
 
 	const tabs = [
 		{ href: '/', label: M.navegacion.inicio, Icono: Casa },
-		{ href: '/biblioteca', label: M.navegacion.ejercicios, Icono: Haltera },
+		{ href: '/biblioteca', label: M.navegacion.ejercicios, Icono: Persona },
 		{ href: '/progreso', label: M.navegacion.progreso, Icono: GraficoBarras },
 		{ href: '/perfil', label: M.navegacion.perfil, Icono: CirculoUsuario }
 	] as const satisfies ReadonlyArray<{ href: string; label: string; Icono: IconoPestana }>;
@@ -326,7 +336,7 @@
 								sonar('cambio-pestania');
 								void goto(resolve(tab.href));
 							}}
-							class="flex flex-col items-center justify-center gap-1 w-full px-2 py-2 min-h-12 text-center no-underline border-t-4 transition-colors hover:text-acento active:text-acento text-xs {activo ? 'text-acento font-bold border-acento' : 'text-text-secondary border-transparent'}"
+							class="flex flex-col items-center justify-center gap-1 w-full px-2 py-2 min-h-12 text-center no-underline border-t-4 transition-colors hover:text-acento active:text-acento text-xs {activo ? 'text-acento font-bold border-acento pestana-activa' : 'text-text-secondary border-transparent'}"
 						>
 							<tab.Icono tamano="2em" relleno={activo} />
 							<!-- El nombre accesible completo va en el aria-label del botón;

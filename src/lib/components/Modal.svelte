@@ -3,6 +3,7 @@
 	import Boton from './Boton.svelte';
 	import Equis from './iconos/Equis.svelte';
 	import { M } from '$lib/mensajes/ui';
+	import { movimientoActivo } from '$lib/aspecto/movimiento';
 
 	let {
 		abierto,
@@ -22,6 +23,8 @@
 
 	let elementoPrevio: HTMLElement | null = $state(null);
 	let abiertoAnterior = $state(false);
+	let visible = $state(false);
+	let cerrando = $state(false);
 	const idDialogo = crypto.randomUUID();
 	let zonaContenido = $state<HTMLElement>();
 	let fondo = $state<HTMLElement>();
@@ -149,25 +152,47 @@
 		return () => window.removeEventListener('volveratras', manejarVolverAtras);
 	});
 
+	// El diálogo sigue en el DOM durante el fundido de salida. Con el
+	// movimiento quitado se saca en el mismo cuadro, sin esperar.
+	$effect(() => {
+		if (abierto) {
+			visible = true;
+			cerrando = false;
+			return;
+		}
+		if (!visible) return;
+		if (!movimientoActivo()) {
+			visible = false;
+			return;
+		}
+		cerrando = true;
+		const handle = setTimeout(() => {
+			visible = false;
+			cerrando = false;
+		}, 150);
+		return () => clearTimeout(handle);
+	});
+
 	// Solo actuar en transiciones, no en cada re-run. La destrucción
 	// cubre el cierre sin abierto = false: las pantallas montan el Modal
 	// dentro de un {#if}. Se restaura solo si el elemento previo sigue
 	// en el documento: si la pantalla entera navegó, el foco de la
-	// pantalla nueva gana.
+	// pantalla nueva gana. El foco no espera a que termine la salida.
 	$effect(() => {
-		if (abierto && !abiertoAnterior) {
+		const activo = abierto && visible;
+		if (activo && !abiertoAnterior) {
 			elementoPrevio = document.activeElement as HTMLElement;
 			// Lo inerte no recibe foco: se aplica antes de ir al h2.
 			aplicarFondoInerte();
 			const h2 = document.getElementById(idDialogo)?.querySelector('h2');
 			h2?.focus();
-		} else if (!abierto && abiertoAnterior) {
+		} else if (!activo && abiertoAnterior) {
 			// Se quita antes de volver: el previo estaba inerte.
 			quitarFondoInerte();
 			elementoPrevio?.focus();
 			elementoPrevio = null;
 		}
-		abiertoAnterior = abierto;
+		abiertoAnterior = activo;
 	});
 
 	onDestroy(() => {
@@ -180,9 +205,15 @@
 
 <svelte:window onkeydown={manejarTeclado} onresize={manejarRedimension} />
 
-{#if abierto}
+{#if visible}
 	<!-- Overlay -->
-	<div bind:this={fondo} class="fixed inset-0 bg-black/60 z-40" aria-hidden="true"></div>
+	<div
+		bind:this={fondo}
+		class="fixed inset-0 bg-black/60 z-40"
+		class:fondo-modal-entrada={!cerrando}
+		class:fondo-modal-salida={cerrando}
+		aria-hidden="true"
+	></div>
 
 	<!-- Dialog: columna fija (encabezado + pie siempre visibles) con el
 	     contenido scrolleando en el medio. El alto máximo deja libre la
@@ -194,6 +225,8 @@
 		aria-modal="true"
 		aria-labelledby="{idDialogo}-titulo"
 		class="fixed inset-x-4 top-1/2 -translate-y-1/2 z-50 bg-surface-alt border border-border rounded-lg max-w-lg mx-auto max-h-[calc(100svh-var(--alto-barra-accion,0px)-env(safe-area-inset-bottom)-3rem)] flex flex-col overflow-hidden"
+		class:dialogo-entrada={!cerrando}
+		class:dialogo-salida={cerrando}
 	>
 		<div class="flex items-start justify-between gap-2 px-6 pt-6 pb-4">
 			<h2 id="{idDialogo}-titulo" tabindex="-1" class="text-xl font-semibold text-text-primary m-0">
@@ -205,7 +238,7 @@
 				type="button"
 				aria-label={M.modal.cerrar}
 				onclick={alCerrar}
-				class="min-h-12 min-w-12 flex items-center justify-center rounded-lg bg-surface-alt border border-border-strong text-text-primary transition-colors active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 touch-manipulation"
+				class="min-h-12 min-w-12 flex items-center justify-center rounded-lg bg-surface-alt border border-border-strong text-text-primary hundirse active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 touch-manipulation"
 			>
 				<Equis tamano="1.25em" />
 			</button>
@@ -235,3 +268,46 @@
 		</div>
 	</div>
 {/if}
+
+<style>
+	.dialogo-entrada {
+		animation: dialogo-entrar var(--duracion-corta) var(--curva-respuesta) both;
+	}
+	.fondo-modal-entrada {
+		animation: fondo-modal-entrar var(--duracion-corta) var(--curva-respuesta) both;
+	}
+	.dialogo-salida {
+		animation: dialogo-salir 150ms linear both;
+	}
+	.fondo-modal-salida {
+		animation: fondo-modal-salir 150ms linear both;
+	}
+	@keyframes dialogo-entrar {
+		from {
+			opacity: 0;
+			transform: scale(0.96);
+		}
+		to {
+			opacity: 1;
+			transform: scale(1);
+		}
+	}
+	@keyframes dialogo-salir {
+		from {
+			opacity: 1;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(1);
+		}
+	}
+	@keyframes fondo-modal-entrar {
+		from { opacity: 0; }
+		to { opacity: 1; }
+	}
+	@keyframes fondo-modal-salir {
+		from { opacity: 1; }
+		to { opacity: 0; }
+	}
+</style>

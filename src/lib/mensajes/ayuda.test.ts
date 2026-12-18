@@ -77,6 +77,7 @@ const BLOQUES_ESPERADOS: Record<string, readonly string[]> = {
 	],
 	pantalla: [
 		'En Configuración, Pantalla, «Aspecto» cambia los colores. «Alto contraste» usa negro, blanco y amarillo, para baja visión.',
+		'En Configuración, Pantalla, «Quitar animaciones» deja la app quieta. Si ya lo activaste en el teléfono, la app también queda quieta.',
 		'El tamaño del texto es el que elegiste en Android. También puedes ampliar la pantalla con dos dedos.',
 		'La pantalla permanece encendida durante el entrenamiento. Esta opción está en Configuración, Sesión.',
 		'Inicio muestra un consejo de uso. En Configuración, Pantalla, puedes ocultarlo o hacer que se anuncie al entrar.',

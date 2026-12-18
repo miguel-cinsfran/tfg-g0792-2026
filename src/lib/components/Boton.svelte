@@ -51,7 +51,7 @@
 	}
 
 	const claseBase =
-		'min-h-12 min-w-12 rounded-lg px-4 py-2 transition-colors active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 focus-visible:ring-offset-surface aria-disabled:opacity-50 touch-manipulation';
+		'flex min-h-12 min-w-12 items-center justify-center rounded-lg px-4 py-2 text-center hundirse active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 focus-visible:ring-offset-surface aria-disabled:opacity-50 touch-manipulation';
 
 	const clases = $derived(
 		`${

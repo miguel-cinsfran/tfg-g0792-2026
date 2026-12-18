@@ -35,9 +35,9 @@
 </script>
 
 <label
-	class="group flex items-start gap-3 rounded-lg border bg-surface-alt p-3 min-h-12 cursor-pointer select-none touch-manipulation transition-colors focus-within:ring-2 focus-within:ring-acento focus-within:ring-offset-2 focus-within:ring-offset-surface {elegida
-		? 'border-l-2 border-l-acento border-y border-r border-border-strong text-acento'
-		: 'border border-border-strong text-text-primary'}"
+	class="group flex items-start gap-3 rounded-lg bg-surface-alt min-h-12 cursor-pointer select-none touch-manipulation hundirse focus-within:ring-2 focus-within:ring-acento focus-within:ring-offset-2 focus-within:ring-offset-surface {elegida
+		? 'border-2 border-acento p-[11px] text-acento'
+		: 'border border-border-strong p-3 text-text-primary'}"
 >
 	<input
 		type={tipo}

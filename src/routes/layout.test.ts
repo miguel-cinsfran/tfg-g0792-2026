@@ -425,8 +425,8 @@ describe('Icono relleno de la pestaña activa (+layout.svelte)', () => {
 	// "fill" (macizo). La pestaña activa se dibuja maciza.
 	const CASA_BOLD = 'M222.14,105.85';
 	const CASA_FILL = 'M224,120v96a8,8,0,0,1-8,8H160';
-	const HALTERA_BOLD = 'M244,116V88a20,20,0,0,0-20-20H208';
-	const HALTERA_FILL = 'M200,64V192a16,16,0,0,1-16,16H168';
+	const PERSONA_BOLD = 'M128,84A36,36,0,1,0,92,48';
+	const PERSONA_FILL = 'M96,48a32,32,0,1,1,32,32A32,32,0,0,1,96,48Z';
 	const BARRAS = 'M224,200h-8V40';
 	const BARRAS_FILL = 'M232,208a8,8,0,0,1-8,8H32';
 
@@ -457,8 +457,8 @@ describe('Icono relleno de la pestaña activa (+layout.svelte)', () => {
 
 	it('en /biblioteca el icono de Ejercicios es el relleno y el de Inicio no', () => {
 		instancia = montar('/biblioteca');
-		expect(iconoDe('Ejercicios')).toContain(HALTERA_FILL);
-		expect(iconoDe('Ejercicios')).not.toContain(HALTERA_BOLD);
+		expect(iconoDe('Ejercicios')).toContain(PERSONA_FILL);
+		expect(iconoDe('Ejercicios')).not.toContain(PERSONA_BOLD);
 		expect(iconoDe('Inicio')).toContain(CASA_BOLD);
 		expect(iconoDe('Inicio')).not.toContain(CASA_FILL);
 	});
@@ -467,8 +467,8 @@ describe('Icono relleno de la pestaña activa (+layout.svelte)', () => {
 		instancia = montar('/');
 		expect(iconoDe('Inicio')).toContain(CASA_FILL);
 		expect(iconoDe('Inicio')).not.toContain(CASA_BOLD);
-		expect(iconoDe('Ejercicios')).toContain(HALTERA_BOLD);
-		expect(iconoDe('Ejercicios')).not.toContain(HALTERA_FILL);
+		expect(iconoDe('Ejercicios')).toContain(PERSONA_BOLD);
+		expect(iconoDe('Ejercicios')).not.toContain(PERSONA_FILL);
 	});
 
 	it('en /progreso el icono de Progreso es el relleno (barras) y en / no', () => {
@@ -544,6 +544,10 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 			}) as MediaQueryList) as typeof window.matchMedia;
 	}
 
+	beforeEach(() => {
+		localStorage.clear();
+	});
+
 	afterEach(() => {
 		if (instancia) unmount(instancia);
 		instancia = null;
@@ -562,6 +566,18 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 		const stub = vi.fn();
 		(document as { startViewTransition?: unknown }).startViewTransition = stub;
 		conMatchMedia(true);
+		expect(
+			ultimoCallbackOnNavigate()({ complete: Promise.resolve() })
+		).toBeUndefined();
+		expect(stub).not.toHaveBeenCalled();
+	});
+
+	it('con quitar animaciones en la app, el sistema sin reducir, omite la transicion', () => {
+		localStorage.setItem('quitar-animaciones', '1');
+		instancia = montar('/');
+		const stub = vi.fn();
+		(document as { startViewTransition?: unknown }).startViewTransition = stub;
+		conMatchMedia(false);
 		expect(
 			ultimoCallbackOnNavigate()({ complete: Promise.resolve() })
 		).toBeUndefined();

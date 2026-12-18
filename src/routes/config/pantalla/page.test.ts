@@ -27,16 +27,27 @@ function instalarRegiones(): void {
 
 describe('Pagina Pantalla', () => {
 	let instancia: ReturnType<typeof mount>;
+	const matchMediaOriginal = window.matchMedia;
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		instalarRegiones();
 		localStorage.clear();
+		document.documentElement.removeAttribute('data-movimiento');
 	});
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
+		window.matchMedia = matchMediaOriginal;
 	});
+
+	function filaAnimaciones(): HTMLButtonElement {
+		return [...document.querySelectorAll('button.fila-configuracion')].find((b) =>
+			(b.getAttribute('aria-label') ?? '').startsWith(
+				M.configuracion.indice.quitarAnimaciones.titulo
+			)
+		) as HTMLButtonElement;
+	}
 
 	it('tiene h1 Pantalla, la fila de aspecto y los dos interruptores', () => {
 		instancia = mount(PaginaPantalla, { target: document.body });
@@ -74,5 +85,60 @@ describe('Pagina Pantalla', () => {
 		await vi.waitFor(() => {
 			expect(fila.getAttribute('aria-label')).not.toBe(antes);
 		});
+	});
+
+	it('Quitar animaciones cambia, guarda y avisa en los dos sentidos', async () => {
+		const textos = M.configuracion.indice.quitarAnimaciones;
+		instancia = mount(PaginaPantalla, { target: document.body });
+		flushSync();
+
+		const fila = filaAnimaciones();
+		expect(fila).not.toBeUndefined();
+		expect(fila.getAttribute('aria-label')).toBe(textos.estado.desactivado);
+		expect(localStorage.getItem('quitar-animaciones')).toBeNull();
+
+		fila.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.getElementById('live-polite')?.textContent).toBe(textos.aviso.activado);
+		});
+		expect(localStorage.getItem('quitar-animaciones')).toBe('1');
+		expect(fila.getAttribute('aria-label')).toBe(textos.estado.activado);
+		expect(document.documentElement.getAttribute('data-movimiento')).toBe('quieto');
+
+		fila.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.getElementById('live-polite')?.textContent).toBe(textos.aviso.desactivado);
+		});
+		expect(localStorage.getItem('quitar-animaciones')).toBe('0');
+		expect(fila.getAttribute('aria-label')).toBe(textos.estado.desactivado);
+		expect(document.documentElement.getAttribute('data-movimiento')).toBe('activo');
+	});
+
+	it('con el telefono reduciendo, la fila lo dice y tocarla no cambia nada', async () => {
+		window.matchMedia = ((consulta: string) => ({
+			matches: consulta.includes('prefers-reduced-motion'),
+			media: consulta,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+			dispatchEvent: () => false
+		})) as unknown as typeof window.matchMedia;
+		const textos = M.configuracion.indice.quitarAnimaciones;
+
+		instancia = mount(PaginaPantalla, { target: document.body });
+		flushSync();
+
+		const fila = filaAnimaciones();
+		expect(fila.getAttribute('aria-label')).toBe(textos.estado.enTelefono);
+		expect(fila.textContent).toContain(M.configuracion.indice.estado.enTelefono);
+
+		fila.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.getElementById('live-polite')?.textContent).toBe(textos.aviso.enTelefono);
+		});
+		expect(localStorage.getItem('quitar-animaciones')).toBeNull();
+		expect(fila.getAttribute('aria-label')).toBe(textos.estado.enTelefono);
 	});
 });
