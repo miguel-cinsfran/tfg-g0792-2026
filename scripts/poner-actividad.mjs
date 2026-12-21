@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const raizGuion = dirname(fileURLToPath(import.meta.url));
 const actividad = resolve(raizGuion, 'MainActivity.java');
 const porDefecto = resolve(raizGuion, '..', 'android');
-const relativo = 'app/src/main/java/com/miguelinsfran/calistenia/MainActivity.java';
+const relativo = 'app/src/main/java/com/miguelinsfran/kinalan/MainActivity.java';
 const previo = 'Ejecuta npx cap add android (o npx cap sync android) y vuelve a intentarlo.';
 
 function ponerActividad(carpeta) {

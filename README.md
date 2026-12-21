@@ -1,4 +1,4 @@
-# Calistenia Accesible
+# Kinalan
 
 Aplicación móvil de entrenamiento con peso corporal pensada para personas con discapacidad visual. Se usa con el lector de pantalla del teléfono encendido, como TalkBack, que lee los textos y los avisos, y también sirve a personas con baja visión que no lo usan. Evalúa la condición física de quien la usa, arma un plan a medida y guía cada sesión con descripciones que se pueden seguir sin mirar una imagen.
 

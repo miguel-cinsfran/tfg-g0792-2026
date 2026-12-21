@@ -1,7 +1,7 @@
 {
-  "name": "Calistenia Accesible",
-  "short_name": "Calistenia",
-  "description": "Entrenamiento de calistenia accesible con lector de pantalla",
+  "name": "Kinalan",
+  "short_name": "Kinalan",
+  "description": "Calistenia guiada por sonido y voz, pensada para usar con lector de pantalla",
   "lang": "es",
   "dir": "ltr",
   "start_url": "/",

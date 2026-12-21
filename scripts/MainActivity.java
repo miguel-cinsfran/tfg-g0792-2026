@@ -1,4 +1,4 @@
-package com.miguelinsfran.calistenia;
+package com.miguelinsfran.kinalan;
 
 import android.content.Context;
 import android.os.Bundle;
@@ -39,11 +39,12 @@ public class MainActivity extends BridgeActivity {
         public void anunciar(PluginCall call) {
             getActivity().runOnUiThread(() -> {
                 String texto = call.getString("texto");
+                boolean espera = call.getBoolean("espera", false);
                 AccessibilityManager manager = (AccessibilityManager)
                         getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
                 if (manager != null && manager.isEnabled() && texto != null && !texto.isEmpty()) {
                     WebView vista = getBridge().getWebView();
-                    manager.interrupt();
+                    if (!espera) manager.interrupt();
                     vista.announceForAccessibility(texto);
                 }
                 call.resolve();

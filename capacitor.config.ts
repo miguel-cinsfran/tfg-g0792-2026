@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.miguelinsfran.calistenia',
-  appName: 'Calistenia Accesible',
+  appId: 'com.miguelinsfran.kinalan',
+  appName: 'Kinalan',
   webDir: 'build',
   // Fondo de ventana con el color de superficie: evita el fogonazo
   // oscuro entre el splash y el primer pintado web.
