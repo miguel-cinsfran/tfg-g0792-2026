@@ -53,6 +53,12 @@ describe('registro de errores', () => {
 		expect(leerErrores()[0].ruta).toBe('/biblioteca/[id]');
 	});
 
+	it('guarda solo el patrón de la ruta, sin el identificador de la sesión', () => {
+		window.history.replaceState({}, '', '/progreso/sesion-123');
+		guardarError(error('ERR-DB-READ', 'fallo'), AHORA);
+		expect(leerErrores()[0].ruta).toBe('/progreso/[id]');
+	});
+
 	it('guarda hasta seis líneas de pila que empiezan con at', () => {
 		const e = error('ERR-DB-READ', 'fallo');
 		e.stack = [

@@ -16,7 +16,7 @@ const BLOQUES_ESPERADOS: Record<string, readonly string[]> = {
 		'«Pausar» detiene la sesión. Al reanudar, hay 5 segundos de preparación.',
 		'El descanso termina automáticamente. «+30 segundos» lo extiende y «Omitir descanso» lo finaliza.',
 		'La app registra la cantidad indicada. Si hiciste otra, toca «Corregir cantidad» durante el descanso.',
-		'El modo, el ritmo de las repeticiones y el tiempo de preparación se cambian en Configuración, Sesión.',
+		'El modo, la velocidad de las repeticiones y el tiempo de preparación se cambian en Configuración, Sesión.',
 	],
 	'como-se-hace': [
 		'Durante la sesión, «Cómo se hace» abre la descripción: posición inicial, ejecución, referencias para comprobar la postura y errores comunes. La cuenta se detiene mientras la descripción está abierta.',
@@ -77,10 +77,10 @@ const BLOQUES_ESPERADOS: Record<string, readonly string[]> = {
 	],
 	pantalla: [
 		'En Configuración, Pantalla, «Aspecto» cambia los colores. «Alto contraste» usa negro, blanco y amarillo, para baja visión.',
-		'En Configuración, Pantalla, «Quitar animaciones» deja la app quieta. Si ya lo activaste en el teléfono, la app también queda quieta.',
+		'En Configuración, Pantalla, Animaciones: puedes seguir el ajuste del teléfono, verlas siempre o quitarlas siempre.',
 		'El tamaño del texto es el que elegiste en Android. También puedes ampliar la pantalla con dos dedos.',
 		'La pantalla permanece encendida durante el entrenamiento. Esta opción está en Configuración, Sesión.',
-		'Inicio muestra un consejo de uso. En Configuración, Pantalla, puedes ocultarlo o hacer que se anuncie al entrar.',
+		'Kin es el personaje de los dibujos de los ejercicios. Lleva vincha deportiva y anteojos oscuros. En Inicio muestra el primer ejercicio de tu próxima sesión, y si ya entrenaste hoy aparece en reposo.',
 	],
 	datos: [
 		'Los datos se guardan solo en el teléfono. La app no usa cuentas ni servidores y no tiene permiso de acceso a internet.',

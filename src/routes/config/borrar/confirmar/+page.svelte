@@ -7,6 +7,7 @@
 	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
 	import { textoDeError } from '$lib/errores/texto';
 	import { restablecerBase } from '$lib/db/perfil';
+	import { descartar } from '$lib/stores/sesion.svelte';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
@@ -27,6 +28,7 @@
 		// preferencia de sonido (localStorage) no es dato del usuario
 		// y queda fuera.
 		await restablecerBase();
+		descartar();
 		avisar(M.configuracion.borrarConfirmar.avisoBorrado, 'exito', 'papelera');
 			goto(resolve('/onboarding'));
 		} catch (e) {

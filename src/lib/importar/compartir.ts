@@ -2,7 +2,7 @@
 // el nombre del archivo y expone dos funciones para las dos ramas
 // (nativa / navegador). El handler de Configuración las orquesta.
 //
-// Nombre: `calistenia-{nombre}-{YYYY-MM-DD}.json`, fecha UTC, `ahora`
+// Nombre: `calistenia-{nombre}-{YYYY-MM-DD}.json`, fecha del teléfono, `ahora`
 // por argumento para tests deterministas. El reporte usa el mismo camino
 // con extensión .txt y tipo text/plain.
 
@@ -12,9 +12,9 @@ import { Share } from '@capacitor/share';
 
 function fechaDelNombre(ahora: number): string {
 	const fecha = new Date(ahora);
-	const yyyy = fecha.getUTCFullYear().toString().padStart(4, '0');
-	const mm = (fecha.getUTCMonth() + 1).toString().padStart(2, '0');
-	const dd = fecha.getUTCDate().toString().padStart(2, '0');
+	const yyyy = fecha.getFullYear().toString().padStart(4, '0');
+	const mm = (fecha.getMonth() + 1).toString().padStart(2, '0');
+	const dd = fecha.getDate().toString().padStart(2, '0');
 	return `${yyyy}-${mm}-${dd}`;
 }
 

@@ -7,16 +7,26 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { anunciarPolite } from '$lib/a11y/live-region';
 
 type LectorDePantalla = {
-	anunciar: (opciones: { texto: string }) => Promise<void>;
+	anunciar: (opciones: { texto: string; espera?: boolean }) => Promise<void>;
 };
 
 const lector = registerPlugin<LectorDePantalla>('LectorDePantalla');
 
-export function anunciarYa(texto: string): void {
+function anunciar(texto: string, espera: boolean): void {
 	if (texto.length === 0) return;
 	if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LectorDePantalla')) {
-		void lector.anunciar({ texto }).catch(() => anunciarPolite(texto));
+		void lector.anunciar(espera ? { texto, espera: true } : { texto }).catch(() => anunciarPolite(texto));
 		return;
 	}
 	anunciarPolite(texto);
+}
+
+export function anunciarYa(texto: string): void {
+	anunciar(texto, false);
+}
+
+// Lo que informa durante el descanso no tiene segundo propio: el sistema
+// lo dice cuando el lector termina la frase en curso, sin cortarla.
+export function anunciarEnTurno(texto: string): void {
+	anunciar(texto, true);
 }

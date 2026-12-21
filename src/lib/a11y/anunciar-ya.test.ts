@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { anunciarYa } from './anunciar-ya';
+import { anunciarEnTurno, anunciarYa } from './anunciar-ya';
 
 const estado = vi.hoisted(() => ({
 	plataformaNativa: false,
@@ -14,7 +14,7 @@ vi.mock('@capacitor/core', () => ({
 		isPluginAvailable: () => estado.pluginDisponible,
 	},
 	registerPlugin: () => ({
-		anunciar: (opciones: { texto: string }) => estado.anunciar(opciones),
+		anunciar: (opciones: { texto: string; espera?: boolean }) => estado.anunciar(opciones),
 	}),
 }));
 
@@ -76,6 +76,28 @@ describe('anunciarYa', () => {
 		await vi.advanceTimersByTimeAsync(50);
 
 		expect(region().textContent).toBe('Se inicia en 15 segundos');
+		expect(estado.anunciar).not.toHaveBeenCalled();
+	});
+
+	it('anunciarEnTurno pide espera al plugin y no corta la región', async () => {
+		estado.plataformaNativa = true;
+		estado.pluginDisponible = true;
+
+		anunciarEnTurno('Faltan 10 segundos. Ponte en posición.');
+		await vi.advanceTimersByTimeAsync(50);
+
+		expect(estado.anunciar).toHaveBeenCalledWith({
+			texto: 'Faltan 10 segundos. Ponte en posición.',
+			espera: true,
+		});
+		expect(region().textContent).toBe('');
+	});
+
+	it('anunciarEnTurno sin plugin cae en la región cortés', async () => {
+		anunciarEnTurno('Faltan 20 segundos. Después, serie 2 de 3, 10 repeticiones.');
+		await vi.advanceTimersByTimeAsync(50);
+
+		expect(region().textContent).toBe('Faltan 20 segundos. Después, serie 2 de 3, 10 repeticiones.');
 		expect(estado.anunciar).not.toHaveBeenCalled();
 	});
 

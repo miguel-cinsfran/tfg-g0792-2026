@@ -1,15 +1,20 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { liveQuery } from 'dexie';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { suscribirPerfil } from '$lib/db/consultas';
 	import { actualizarPerfil } from '$lib/db/perfil';
+	import { obtenerEstadosTodos } from '$lib/db/estado';
+	import { obtenerHistorial, obtenerUltimaSesion } from '$lib/db/sesiones';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
 	import { textoDeError } from '$lib/errores/texto';
-	import type { Perfil } from '$lib/motor/schema';
+	import type { EstadoEjercicio, Perfil, SesionCompletada } from '$lib/motor/schema';
+	import { obtenerCatalogo } from '$lib/catalogo/estado';
+	import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
 	import { etiquetaObjetivo } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
@@ -20,6 +25,9 @@
 	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
+	let estados = $state<EstadoEjercicio[] | null>(null);
+	let historial = $state<SesionCompletada[] | null>(null);
+	let ultimaSesion = $state<SesionCompletada | null | undefined>(undefined);
 
 	function volver() {
 		goto(resolve('/config'));
@@ -30,6 +38,7 @@
 	// Modal atiende 'volveratras'). El foco vuelve a la fila elegida.
 	const DIAS = [2, 3, 4, 5];
 	const DURACIONES = [20, 30, 45];
+	const ID_TITULO_VENTANA = 'titulo-ventana-disponibilidad';
 
 	let ventana: 'dias' | 'duracion' | null = $state(null);
 	let diasElegidos = $state<string | null>(null);
@@ -98,6 +107,62 @@
 			(m) => { errorLectura = m; }
 		);
 	});
+
+	$effect(() => {
+		const sub = liveQuery(() => obtenerEstadosTodos()).subscribe({
+			next: (v) => { estados = v; },
+			error: () => { estados = []; },
+		});
+		return () => sub.unsubscribe();
+	});
+
+	$effect(() => {
+		const sub = liveQuery(() => obtenerHistorial()).subscribe({
+			next: (v) => { historial = v; },
+			error: () => { historial = []; },
+		});
+		return () => sub.unsubscribe();
+	});
+
+	$effect(() => {
+		const sub = liveQuery(() => obtenerUltimaSesion()).subscribe({
+			next: (v) => { ultimaSesion = v ?? null; },
+			error: () => { ultimaSesion = null; },
+		});
+		return () => sub.unsubscribe();
+	});
+
+	const descripcionesDuracion = $derived.by(() => {
+		if (perfil === null || perfil === undefined) return {} as Record<number, string>;
+		if (estados === null || historial === null || ultimaSesion === undefined) {
+			return {} as Record<number, string>;
+		}
+		const catalogo = [...obtenerCatalogo()];
+		const descripciones: Record<number, string> = {};
+		for (const minutos of DURACIONES) {
+			const vista = obtenerVistaPrevia(
+				{ ...perfil, duracion_sesion_min: minutos },
+				estados,
+				historial,
+				ultimaSesion,
+				catalogo,
+				Date.now(),
+			);
+			descripciones[minutos] = M.configuracion.disponibilidad.descripcionDuracion(
+				redondearMinutos(vista.duracionEstimadaSeg),
+			);
+		}
+		return descripciones;
+	});
+
+	function opcionDeDuracion(minutos: number) {
+		const descripcion = descripcionesDuracion[minutos];
+		return {
+			valor: String(minutos),
+			etiqueta: M.configuracion.disponibilidad.opcionDuracion(minutos),
+			...(descripcion === undefined ? {} : { descripcion }),
+		};
+	}
 
 	$effect(() => {
 		enfocarPrincipal(heading);
@@ -198,11 +263,13 @@
 	<Modal
 		abierto={ventana !== null}
 		titulo={ventana === 'duracion' ? M.configuracion.disponibilidad.duracionSesion : M.configuracion.disponibilidad.eligeLosDias}
+		idTitulo={ID_TITULO_VENTANA}
 		alCerrar={cerrarDisponibilidad}
 	>
 		{#if ventana === 'dias' && diasElegidos !== null}
 			<GrupoSeleccion
-				leyenda={M.configuracion.disponibilidad.eligeLosDias}
+				primero
+				etiquetadoPor={ID_TITULO_VENTANA}
 				nombre="dias-config"
 				opciones={DIAS.map((d) => ({ valor: String(d), etiqueta: M.configuracion.disponibilidad.opcionDias(d) }))}
 				bind:valor={diasElegidos}
@@ -210,9 +277,10 @@
 			/>
 		{:else if ventana === 'duracion' && duracionElegida !== null}
 			<GrupoSeleccion
-				leyenda={M.configuracion.disponibilidad.duracionSesion}
+				primero
+				etiquetadoPor={ID_TITULO_VENTANA}
 				nombre="duracion-config"
-				opciones={DURACIONES.map((d) => ({ valor: String(d), etiqueta: M.configuracion.disponibilidad.opcionDuracion(d) }))}
+				opciones={DURACIONES.map(opcionDeDuracion)}
 				bind:valor={duracionElegida}
 				id="grupo-duracion-config"
 			/>

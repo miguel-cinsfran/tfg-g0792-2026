@@ -3,6 +3,8 @@
 
 import { z } from 'zod';
 import { OBJETIVOS, NIVELES, SPLITS, ZONAS, TIPOS_SESION, PATRONES, REGLAS } from '$lib/motor/schema';
+import { variantesDeMigracion } from '$lib/motor/variante-actual';
+import { obtenerCatalogo } from '$lib/catalogo/estado';
 
 export const VERSION_EXPORTE = 1;
 
@@ -29,6 +31,8 @@ const PerfilSchema = z.object({
 	nivel_experiencia: z.enum(NIVELES),
 	evaluacion_por_patron: z.record(z.enum(PATRONES_EVALUABLES), z.enum(NIVELES)),
 	grupos_desde_base: z.array(z.enum(PATRONES_EVALUABLES)).optional(),
+	// Copias anteriores al cambio no traen las variantes actuales.
+	variantes_actuales: z.record(z.string(), z.string()).optional(),
 	ajuste_desbalance_activo: AjusteDesbalanceSchema.nullable(),
 	fecha_evaluacion: z.number(),
 	dias_semana: z.number().min(1).max(5),
@@ -90,12 +94,29 @@ const RegistroDolorSchema = z.object({
 	estado: z.enum(['bloqueado', 'resuelto']),
 });
 
-export const ExporteSchema = z.object({
-	version: z.literal(VERSION_EXPORTE),
-	perfil: PerfilSchema.nullable(),
-	estado_ejercicios: z.array(EstadoEjercicioSchema),
-	sesiones: z.array(SesionCompletadaSchema),
-	historial_dolor: z.array(RegistroDolorSchema),
-});
+export const ExporteSchema = z
+	.object({
+		version: z.literal(VERSION_EXPORTE),
+		perfil: PerfilSchema.nullable(),
+		estado_ejercicios: z.array(EstadoEjercicioSchema),
+		sesiones: z.array(SesionCompletadaSchema),
+		historial_dolor: z.array(RegistroDolorSchema),
+	})
+	.transform((exporte) => {
+		// Una copia sin variantes recibe las mismas que un perfil viejo:
+		// la usada más recientemente en cada cadena, o la inicial.
+		if (exporte.perfil === null || exporte.perfil.variantes_actuales !== undefined) return exporte;
+		return {
+			...exporte,
+			perfil: {
+				...exporte.perfil,
+				variantes_actuales: variantesDeMigracion(
+					exporte.perfil,
+					exporte.estado_ejercicios,
+					obtenerCatalogo(),
+				),
+			},
+		};
+	});
 
 export type Exporte = z.infer<typeof ExporteSchema>;

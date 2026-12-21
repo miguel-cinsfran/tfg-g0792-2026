@@ -9,6 +9,14 @@ import PaginaDatos from './+page.svelte';
 import type { Perfil } from '$lib/motor/schema';
 import { M } from '$lib/mensajes/ui';
 
+// jsdom no trae ResizeObserver; la barra de acción lo usa para medirse.
+class ResizeObserverStub {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+}
+globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+
 const estadoMock = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
 	actualizarPerfilMock: vi.fn(),
@@ -135,6 +143,18 @@ describe('Pagina de configuracion de datos personales', () => {
 		});
 	});
 
+	it('los rótulos son de bloque y dejan 6 px hasta el campo', () => {
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		const etiquetas = [...document.body.querySelectorAll('label')];
+		expect(etiquetas).toHaveLength(4);
+		for (const etiqueta of etiquetas) {
+			expect(etiqueta.classList.contains('block')).toBe(true);
+			expect(etiqueta.classList.contains('mb-1.5')).toBe(true);
+		}
+	});
+
 	it('la altura se pide en centímetros enteros con su unidad', () => {
 		instancia = mount(PaginaDatos, { target: document.body });
 		flushSync();
@@ -230,13 +250,72 @@ describe('Pagina de configuracion de datos personales', () => {
 		});
 	});
 
-	it('Cancelar va antes que Guardar en el DOM (izquierda en fila)', () => {
+	it('Guardar va antes que Cancelar en el DOM (la barra lleva la acción principal)', () => {
 		instancia = mount(PaginaDatos, { target: document.body });
 		flushSync();
 
 		expect(document.body.querySelector('h1')?.textContent?.trim()).toBe('Datos personales');
-		const cancelar = boton(M.configuracion.cancelar);
 		const guardar = boton(M.configuracion.guardar);
-		expect(cancelar.compareDocumentPosition(guardar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		const cancelar = boton(M.configuracion.cancelar);
+		expect(guardar.compareDocumentPosition(cancelar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('Guardar desde la barra envía el formulario y guarda una sola vez', async () => {
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		const guardar = boton(M.configuracion.guardar);
+		expect(guardar.type).toBe('submit');
+		expect(guardar.form).toBe(document.querySelector('form'));
+		guardar.click();
+
+		await vi.waitFor(() => {
+			expect(estadoMock.actualizarPerfilMock).toHaveBeenCalledOnce();
+		});
+		await vi.waitFor(() => {
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+		});
+	});
+
+	it('mientras guarda, un segundo envío no vuelve a guardar', async () => {
+		let terminar!: () => void;
+		estadoMock.actualizarPerfilMock.mockReturnValueOnce(
+			new Promise<void>((resolver) => { terminar = resolver; })
+		);
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		const guardar = boton(M.configuracion.guardar);
+		guardar.click();
+		await vi.waitFor(() => {
+			expect(guardar.getAttribute('aria-disabled')).toBe('true');
+		});
+		guardar.click();
+		document.querySelector('form')?.dispatchEvent(
+			new Event('submit', { bubbles: true, cancelable: true })
+		);
+		flushSync();
+
+		expect(estadoMock.actualizarPerfilMock).toHaveBeenCalledOnce();
+		terminar();
+		await vi.waitFor(() => {
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+		});
+	});
+
+	it('Guardar desde la barra con un error enfoca el primer campo y anuncia', () => {
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		escribir('datos-nombre', '');
+		boton(M.configuracion.guardar).click();
+		flushSync();
+
+		expect(document.getElementById('error-datos-nombre')).not.toBeNull();
+		expect(document.activeElement?.id).toBe('datos-nombre');
+		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
+			M.configuracion.datos.avisoValidacion
+		);
+		expect(estadoMock.actualizarPerfilMock).not.toHaveBeenCalled();
 	});
 });

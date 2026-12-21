@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatearDuracionSesion, formatearReloj } from './formato';
+import { formatearCantidad, formatearDuracionSesion, formatearReloj } from './formato';
 
 describe('formatearDuracionSesion', () => {
 	it('menos de un minuto se dice con palabras, sin segundos', () => {
@@ -10,6 +10,15 @@ describe('formatearDuracionSesion', () => {
 		expect(formatearDuracionSesion(1)).toBe('1 minuto');
 		expect(formatearDuracionSesion(24)).toBe('24 minutos');
 		expect(formatearDuracionSesion(61)).toBe('61 minutos');
+	});
+});
+
+describe('formatearCantidad', () => {
+	it('repeticiones y segundos con singular y plural', () => {
+		expect(formatearCantidad(1, 'repeticiones')).toBe('1 repetición');
+		expect(formatearCantidad(12, 'repeticiones')).toBe('12 repeticiones');
+		expect(formatearCantidad(1, 'segundos')).toBe('1 segundo');
+		expect(formatearCantidad(30, 'segundos')).toBe('30 segundos');
 	});
 });
 

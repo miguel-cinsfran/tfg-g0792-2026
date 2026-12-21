@@ -24,6 +24,7 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import Card from '$lib/components/Card.svelte';
+	import BarraAccion from '$lib/components/BarraAccion.svelte';
 
 	const anioActual = new Date().getFullYear();
 
@@ -68,6 +69,7 @@
 	});
 
 	async function guardar() {
+		if (guardando) return;
 		const nombreOk = validarNombre(nombreEdit);
 		const edadOk = validarEdad(edadEdit);
 		const pesoOk = validarPeso(pesoEdit);
@@ -128,12 +130,12 @@
 	<Cabecera onclick={cancelar}>
 		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.datos.titulo}</h1>
 	</Cabecera>
-	<p>{M.configuracion.datos.introduccion}</p>
-	<form onsubmit={(e) => { e.preventDefault(); void guardar(); }} novalidate>
+	<p class="mt-2">{M.configuracion.datos.introduccion}</p>
+	<form id="form-datos-personales" onsubmit={(e) => { e.preventDefault(); void guardar(); }} novalidate>
 		<Card>
 			<div class="space-y-4">
 					<div>
-						<label id="etiqueta-datos-nombre" for="datos-nombre" aria-hidden="true">Nombre</label>
+						<label id="etiqueta-datos-nombre" for="datos-nombre" aria-hidden="true" class="block mb-1.5">Nombre</label>
 						<input
 							type="text"
 							id="datos-nombre"
@@ -146,11 +148,11 @@
 							required
 						/>
 						{#if errorNombreEdit}
-							<p id="error-datos-nombre" class="mt-1 text-sm text-error">{errorNombreEdit}</p>
+							<p id="error-datos-nombre" class="mt-1 text-error">{errorNombreEdit}</p>
 						{/if}
 					</div>
 					<div>
-						<label id="etiqueta-datos-edad" for="datos-edad" aria-hidden="true">Edad</label>
+						<label id="etiqueta-datos-edad" for="datos-edad" aria-hidden="true" class="block mb-1.5">Edad</label>
 						<input
 							type="text"
 							inputmode="numeric"
@@ -164,11 +166,11 @@
 							required
 						/>
 						{#if errorEdadEdit}
-							<p id="error-datos-edad" class="mt-1 text-sm text-error">{errorEdadEdit}</p>
+							<p id="error-datos-edad" class="mt-1 text-error">{errorEdadEdit}</p>
 						{/if}
 					</div>
 					<div>
-						<label id="etiqueta-datos-peso" for="datos-peso" aria-hidden="true">Peso</label>
+						<label id="etiqueta-datos-peso" for="datos-peso" aria-hidden="true" class="block mb-1.5">Peso</label>
 						<div class="flex items-center gap-2">
 							<input
 								type="text"
@@ -181,14 +183,14 @@
 								aria-invalid={errorPesoEdit !== null ? 'true' : undefined}
 								aria-describedby={errorPesoEdit !== null ? M.configuracion.datos.campos.unidadPeso + ' ' + M.configuracion.datos.campos.errorPeso : M.configuracion.datos.campos.unidadPeso}
 							/>
-							<span id="unidad-datos-peso" aria-hidden="true" class="text-text-secondary shrink-0">kg</span>
+							<span id="unidad-datos-peso" aria-hidden="true" class="w-10 shrink-0 text-text-secondary">kg</span>
 						</div>
 						{#if errorPesoEdit}
-							<p id="error-datos-peso" class="mt-1 text-sm text-error">{errorPesoEdit}</p>
+							<p id="error-datos-peso" class="mt-1 text-error">{errorPesoEdit}</p>
 						{/if}
 					</div>
 					<div>
-						<label id="etiqueta-datos-altura" for="datos-altura" aria-hidden="true">Altura</label>
+						<label id="etiqueta-datos-altura" for="datos-altura" aria-hidden="true" class="block mb-1.5">Altura</label>
 						<div class="flex items-center gap-2">
 							<input
 								type="text"
@@ -201,10 +203,10 @@
 								aria-invalid={errorAlturaEdit !== null ? 'true' : undefined}
 								aria-describedby={errorAlturaEdit !== null ? M.configuracion.datos.campos.unidadAltura + ' ' + M.configuracion.datos.campos.errorAltura : M.configuracion.datos.campos.unidadAltura}
 							/>
-							<span id="unidad-datos-altura" aria-hidden="true" class="text-text-secondary shrink-0">cm</span>
+							<span id="unidad-datos-altura" aria-hidden="true" class="w-10 shrink-0 text-text-secondary">cm</span>
 						</div>
 						{#if errorAlturaEdit}
-							<p id="error-datos-altura" class="mt-1 text-sm text-error">{errorAlturaEdit}</p>
+							<p id="error-datos-altura" class="mt-1 text-error">{errorAlturaEdit}</p>
 						{/if}
 					</div>
 			</div>
@@ -212,13 +214,13 @@
 		{#if errorEscritura !== null}
 			<p class="mt-4">{errorEscritura}</p>
 		{/if}
-		<div class="mt-6 flex gap-4">
-			<div class="min-w-0 flex-1">
-				<Boton variante="secundario" onclick={cancelar} deshabilitado={guardando}>{M.configuracion.cancelar}</Boton>
-			</div>
-			<div class="min-w-0 flex-1">
-				<Boton variante="primario" type="submit" deshabilitado={guardando}>{M.configuracion.guardar}</Boton>
-			</div>
-		</div>
 	</form>
+	<BarraAccion>
+		{#snippet primaria()}
+			<Boton variante="primario" tamano="grande" type="submit" form="form-datos-personales" deshabilitado={guardando}>{M.configuracion.guardar}</Boton>
+		{/snippet}
+		{#snippet secundaria()}
+			<Boton variante="secundario" onclick={cancelar} deshabilitado={guardando}>{M.configuracion.cancelar}</Boton>
+		{/snippet}
+	</BarraAccion>
 {/if}

@@ -46,7 +46,7 @@ vi.mock('$lib/sonido/reproducir', () => ({
 
 vi.mock('$lib/sonido/musica', () => ({
 	reproducirFondo: (...args: unknown[]) => estadoMock.musicaFondoMock(...args),
-	reproducirSesion: (...args: unknown[]) =>
+	callarFondo: (...args: unknown[]) =>
 		estadoMock.musicaSesionMock(...args),
 	pausar: (...args: unknown[]) => estadoMock.pausarMusicaMock(...args),
 	reanudar: (...args: unknown[]) => estadoMock.reanudarMusicaMock(...args)

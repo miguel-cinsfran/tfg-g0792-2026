@@ -2,6 +2,10 @@
 import { formatearCantidad, formatearSemanas, formatearTiempo } from './formato';
 import type { Unidad } from './formato';
 
+function despuesDe(serie: number, total: number, cantidad: string): string {
+	return `Después, serie ${serie} de ${total}, ${cantidad}.`;
+}
+
 function objetivoPartes(cantidad: number, unidad: Unidad, margen: number): {
 	rotulo: string;
 	valor: string;
@@ -24,6 +28,7 @@ export const sesion = {
 	botonOmitirPreparacion: 'Omitir preparación',
 	botonContinuar: 'Continuar',
 	botonComoHacer: 'Cómo se hace',
+	verMovimiento: 'Ver el movimiento',
 	botonReportarDolor: 'Reportar dolor',
 	botonSaltarDescanso: 'Omitir descanso',
 	// Solo "Iniciar": el final es automatico, no hay "Parar".
@@ -41,13 +46,38 @@ export const sesion = {
 	anuncioPreparacionSerie: (frase: string, segundos: number) =>
 		`${frase}. Se inicia en ${formatearTiempo(segundos)}.`,
 	repeticionActual: (n: number, total: number) => `Repetición ${n} de ${total}`,
+	rotuloRepeticion: 'Repetición',
+	deTotal: (total: number) => `de ${total}`,
+	empieza: '¡Empieza!',
+	repeticion: (n: number) => `Repetición ${n}`,
+	repeticionFaltaUna: (n: number) => `${n}, ¡una más!`,
+	despuesDe,
+	faltan20: (serie: number, total: number, cantidad: string) =>
+		`Faltan 20 segundos. ${despuesDe(serie, total, cantidad)}`,
+	// En el descanso entre ejercicios lo que sigue se nombra aunque dure
+	// poco; a falta de veinte segundos se repite sin la explicación solo
+	// si ya pasaron treinta segundos desde el inicio del descanso.
+	despuesDeEjercicio: (frase: string) => `Después, ${frase}.`,
+	mismosMusculos: 'Trabaja los mismos músculos.',
+	faltan20ConDespues: (despues: string) => `Faltan 20 segundos. ${despues}`,
+	faltan20SoloNombre: (nombre: string) => `Faltan 20 segundos. Después, ${nombre}.`,
+	faltan10: 'Faltan 10 segundos. Ponte en posición.',
+	sesionCompletada: (hechas: number, total: number, duracion: string) =>
+		`${hechas} de ${total} series en ${duracion}.`,
 
 	confirmacionPostSerie: (valor: number, unidad: Unidad) =>
 		`Registrado: ${formatearCantidad(valor, unidad)}.`,
 	botonAjustarReps: 'Corregir cantidad',
-	avisoSiguienteSerie: (nombre: string, s: number, total: number, cantidad: number, unidad: Unidad) =>
-		`Sigue con ${nombre}, serie ${s} de ${total}, ${formatearCantidad(cantidad, unidad)}.`,
 	avisoReanudada: 'Sesión reanudada.',
+
+	// La atenuación vale solo mientras la pantalla de la sesión está abierta.
+	atenuarMusica: 'Atenuar música',
+	ariaAtenuarMusica: {
+		activado: 'Atenuar música: activado',
+		desactivado: 'Atenuar música: desactivado'
+	},
+	avisoMusicaAtenuada: 'Música atenuada',
+	avisoMusicaSinAtenuar: 'Música sin atenuar',
 
 	// Finalizar sesión antes de su final: con series hechas se
 	// cierra por el camino normal; sin ellas se descarta sin
@@ -99,18 +129,18 @@ export const sesion = {
 		`${duracion}, ${hechas} de ${total} ${total === 1 ? 'serie' : 'series'}`,
 
 	sugerenciaProgresionTitulo: 'Sugerencia: subir la dificultad',
-	sugerenciaProgresionPregunta: (nombre: string) =>
-		`${nombre} resultó fácil. ¿Cambiar a una variante más difícil en la próxima sesión?`,
+	sugerenciaProgresionPregunta: (nombre: string, destino: string) =>
+		`${nombre} resultó fácil. ¿Pasar a ${destino} desde la próxima sesión?`,
 	sugerenciaProgresionBotonSi: 'Sí, subir',
-	sugerenciaProgresionBotonNo: 'Seguir en este nivel',
+	sugerenciaProgresionBotonNo: 'Seguir con esta variante',
 	sugerenciaProgresionError: 'No se pudo aplicar el cambio. Se mantiene el nivel actual.',
 	anuncioSugerencia: (nombre: string) =>
 		`Sugerencia: subir la dificultad de ${nombre}.`,
 	anuncioProgresionAplicada: (nombre: string) =>
 		`${nombre} se incluye en tu próxima sesión.`,
 	sugerenciaRegresionTitulo: 'Sugerencia: bajar la dificultad',
-	sugerenciaRegresionPregunta: (nombre: string) =>
-		`${nombre} resultó difícil. ¿Cambiar a una variante más fácil en la próxima sesión?`,
+	sugerenciaRegresionPregunta: (nombre: string, destino: string) =>
+		`${nombre} resultó difícil. ¿Pasar a ${destino} desde la próxima sesión?`,
 	sugerenciaRegresionBotonSi: 'Sí, bajar',
 	sugerenciaRepsSubirTitulo: 'Sugerencia: subir la cantidad',
 	sugerenciaRepsSubirPregunta: (nombre: string, actual: number, nuevo: number, unidad: Unidad) =>
@@ -159,6 +189,7 @@ export const sesion = {
 	dolorSustitutoCuerpo: (zonas: string) =>
 		`Es del mismo grupo y no involucra ${zonas}.`,
 	anuncioEnPausaPorDolor: 'Ejercicio en pausa por dolor',
+	dolorRegistradoSigueDescanso: 'Dolor registrado. Sigue el descanso.',
 	dolorSinReemplazoTitulo: 'No hay otro ejercicio que no involucre esa zona',
 	rachaCierreSemanaCompleta: (n: number) =>
 		`Semana completa. Racha: ${formatearSemanas(n)}`,

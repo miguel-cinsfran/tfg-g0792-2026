@@ -56,6 +56,10 @@ describe('redacción de las frases', () => {
 		);
 		expect(frases['R-SEL-06']).toBe('Hay otros ejercicios equivalentes. Se elige según un orden fijo.');
 		expect(frases['R-SEL-07']).toBe('Es el único de este grupo disponible ahora.');
+		expect(frases['R-SEL-08']).toBe('Es tu variante actual de este movimiento.');
+		expect(frases['R-SEL-09']).toBe(
+			'Tu variante actual no está disponible hoy; se usa la anterior de la misma cadena.',
+		);
 		expect(frases['R-CAN-02']).toBe('La cantidad se calcula a partir de la inicial de este ejercicio.');
 		expect(frases['R-CAN-03']).toBe('La cantidad se calcula a partir de la que hacías en este ejercicio.');
 		expect(frases['R-CAN-04']).toBe('La cantidad se ajustó al rango de tu objetivo.');
@@ -66,5 +70,11 @@ describe('redacción de las frases', () => {
 		const comun = 'Reemplaza al ejercicio con dolor y no involucra las zonas que marcaste.';
 		expect(frases['R-DOL-02']).toBe(comun);
 		expect(frases['R-DOL-03']).toBe(comun);
+	});
+
+	it('explica la forma de la sesión con parejas y con circuito', () => {
+		expect(frases['R-ORD-01']).toBe(
+			'Los ejercicios de grupos distintos van en parejas: una serie de cada uno y el descanso al terminar la pareja. Con el objetivo Resistencia, los ejercicios van en circuito: una serie de cada uno y el descanso al terminar la vuelta.',
+		);
 	});
 });

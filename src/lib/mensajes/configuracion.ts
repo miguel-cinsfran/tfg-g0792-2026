@@ -1,14 +1,10 @@
 // Textos de la configuración.
-import { formatearDecimal, formatearDias, formatearTiempo } from './formato';
+import { formatearDias, formatearTiempo } from './formato';
 
-// Valor del ritmo dicho en llano, con coma decimal (2,5).
-function textoValorRitmo(segundos: number): string {
-	return `${formatearDecimal(segundos)} ${segundos === 1 ? 'segundo' : 'segundos'} por repetición`;
-}
-
-// Una serie de ejemplo de 10 repeticiones, calculada con el ritmo.
-function textoEjemploRitmo(segundos: number): string {
-	return `Una serie de 10 repeticiones dura ${formatearTiempo(Math.round(segundos * 10))}.`;
+// La descripción de cada velocidad nombra los segundos y una serie de
+// ejemplo de 10 repeticiones, calculada con esos segundos.
+function textoDescripcionVelocidad(segundos: number): string {
+	return `${segundos} segundos por repetición. Una serie de 10 repeticiones dura ${formatearTiempo(segundos * 10)}.`;
 }
 
 function textoValorPreparacion(segundos: number): string {
@@ -36,8 +32,8 @@ export const configuracion = {
 			diasPorSemana: 'Días por semana',
 			diasFila: (n: number) => `Días por semana: ${n}`,
 			duracion: 'Duración',
-			duracionFila: (minutos: number) => `Duración: ${formatearTiempo(minutos * 60)}`,
-			duracionCorta: (minutos: number) => formatearTiempo(minutos * 60),
+			duracionFila: (minutos: number) => `Duración: hasta ${formatearTiempo(minutos * 60)}`,
+			duracionCorta: (minutos: number) => `Hasta ${formatearTiempo(minutos * 60)}`,
 			tusDatos: 'Datos personales',
 			equipo: 'Equipo',
 			equipoValor: (tieneAnclaje: boolean) =>
@@ -46,40 +42,11 @@ export const configuracion = {
 		sonidoYMusica: {
 			titulo: 'Sonido y música'
 		},
-		consejos: {
-			mostrar: 'Mostrar consejos',
-			anunciar: 'Anunciar el consejo al entrar',
-			// aria-label: el lector anuncia etiqueta y estado en un solo gesto.
-			mostrarEstado: {
-				activado: 'Mostrar consejos: activado',
-				desactivado: 'Mostrar consejos: desactivado'
-			},
-			anunciarEstado: {
-				activado: 'Anunciar el consejo al entrar: activado',
-				desactivado: 'Anunciar el consejo al entrar: desactivado'
-			},
-			// Aviso al togglear, patrón de "La pantalla permanece encendida".
-			mostrarAviso: {
-				activado: 'Los consejos aparecen en Inicio',
-				desactivado: 'Los consejos no aparecen en Inicio'
-			},
-			anunciarAviso: {
-				activado: 'El consejo se anuncia al entrar',
-				desactivado: 'El consejo ya no se anuncia'
-			}
-		},
 		// Estado visible de las filas con interruptor: los toggles de
-		// consejos y pantalla encendida muestran 'Activado'/'Desactivado'.
+		// pantalla encendida muestran 'Activado'/'Desactivado'.
 		estado: {
 			activado: 'Activado',
-			desactivado: 'Desactivado',
-			enTelefono: 'Activado en el teléfono'
-		},
-		quitarAnimaciones: {
-			titulo: 'Quitar animaciones',
-			// El nombre accesible repite nombre y estado en una sola parada.
-			estado: { activado: 'Quitar animaciones: activado', desactivado: 'Quitar animaciones: desactivado', enTelefono: 'Quitar animaciones: activado en el teléfono' },
-			aviso: { activado: 'Animaciones quitadas', desactivado: 'Animaciones activadas', enTelefono: 'Se cambia en la Configuración del teléfono, en Accesibilidad' }
+			desactivado: 'Desactivado'
 		},
 		tuEvaluacion: {
 			volverAHacerEvaluacion: 'Volver a hacer la evaluación'
@@ -114,7 +81,7 @@ export const configuracion = {
 			tuPlan: 'Objetivo, días, duración, equipo y evaluación',
 			sesion: 'Modo, tiempos y pantalla encendida',
 			sonido: 'Volumen, pistas y efectos',
-			pantalla: 'Aspecto, animaciones y consejos',
+			pantalla: 'Aspecto y animaciones',
 			tusDatos: 'Copia de seguridad y borrar todo',
 			ayuda: 'Cómo usar la app'
 		},
@@ -151,7 +118,7 @@ export const configuracion = {
 		explicacion:
 			'El reporte incluye la versión de la app, los datos del teléfono y los últimos errores. No incluye tu perfil, tus sesiones ni tus zonas con dolor. Tú eliges con quién compartirlo.',
 		campo: 'Descripción del problema (opcional)', botonCompartir: 'Compartir el reporte',
-		encabezado: 'Contenido del reporte', nombreApp: 'Calistenia Accesible',
+		encabezado: 'Contenido del reporte', nombreApp: 'Kinalan',
 		etiquetaVersion: 'Versión', etiquetaFecha: 'Fecha',
 		etiquetaTelefono: 'Teléfono', etiquetaQuePaso: 'Descripción',
 		etiquetaErrores: 'Errores', sinErrores: 'No hay errores guardados'
@@ -166,24 +133,22 @@ export const configuracion = {
 
 	sesion: {
 		// Cómo avanza la sesión: un grupo de opción única y, según el
-		// modo, el ritmo de las repeticiones o el tiempo de preparación.
+		// modo, la velocidad de las repeticiones o el tiempo de preparación.
 		leyendaModo: 'Modo de la sesión',
 		modoManual: 'Manual',
 		modoAutomatico: 'Automático',
 		descripcionManual: 'Tocas «Finalizar serie» al terminar cada serie, e «Iniciar» en los ejercicios por tiempo.',
 		descripcionAutomatico:
-			'La sesión avanza sin tocar la pantalla. Cada repetición se indica con un sonido y su número, al ritmo elegido.',
+			'La sesión avanza sin tocar la pantalla. Cada repetición se indica con un sonido y su número, a la velocidad elegida.',
 		// Elegir aplica al instante: el aviso nombra la opción nueva.
 		avisoModo: (etiqueta: string) => `Modo: ${etiqueta}`,
-		ritmoTitulo: 'Ritmo de las repeticiones',
-		valorRitmo: textoValorRitmo,
-		ejemploRitmo: textoEjemploRitmo,
-		// Al cambiar se anuncia el valor nuevo con la frase de ejemplo.
-		avisoRitmo: (segundos: number) => `${textoValorRitmo(segundos)}. ${textoEjemploRitmo(segundos)}`,
-		masLento: 'Más lento',
-		masRapido: 'Más rápido',
-		masLentoEnTope: 'Más lento, ya es el máximo',
-		masRapidoEnTope: 'Más rápido, ya es el mínimo',
+		leyendaVelocidad: 'Velocidad de las repeticiones',
+		velocidadRapido: 'Rápido',
+		velocidadNormal: 'Normal',
+		velocidadLento: 'Lento',
+		// La descripción se oye al elegir: el aviso solo nombra la opción.
+		descripcionVelocidad: textoDescripcionVelocidad,
+		avisoVelocidad: (etiqueta: string) => `Velocidad: ${etiqueta}`,
 		preparacionTitulo: 'Tiempo de preparación',
 		valorPreparacion: textoValorPreparacion,
 		avisoPreparacion: textoValorPreparacion,
@@ -191,6 +156,22 @@ export const configuracion = {
 		masTiempo: 'Más tiempo',
 		menosTiempoEnTope: 'Menos tiempo, ya es el mínimo',
 		masTiempoEnTope: 'Más tiempo, ya es el máximo'
+	},
+
+	animaciones: {
+		titulo: 'Animaciones',
+		sistemaEtiqueta: 'Predeterminado del sistema',
+		// La descripción dice el estado actual del teléfono, no el de la app.
+		sistemaDescripcion: (reduce: boolean) =>
+			`Sigue el ajuste del teléfono, que ahora tiene las animaciones ${reduce ? 'quitadas' : 'activadas'}.`,
+		activadasEtiqueta: 'Activadas',
+		activadasDescripcion:
+			'Kin y los indicadores se mueven, aunque el teléfono tenga las animaciones quitadas.',
+		desactivadasEtiqueta: 'Desactivadas',
+		desactivadasDescripcion:
+			'Nada se mueve. Kin muestra la postura que mejor identifica cada ejercicio.',
+		// Elegir aplica al instante: el aviso nombra la opción nueva.
+		avisoAplicado: (etiqueta: string) => `Animaciones: ${etiqueta}`
 	},
 
 	aspecto: {
@@ -213,6 +194,10 @@ export const configuracion = {
 		duracionSesion: 'Duración de la sesión',
 		opcionDias: (n: number) => `${formatearDias(n)} por semana`,
 		opcionDuracion: (minutos: number) => `${formatearTiempo(minutos * 60)} por sesión`,
+		// La duración elegida es un tope; la descripción dice lo que dura
+		// de verdad la próxima sesión con esa opción.
+		descripcionDuracion: (minutos: number) =>
+			`Tu próxima sesión duraría unos ${minutos} minutos.`,
 		// Elegir aplica al instante y cierra la ventana: el aviso
 		// nombra el valor nuevo, igual que la fila.
 		avisoDias: (n: number) => `Días por semana: ${n}`,
@@ -332,7 +317,6 @@ export const configuracion = {
 		nombres: {
 			inicioSerie: 'Inicio de la serie',
 			serieCompletada: 'Serie registrada',
-			inicioDescanso: 'Inicio del descanso',
 			avisoDescanso: 'Últimos segundos de descanso',
 			finDescanso: 'Final del descanso',
 			reloj: 'Segundos del reloj',

@@ -102,7 +102,7 @@ describe('Pagina de configuracion de aspecto', () => {
 		flushSync();
 
 		for (const opcion of OPCIONES) {
-			expect(nombreAccesible(opcion.valor)).toBe(`${opcion.etiqueta} ${opcion.descripcion}`);
+			expect(nombreAccesible(opcion.valor)).toBe(`${opcion.etiqueta}. ${opcion.descripcion}`);
 		}
 	});
 

@@ -1,21 +1,15 @@
 // @vitest-environment jsdom
 //
-// Barrido de accesibilidad de TODAS las pantallas. Para
-// cada +page.svelte descubierto bajo src/routes/ se monta la pantalla y
-// se verifican las mismas reglas mecánicas: exactamente un h1, encabezados
-// sin salto de nivel, controles con nombre accesible y axe A/AA con la
-// misma configuración de axe-componentes.test.ts.
+// Barrido de accesibilidad de TODAS las pantallas: para cada +page.svelte
+// bajo src/routes/ se verifican el h1 único, los encabezados sin saltos,
+// el nombre accesible de los controles y axe A/AA.
 //
-// La lista de pantallas se descubre del sistema de archivos
-// (import.meta.glob): agregar una ruta nueva la cubre sola, sin editar
-// esta lista. Las pantallas que no pueden montarse o que hoy no pasan
-// van a EXCLUIDOS con un motivo de una línea. El caso final compara lo
-// descubierto contra lo cubierto más lo excluido: si mañana aparece una
-// pantalla que no está en ninguno de los dos, se pone en rojo nombrandola.
+// La lista sale de import.meta.glob: agregar una ruta la cubre sola. Las
+// que no pueden montarse van a EXCLUIDOS con su motivo. El caso final
+// compara lo descubierto con lo cubierto más lo excluido.
 //
-// Una pantalla cuenta como "cubierta" cuando supera la regla del h1 (el
-// contrato base de toda pantalla). Las reglas 2-4 tienen su propio caso
-// por pantalla: si fallan, ese caso la nombra sin depender del guard.
+// Una pantalla cuenta como cubierta al superar la regla del h1; las
+// demás reglas tienen su caso por pantalla.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
@@ -25,6 +19,7 @@ import { reiniciar as reiniciarOnboarding, actualizar as actualizarOnboarding } 
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
+import { sesionDelHistorial } from '$lib/../../tests/fixtures/sesion-del-historial';
 import { AHORA } from '$lib/../../tests/fixtures/ahora';
 
 // jsdom no trae ResizeObserver, que Svelte usa para bind:clientHeight en
@@ -98,7 +93,7 @@ vi.mock('$lib/sonido/reproducir', () => ({
 
 vi.mock('$lib/sonido/musica', () => ({
 	reproducirFondo: (...args: unknown[]) => estadoMock.musicaFondoMock(...args),
-	reproducirSesion: (...args: unknown[]) => estadoMock.musicaSesionMock(...args),
+	callarFondo: (...args: unknown[]) => estadoMock.musicaSesionMock(...args),
 	pausar: (...args: unknown[]) => estadoMock.pausarMusicaMock(...args),
 	reanudar: (...args: unknown[]) => estadoMock.reanudarMusicaMock(...args),
 	musicaActivada: () => false,
@@ -134,15 +129,13 @@ vi.mock('@capacitor-community/keep-awake', () => ({
 	KeepAwake: { keepAwake: () => Promise.resolve(), allowSleep: () => Promise.resolve() },
 }));
 
-// Fuentes de datos: mockeadas para que cada pantalla rinda su estado
-// estable (perfil válido, historial vacío) sin tocar Dexie real.
+// Fuentes de datos mockeadas: estado estable sin tocar Dexie real.
 vi.mock('$lib/db/perfil', () => ({
 	obtenerPerfil: () => Promise.resolve(estadoMock.perfil),
 	guardarPerfil: () => Promise.resolve(1),
 	actualizarPerfil: () => Promise.resolve(1),
 	borrarPerfil: () => Promise.resolve(),
 	restablecerBase: () => Promise.resolve(),
-	marcarPrimeraSesion: () => Promise.resolve(1),
 }));
 
 vi.mock('$lib/db/estado', () => ({
@@ -150,7 +143,6 @@ vi.mock('$lib/db/estado', () => ({
 	obtenerEstadosTodos: () => Promise.resolve([]),
 	obtenerEstado: () => Promise.resolve(undefined),
 	obtenerEstadosBloqueados: () => Promise.resolve([]),
-	actualizarFechaUltimoUso: () => Promise.resolve(1),
 	guardarEstado: () => Promise.resolve(),
 	bloquearEjercicio: () => Promise.resolve(),
 	ampliarBloqueo: () => Promise.resolve(),
@@ -161,6 +153,7 @@ vi.mock('$lib/db/estado', () => ({
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: () => Promise.resolve([]),
 	obtenerUltimaSesion: () => Promise.resolve(undefined),
+	obtenerSesionPorId: () => Promise.resolve(sesionDelHistorial()),
 	cerrarSesion: () => Promise.resolve(),
 }));
 
@@ -174,9 +167,8 @@ vi.mock('$lib/db/sesion-en-curso', () => ({
 	guardarSesionEnCurso: () => Promise.resolve(),
 }));
 
-// La máquina de sesión es lógica viva en page.test.ts de /sesion; acá el
-// barrido solo necesita que la pantalla rinda un estado estable (plan
-// vacío -> REQ-RUT-003) sin transiciones.
+// La máquina de sesión se prueba en /sesion; acá solo rendimos su plan
+// vacío sin transiciones.
 vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => null,
 	comenzar: () => {},
@@ -259,10 +251,8 @@ for (const nombre of [
 
 const CUBIERTAS = new Set<string>();
 
-// Misma configuración que axe-componentes.test.ts: un solo criterio de
-// "accesible" en el repositorio. color-contrast y target-size dependen
-// de layout real y jsdom no hace layout (el contraste se verifica aparte
-// en contraste-tokens.test.ts; el target de 48px via min-h-12/min-w-12).
+// Misma configuración que axe-componentes.test.ts. color-contrast y
+// target-size dependen de layout real, que jsdom no hace.
 const OPCIONES_AXE: axe.RunOptions = {
 	runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
 	rules: {
@@ -311,8 +301,7 @@ popularCatalogo(catalogoRaw);
 
 let instancia: ReturnType<typeof mount> | null = null;
 
-// Las consultas mockeadas resuelven en el acto; liveQuery entrega en un
-// par de ticks. El h1 ancla el montaje: toda pantalla lo renderiza.
+// liveQuery entrega en un par de ticks; el h1 ancla el montaje.
 async function montarPantalla(componente: Component, preparar?: () => void): Promise<void> {
 	preparar?.();
 	instancia = mount(componente, { target: document.body });
@@ -406,6 +395,14 @@ describe('barrido de accesibilidad de todas las pantallas', () => {
 			expect(violations, describirViolaciones(violations)).toEqual([]);
 		});
 	}
+
+	it('core muestra referencias y errores sin abrir nada', async () => {
+		const Comp = await PANTALLAS.find((p) => p.nombre === 'onboarding/evaluacion/core')!.cargar();
+		await montarPantalla(Comp, prepararOnboarding);
+		const encabezados = [...document.body.querySelectorAll('h2')].map((h) => h.textContent?.trim());
+		expect(encabezados).toContain('Cómo comprobar la postura');
+		expect(encabezados).toContain('Errores comunes');
+	});
 
 	it('toda pantalla descubierta está cubierta o excluida, y no hay exclusiones muertas', () => {
 		const descubiertas = PANTALLAS.map((p) => p.nombre);

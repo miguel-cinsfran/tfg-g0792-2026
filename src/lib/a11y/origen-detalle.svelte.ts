@@ -1,18 +1,22 @@
 // Origen del detalle en memoria (ADR-0007): al navegar lista -> detalle
-// se guarda el id del ejercicio de origen; al volver a la lista se
-// consume y se limpia. Sin persistencia: la memoria sobrevive a
-// history.back() dentro de la sesión SPA (adapter-static) y nada más.
+// se guarda el id de origen de esa lista; al volver se consume y se
+// limpia. Cada lista tiene el suyo: la biblioteca y el historial pueden
+// estar abiertos en la misma sesión SPA sin leerse el origen la una a la
+// otra. Sin persistencia: la memoria sobrevive a history.back() dentro
+// de la sesión SPA (adapter-static) y nada más.
 
-let origen = $state<string | null>(null);
+type Lista = 'biblioteca' | 'progreso';
 
-export function registrarOrigenDetalle(id: string): void {
-	origen = id;
+const origenes = $state<Record<Lista, string | null>>({ biblioteca: null, progreso: null });
+
+export function registrarOrigenDetalle(id: string, lista: Lista = 'biblioteca'): void {
+	origenes[lista] = id;
 }
 
-export function leerOrigenDetalle(): string | null {
-	return origen;
+export function leerOrigenDetalle(lista: Lista = 'biblioteca'): string | null {
+	return origenes[lista];
 }
 
-export function limpiarOrigenDetalle(): void {
-	origen = null;
+export function limpiarOrigenDetalle(lista: Lista = 'biblioteca'): void {
+	origenes[lista] = null;
 }

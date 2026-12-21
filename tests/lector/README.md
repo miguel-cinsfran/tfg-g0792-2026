@@ -69,7 +69,10 @@ le pasa un APK, lo instala. `--aprobar` suma la corrida a
 `voz-anotada/` es un motor de síntesis de voz mínimo. Cuando TalkBack le
 pide decir una frase, la escribe en el registro con la etiqueta
 `VozAnotada` y espera lo que tardaría una voz real, sin emitir audio.
-Una frase que el lector corta antes de terminar aparece como `CORTADA`.
+La espera sigue la misma regla que la app: 80 ms por letra, cada dígito
+cuenta como seis letras y el mínimo es 300 ms. Así el carril tarda lo que
+una voz real. Una frase que el lector corta antes de terminar aparece
+como `CORTADA`.
 
 Para armarlo, `voz-anotada/armar.sh` usa un SDK de Android de Linux, que
 se toma de `ANDROID_HOME`. Ese SDK es distinto del de `LECTOR_SDK`,

@@ -117,7 +117,7 @@ describe('Pagina de configuracion de objetivo', () => {
 
 		for (const obj of OBJETIVOS) {
 			const nombre = nombreAccesible(obj);
-			expect(nombre).toBe(`${etiquetaObjetivo(obj)} ${descripcionObjetivo(obj)}`);
+			expect(nombre).toBe(`${etiquetaObjetivo(obj)}. ${descripcionObjetivo(obj)}`);
 			expect(nombre).not.toContain(':');
 		}
 	});

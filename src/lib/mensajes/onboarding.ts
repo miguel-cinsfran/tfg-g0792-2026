@@ -155,14 +155,14 @@ export const onboarding = {
 		tituloNivel: 'Tu nivel',
 		tituloPruebas: 'Tus pruebas',
 		tituloPlan: 'Tu plan',
-		tituloPatronReforzar: 'Para reforzar',
+		tituloPatronReforzar: 'Por debajo de tu nivel',
 		nivel: {
 			principiante: 'Principiante',
 			intermedio: 'Intermedio',
 			avanzado: 'Avanzado'
 		},
 	patronDebil: (patron: keyof ResultadoEvaluacion['evaluacion_por_patron']) =>
-		`${PATRON_TEXTO[patron]}. Sus ejercicios se eligen según esa prueba, no según tu nivel.`,
+		`${PATRON_TEXTO[patron]}. Sus ejercicios se eligen según su propia prueba, no según tu nivel general.`,
 		// El nivel se muestra aparte, en grande; la frase solo dice de dónde sale.
 		fraseNivel: (pruebas: number) =>
 			pruebas <= 0
@@ -180,7 +180,7 @@ export const onboarding = {
 		fraseFueraPorDolor: (zonas: string) =>
 			`Tu plan no incluye los ejercicios que involucran tus zonas con dolor: ${zonas}.`,
 		planResumen: (dias: number, duracion: string) =>
-			`${formatearDias(dias)} por semana, sesiones de ${duracion}.`,
+			`${formatearDias(dias)} por semana, sesiones de hasta ${duracion}.`,
 		primeraSesion: (tipo: string, ejercicios: string) =>
 			`Primera sesión, ${tipo}: ${ejercicios}.`
 	}

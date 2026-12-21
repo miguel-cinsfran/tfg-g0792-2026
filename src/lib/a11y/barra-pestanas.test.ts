@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { esRutaConBarraDePestanas } from './barra-pestanas';
+import {
+	esRaizDePestana,
+	esRutaConBarraDePestanas,
+	RAICES_PESTANAS,
+} from './barra-pestanas';
 
 describe('esRutaConBarraDePestanas', () => {
 	it('muestra la barra en la raiz /', () => {
@@ -49,5 +53,22 @@ describe('esRutaConBarraDePestanas', () => {
 
 	it('OCULTA la barra en /ayuda (flujo lineal: se sale con atras)', () => {
 		expect(esRutaConBarraDePestanas('/ayuda')).toBe(false);
+	});
+});
+
+describe('esRaizDePestana', () => {
+	it('la lista de raices es la misma que dibuja la barra', () => {
+		expect(RAICES_PESTANAS).toEqual(['/', '/biblioteca', '/progreso', '/perfil']);
+	});
+
+	it('solo las cuatro raices, por comparacion exacta', () => {
+		expect(esRaizDePestana('/')).toBe(true);
+		expect(esRaizDePestana('/biblioteca')).toBe(true);
+		expect(esRaizDePestana('/progreso')).toBe(true);
+		expect(esRaizDePestana('/perfil')).toBe(true);
+		expect(esRaizDePestana('/biblioteca/ej-001')).toBe(false);
+		expect(esRaizDePestana('/progreso/s1')).toBe(false);
+		expect(esRaizDePestana('/biblioteca/')).toBe(false);
+		expect(esRaizDePestana('/config')).toBe(false);
 	});
 });

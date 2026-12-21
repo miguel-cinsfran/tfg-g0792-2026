@@ -7,6 +7,7 @@
 	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
 	import { textoDeError } from '$lib/errores/texto';
 	import { borrarPerfil } from '$lib/db/perfil';
+	import { descartar } from '$lib/stores/sesion.svelte';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
@@ -24,6 +25,7 @@
 		errorEscritura = null;
 		try {
 		await borrarPerfil();
+		descartar();
 		avisar(M.configuracion.rehacerConfirmar.avisoBorrado, 'exito');
 			goto(resolve('/onboarding'));
 		} catch (e) {

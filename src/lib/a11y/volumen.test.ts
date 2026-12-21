@@ -2,8 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	volumenAPorcentaje,
-	porcentajeAVolumen,
-	formatoPorcentaje
+	porcentajeAVolumen
 } from './volumen';
 
 describe('volumenAPorcentaje', () => {
@@ -67,22 +66,3 @@ describe('porcentajeAVolumen', () => {
 	});
 });
 
-describe('formatoPorcentaje', () => {
-	it('anuncia 0 como "0 por ciento"', () => {
-		expect(formatoPorcentaje(0)).toBe('0 por ciento');
-	});
-
-	it('anuncia 50 como "50 por ciento"', () => {
-		expect(formatoPorcentaje(50)).toBe('50 por ciento');
-	});
-
-	it('anuncia 100 como "100 por ciento"', () => {
-		expect(formatoPorcentaje(100)).toBe('100 por ciento');
-	});
-
-	it('redondea y clampa valores del deslizador', () => {
-		expect(formatoPorcentaje(49.6)).toBe('50 por ciento');
-		expect(formatoPorcentaje(-5)).toBe('0 por ciento');
-		expect(formatoPorcentaje(150)).toBe('100 por ciento');
-	});
-});

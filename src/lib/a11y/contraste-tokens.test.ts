@@ -161,6 +161,22 @@ describe('mancha de los iconos en dos capas', () => {
 	});
 });
 
+describe('anteojos del personaje', () => {
+	it('el lente es oscuro en los tres temas', () => {
+		expect(token('claro', 'lente')).toBe('#141414');
+		expect(token('oscuro', 'lente')).toBe('#141414');
+		expect(token('contraste', 'lente')).toBe('#000000');
+	});
+
+	it('el lente se despega de la tarima en claro y de la cabeza en oscuro y contraste', () => {
+		expect(contraste(token('claro', 'lente'), token('claro', 'tarima'))).toBeGreaterThanOrEqual(3);
+		expect(contraste(token('oscuro', 'lente'), token('oscuro', 'text-primary')))
+			.toBeGreaterThanOrEqual(3);
+		expect(contraste(token('contraste', 'lente'), token('contraste', 'text-primary')))
+			.toBeGreaterThanOrEqual(3);
+	});
+});
+
 describe('bloque de filas', () => {
 	it('el contenedor recorta, lleva borde de bloque y separa las filas con una linea fina', () => {
 		expect(css).toMatch(/\.grupo-filas\s*\{[^}]*background-color:\s*var\(--color-surface-alt\)[^}]*border:\s*2px solid var\(--color-borde-bloque\)[^}]*border-radius:\s*var\(--radius-lg\)[^}]*overflow:\s*hidden[^}]*\}/);

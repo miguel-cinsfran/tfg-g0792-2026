@@ -42,6 +42,14 @@ const PANTALLAS: Pantalla[] = [
 		titulos: ['{ejercicio.nombre}', '{M.biblioteca.tituloNoEncontrado}'],
 	},
 	{
+		ruta: 'progreso/[id]',
+		titulos: [
+			'{M.progreso.titulo}',
+			'{M.progreso.tituloNoEncontrado}',
+			'{formatearFechaHistorial(sesion.fecha, Date.now())}',
+		],
+	},
+	{
 		ruta: 'sesion',
 		titulos: ['{tituloFase}', '{M.sesion.titulo}'],
 		sinBinding: true,
@@ -135,6 +143,7 @@ const RETORNOS: Retorno[] = [
 	{ ruta: 'ayuda', destino: '/config', condicional: true },
 	{ ruta: 'ayuda/[tema]', destino: '/ayuda' },
 	{ ruta: 'biblioteca/[id]', destino: '/biblioteca' },
+	{ ruta: 'progreso/[id]', destino: '/progreso' },
 	{ ruta: 'sesion', destino: '/' },
 	{ ruta: 'config/audio', destino: '/config' },
 	{ ruta: 'config/reportar', destino: '/config' },
@@ -240,8 +249,8 @@ describe('destino de retorno declarado por pantalla', () => {
 				expect(archivo, `${retorno.ruta} debe distinguir ?de=config`).toMatch(/searchParams\.get\('de'\)\s*===\s*'config'/);
 				expect(archivo, `${retorno.ruta} debe ir a ${retorno.destino}`).toMatch(new RegExp(`goto\\(resolve\\('${retorno.destino}'\\)\\)`));
 				expect(archivo, `${retorno.ruta} debe usar history.back()`).toMatch(/history\.back\(\)/);
-			} else if (retorno.destino === '/biblioteca') {
-				// Detalle usa history.back() con origen o goto a la lista
+			} else if (retorno.destino === '/biblioteca' || retorno.destino === '/progreso') {
+				// El detalle usa history.back() con origen o goto a la lista
 				expect(archivo, `${retorno.ruta} debe usar history.back()`).toMatch(/history\.back\(\)/);
 				expect(archivo, `${retorno.ruta} debe poder ir a ${retorno.destino}`).toMatch(new RegExp(`goto\\(resolve\\('${retorno.destino}'\\)\\)`));
 			} else {

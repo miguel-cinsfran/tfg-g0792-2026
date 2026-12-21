@@ -35,7 +35,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				texto: 'La app registra la cantidad indicada. Si hiciste otra, toca «Corregir cantidad» durante el descanso.',
 			},
 			{
-				texto: 'El modo, el ritmo de las repeticiones y el tiempo de preparación se cambian en Configuración, Sesión.',
+				texto: 'El modo, la velocidad de las repeticiones y el tiempo de preparación se cambian en Configuración, Sesión.',
 			},
 		],
 	},
@@ -201,7 +201,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				texto: 'En Configuración, Pantalla, «Aspecto» cambia los colores. «Alto contraste» usa negro, blanco y amarillo, para baja visión.',
 			},
 			{
-				texto: 'En Configuración, Pantalla, «Quitar animaciones» deja la app quieta. Si ya lo activaste en el teléfono, la app también queda quieta.',
+				texto: 'En Configuración, Pantalla, Animaciones: puedes seguir el ajuste del teléfono, verlas siempre o quitarlas siempre.',
 			},
 			{
 				texto: 'El tamaño del texto es el que elegiste en Android. También puedes ampliar la pantalla con dos dedos.',
@@ -210,7 +210,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				texto: 'La pantalla permanece encendida durante el entrenamiento. Esta opción está en Configuración, Sesión.',
 			},
 			{
-				texto: 'Inicio muestra un consejo de uso. En Configuración, Pantalla, puedes ocultarlo o hacer que se anuncie al entrar.',
+				texto: 'Kin es el personaje de los dibujos de los ejercicios. Lleva vincha deportiva y anteojos oscuros. En Inicio muestra el primer ejercicio de tu próxima sesión, y si ya entrenaste hoy aparece en reposo.',
 			},
 		],
 	},

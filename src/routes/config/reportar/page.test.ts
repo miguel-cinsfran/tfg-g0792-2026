@@ -69,6 +69,15 @@ describe('Pantalla Reportar un problema', () => {
 		expect(document.body.querySelector('textarea')?.id).toBe('reporte-que-paso');
 	});
 
+	it('el rótulo del campo es de bloque y deja 6 px hasta el campo', () => {
+		instancia = mount(PaginaReportar, { target: document.body });
+		flushSync();
+
+		const etiqueta = document.body.querySelector('label');
+		expect(etiqueta?.classList.contains('block')).toBe(true);
+		expect(etiqueta?.classList.contains('mb-1.5')).toBe(true);
+	});
+
 	it('el texto cambia al escribir y cada línea es su propio párrafo', () => {
 		instancia = mount(PaginaReportar, { target: document.body });
 		flushSync();
@@ -85,7 +94,7 @@ describe('Pantalla Reportar un problema', () => {
 
 		const lineas = lineasDelReporte();
 		expect(lineas.length).toBeGreaterThan(1);
-		expect(lineas[0]).toBe('Calistenia Accesible');
+		expect(lineas[0]).toBe('Kinalan');
 		expect(lineas).toContain('    at leer (perfil.ts:12:20)');
 		expect(lineas.every((linea) => !linea.includes('\n'))).toBe(true);
 		expect(titulo.closest('[aria-live]')).toBeNull();
@@ -115,7 +124,7 @@ describe('Pantalla Reportar un problema', () => {
 		expect(compartirMock).toHaveBeenCalledOnce();
 		const [texto, ahora] = compartirMock.mock.calls[0] as [string, number];
 		expect(texto).toContain('ERR-DB-READ');
-		expect(texto).toContain('Calistenia Accesible');
+		expect(texto).toContain('Kinalan');
 		const titulo = [...document.querySelectorAll('h2')].find(
 			(h) => h.textContent === R.encabezado
 		) as HTMLHeadingElement;

@@ -1,31 +1,48 @@
 import { describe, it, expect } from 'vitest';
 import { M } from './ui';
 
-describe('M.progreso - línea del historial', () => {
-	// La única entrada del historial con lógica real: compone nombre,
-	// series y valores con la unidad que trae el catálogo.
-	it('lineaHistorial: series iguales, distintas, incompletas y sin unidad', () => {
-		expect(M.progreso.lineaHistorial('Flexiones', 3, 3, [12, 12, 12], 'repeticiones')).toBe(
-			'Flexiones: 3 series de 12 repeticiones',
+describe('M.progreso - líneas del historial', () => {
+	it('lineaTipoDuracion compone el tipo, la duración y la interrupción', () => {
+		expect(M.progreso.lineaTipoDuracion('Tren inferior', 24, false)).toBe(
+			'Tren inferior, 24 minutos',
 		);
-		expect(M.progreso.lineaHistorial('Flexiones', 3, 3, [10, 10, 9], 'repeticiones')).toBe(
-			'Flexiones: 10, 10 y 9 repeticiones',
+		expect(M.progreso.lineaTipoDuracion('tren inferior', 24, true)).toBe(
+			'tren inferior, 24 minutos, interrumpida por dolor',
 		);
-		expect(M.progreso.lineaHistorial('Flexiones', 3, 1, [10], 'repeticiones')).toBe(
-			'Flexiones: 10 repeticiones, 1 de 3 series',
+		expect(M.progreso.lineaTipoDuracion('Cuerpo completo', 0, false)).toBe(
+			'Cuerpo completo, menos de 1 minuto',
 		);
-		expect(M.progreso.lineaHistorial('Flexiones', 3, 0, [], 'repeticiones')).toBe(
-			'Flexiones: 0 de 3 series',
+	});
+
+	it('resumenSesionHistorial usa la misma línea detrás de la fecha', () => {
+		expect(M.progreso.resumenSesionHistorial('Jueves 18 de diciembre', 'tren inferior', 24, false)).toBe(
+			`Jueves 18 de diciembre, ${M.progreso.lineaTipoDuracion('tren inferior', 24, false)}`,
 		);
-		expect(M.progreso.lineaHistorial('Plancha', 3, 3, [30, 30, 30], 'segundos')).toBe(
-			'Plancha: 3 series de 30 segundos',
+		expect(M.progreso.resumenSesionHistorial('Jueves 18 de diciembre', 'tren inferior', 24, true)).toBe(
+			'Jueves 18 de diciembre, tren inferior, 24 minutos, interrumpida por dolor',
 		);
-		expect(M.progreso.lineaHistorial('Plancha', 1, 1, [1], 'segundos')).toBe(
-			'Plancha: 1 serie de 1 segundo',
+	});
+
+	it('serie y cantidadSerie: unidad del catálogo y número solo sin catálogo', () => {
+		expect(M.progreso.serie(1, M.progreso.cantidadSerie(12, 'repeticiones'))).toBe(
+			'Serie 1: 12 repeticiones',
 		);
-		expect(M.progreso.lineaHistorial('Sin catálogo', 2, 2, [8, 8], null)).toBe(
-			'Sin catálogo: 2 series de 8',
+		expect(M.progreso.serie(2, M.progreso.cantidadSerie(30, 'segundos'))).toBe(
+			'Serie 2: 30 segundos',
 		);
+		expect(M.progreso.cantidadSerie(1, 'repeticiones')).toBe('1 repetición');
+		expect(M.progreso.cantidadSerie(1, 'segundos')).toBe('1 segundo');
+		expect(M.progreso.cantidadSerie(8, null)).toBe('8');
+		expect(M.progreso.serie(3, M.progreso.sinCompletar)).toBe('Serie 3: sin completar');
+	});
+
+	it('dolorZonas enumera las zonas en minúscula', () => {
+		expect(M.progreso.dolorZonas(['Rodillas', 'Tobillos'])).toBe('Dolor: rodillas y tobillos.');
+	});
+
+	it('el texto del identificador ausente nombra el historial', () => {
+		expect(M.progreso.tituloNoEncontrado).toBe('Sesión no encontrada');
+		expect(M.progreso.textoNoEncontrado).toBe('Esta sesión no está en el historial.');
 	});
 });
 
@@ -39,7 +56,7 @@ describe('M.progreso.resumenSesionHistorial - duración corta', () => {
 
 describe('M.inicio - resumen de la próxima sesión', () => {
 	it('dice "unos" en vez de la tilde', () => {
-		expect(M.inicio.proximaSesionResumen('Cuerpo completo', 5, 1800)).toBe(
+		expect(M.inicio.proximaSesionResumen('Cuerpo completo', 5, 30)).toBe(
 			'Cuerpo completo, 5 ejercicios, unos 30 minutos'
 		);
 	});
@@ -90,11 +107,11 @@ describe('M.perfil.resumen - lineas del plan', () => {
 	});
 
 	it('duracion: minutos con coma de formato horario', () => {
-		expect(M.perfil.resumen.duracion(30)).toBe('Duración: 30 minutos');
+		expect(M.perfil.resumen.duracion(30)).toBe('Duración: hasta 30 minutos');
 	});
 
 	it('duracion: otro valor con el mismo formato', () => {
-		expect(M.perfil.resumen.duracion(45)).toBe('Duración: 45 minutos');
+		expect(M.perfil.resumen.duracion(45)).toBe('Duración: hasta 45 minutos');
 	});
 
 	it('equipo: con o sin barra ni anclaje', () => {
@@ -111,16 +128,16 @@ describe('M.perfil.resumen - lineas del plan', () => {
 describe('M.onboarding.resumen.patronDebil - lenguaje llano', () => {
 	it('PUSH se lee empujar y CORE se lee abdomen', () => {
 		expect(M.onboarding.resumen.patronDebil('PUSH')).toBe(
-			'Empujar (flexiones). Sus ejercicios se eligen según esa prueba, no según tu nivel.'
+			'Empujar (flexiones). Sus ejercicios se eligen según su propia prueba, no según tu nivel general.'
 		);
 		expect(M.onboarding.resumen.patronDebil('CORE')).toBe(
-			'Abdomen (plancha). Sus ejercicios se eligen según esa prueba, no según tu nivel.'
+			'Abdomen (plancha). Sus ejercicios se eligen según su propia prueba, no según tu nivel general.'
 		);
 	});
 
 	it('PULL se lee tirar', () => {
 		expect(M.onboarding.resumen.patronDebil('PULL')).toBe(
-			'Tirar (remo). Sus ejercicios se eligen según esa prueba, no según tu nivel.'
+			'Tirar (remo). Sus ejercicios se eligen según su propia prueba, no según tu nivel general.'
 		);
 	});
 });
@@ -206,7 +223,7 @@ describe('M.onboarding.resumen - lineas del alta', () => {
 
 	it('planResumen y primeraSesion componen dias, duracion y nombres', () => {
 		expect(M.onboarding.resumen.planResumen(3, '30 minutos')).toBe(
-			'3 días por semana, sesiones de 30 minutos.'
+			'3 días por semana, sesiones de hasta 30 minutos.'
 		);
 		expect(M.onboarding.resumen.primeraSesion('cuerpo completo', 'Flexiones, Sentadillas')).toBe(
 			'Primera sesión, cuerpo completo: Flexiones, Sentadillas.'
@@ -226,11 +243,18 @@ describe('M.perfil.resumen.imcValor - decimal con coma', () => {
 
 describe('M.biblioteca - fuera del plan', () => {
 	it('por anclaje dice la causa', () => {
-		expect(M.biblioteca.fueraPorAnclaje).toBe('No incluido en tu plan: requiere barra o anclaje');
+		expect(M.biblioteca.fueraPorAnclaje).toBe('Fuera de tu plan: requiere barra o anclaje');
 	});
 
 	it('por dolor nombra las zonas que toca', () => {
-		expect(M.biblioteca.fueraPorDolor('muñecas')).toBe('No incluido en tu plan: involucra muñecas');
+		expect(M.biblioteca.fueraPorDolor('muñecas')).toBe('Fuera de tu plan: involucra muñecas');
+	});
+
+	it('la pausa pone la relación antes del nivel', () => {
+		expect(M.biblioteca.nivelDeEjercicio('principiante', true)).toBe(
+			'En pausa por dolor, nivel principiante',
+		);
+		expect(M.biblioteca.nivelDeEjercicio('principiante', false)).toBe('Nivel principiante');
 	});
 });
 
@@ -312,5 +336,90 @@ describe('datos informados con rótulo y valor', () => {
 		expect(M.sesion.progresoCierre(1, 3)).toBe('Días entrenados esta semana: 1 de 3');
 		expect(M.sesion.rachaCierreSemanaCompleta(2)).toBe('Semana completa. Racha: 2 semanas');
 		expect(M.configuracion.dolor.sinBloqueados).toBe('No hay ejercicios en pausa');
+	});
+});
+
+describe('M.biblioteca - relación del ejercicio con la persona', () => {
+	it('la etiqueta breve y el nivel componen la segunda línea de la lista', () => {
+		expect(M.biblioteca.etiquetaRelacion.actual).toBe('Variante actual');
+		expect(M.biblioteca.etiquetaRelacion.anterior_superada).toBe('Superada');
+		expect(M.biblioteca.etiquetaRelacion.siguiente).toBe('Siguiente variante');
+		expect(M.biblioteca.etiquetaRelacion.mas_adelante).toBe('Más adelante');
+		expect(M.biblioteca.relacionConNivel('Variante actual', 'principiante')).toBe(
+			'Variante actual, nivel principiante',
+		);
+		expect(M.biblioteca.nombreFila('Flexión de rodillas', 'Variante actual, nivel principiante')).toBe(
+			'Flexión de rodillas, variante actual, nivel principiante',
+		);
+	});
+
+	it('el detalle nombra la relación con nombres concretos', () => {
+		expect(M.biblioteca.relacionActual('Flexión estándar')).toBe(
+			'Es tu variante actual de este movimiento. La app propone pasar a Flexión estándar cuando completas todas las series con margen en dos chequeos semanales seguidos.',
+		);
+		expect(M.biblioteca.relacionActualExtremo).toBe(
+			'Es tu variante actual de este movimiento y la más exigente de la cadena.',
+		);
+		expect(M.biblioteca.relacionSuperada('Flexión de rodillas')).toBe(
+			'Es anterior a tu variante actual, Flexión de rodillas.',
+		);
+		expect(M.biblioteca.relacionSiguiente('Flexión de rodillas')).toBe(
+			'Es la siguiente después de tu variante actual, Flexión de rodillas.',
+		);
+		expect(M.biblioteca.relacionMasAdelante('Flexión de rodillas')).toBe(
+			'Está más adelante en la cadena. Tu variante actual es Flexión de rodillas.',
+		);
+		expect(M.biblioteca.relacionFueraEquipo).toBe(
+			'No está en tu plan porque requiere barra o anclaje.',
+		);
+		expect(M.biblioteca.relacionFueraDolor('rodillas')).toBe(
+			'No está en tu plan porque involucra rodillas, que marcaste con dolor al registrarte.',
+		);
+	});
+
+	it('bajar nombra la anterior y anuncia la variante actual nueva', () => {
+		expect(M.biblioteca.botonBajar('Flexión inclinada en superficie firme')).toBe(
+			'Bajar a Flexión inclinada en superficie firme',
+		);
+		expect(M.biblioteca.tituloBajar).toBe('Bajar de variante');
+		expect(
+			M.biblioteca.confirmarBajar(
+				'Flexión inclinada en superficie firme',
+				'Flexión de rodillas',
+			),
+		).toBe(
+			'Desde la próxima sesión, Flexión inclinada en superficie firme reemplaza a Flexión de rodillas.',
+		);
+		expect(M.biblioteca.anuncioBajar('Flexión inclinada en superficie firme')).toBe(
+			'Variante actual: Flexión inclinada en superficie firme.',
+		);
+		expect(M.biblioteca.tituloCadena).toBe('Variantes de este movimiento');
+		expect(M.biblioteca.esteEjercicio).toBe('este ejercicio');
+	});
+
+	it('pausa y reactivación dicen el dato sin repetir dolor', () => {
+		expect(M.biblioteca.bloqueadoPorDolor('rodillas')).toBe('En pausa por dolor en rodillas.');
+		expect(M.biblioteca.bloqueadoPorDolor(null)).toBe('En pausa por dolor.');
+		expect(M.biblioteca.fraseRevision('14 de enero')).toBe(
+			'El 14 de enero la app pregunta si la zona mejoró.',
+		);
+		expect(M.biblioteca.anuncioReactivado('Plancha abdominal')).toBe(
+			'Ejercicio reactivado: Plancha abdominal',
+		);
+	});
+});
+
+describe('M.sesion - cierre con el destino nombrado', () => {
+	it('las preguntas de variante nombran el destino y mantienen la primera frase', () => {
+		expect(
+			M.sesion.sugerenciaProgresionPregunta('Flexión estándar', 'Flexión en pica'),
+		).toBe('Flexión estándar resultó fácil. ¿Pasar a Flexión en pica desde la próxima sesión?');
+		expect(
+			M.sesion.sugerenciaRegresionPregunta('Flexión estándar', 'Flexión de rodillas'),
+		).toBe('Flexión estándar resultó difícil. ¿Pasar a Flexión de rodillas desde la próxima sesión?');
+	});
+
+	it('seguir nombra la variante, no el nivel', () => {
+		expect(M.sesion.sugerenciaProgresionBotonNo).toBe('Seguir con esta variante');
 	});
 });

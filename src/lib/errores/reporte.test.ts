@@ -22,7 +22,7 @@ function entrada(): ErrorGuardado {
 describe('armarReporte', () => {
 	it('lleva nombre de la app, versión, fecha en palabras y lo que pasó', () => {
 		const texto = armarReporte('Se trabó al guardar', [entrada()], AHORA, AGENTE);
-		expect(texto).toContain('Calistenia Accesible');
+		expect(texto).toContain('Kinalan');
 		expect(texto).toContain(paquete.version);
 		expect(texto).toContain('Fecha: 17 de diciembre de 2026, 1:01');
 		expect(texto).not.toContain(`Fecha: ${new Date(AHORA).toISOString()}`);

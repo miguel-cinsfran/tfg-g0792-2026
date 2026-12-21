@@ -106,7 +106,7 @@
 			type="button"
 			onclick={() => goto(resolve('/config'))}
 			aria-label={M.perfil.resumen.botonConfiguracion}
-			class="shrink-0 min-h-12 min-w-12 flex items-center justify-center rounded p-2 text-text-primary hover:bg-surface-alt focus-visible:outline focus-visible:outline-2 focus-visible:outline-acento"
+			class="min-h-12 min-w-12 flex items-center justify-center rounded-lg bg-surface-alt border border-border-strong text-text-primary transition-colors active:brightness-90 hover:text-acento active:text-acento hover:border-acento focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 focus-visible:ring-offset-surface touch-manipulation"
 		>
 			<Engranaje />
 		</button>

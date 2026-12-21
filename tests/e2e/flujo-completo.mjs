@@ -368,7 +368,7 @@ if ((await h1()) === 'Perfil') ok('la pestaña Perfil abre la pantalla Perfil');
 else fallo(`/config no muestra h1 Perfil (h1: "${await h1()}")`);
 if (await visible('Días por semana: 3')) ok('Perfil muestra los datos del usuario');
 else fallo('Perfil no muestra los días por semana');
-if (await visible('Duración: 45 minutos')) ok('Perfil muestra la duración de la sesión');
+if (await visible('Duración: hasta 45 minutos')) ok('Perfil muestra la duración de la sesión');
 else fallo('Perfil no muestra la duración de la sesión');
 await clickBoton('Configuración');
 await page.waitForTimeout(500);
@@ -408,7 +408,7 @@ const focoReportar = await page.evaluate(() => document.activeElement?.tagName =
 if ((await h1()) === TEXTOS.reportarTitulo && focoReportar)
 	ok('la pantalla de reporte abre con el foco en el título');
 else fallo(`el reporte no abrió con el foco en el título (h1: "${await h1()}")`);
-if (await visible(TEXTOS.encabezadoReporte) && await visible('Calistenia Accesible'))
+if (await visible(TEXTOS.encabezadoReporte) && await visible('Kinalan'))
 	ok('el reporte muestra el texto completo antes de compartir');
 else fallo('el reporte no muestra el texto completo');
 await clickBoton(TEXTOS.volverAtras);

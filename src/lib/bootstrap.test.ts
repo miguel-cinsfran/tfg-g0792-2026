@@ -3,6 +3,10 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { crearError } from '$lib/errores/crear';
+import { establecerCatalogo } from '$lib/catalogo/estado';
+import { ejercicioBase } from '../../tests/fixtures/ejercicio-base';
+import { estadoBase } from '../../tests/fixtures/estado-base';
+import { AHORA } from '../../tests/fixtures/ahora';
 
 // Mock popularCatalogo to control Zod success/fail
 const popularCatalogoMock = vi.fn();
@@ -10,10 +14,18 @@ vi.mock('$lib/catalogo/cargar', () => ({
 	popularCatalogo: (...args: unknown[]) => popularCatalogoMock(...args),
 }));
 
-// Mock obtenerPerfil
+// Mock obtenerPerfil y la escritura de la migración de variantes.
 const obtenerPerfilMock = vi.fn();
+const actualizarPerfilMock = vi.fn();
 vi.mock('$lib/db/perfil', () => ({
 	obtenerPerfil: (...args: unknown[]) => obtenerPerfilMock(...args),
+	actualizarPerfil: (...args: unknown[]) => actualizarPerfilMock(...args),
+}));
+
+// Mock de los estados que se leen al migrar un perfil viejo.
+const obtenerEstadosTodosMock = vi.fn();
+vi.mock('$lib/db/estado', () => ({
+	obtenerEstadosTodos: (...args: unknown[]) => obtenerEstadosTodosMock(...args),
 }));
 
 // Mock db.perfil.count via mocking the db module
@@ -25,12 +37,6 @@ vi.mock('$lib/db/db', () => ({
 vi.mock('$lib/perf', () => ({
 	marcar: vi.fn(() => 0),
 	medir: vi.fn(),
-}));
-
-// Mock de prepararConsejoDelArranque (no-op en tests)
-const prepararConsejoMock = vi.fn();
-vi.mock('$lib/consejos/estado', () => ({
-	prepararConsejoDelArranque: (...args: unknown[]) => prepararConsejoMock(...args),
 }));
 
 import { db } from '$lib/db/db';
@@ -53,18 +59,21 @@ const perfilEjemplo = {
 	zonas_dolor_preexistente: [],
 	tiene_anclaje: false,
 	fecha_primera_sesion: null,
+	variantes_actuales: {},
 };
 
 describe('iniciarApp', () => {
 	beforeEach(() => {
 		popularCatalogoMock.mockReset();
 		obtenerPerfilMock.mockReset();
-		prepararConsejoMock.mockReset();
+		actualizarPerfilMock.mockReset();
+		obtenerEstadosTodosMock.mockReset().mockResolvedValue([]);
 		vi.mocked(db.perfil.count).mockReset();
 	});
 
 	afterEach(() => {
 		vi.clearAllMocks();
+		establecerCatalogo([]);
 	});
 
 	it('sin perfil guardado devuelve { perfil: null }', async () => {
@@ -113,6 +122,34 @@ describe('iniciarApp', () => {
 		await expect(iniciarApp()).rejects.toMatchObject({ code: 'ERR-BOOT-DEXIE' });
 	});
 
+	it('migra una sola vez las variantes al abrir con un perfil anterior', async () => {
+		vi.resetModules();
+		const { establecerCatalogo: establecer } = await import('$lib/catalogo/estado');
+		establecer([
+			ejercicioBase({ id: 'ej-base', patron: 'PUSH_H', progresion_id: 'ej-dificil' }),
+			ejercicioBase({ id: 'ej-dificil', patron: 'PUSH_H', regresion_id: 'ej-base' }),
+		]);
+		const sinVariantes = { ...perfilEjemplo, variantes_actuales: undefined };
+		popularCatalogoMock.mockReturnValue(undefined);
+		vi.mocked(db.perfil.count).mockResolvedValue(1);
+		obtenerPerfilMock.mockResolvedValue(sinVariantes);
+		obtenerEstadosTodosMock.mockResolvedValue([
+			estadoBase({ ejercicio_id: 'ej-base', fecha_ultimo_uso: AHORA }),
+		]);
+		try {
+			const { iniciarApp } = await import('$lib/bootstrap');
+			const result = await iniciarApp();
+			expect(result.perfil?.variantes_actuales).toEqual({ 'ej-base': 'ej-base' });
+			expect(actualizarPerfilMock).toHaveBeenCalledWith({
+				variantes_actuales: { 'ej-base': 'ej-base' },
+			});
+			await iniciarApp();
+			expect(actualizarPerfilMock).toHaveBeenCalledTimes(1);
+		} finally {
+			establecer([]);
+		}
+	});
+
 	it('la segunda llamada devuelve el perfil cacheado sin re-ejecutar', async () => {
 		vi.resetModules();
 		popularCatalogoMock.mockReturnValue(undefined);
@@ -124,8 +161,6 @@ describe('iniciarApp', () => {
 		expect(first).toEqual({ perfil: perfilEjemplo });
 		expect(second).toEqual({ perfil: perfilEjemplo });
 		expect(popularCatalogoMock).toHaveBeenCalledTimes(1);
-		expect(prepararConsejoMock).toHaveBeenCalledTimes(1);
-		expect(prepararConsejoMock).toHaveBeenCalledWith(perfilEjemplo);
 	});
 });
 

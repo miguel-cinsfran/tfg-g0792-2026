@@ -44,15 +44,15 @@
 <Cabecera onclick={volver}>
 	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.reportar.titulo}</h1>
 </Cabecera>
-<p>{M.configuracion.reportar.explicacion}</p>
+<p class="mt-2">{M.configuracion.reportar.explicacion}</p>
 <div class="mt-4">
-	<label id="etiqueta-reporte-campo" for="reporte-que-paso" aria-hidden="true">{M.configuracion.reportar.campo}</label>
+	<label id="etiqueta-reporte-campo" for="reporte-que-paso" aria-hidden="true" class="block mb-1.5">{M.configuracion.reportar.campo}</label>
 	<textarea id="reporte-que-paso" rows="6" bind:value={descripcion} aria-labelledby="etiqueta-reporte-campo"></textarea>
 </div>
 <div class="mt-4">
 	<Boton variante="primario" onclick={compartir} deshabilitado={compartiendo}>{M.configuracion.reportar.botonCompartir}</Boton>
 </div>
-<h2 class="mt-6 text-lg font-bold">{M.configuracion.reportar.encabezado}</h2>
+<h2 class="mt-6 font-bold">{M.configuracion.reportar.encabezado}</h2>
 {#each texto.split('\n') as linea, i (i)}
 	<p class="whitespace-pre-wrap break-words">{linea}</p>
 {/each}

@@ -8,7 +8,7 @@
 // se conserva la descarga como blob.
 
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const writeFileMock = vi.fn();
 const getUriMock = vi.fn();
@@ -36,7 +36,7 @@ import {
 	manejarCompartirReporte,
 } from './compartir';
 
-const AHORA = Date.UTC(2026, 5, 20, 12, 0, 0);
+const AHORA = new Date(2026, 5, 20, 12, 0, 0).getTime();
 
 beforeEach(() => {
 	writeFileMock.mockReset();
@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 describe('nombreArchivoExportacion', () => {
-	it('formato calistenia-{nombre}-{YYYY-MM-DD}.json con la fecha en UTC', () => {
+	it('formato calistenia-{nombre}-{YYYY-MM-DD}.json con la fecha local', () => {
 		expect(nombreArchivoExportacion('Miguel', AHORA)).toBe(
 			'calistenia-miguel-2026-06-20.json'
 		);
@@ -195,7 +195,7 @@ describe('manejarExportar - rama navegador (blob + descarga)', () => {
 });
 
 describe('manejarCompartirReporte', () => {
-	it('el nombre del reporte lleva la fecha UTC y extensión .txt', () => {
+	it('el nombre del reporte lleva la fecha local y extensión .txt', () => {
 		expect(nombreArchivoReporte(AHORA)).toBe('calistenia-reporte-2026-06-20.txt');
 	});
 
@@ -204,11 +204,11 @@ describe('manejarCompartirReporte', () => {
 		writeFileMock.mockResolvedValue({ uri: 'file:///cache/calistenia-reporte.txt' });
 		shareMock.mockResolvedValue({ activityType: undefined });
 
-		await manejarCompartirReporte('Calistenia Accesible\nVersión: 1.0.0', AHORA);
+		await manejarCompartirReporte('Kinalan\nVersión: 1.0.0', AHORA);
 
 		const opciones = writeFileMock.mock.calls[0][0] as { path: string; data: string };
 		expect(opciones.path).toBe('calistenia-reporte-2026-06-20.txt');
-		expect(opciones.data).toBe('Calistenia Accesible\nVersión: 1.0.0');
+		expect(opciones.data).toBe('Kinalan\nVersión: 1.0.0');
 		expect(shareMock.mock.calls[0][0]).toMatchObject({
 			title: 'calistenia-reporte-2026-06-20.txt',
 			url: 'file:///cache/calistenia-reporte.txt',
@@ -254,5 +254,30 @@ describe('manejarCompartirReporte', () => {
 		spyElemento.mockRestore();
 		spyUrl.mockRestore();
 		spyRevoke.mockRestore();
+	});
+});
+
+describe('Fecha del teléfono en el nombre del archivo', () => {
+	const zonaOriginal = process.env.TZ;
+
+	beforeEach(() => {
+		process.env.TZ = 'America/Asuncion';
+	});
+
+	afterEach(() => {
+		if (zonaOriginal === undefined) delete process.env.TZ;
+		else process.env.TZ = zonaOriginal;
+	});
+
+	it('a las diez de la noche lleva el día local, no el de UTC', () => {
+		// UTC: 21 de junio a la una. Local: 20 de junio a las veintidós.
+		const ahora = Date.UTC(2026, 5, 21, 1, 0, 0);
+		expect(new Date(ahora).getUTCDate()).toBe(21);
+		expect(new Date(ahora).getDate()).toBe(20);
+
+		expect(nombreArchivoExportacion('Miguel', ahora)).toBe(
+			'calistenia-miguel-2026-06-20.json'
+		);
+		expect(nombreArchivoReporte(ahora)).toBe('calistenia-reporte-2026-06-20.txt');
 	});
 });

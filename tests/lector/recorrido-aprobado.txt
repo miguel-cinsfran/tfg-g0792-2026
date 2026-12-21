@@ -13,7 +13,6 @@ Acciones disponible, usa Tocar con 3 dedos para verlo
 Antes de empezar
 Atrás
 Ayuda
-Calistenia Accesible
 Cancelar
 Configuración
 Continuar
@@ -48,6 +47,7 @@ Hoy corresponde la revisión semanal. Al terminar cada ejercicio hay una pregunt
 Iniciar
 Iniciar mi primer entrenamiento
 Inicio listo
+Kinalan
 Mostrando Teclado numérico
 Obligatorio
 Perfil

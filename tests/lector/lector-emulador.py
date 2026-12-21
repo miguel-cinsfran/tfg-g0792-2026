@@ -47,7 +47,7 @@ POWERSHELL = "powershell.exe"
 AVD = "tesis-lector-root"
 SERIE = "emulator-5554"
 PUERTO = SERIE.split("-")[-1]
-PAQUETE = "com.miguelinsfran.calistenia"
+PAQUETE = "com.miguelinsfran.kinalan"
 LECTORES = {
     "talkback": ("com.google.android.marvin.talkback/"
                  "com.google.android.marvin.talkback.TalkBackService", 56),

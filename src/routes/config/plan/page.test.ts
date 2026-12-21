@@ -3,10 +3,16 @@
 // Página /config/plan: recibe las filas del plan y la evaluación.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import 'fake-indexeddb/auto';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaPlan from './+page.svelte';
 import type { Perfil } from '$lib/motor/schema';
 import { M } from '$lib/mensajes/ui';
+import { popularCatalogo } from '$lib/catalogo/cargar';
+import { obtenerCatalogo } from '$lib/catalogo/estado';
+import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
+import { AHORA } from '../../../../tests/fixtures/ahora';
+import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 
 const estadoMock = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
@@ -79,10 +85,17 @@ describe('Pagina Tu plan', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		localStorage.clear();
+		popularCatalogo(catalogoRaw);
 		estadoMock.gotoMock.mockReset();
 		estadoMock.actualizarPerfilMock.mockReset();
 		estadoMock.perfil.dias_semana = 3;
 		estadoMock.perfil.duracion_sesion_min = 30;
+		estadoMock.perfil.nivel_experiencia = 'principiante';
+		estadoMock.perfil.tiene_anclaje = true;
+		estadoMock.perfil.evaluacion_por_patron = {
+			PUSH: 'principiante', PULL: 'principiante',
+			LEGS: 'principiante', CORE: 'principiante',
+		};
 	});
 
 	afterEach(() => {
@@ -95,6 +108,20 @@ describe('Pagina Tu plan', () => {
 		);
 		expect(fila, 'existe la fila de días').not.toBeUndefined();
 		return fila as HTMLButtonElement;
+	}
+
+	function filaDuracion(): HTMLButtonElement {
+		const fila = [...document.querySelectorAll('button.fila-configuracion')].find((b) =>
+			(b.getAttribute('aria-label') ?? '').startsWith(M.configuracion.indice.plan.duracion)
+		);
+		expect(fila, 'existe la fila de duración').not.toBeUndefined();
+		return fila as HTMLButtonElement;
+	}
+
+	function descripcionDe(valor: string): string {
+		const input = document.querySelector(`input[value="${valor}"]`) as HTMLInputElement | null;
+		const etiqueta = input?.closest('label');
+		return (etiqueta?.querySelector('div.text-sm')?.textContent ?? '').trim();
 	}
 
 	it('tiene h1 Tu plan y las seis filas', () => {
@@ -133,6 +160,27 @@ describe('Pagina Tu plan', () => {
 		expect(fila.getAttribute('aria-label')).toBe('Objetivo: Fuerza');
 	});
 
+	it.each([
+		['días', filaDias, M.configuracion.disponibilidad.eligeLosDias],
+		['duración', filaDuracion, M.configuracion.disponibilidad.duracionSesion]
+	])('la ventana de %s dice su título una sola vez y el grupo toma ese nombre', (_nombre, abrir, frase) => {
+		instancia = mount(PaginaPlan, { target: document.body });
+		flushSync();
+		abrir().click();
+		flushSync();
+
+		const dialogo = document.querySelector('[role="dialog"]') as HTMLElement;
+		const titulos = [...dialogo.querySelectorAll('h1, h2, legend, p')].filter(
+			(n) => (n.textContent ?? '').trim() === frase
+		);
+		expect(titulos).toHaveLength(1);
+		expect(titulos[0].tagName).toBe('H2');
+		expect(dialogo.querySelector('legend')).toBeNull();
+		const grupo = dialogo.querySelector('fieldset') as HTMLElement;
+		expect(grupo.getAttribute('aria-labelledby')).toBe(titulos[0].id);
+		expect(document.activeElement).toBe(titulos[0]);
+	});
+
 	it('elegir 4 dias aplica, cierra, actualiza la fila y devuelve el foco', async () => {
 		const polite = document.createElement('div');
 		polite.id = 'live-polite';
@@ -158,5 +206,58 @@ describe('Pagina Tu plan', () => {
 		await vi.waitFor(() => {
 			expect(document.activeElement).toBe(fila);
 		});
+	});
+
+	it('la fila de duración se lee con la palabra hasta y sigue siendo una sola parada', () => {
+		estadoMock.perfil.duracion_sesion_min = 45;
+		instancia = mount(PaginaPlan, { target: document.body });
+		flushSync();
+
+		const fila = filaDuracion();
+		expect(fila.getAttribute('aria-label')).toBe('Duración: hasta 45 minutos');
+		expect(fila.textContent).toContain('Hasta 45 minutos');
+		expect(document.querySelectorAll('button.fila-configuracion').length).toBe(6);
+	});
+
+	it('cada duración anuncia cuánto duraría la próxima sesión con esa opción', async () => {
+		Object.assign(estadoMock.perfil, {
+			dias_semana: 5,
+			duracion_sesion_min: 45,
+			nivel_experiencia: 'intermedio',
+			tiene_anclaje: true,
+			evaluacion_por_patron: {
+				PUSH: 'intermedio', PULL: 'intermedio',
+				LEGS: 'intermedio', CORE: 'intermedio',
+			},
+		});
+		instancia = mount(PaginaPlan, { target: document.body });
+		flushSync();
+		filaDuracion().click();
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(descripcionDe('20'), 'la descripción cargó').not.toBe('');
+			for (const minutos of [20, 30, 45]) {
+				const vista = obtenerVistaPrevia(
+					{ ...estadoMock.perfil, duracion_sesion_min: minutos },
+					[], [], null, [...obtenerCatalogo()], AHORA,
+				);
+				const esperado = M.configuracion.disponibilidad.descripcionDuracion(
+					redondearMinutos(vista.duracionEstimadaSeg),
+				);
+				expect(descripcionDe(String(minutos)), `opción de ${minutos} minutos`).toBe(esperado);
+			}
+		});
+		for (const minutos of [20, 30, 45]) {
+			expect(descripcionDe(String(minutos)), `frase de ${minutos}`).toMatch(
+				/^Tu próxima sesión duraría unos \d+ minutos\.$/,
+			);
+		}
+
+		const input = document.querySelector('input[value="45"]') as HTMLInputElement;
+		const ids = (input.getAttribute('aria-labelledby') ?? '').split(' ');
+		expect(ids).toHaveLength(2);
+		expect(document.getElementById(ids[0])?.textContent).toContain('45 minutos por sesión');
+		expect(document.getElementById(ids[1])?.textContent?.trim()).toBe(descripcionDe('45'));
 	});
 });

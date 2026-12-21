@@ -98,7 +98,7 @@ describe('Perfil - Tu plan', () => {
 		expect(texto()).toContain('Nombre: Persona de prueba');
 		expect(texto()).toContain('Objetivo: Hipertrofia');
 		expect(texto()).toContain('Días por semana: 3');
-		expect(texto()).toContain('Duración: 30 minutos');
+		expect(texto()).toContain('Duración: hasta 30 minutos');
 		expect(texto()).toContain('Nivel: Principiante');
 		expect(texto()).toContain('Equipo: con barra o anclaje');
 		expect(texto()).not.toContain('barra o un anclaje');

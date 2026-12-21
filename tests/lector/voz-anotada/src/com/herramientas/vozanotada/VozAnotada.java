@@ -22,8 +22,10 @@ public class VozAnotada extends TextToSpeechService {
     private static final String ETIQUETA = "VozAnotada";
     private static final int MUESTREO = 16000;
     private static final int TROZO_MS = 20;
-    // Una voz de lector a velocidad media dice unos 14 caracteres por segundo.
-    private static final int MS_POR_CARACTER = 70;
+    // Cada dígito cuenta como seis letras: al leer cifras la voz se detiene
+    // más que en una letra, y contarlas como una deja el carril corto.
+    private static final int MS_POR_LETRA = 80;
+    private static final int LETRAS_POR_DIGITO = 6;
     private static final int MS_MINIMO = 300;
 
     private volatile boolean detenida = false;
@@ -50,6 +52,14 @@ public class VozAnotada extends TextToSpeechService {
         detenida = true;
     }
 
+    private static long duracionDe(String texto) {
+        int letras = 0;
+        for (int i = 0; i < texto.length(); i++) {
+            letras += Character.isDigit(texto.charAt(i)) ? LETRAS_POR_DIGITO : 1;
+        }
+        return Math.max(MS_MINIMO, (long) letras * MS_POR_LETRA);
+    }
+
     @Override
     protected void onSynthesizeText(SynthesisRequest pedido, SynthesisCallback respuesta) {
         detenida = false;
@@ -57,7 +67,7 @@ public class VozAnotada extends TextToSpeechService {
         String texto = crudo == null ? "" : crudo.toString().replace('\n', ' ');
         Log.i(ETIQUETA, texto);
         respuesta.start(MUESTREO, AudioFormat.ENCODING_PCM_16BIT, 1);
-        long duracion = Math.max(MS_MINIMO, (long) texto.length() * MS_POR_CARACTER);
+        long duracion = duracionDe(texto);
         byte[] trozo = new byte[Math.min(MUESTREO * TROZO_MS / 1000 * 2, respuesta.getMaxBufferSize())];
         long inicio = SystemClock.uptimeMillis();
         while (SystemClock.uptimeMillis() - inicio < duracion) {

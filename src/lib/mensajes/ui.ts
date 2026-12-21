@@ -18,7 +18,6 @@ import {
 	formatearCantidad,
 	formatearDias,
 	formatearDuracionSesion,
-	formatearLineaHistorial,
 	formatearSemanas,
 	formatearTiempo
 } from './formato';
@@ -51,6 +50,13 @@ const FORMATO_DECIMAL_ES = new Intl.NumberFormat('es', {
 	maximumFractionDigits: 1,
 });
 
+function lineaTipoDuracion(tipo: string, minutos: number, canceladaPorDolor: boolean): string {
+	return `${tipo}, ${formatearDuracionSesion(minutos)}${canceladaPorDolor ? ', interrumpida por dolor' : ''}`;
+}
+
+const DESCRIPCION_CALI =
+	'Kin es el personaje de la app. Lleva vincha deportiva y anteojos oscuros, como los que usan muchas personas ciegas.';
+
 export const M = {
 	sesion,
 
@@ -76,42 +82,59 @@ export const M = {
 
 	biblioteca: {
 		titulo: 'Ejercicios',
-		// Cambio de variante: vive en el detalle del ejercicio porque
-		// afecta la PRÓXIMA sesión, no la de hoy.
-		tituloVariantes: 'Cambiar de variante',
-		botonVarianteDificil: 'Pasar a la variante más difícil desde la próxima sesión',
-		botonVarianteFacil: 'Volver a la variante más fácil desde la próxima sesión',
-		extremoDificil: 'Es la variante más difícil disponible.',
-		extremoFacil: 'Es la variante más fácil disponible.',
-		confirmarCambio: (nombre: string) =>
-			`Cambiar a ${nombre}. El cambio se aplica desde la próxima sesión.`,
-		cambioHecho: (nombre: string) => `${nombre} se incluye en tu próxima sesión.`,
+		// La relación se dice con la misma etiqueta en la lista, en el
+		// párrafo del detalle y en cada fila de la cadena.
+		etiquetaRelacion: {
+			actual: 'Variante actual',
+			anterior_superada: 'Superada',
+			siguiente: 'Siguiente variante',
+			mas_adelante: 'Más adelante',
+		},
+		relacionConNivel: (relacion: string, nivel: string) =>
+			`${relacion}, nivel ${nivel}`,
+		relacionActual: (siguiente: string) =>
+			`Es tu variante actual de este movimiento. La app propone pasar a ${siguiente} cuando completas todas las series con margen en dos chequeos semanales seguidos.`,
+		relacionActualExtremo:
+			'Es tu variante actual de este movimiento y la más exigente de la cadena.',
+		relacionSuperada: (actual: string) => `Es anterior a tu variante actual, ${actual}.`,
+		relacionSiguiente: (actual: string) =>
+			`Es la siguiente después de tu variante actual, ${actual}.`,
+		relacionMasAdelante: (actual: string) =>
+			`Está más adelante en la cadena. Tu variante actual es ${actual}.`,
+		relacionFueraEquipo: 'No está en tu plan porque requiere barra o anclaje.',
+		relacionFueraDolor: (zonas: string) =>
+			`No está en tu plan porque involucra ${zonas}, que marcaste con dolor al registrarte.`,
+		tituloBajar: 'Bajar de variante',
+		botonBajar: (destino: string) => `Bajar a ${destino}`,
+		confirmarBajar: (destino: string, actual: string) =>
+			`Desde la próxima sesión, ${destino} reemplaza a ${actual}.`,
+		botonConfirmarBajar: 'Bajar',
+		anuncioBajar: (destino: string) => `Variante actual: ${destino}.`,
+		tituloCadena: 'Variantes de este movimiento',
+		esteEjercicio: 'este ejercicio',
 		nivelDeEjercicio: (nivel: string, enPausa: boolean) =>
-			`Nivel ${nivel}${enPausa ? ', en pausa por dolor' : ''}`,
-		// El nombre accesible repite lo visible en el mismo orden; solo
-		// baja la inicial de "nivel" porque va detrás de una coma.
+			enPausa ? `En pausa por dolor, nivel ${nivel}` : `Nivel ${nivel}`,
+		// El nombre accesible repite lo visible; solo baja la inicial,
+		// porque va detrás de una coma.
 		nombreFila: (nombre: string, visible: string) =>
-			`${nombre}, ${visible.replace(/^Nivel /, 'nivel ')}`,
+			`${nombre}, ${visible.charAt(0).toLowerCase()}${visible.slice(1)}`,
 		// Segunda línea cuando el perfil deja el ejercicio fuera: la
 		// causa visible y leible por el lector.
-		fueraPorAnclaje: 'No incluido en tu plan: requiere barra o anclaje',
-		fueraPorDolor: (zonas: string) => `No incluido en tu plan: involucra ${zonas}`,
+		fueraPorAnclaje: 'Fuera de tu plan: requiere barra o anclaje',
+		fueraPorDolor: (zonas: string) => `Fuera de tu plan: involucra ${zonas}`,
 		// Las frases compuestas viven enteras acá: el lector las recorre
 		// de corrido, y partidas nadie puede revisar cómo suenan.
 		lineaNivel: (patron: string, nivel: Nivel) => `${patron}, nivel ${nivel}`,
-		bloqueadoPorDolor: (razon: string | null) =>
-			razon
-				? `Este ejercicio está en pausa por dolor (${razon.toLowerCase()}).`
-				: 'Este ejercicio está en pausa por dolor.',
-		fraseRevision: (fecha: string) => `Fecha de revisión: ${fecha}.`,
-		anuncioReactivado: (nombre: string) => `${nombre} reactivado`,
+		bloqueadoPorDolor: (zonas: string | null) =>
+			zonas ? `En pausa por dolor en ${zonas.toLowerCase()}.` : 'En pausa por dolor.',
+		fraseRevision: (fecha: string) => `El ${fecha} la app pregunta si la zona mejoró.`,
+		anuncioReactivado: (nombre: string) => `Ejercicio reactivado: ${nombre}`,
 		// Reactivación de un ejercicio bloqueado por dolor.
 		botonReactivar: 'Reactivar ahora',
 		tituloReactivar: 'Reactivar ejercicio',
 		confirmarReactivar: 'El ejercicio vuelve a incluirse en tus sesiones.',
 		botonRehabilitar: 'Sí, reactivar',
 		cancelar: 'Cancelar',
-		botonConfirmarCambio: 'Confirmar cambio',
 		// Respaldo del título cuando el id no está en el catálogo.
 		tituloRespaldo: 'Ejercicio',
 		tituloNoEncontrado: 'Ejercicio no encontrado',
@@ -139,26 +162,26 @@ export const M = {
 		// La duración pasa por formatearDuracionSesion para que una sesión
 		// corta no se lea "0 segundos", y el verbo de la cancelación es el
 		// mismo que usan el anuncio y el encabezado del cierre de sesión.
+		lineaTipoDuracion,
 		resumenSesionHistorial: (
 			fecha: string,
 			tipo: string,
 			minutos: number,
 			canceladaPorDolor: boolean
-		) =>
-			`${fecha}, ${tipo}, ${formatearDuracionSesion(minutos)}${canceladaPorDolor ? ', interrumpida por dolor' : ''}`,
+		) => `${fecha}, ${lineaTipoDuracion(tipo, minutos, canceladaPorDolor)}`,
 		// Reemplazo cuando un ejercicio del historial dejó de estar en el
 		// catálogo: el id técnico ('ej-001-...') se deletrea sin sentido
 		// en lector de pantalla.
 		ejercicioNoDisponible: 'Ejercicio no disponible',
 		// La unidad llega de medido_en; null es un ejercicio que ya no
 		// está en el catálogo, al que no se le puede atribuir unidad.
-		lineaHistorial: (
-			nombre: string,
-			planificadas: number,
-			completadas: number,
-			reps: number[],
-			unidad: Unidad | null
-		) => formatearLineaHistorial(nombre, planificadas, completadas, reps, unidad),
+		cantidadSerie: (n: number, unidad: Unidad | null) =>
+			unidad === null ? String(n) : formatearCantidad(n, unidad),
+		serie: (numero: number, cantidad: string) => `Serie ${numero}: ${cantidad}`,
+		sinCompletar: 'sin completar',
+		dolorZonas: (zonas: string[]) => `Dolor: ${enlistar(zonas.map((z) => z.toLowerCase()))}.`,
+		tituloNoEncontrado: 'Sesión no encontrada',
+		textoNoEncontrado: 'Esta sesión no está en el historial.',
 		// Estados vacíos del contrato de voz: el dato se da con su rótulo.
 		sinRacha: 'Racha actual: ninguna',
 		sinSesiones: 'No hay sesiones',
@@ -174,8 +197,10 @@ export const M = {
 		botonCompletarRegistro: 'Completar registro',
 		// Card del ejercicio en pausa por dolor.
 		ejercicioEnPausaTitulo: '¿El dolor continúa?',
-		enPausa: (zona: string, ejercicio: string) =>
-			`Hace 28 días reportaste dolor en ${zona} con ${ejercicio}.`,
+		enPausa: (zona: string, ejercicio: string, dias: number | null) =>
+			dias === null
+				? `Reportaste dolor en ${zona} con ${ejercicio}.`
+				: `Hace ${dias} ${dias === 1 ? 'día' : 'días'} reportaste dolor en ${zona} con ${ejercicio}.`,
 		zonaSinDetalle: 'alguna zona',
 		botonSinDolor: 'Sin dolor',
 		botonSigueMolestando: 'El dolor continúa',
@@ -183,8 +208,15 @@ export const M = {
 		atencionTitulo: 'Atención',
 		atencionTexto: 'Si el dolor continúa, consulta a un médico antes de volver a entrenar.',
 		proximaSesionTitulo: 'Tu próxima sesión',
-		proximaSesionResumen: (tipo: string, ejercicios: number, duracionSegundos: number) =>
-			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, unos ${formatearTiempo(duracionSegundos)}`,
+		proximaSesionResumen: (tipo: string, ejercicios: number, minutos: number) =>
+			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, unos ${formatearTiempo(minutos * 60)}`,
+		nombreBotonCali: (ejercicio: string) => `Kin, ${ejercicio === '' ? 'descansando' : ejercicio}`,
+		descripcionCaliLista: (ejercicio: string) =>
+			`${DESCRIPCION_CALI} Ahora hace ${ejercicio}, el primero de tu próxima sesión.`,
+		descripcionCaliEnCurso: (ejercicio: string) =>
+			`${DESCRIPCION_CALI} Ahora hace ${ejercicio}, donde quedó tu sesión.`,
+		descripcionCaliDescansando: () =>
+			`${DESCRIPCION_CALI} Hoy ya entrenaste, así que está sentado descansando.`,
 		patronesSinPool: (patrones: string) =>
 			`Hoy no hay ejercicios de ${patrones} compatibles con tus zonas con dolor.`,
 		progresoTitulo: 'Progreso',
@@ -194,9 +226,6 @@ export const M = {
 		anuncioEjercicioHabilitado: 'Ejercicio reactivado',
 		anuncioRevisionReprogramada:
 			'La pausa se extendió 28 días. Si el dolor continúa, consulta a un médico.',
-		consejo: {
-			titulo: 'Consejo',
-		},
 	},
 
 	onboarding,
@@ -214,7 +243,7 @@ export const M = {
 			nombre: 'Nombre:',
 			objetivo: 'Objetivo:',
 			diasSemana: (n: number) => `Días por semana: ${n}`,
-			duracion: (minutos: number) => `Duración: ${formatearTiempo(minutos * 60)}`,
+			duracion: (minutos: number) => `Duración: hasta ${formatearTiempo(minutos * 60)}`,
 			nivel: 'Nivel:',
 			equipo: (tieneAnclaje: boolean) =>
 				tieneAnclaje ? 'Equipo: con barra o anclaje' : 'Equipo: sin barra ni anclaje',
@@ -298,8 +327,7 @@ export const M = {
 			posicionInicial: 'Posición inicial',
 			ejecucion: 'Ejecución',
 			referenciasPropioceptivas: 'Cómo comprobar la postura',
-			erroresComunes: 'Errores comunes',
-			clavesForma: 'Postura y errores comunes'
+			erroresComunes: 'Errores comunes'
 		},
 		progresoOnboarding: {
 			pasoDe: (paso: number, total: number) => `Paso ${paso} de ${total}`
