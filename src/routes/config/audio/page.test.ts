@@ -96,7 +96,7 @@ describe('página de Sonido y música: tema de sonidos', () => {
 		flushSync();
 
 		expect(temaSonidos()).toBe('tonos');
-		expect(muestraMock).toHaveBeenCalledWith('serie-completada', 'tonos');
+		expect(muestraMock).toHaveBeenCalledWith('listo', 'tonos');
 	});
 
 	it('el botón nuevo lleva a elegir qué sonidos suenan', () => {
@@ -111,6 +111,40 @@ describe('página de Sonido y música: tema de sonidos', () => {
 		flushSync();
 
 		expect(gotoMock).toHaveBeenCalledWith('/config/audio/sonidos');
+	});
+
+	it('Elegir sonidos es una fila con flecha decorativa que abre la misma ruta', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const boton = [...document.querySelectorAll('button.fila-configuracion')].find(
+			(b) => (b.textContent ?? '').trim() === M.configuracion.audio.elegirSonidos
+		) as HTMLButtonElement;
+		expect(boton, 'Elegir sonidos es una fila').toBeDefined();
+		const flecha = boton.querySelector('svg');
+		expect(flecha).not.toBeNull();
+		expect(flecha?.getAttribute('aria-hidden')).toBe('true');
+		boton.click();
+		flushSync();
+		expect(gotoMock).toHaveBeenCalledWith('/config/audio/sonidos');
+	});
+
+	it('los dos bloques se separan 40 px y adentro van a 16 px', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const bloques = [...document.body.children].filter(
+			(n) => n.tagName === 'DIV' && n.className.includes('mt-')
+		);
+		expect(bloques.length).toBe(2);
+		expect(bloques[0].className).toContain('mt-4');
+		expect(bloques[1].className).toContain('mt-10');
+		for (const bloque of bloques) {
+			expect(bloque.firstElementChild?.className).toContain('gap-4');
+		}
+		const grupos = [...document.querySelectorAll('fieldset')];
+		expect(grupos).toHaveLength(2);
+		for (const grupo of grupos) expect(grupo.className).toContain('m-0!');
 	});
 });
 
@@ -258,6 +292,21 @@ describe('página de Sonido y música: deslizadores de volumen', () => {
 			for (const visible of visibles) expect(visible.getAttribute('aria-hidden')).toBe('true');
 			expect(visibles[0]?.textContent).toBe(grupo);
 			expect(visibles[1]?.textContent?.trim()).toMatch(/^\d+ %$/);
+		}
+	});
+
+	it('el rótulo del volumen puede ocupar dos renglones y el valor no cede ni se parte', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		for (const indice of [0, 1]) {
+			const fila = deslizadores()[indice]!.previousElementSibling as HTMLElement;
+			const visibles = [...fila.querySelectorAll('span')] as HTMLElement[];
+			const [rotulo, valor] = visibles;
+			expect(rotulo!.className).toContain('min-w-0');
+			expect(rotulo!.className).not.toMatch(/shrink-0|whitespace-nowrap/);
+			expect(valor!.className).toContain('shrink-0');
+			expect(valor!.className).toContain('whitespace-nowrap');
 		}
 	});
 

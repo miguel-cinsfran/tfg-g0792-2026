@@ -1,6 +1,22 @@
 import { describe, it, expect } from 'vitest';
 import { siguienteSubvista, armarEventoCerrarSerie } from './fases';
 import type { Evento } from './fases';
+import type { SesionEnCurso } from '$lib/motor/schema';
+
+function sesionEn(indice: number, total: number, descanso?: 'transicion' | 'vuelta'): SesionEnCurso {
+	return {
+		tipo: 'FULL_BODY',
+		fecha_inicio: 0,
+		plan: Array.from({ length: total }, (_, i) => ({
+			ejercicio_id: `ej-${i}`, series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60,
+		})),
+		indice_ejercicio: indice,
+		indice_serie: 0,
+		ejecutados: [],
+		cancelada_por_dolor: false,
+		...(descanso === undefined ? {} : { descanso_pendiente: descanso }),
+	};
+}
 
 describe('siguienteSubvista', () => {
 	describe('cerrarSerie', () => {
@@ -12,7 +28,7 @@ describe('siguienteSubvista', () => {
 					tipo: 'cerrarSerie',
 					mostrarPreguntaEsfuerzo: true,
 					esFinDeSesion: false,
-					esUltimaSerieDelEjercicio: false,
+					descanso: 'ninguno',
 				}),
 			).toEqual({ tipo: 'ir-a', subvista: 'POST_SERIE' });
 		});
@@ -23,29 +39,40 @@ describe('siguienteSubvista', () => {
 					tipo: 'cerrarSerie',
 					mostrarPreguntaEsfuerzo: false,
 					esFinDeSesion: true,
-					esUltimaSerieDelEjercicio: false,
+					descanso: 'ninguno',
 				}),
 			).toEqual({ tipo: 'ir-a', subvista: 'CIERRE' });
 		});
 
-		it('EJERCICIO en la ultima serie del ejercicio con ejercicios restantes -> EJERCICIO', () => {
+		it('EJERCICIO sin descanso -> EJERCICIO', () => {
 			expect(
 				siguienteSubvista('EJERCICIO', {
 					tipo: 'cerrarSerie',
 					mostrarPreguntaEsfuerzo: false,
 					esFinDeSesion: false,
-					esUltimaSerieDelEjercicio: true,
+					descanso: 'ninguno',
 				}),
 			).toEqual({ tipo: 'ir-a', subvista: 'EJERCICIO' });
 		});
 
-		it('EJERCICIO en medio del ejercicio -> DESCANSO', () => {
+		it('EJERCICIO con descanso de vuelta -> DESCANSO', () => {
 			expect(
 				siguienteSubvista('EJERCICIO', {
 					tipo: 'cerrarSerie',
 					mostrarPreguntaEsfuerzo: false,
 					esFinDeSesion: false,
-					esUltimaSerieDelEjercicio: false,
+					descanso: 'vuelta',
+				}),
+			).toEqual({ tipo: 'ir-a', subvista: 'DESCANSO' });
+		});
+
+		it('EJERCICIO con descanso de transición -> DESCANSO', () => {
+			expect(
+				siguienteSubvista('EJERCICIO', {
+					tipo: 'cerrarSerie',
+					mostrarPreguntaEsfuerzo: false,
+					esFinDeSesion: false,
+					descanso: 'transicion',
 				}),
 			).toEqual({ tipo: 'ir-a', subvista: 'DESCANSO' });
 		});
@@ -54,14 +81,20 @@ describe('siguienteSubvista', () => {
 	describe('continuarPostSerie', () => {
 		it('POST_SERIE al fin de sesion -> CIERRE', () => {
 			expect(
-				siguienteSubvista('POST_SERIE', { tipo: 'continuarPostSerie', esFinDeSesion: true }),
+				siguienteSubvista('POST_SERIE', { tipo: 'continuarPostSerie', esFinDeSesion: true, descanso: 'ninguno' }),
 			).toEqual({ tipo: 'ir-a', subvista: 'CIERRE' });
 		});
 
 		it('POST_SERIE con ejercicios restantes -> EJERCICIO', () => {
 			expect(
-				siguienteSubvista('POST_SERIE', { tipo: 'continuarPostSerie', esFinDeSesion: false }),
+				siguienteSubvista('POST_SERIE', { tipo: 'continuarPostSerie', esFinDeSesion: false, descanso: 'ninguno' }),
 			).toEqual({ tipo: 'ir-a', subvista: 'EJERCICIO' });
+		});
+
+		it('POST_SERIE con descanso pendiente -> DESCANSO', () => {
+			expect(
+				siguienteSubvista('POST_SERIE', { tipo: 'continuarPostSerie', esFinDeSesion: false, descanso: 'vuelta' }),
+			).toEqual({ tipo: 'ir-a', subvista: 'DESCANSO' });
 		});
 	});
 
@@ -290,7 +323,7 @@ describe('siguienteSubvista', () => {
 				tipo: 'cerrarSerie',
 				mostrarPreguntaEsfuerzo: false,
 				esFinDeSesion: false,
-				esUltimaSerieDelEjercicio: false,
+				descanso: 'vuelta',
 			};
 			expect(siguienteSubvista('EJERCICIO', evento)).toEqual(siguienteSubvista('EJERCICIO', evento));
 		});
@@ -312,152 +345,54 @@ describe('siguienteSubvista', () => {
 });
 
 describe('armarEventoCerrarSerie', () => {
-	// Plan de 3 ejercicios (índices 0, 1, 2), cada uno de 2 series.
-	// El ejercicio "intermedio" es el de índice 1; el "último" es el 2.
+	// Los índices ya apuntan a la serie que viene cuando se arma el evento.
 	it('primera serie de un ejercicio intermedio, sesion normal', () => {
-		expect(
-			armarEventoCerrarSerie({
-				indiceEjercicio: 1,
-				totalEjercicios: 3,
-				serieCompletada: 1,
-				totalSeries: 2,
-				esChequeo: false,
-			}),
-		).toEqual({
+		expect(armarEventoCerrarSerie(sesionEn(1, 3), 1, 2, false)).toEqual({
 			tipo: 'cerrarSerie',
-			esUltimaSerieDelEjercicio: false,
 			esFinDeSesion: false,
 			mostrarPreguntaEsfuerzo: false,
+			descanso: 'ninguno',
 		});
 	});
 
-	it('ultima serie de un ejercicio intermedio, sesion normal', () => {
-		expect(
-			armarEventoCerrarSerie({
-				indiceEjercicio: 1,
-				totalEjercicios: 3,
-				serieCompletada: 2,
-				totalSeries: 2,
-				esChequeo: false,
-			}),
-		).toEqual({
+	it('el descanso pendiente llega al evento', () => {
+		expect(armarEventoCerrarSerie(sesionEn(1, 2, 'transicion'), 1, 2, false)).toEqual({
 			tipo: 'cerrarSerie',
-			esUltimaSerieDelEjercicio: true,
 			esFinDeSesion: false,
 			mostrarPreguntaEsfuerzo: false,
-		});
-	});
-
-	it('primera serie del ultimo ejercicio, sesion normal (el defecto)', () => {
-		expect(
-			armarEventoCerrarSerie({
-				indiceEjercicio: 2,
-				totalEjercicios: 3,
-				serieCompletada: 1,
-				totalSeries: 2,
-				esChequeo: false,
-			}),
-		).toEqual({
-			tipo: 'cerrarSerie',
-			esUltimaSerieDelEjercicio: false,
-			esFinDeSesion: false,
-			mostrarPreguntaEsfuerzo: false,
+			descanso: 'transicion',
 		});
 	});
 
 	it('ultima serie del ultimo ejercicio, sesion normal', () => {
-		expect(
-			armarEventoCerrarSerie({
-				indiceEjercicio: 2,
-				totalEjercicios: 3,
-				serieCompletada: 2,
-				totalSeries: 2,
-				esChequeo: false,
-			}),
-		).toEqual({
+		expect(armarEventoCerrarSerie(sesionEn(3, 3), 2, 2, false)).toEqual({
 			tipo: 'cerrarSerie',
-			esUltimaSerieDelEjercicio: true,
 			esFinDeSesion: true,
 			mostrarPreguntaEsfuerzo: false,
-		});
-	});
-
-	it('primera serie de un ejercicio intermedio, sesion de chequeo', () => {
-		expect(
-			armarEventoCerrarSerie({
-				indiceEjercicio: 1,
-				totalEjercicios: 3,
-				serieCompletada: 1,
-				totalSeries: 2,
-				esChequeo: true,
-			}),
-		).toEqual({
-			tipo: 'cerrarSerie',
-			esUltimaSerieDelEjercicio: false,
-			esFinDeSesion: false,
-			mostrarPreguntaEsfuerzo: false,
+			descanso: 'ninguno',
 		});
 	});
 
 	it('ultima serie de un ejercicio intermedio, sesion de chequeo', () => {
-		expect(
-			armarEventoCerrarSerie({
-				indiceEjercicio: 1,
-				totalEjercicios: 3,
-				serieCompletada: 2,
-				totalSeries: 2,
-				esChequeo: true,
-			}),
-		).toEqual({
+		expect(armarEventoCerrarSerie(sesionEn(2, 3), 2, 2, true)).toEqual({
 			tipo: 'cerrarSerie',
-			esUltimaSerieDelEjercicio: true,
 			esFinDeSesion: false,
 			mostrarPreguntaEsfuerzo: true,
-		});
-	});
-
-	it('primera serie del ultimo ejercicio, sesion de chequeo', () => {
-		expect(
-			armarEventoCerrarSerie({
-				indiceEjercicio: 2,
-				totalEjercicios: 3,
-				serieCompletada: 1,
-				totalSeries: 2,
-				esChequeo: true,
-			}),
-		).toEqual({
-			tipo: 'cerrarSerie',
-			esUltimaSerieDelEjercicio: false,
-			esFinDeSesion: false,
-			mostrarPreguntaEsfuerzo: false,
+			descanso: 'ninguno',
 		});
 	});
 
 	it('ultima serie del ultimo ejercicio, sesion de chequeo', () => {
-		expect(
-			armarEventoCerrarSerie({
-				indiceEjercicio: 2,
-				totalEjercicios: 3,
-				serieCompletada: 2,
-				totalSeries: 2,
-				esChequeo: true,
-			}),
-		).toEqual({
+		expect(armarEventoCerrarSerie(sesionEn(3, 3), 2, 2, true)).toEqual({
 			tipo: 'cerrarSerie',
-			esUltimaSerieDelEjercicio: true,
 			esFinDeSesion: true,
 			mostrarPreguntaEsfuerzo: true,
+			descanso: 'ninguno',
 		});
 	});
 
-	it('regresion: primera serie del ultimo ejercicio lleva a DESCANSO, no a CIERRE', () => {
-		const evento = armarEventoCerrarSerie({
-			indiceEjercicio: 2,
-			totalEjercicios: 3,
-			serieCompletada: 1,
-			totalSeries: 2,
-			esChequeo: false,
-		});
+	it('regresion: la primera serie del ultimo ejercicio con descanso lleva a DESCANSO, no a CIERRE', () => {
+		const evento = armarEventoCerrarSerie(sesionEn(2, 3, 'vuelta'), 1, 2, false);
 		expect(siguienteSubvista('EJERCICIO', evento)).toEqual({ tipo: 'ir-a', subvista: 'DESCANSO' });
 	});
 });

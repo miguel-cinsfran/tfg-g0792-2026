@@ -4,6 +4,7 @@
 import { M } from '$lib/mensajes/ui';
 import { formatearCantidad } from '$lib/mensajes/formato';
 import { obtenerEjercicio } from '$lib/catalogo/consultas';
+import { anuncioDeCuenta, fraseQueCabe } from './cuenta-hablada';
 import type { Unidad } from '$lib/mensajes/formato';
 import type { SesionEnCurso } from '$lib/motor/schema';
 
@@ -20,20 +21,12 @@ export type DatosSiguiente = {
 	unidad: Unidad;
 };
 
-export type SonidoDeFase =
-	| 'inicio-descanso'
-	| 'inicio-preparacion'
-	| 'inicio-serie'
-	| 'fin-descanso'
-	| null;
-
 // Series ya hechas y totales de la sesión tras registrar la serie. Las
-// hechas suman los ejercicios previos completos más el índice actual.
+// hechas suman lo completado de cada ejercicio, que con parejas y circuitos
+// ya no coincide con los índices en curso.
 export function contarSeriesDeSesion(sesion: SesionEnCurso): CuentaDeSeries {
 	const total = sesion.plan.reduce((acc, p) => acc + p.series, 0);
-	const hechas =
-		sesion.plan.slice(0, sesion.indice_ejercicio).reduce((acc, p) => acc + p.series, 0) +
-		sesion.indice_serie;
+	const hechas = sesion.ejecutados.reduce((acc, e) => acc + e.series_completadas, 0);
 	return { hechas, total };
 }
 
@@ -68,28 +61,68 @@ export function textoEnSerieSinNombre(datos: DatosSiguiente): string {
 	return `Serie ${datos.serie} de ${datos.total}, ${formatearCantidad(datos.cantidad, datos.unidad)}`;
 }
 
-// A los 15 s del descanso y al terminar: la serie siguiente del mismo
-// ejercicio, con repeticiones o con duración.
-export function textoLoQueSigue(datos: DatosSiguiente): string {
-	return M.sesion.avisoSiguienteSerie(
-		datos.nombre,
-		datos.serie,
-		datos.total,
-		datos.cantidad,
-		datos.unidad,
-	);
+// La frase de lo que sigue, única para los dos descansos: se nombra el
+// ejercicio al empezarlo y cada vez que la serie viene de otro ejercicio,
+// porque decir solo la serie haría creer que se repite el que se acabó.
+export function despuesDe(datos: DatosSiguiente, cambiaDeEjercicio = false): string {
+	return datos.serie === 1 || cambiaDeEjercicio
+		? M.sesion.despuesDeEjercicio(textoEnSerie(datos))
+		: M.sesion.despuesDe(
+				datos.serie,
+				datos.total,
+				formatearCantidad(datos.cantidad, datos.unidad),
+			);
+}
+
+// El aviso de entrada dura más de diez segundos y repetirlo enseguida cansa.
+const CORRIDOS_PARA_REPETIR = 30;
+
+// Lo que se dice en cada segundo del descanso. Los números finales van
+// aparte: tienen que caer en su segundo. Antes de los diez segundos
+// corridos solo suena la cuenta, para no cortar el aviso de entrada.
+export function avisoDelDescanso(
+	total: number,
+	restantes: number,
+	corridos: number,
+	siguiente: DatosSiguiente | null,
+	entreEjercicios = false,
+): string | null {
+	if (restantes >= 1 && restantes <= 5) return String(restantes);
+	if (corridos < 10) return null;
+	if (restantes === 20 && total >= 30 && siguiente !== null) {
+		if (entreEjercicios) {
+			if (corridos < CORRIDOS_PARA_REPETIR) return null;
+			// El aviso tiene que terminar antes del de los diez segundos.
+			return fraseQueCabe(
+				[
+					M.sesion.faltan20ConDespues(despuesDe(siguiente, entreEjercicios)),
+					M.sesion.faltan20SoloNombre(siguiente.nombre),
+				],
+				10_000,
+			);
+		}
+		return M.sesion.faltan20(
+			siguiente.serie,
+			siguiente.total,
+			formatearCantidad(siguiente.cantidad, siguiente.unidad),
+		);
+	}
+	if (restantes === 10) return M.sesion.faltan10;
+	return anuncioDeCuenta(total, restantes, { soloFinal: false });
 }
 
 // Serie intermedia: la serie y el descanso. La cantidad ejecutada entra
 // solo si difiere de la indicada. En un descanso corto lo que sigue va
-// en el mismo aviso.
+// en el mismo aviso, sin repetir el nombre del ejercicio.
 export function avisoAlEntrarDescanso(
 	serieCompletada: number,
 	totalSeries: number,
 	descansoSegundos: number,
 	siguiente: DatosSiguiente | null,
 	registro: { cantidad: number; indicada: number; unidad: Unidad } | null,
-): { texto: string; sonido: SonidoDeFase } {
+	entreEjercicios = false,
+	mismosMusculos = false,
+): string {
 	const cantidad =
 		registro === null
 			? undefined
@@ -99,16 +132,11 @@ export function avisoAlEntrarDescanso(
 	let texto = M.sesion.anuncioSerieConDescanso(
 		serieCompletada, totalSeries, descansoSegundos, cantidad,
 	);
-	if (descansoSegundos < 20 && siguiente !== null) texto += ` ${textoLoQueSigue(siguiente)}`;
-	return { texto, sonido: 'inicio-descanso' };
-}
-
-export function avisoAlSalirDescanso(
-	siguiente: DatosSiguiente,
-	yaSeDijo: boolean,
-): { texto: string | null; sonido: SonidoDeFase } {
-	return {
-		texto: yaSeDijo ? null : textoLoQueSigue(siguiente),
-		sonido: 'fin-descanso',
-	};
+	if (siguiente !== null && (entreEjercicios || descansoSegundos <= 30)) {
+		texto += ` ${despuesDe(siguiente, entreEjercicios)}`;
+		if (entreEjercicios && descansoSegundos > 30 && mismosMusculos) {
+			texto += ` ${M.sesion.mismosMusculos}`;
+		}
+	}
+	return texto;
 }

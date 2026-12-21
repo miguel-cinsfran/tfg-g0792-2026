@@ -8,10 +8,11 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
 	import { textoDeError } from '$lib/errores/texto';
-	import { M } from '$lib/mensajes/ui';
+	import { M, formatearDuracionSesion } from '$lib/mensajes/ui';
 	import { esSesionDeChequeo } from '$lib/motor/chequeo';
-	import { registrarReporte, buscarSustitutoDelReporte } from '$lib/sesion/reporte-dolor';
-	import { calcularDatosDeCierre } from '$lib/sesion/datos-de-cierre';
+	import { ejercicioDeUltimaSerie, duracionDescansoPendiente } from '$lib/motor/serie';
+	import { registrarReporte, buscarSustitutoDelReporte, type ResultadoReporte } from '$lib/sesion/reporte-dolor';
+	import { calcularDatosDeCierre, type SonidoDeCierre } from '$lib/sesion/datos-de-cierre';
 	import { recorrido } from '$lib/sesion/recorrido';
 	import { datosSiguientesDe, textoEnSerie, textoEnSerieSinNombre } from '$lib/sesion/anuncios-de-serie';
 	import { avisarSesion, limpiarAvisoSesion } from '$lib/sesion/aviso-de-sesion';
@@ -24,12 +25,13 @@
 	import { vibrar } from '$lib/haptica/vibrar';
 	import { sonar } from '$lib/sonido/reproducir';
 	import { anunciarError } from '$lib/errores/anunciar';
+	import { guardarError } from '$lib/errores/registro';
 	import {
 		obtenerSesion,
 		comenzar,
 		restaurar,
 		completarSerie,
-		siguienteEjercicio,
+		omitirEjercicio,
 		sustituir,
 		cancelar,
 		descartar,
@@ -44,7 +46,7 @@
 	import DolorSesion from '$lib/components/DolorSesion.svelte';
 	import EjercicioSesion from '$lib/components/EjercicioSesion.svelte';
 	import PostSerieSesion from '$lib/components/PostSerieSesion.svelte';
-	import type { SesionCompletada, SesionEnCurso, EstadoEjercicio, EjercicioPlanificado, Zona } from '$lib/motor/schema';
+	import type { SesionCompletada, SesionEnCurso, EstadoEjercicio, Ejercicio, EjercicioPlanificado, Zona } from '$lib/motor/schema';
 	import type { Sustituto } from '$lib/motor/dolor';
 	import {
 		siguienteSubvista,
@@ -82,6 +84,8 @@
 	let recorridoCierre = $state<ReturnType<typeof recorrido> | null>(null);
 	let cerrando = $state(false);
 	let errorCerrar = $state<string | null>(null);
+	// Cierre natural en automático: el resultado se dice al guardar.
+	let cierreAutomaticoNatural = false;
 	let rachaCierre = $state<number | null>(null);
 	let vistaPreviaCierre = $state<VistaPrevia | null>(null);
 	// Progreso de la semana en curso al cierre, calculado con historial fresco.
@@ -96,9 +100,7 @@
 	// zonas y confirmar de nuevo, se amplía en vez de duplicar.
 	let zonasYaBloqueadas = $state<Zona[]>([]);
 	// Desde donde se abrió el reporte de dolor: cancelar vuelve ahí;
-	// null fuera del flujo (invariante que mantiene transicionar). Si
-	// fue el descanso, el temporizador rearranca completo (no hay
-	// registro del restante); preferible a darlo por terminado.
+	// null fuera del flujo (invariante que mantiene transicionar).
 	let origenDolor = $state<OrigenDolor | null>(null);
 	let estadosParaSustituir: EstadoEjercicio[] | null = null;
 
@@ -197,8 +199,6 @@
 			const tras = piloto.transicionar(subvista, evento, resultado, origenDolor, esSalidaDelFlujoDolor(evento));
 			subvista = tras.subvista;
 			origenDolor = tras.origenDolor;
-		} else if (resultado.tipo === 'error') {
-			// Hoy no se produce desde el cableado; si ocurre, no navega.
 		}
 	}
 
@@ -207,6 +207,7 @@
 		// hay, ya lo absorbió confirmarZonas.
 		return (
 			evento.tipo === 'cancelarDolorZonas' ||
+			(evento.tipo === 'confirmarZonas' && evento.volverAlDescanso === true) ||
 			evento.tipo === 'continuarSustituto' ||
 			evento.tipo === 'interrumpirPorDolor' ||
 			(evento.tipo === 'omitirPatron' && sustitutoPropuesto === null)
@@ -225,14 +226,13 @@
 		goto(resolve('/'));
 	}
 
-	// En CIERRE el store queda null a propósito: sin esta guarda se
-	// generaría sesión nueva mientras se muestra el resumen.
+	// En CIERRE el store queda null a propósito para no generar sesión nueva.
 	$effect(() => {
 		if (subvista === 'CIERRE') return;
 		if (!respaldoResuelto) return;
 		if (obtenerSesion() !== null) return;
 		if (errorGeneracion !== null) return;
-		if (!perfil || estados === undefined || historial === undefined || ultimaSesion === undefined) return;
+		if (perfil === undefined || estados === undefined || historial === undefined || ultimaSesion === undefined) return;
 		if (perfil === null) {
 			errorGeneracion = M.sesion.errorSinPerfil;
 			return;
@@ -265,7 +265,7 @@
 		if (errorCerrar !== null && refTitulo) enfocarPrincipal(refTitulo);
 	});
 
-	// Foco a la acción principal (foco-sesion); el título lleva la ref literal.
+	// Foco a la acción principal; el título lleva la ref literal.
 	let accionFocoAnterior: AccionFoco | null = null;
 	$effect(() => {
 		void sesion?.plan[sesion.indice_ejercicio]?.ejercicio_id;
@@ -278,8 +278,7 @@
 		else if (accionFoco === 'serie' && reenfocar) document.getElementById('sesion-finalizar-serie')?.focus();
 	});
 
-	// Cerrar el diálogo de terminar o salir del reporte de dolor devuelve
-	// el foco a Reanudar cuando la cuenta quedó en pausa.
+	// Cerrar un diálogo devuelve el foco a Reanudar si la cuenta quedó en pausa.
 	let confirmandoAnterior = false;
 	$effect(() => {
 		if (confirmandoAnterior && !confirmandoTerminar) {
@@ -332,11 +331,19 @@
 		return obtenerSesion();
 	});
 
+	// El índice ya avanza al registrar la última serie: el descanso entre
+	// ejercicios corre con el índice en el que viene y la serie recién hecha
+	// pertenece al anterior.
+	function esDescansoEntreEjercicios(s: SesionEnCurso): boolean {
+		const ultimo = ejercicioDeUltimaSerie(s);
+		return ultimo !== null && ultimo.ejercicio_id !== s.plan[s.indice_ejercicio]?.ejercicio_id;
+	}
+
 	let accionFoco = $derived(accionDePantalla(sesion, subvista, piloto.modo(), modoAjusteDescanso));
 	// En manual el foco sigue en el título o en el botón de la serie, pero
 	// un ejercicio por tiempo en marcha necesita Pausar y su cuenta.
 	let mostrarControlPiloto = $derived(
-		accionFoco === 'pausar' || (accionFoco === 'corregir' && piloto.modo() === 'automatico') || (piloto.modo() === 'manual' && !modoAjusteDescanso && piloto.obtenerEstado() !== null),
+		accionFoco === 'pausar' || (accionFoco === 'corregir' && piloto.modo() === 'automatico') || (piloto.modo() === 'manual' && subvista === 'EJERCICIO' && !modoAjusteDescanso && piloto.obtenerEstado() !== null),
 	);
 
 	// El h1 dice dónde estás: el nombre del ejercicio, Descanso,
@@ -357,8 +364,7 @@
 		return M.sesion.titulo;
 	});
 
-	// La pregunta de esfuerzo sale solo en la sesión de chequeo y solo en
-	// la última serie de cada ejercicio.
+	// La pregunta de esfuerzo sale solo en la última serie del chequeo.
 	let esChequeo = $derived(
 		sesion !== null && historial !== undefined && esSesionDeChequeo(historial, sesion.fecha_inicio),
 	);
@@ -369,25 +375,18 @@
 		return slot !== undefined && s.indice_serie + 1 >= slot.series;
 	});
 
+	function eventoDeCierre(s: SesionEnCurso, slot: EjercicioPlanificado, serieCompletada: number) {
+		return armarEventoCerrarSerie(s, serieCompletada, slot.series, esChequeo);
+	}
+
 	function manejarSerieTerminada() {
 		vibrar('fin');
 		const s = sesion;
 		const slot = s?.plan[s.indice_ejercicio];
 		if (!s || !slot) return;
 		repsReales = piloto.finalizarSerie() ?? slot.reps_objetivo;
-		if (mostrarPreguntaEsfuerzo) {
-			transicionar(
-				armarEventoCerrarSerie({
-					indiceEjercicio: s.indice_ejercicio,
-					totalEjercicios: s.plan.length,
-					serieCompletada: s.indice_serie + 1,
-					totalSeries: slot.series,
-					esChequeo,
-				}),
-			);
-		} else {
-			manejarCierreDeSerieNormal(repsReales, null, slot);
-		}
+		if (mostrarPreguntaEsfuerzo) transicionar(eventoDeCierre(s, slot, s.indice_serie + 1));
+		else cerrarSerieYTransicionar(repsReales, null, slot, s, false);
 	}
 
 	// Isométricos: parar el cronómetro ES terminar la serie; los segundos
@@ -398,64 +397,46 @@
 		const s = sesion;
 		const slot = s?.plan[s.indice_ejercicio];
 		if (!s || !slot) return;
-		if (mostrarPreguntaEsfuerzo) {
-			transicionar(
-				armarEventoCerrarSerie({
-					indiceEjercicio: s.indice_ejercicio,
-					totalEjercicios: s.plan.length,
-					serieCompletada: s.indice_serie + 1,
-					totalSeries: slot.series,
-					esChequeo,
-				}),
-			);
-		} else {
-			manejarCierreDeSerieNormal(segundos, null, slot);
-		}
+		if (mostrarPreguntaEsfuerzo) transicionar(eventoDeCierre(s, slot, s.indice_serie + 1));
+		else cerrarSerieYTransicionar(segundos, null, slot, s, false);
 	}
 
-	// Cierra una serie sin pregunta de esfuerzo: registra (paridad con
-	// manejarContinuarPostSerie), delega la fase a transicionar y aplica
-	// los efectos por destino. El avance al siguiente ejercicio vive acá
-	// (no en transicionar): la máquina solo decide la fase.
-	function manejarCierreDeSerieNormal(
+	// Los dos caminos que cierran un ejercicio, el de la serie y el de la
+	// pregunta de esfuerzo, comparten el registro, la decisión de fase y los
+	// efectos del destino. La máquina solo decide la fase.
+	function cerrarSerieYTransicionar(
 		reps: number,
 		esfuerzo: number | null,
 		slot: EjercicioPlanificado,
+		previa: SesionEnCurso,
+		desdePostSerie: boolean,
 	): void {
-		const previa = sesion;
-		if (!previa) return;
 		const serieCompletada = previa.indice_serie + 1;
-		const totalSeries = slot.series;
-
 		completarSerie(reps, esfuerzo, Date.now());
 		const s = obtenerSesion();
 		if (!s) return;
-
-		transicionar(
-			armarEventoCerrarSerie({
-				indiceEjercicio: s.indice_ejercicio,
-				totalEjercicios: s.plan.length,
-				serieCompletada,
-				totalSeries,
-				esChequeo,
-			}),
-		);
+		const evento = eventoDeCierre(s, slot, serieCompletada);
+		if (desdePostSerie) {
+			transicionar({
+				tipo: 'continuarPostSerie',
+				esFinDeSesion: evento.esFinDeSesion,
+				descanso: evento.descanso,
+			});
+		} else {
+			transicionar(evento);
+		}
 
 		if (subvista === 'CIERRE') {
-			// La última serie del último ejercicio deja la sesión sin
-			// ejercicio en curso, estado en el que cierra.
-			siguienteEjercicio(Date.now());
+			if (!desdePostSerie) cierreAutomaticoNatural = piloto.modo() === 'automatico';
 			void manejarCerrar();
-		} else if (subvista === 'EJERCICIO') {
-			siguienteEjercicio(Date.now());
-			piloto.avisarCambioDeEjercicio();
 		} else if (subvista === 'DESCANSO') {
-			const medida = obtenerEjercicio(slot.ejercicio_id)?.medido_en ?? 'repeticiones';
-			piloto.avisarDescanso(serieCompletada, totalSeries, slot.descanso_segundos, {
-				cantidad: reps,
-				indicada: slot.reps_objetivo,
-				unidad: medida,
-			});
+			const ultimo = ejercicioDeUltimaSerie(s);
+			const medida = obtenerEjercicio(ultimo?.ejercicio_id ?? '')?.medido_en ?? 'repeticiones';
+			piloto.avisarDescanso(serieCompletada, slot.series, duracionDescansoPendiente(s),
+				{ cantidad: reps, indicada: slot.reps_objetivo, unidad: medida },
+				esDescansoEntreEjercicios(s));
+		} else {
+			piloto.avisarCambioDeEjercicio();
 		}
 	}
 
@@ -470,41 +451,16 @@
 			(document.querySelector('#grupo-esfuerzo input') as HTMLElement | null)?.focus();
 			return;
 		}
-
-		const serieCompletada = previa.indice_serie + 1;
-		const totalSeries = slot.series;
 		const esfuerzo = mostrarPreguntaEsfuerzo ? Number(rirSeleccionado) : null;
-		completarSerie(repsReales, esfuerzo, Date.now());
-		const s = obtenerSesion();
-		if (!s) return;
-		// POST_SERIE solo se alcanza con la pregunta de esfuerzo, que solo
-		// sale en la última serie del ejercicio: la serie siempre lo cierra.
-		const { esFinDeSesion } = armarEventoCerrarSerie({
-			indiceEjercicio: s.indice_ejercicio,
-			totalEjercicios: s.plan.length,
-			serieCompletada,
-			totalSeries,
-			esChequeo,
-		});
-		transicionar({ tipo: 'continuarPostSerie', esFinDeSesion });
-		siguienteEjercicio(Date.now());
-		const despues = obtenerSesion();
-		if (despues && despues.indice_ejercicio >= despues.plan.length) {
-			void manejarCerrar();
-		} else {
-			piloto.avisarCambioDeEjercicio();
-		}
+		cerrarSerieYTransicionar(repsReales, esfuerzo, slot, previa, true);
 	}
 
-	// El Temporizador pasa su restante al terminar solo; el botón Omitir
-	// llama sin argumento. Así el cableado sabe si la serie sigue directo
-	// o si lleva cuenta de arranque.
+	// El Temporizador pasa su restante al terminar; Omitir lo llama sin argumento.
 	function manejarFinDescanso(restantes?: number): void {
-		vibrar('descanso-fin');
-		sonar('fin-descanso');
 		const omitido = restantes === undefined;
-		piloto.registrarFinDescanso(omitido);
-		piloto.avisarFinDescanso(omitido, piloto.modo());
+		const entre = sesion !== null && esDescansoEntreEjercicios(sesion);
+		piloto.registrarFinDescanso(omitido, entre, restantes);
+		piloto.avisarFinDescanso(omitido, piloto.modo(), entre);
 		transicionar({ tipo: 'finDescanso' });
 	}
 
@@ -528,6 +484,29 @@
 		return true;
 	}
 
+	// Desde el descanso el reporte habla del ejercicio que terminó y vuelve
+	// al descanso si lo que viene no involucra las zonas marcadas.
+	function destinoDelReporte(s: SesionEnCurso, slot: EjercicioPlanificado, ejercicio: Ejercicio) {
+		const desdeDescanso = origenDolor === 'DESCANSO' && esDescansoEntreEjercicios(s);
+		const idTerminado = desdeDescanso
+			? ejercicioDeUltimaSerie(s)?.ejercicio_id ?? slot.ejercicio_id
+			: slot.ejercicio_id;
+		const zonasDelSiguiente = ejercicio.zonas_involucradas;
+		const vuelveAlDescanso =
+			desdeDescanso && !zonasDolor.some((z) => zonasDelSiguiente.includes(z));
+		return { desdeDescanso, idTerminado, vuelveAlDescanso };
+	}
+
+	function anunciarRegistroDeDolor(resultado: ResultadoReporte, vuelveAlDescanso: boolean): void {
+		if (!vuelveAlDescanso && resultado !== 'igual') {
+			anunciarAssertive(M.sesion.anuncioEnPausaPorDolor);
+		}
+		if (resultado === 'nuevo' || (vuelveAlDescanso && resultado !== 'igual')) {
+			sonar('dolor-registrado');
+		}
+		if (resultado !== 'igual') zonasYaBloqueadas = [...zonasDolor];
+	}
+
 	async function manejarConfirmarZonas(): Promise<void> {
 		const s = sesion;
 		if (!s || !perfil) return;
@@ -536,37 +515,28 @@
 		if (!slot) return;
 		const ejercicioActual = obtenerEjercicio(slot.ejercicio_id);
 		if (!ejercicioActual) return;
-
+		const { desdeDescanso, idTerminado, vuelveAlDescanso } =
+			destinoDelReporte(s, slot, ejercicioActual);
 		reportandoDolor = true;
 		errorDolor = null;
 		try {
 			const resultado = await registrarReporte(
-				slot.ejercicio_id,
-				[...zonasDolor],
-				[...zonasYaBloqueadas],
-				Date.now(),
+				idTerminado, [...zonasDolor], [...zonasYaBloqueadas], Date.now(), desdeDescanso,
 			);
-			if (resultado === 'nuevo') {
-				anunciarAssertive(M.sesion.anuncioEnPausaPorDolor);
-				sonar('dolor-registrado');
-			} else if (resultado === 'corregido') {
-				anunciarAssertive(M.sesion.anuncioEnPausaPorDolor);
+			anunciarRegistroDeDolor(resultado, vuelveAlDescanso);
+			if (vuelveAlDescanso) {
+				sustitutoPropuesto = null;
+				estadosParaSustituir = null;
+				transicionar({ tipo: 'confirmarZonas', haySustituto: false, volverAlDescanso: true });
+				avisarSesion(M.sesion.dolorRegistradoSigueDescanso, { demora: 1000, turno: 'espera' });
+			} else {
+				const { sustituto, estados } = await buscarSustitutoDelReporte(
+					ejercicioActual, [...zonasDolor], [...obtenerCatalogo()], perfil, s.plan,
+				);
+				estadosParaSustituir = estados;
+				if (sustituto !== null) sustitutoPropuesto = sustituto;
+				transicionar({ tipo: 'confirmarZonas', haySustituto: sustituto !== null });
 			}
-			if (resultado !== 'igual') {
-				zonasYaBloqueadas = [...zonasDolor];
-			}
-			const { sustituto, estados } = await buscarSustitutoDelReporte(
-				ejercicioActual,
-				[...zonasDolor],
-				[...obtenerCatalogo()],
-				perfil,
-				s.plan,
-			);
-			estadosParaSustituir = estados;
-			if (sustituto !== null) {
-				sustitutoPropuesto = sustituto;
-			}
-			transicionar({ tipo: 'confirmarZonas', haySustituto: sustituto !== null });
 		} catch (e) {
 			const code = (e as { code?: string }).code ?? 'ERR-DB-WRITE';
 			errorDolor = textoDeError(e, code);
@@ -585,7 +555,7 @@
 	}
 
 	function manejarOmitirPatron() {
-		siguienteEjercicio(Date.now());
+		omitirEjercicio(Date.now());
 		const despues = obtenerSesion();
 		const esFinDeSesion = despues !== null && despues.indice_ejercicio >= despues.plan.length;
 		transicionar({ tipo: 'omitirPatron', esFinDeSesion });
@@ -640,6 +610,7 @@
 
 	async function manejarCerrar(): Promise<void> {
 		limpiarAvisoSesion();
+		const anunciarResultado = cierreAutomaticoNatural; cierreAutomaticoNatural = false;
 		cerrando = true;
 		errorCerrar = null;
 		try {
@@ -647,21 +618,29 @@
 			const antesDeCerrar = obtenerSesion();
 			if (antesDeCerrar) recorridoCierre = recorrido(antesDeCerrar, false);
 			const resultado = await cerrar(Date.now());
-			// Datos frescos post-cierre: no depender del refresco del
-			// liveQuery, que podría llegar tarde y dejar la racha desfasada.
-			const [perfilFresco, estadosFrescos, historialFresco] = await Promise.all([
-				obtenerPerfil(), obtenerEstadosTodos(), obtenerHistorial(),
-			]);
-			const datos = calcularDatosDeCierre({ perfil: perfilFresco ?? null, estados: estadosFrescos,
-				historial: historialFresco, resultado, catalogo: [...obtenerCatalogo()],
-				reglaProgresion: rules.progresion['RULE-PROG-SESIONES-CONSEC'], ahora: Date.now() });
-			({ racha: rachaCierre, progreso: progresoCierre, vistaPrevia: vistaPreviaCierre } = datos);
 			completada = resultado;
-			if (datos.sonido !== null) {
-				sonar(datos.sonido);
+			let sonido: SonidoDeCierre = resultado.cancelada_por_dolor ? null : 'sesion-completada'; let sugerencias: SugerenciaProgresion[] = [];
+			try {
+				// Datos frescos post-cierre: no depender del refresco del
+				// liveQuery, que podría llegar tarde y dejar la racha desfasada.
+				const [perfilFresco, estadosFrescos, historialFresco] = await Promise.all([
+					obtenerPerfil(), obtenerEstadosTodos(), obtenerHistorial(),
+				]);
+				const datos = calcularDatosDeCierre({ perfil: perfilFresco ?? null, estados: estadosFrescos,
+					historial: historialFresco, resultado, catalogo: [...obtenerCatalogo()],
+					reglaProgresion: rules.progresion['RULE-PROG-SESIONES-CONSEC'], ahora: Date.now() });
+				({ racha: rachaCierre, progreso: progresoCierre, vistaPrevia: vistaPreviaCierre } = datos);
+				sonido = datos.sonido; sugerencias = datos.sugerencias;
+			} catch (e) {
+				guardarError(e);
 			}
-			// El título del cierre dice el resultado al recibir el foco.
-			sugerenciasProgresion = datos.sugerencias;
+			sugerenciasProgresion = sugerencias;
+			if (anunciarResultado && piloto.modo() === 'automatico') {
+				const hechas = resultado.ejercicios.reduce((n, e) => n + e.series_completadas, 0);
+				const total = resultado.ejercicios.reduce((n, e) => n + e.series_planificadas, 0);
+				avisarSesion(M.sesion.sesionCompletada(hechas, total, formatearDuracionSesion(resultado.duracion_minutos)), { turno: 'espera' });
+			}
+			if (sonido !== null) sonar(sonido);
 		} catch (e) {
 			const code = (e as { code?: string }).code ?? 'ERR-DB-WRITE';
 			errorCerrar = textoDeError(e, code);
@@ -705,9 +684,10 @@
 		if (subvista === 'DESCANSO') {
 			const s = sesion;
 			if (s) {
-				const slot = s.plan[s.indice_ejercicio];
-				const id = slot?.ejercicio_id;
-				const ejec = s.ejecutados.find((e) => e.ejercicio_id === id);
+				const slot = ejercicioDeUltimaSerie(s);
+				const ejec = slot === null
+					? undefined
+					: s.ejecutados.find((e) => e.ejercicio_id === slot.ejercicio_id);
 				const ultimo = ejec?.reps_reales[ejec.reps_reales.length - 1];
 				if (ultimo !== undefined) repsReales = ultimo;
 			}
@@ -781,7 +761,6 @@
 		bind:repsReales
 		onFinDescanso={manejarFinDescanso}
 		onAbrirReporteDolor={abrirReporteDolor}
-		onLoQueSigue={() => piloto.avisarLoQueSigue()}
 		onTerminarSesion={pedirTerminarDesdeDescanso}
 	/>
 {:else if subvista === 'DOLOR_ZONAS' || subvista === 'DOLOR_SUSTITUTO' || subvista === 'DOLOR_POOL'}

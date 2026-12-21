@@ -9,6 +9,7 @@ import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
+import { aplicarSerieCompletada } from '$lib/motor/serie';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import type { SesionEnCurso } from '$lib/motor/schema';
 
@@ -21,7 +22,7 @@ const estadoMock = vi.hoisted(() => ({
 	anunciarPoliteMock: vi.fn(),
 	anunciarAssertiveMock: vi.fn(),
 	vibrarMock: vi.fn(),
-	reproducirSesionMock: vi.fn(),
+	callarFondoMock: vi.fn(),
 	reproducirFondoMock: vi.fn(),
 	establecerMusicaActivadaMock: vi.fn(),
 	obtenerSesionEnCursoMock: vi.fn(),
@@ -44,14 +45,14 @@ vi.mock('$lib/a11y/live-region', () => ({
 
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
-	precargar: () => {}
+	precargar: () => {}, sonidosActivados: () => false
 }));
 
 vi.mock('$lib/sonido/musica', async (importOriginal) => {
 	const mod = await importOriginal<typeof import('$lib/sonido/musica')>();
 	return {
 		...mod,
-		reproducirSesion: (...args: unknown[]) => estadoMock.reproducirSesionMock(...args),
+		callarFondo: (...args: unknown[]) => estadoMock.callarFondoMock(...args),
 		reproducirFondo: (...args: unknown[]) => estadoMock.reproducirFondoMock(...args),
 		musicaActivada: () => estadoMock.musicaActivada,
 		establecerMusicaActivada: (...args: unknown[]) => {
@@ -103,9 +104,16 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: () => {},
 	restaurar: () => {},
-	completarSerie: () => {},
+	completarSerie: (...a: unknown[]) => {
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, aplicarSerieCompletada(
+				estadoMock.sesionActual, a[0] as number, a[1] as number | null, a[2] as number,
+			));
+		}
+	},
 	corregirUltimaSerie: () => {},
 	siguienteEjercicio: () => {},
+	omitirEjercicio: () => {},
 	registrarDolor: () => Promise.resolve(),
 	corregirDolor: () => Promise.resolve(),
 	sustituir: () => {},
@@ -153,7 +161,7 @@ describe('musica en la pantalla de sesion', () => {
 			estadoMock.anunciarPoliteMock,
 			estadoMock.anunciarAssertiveMock,
 			estadoMock.vibrarMock,
-			estadoMock.reproducirSesionMock,
+			estadoMock.callarFondoMock,
 			estadoMock.reproducirFondoMock,
 			estadoMock.establecerMusicaActivadaMock,
 		]) {
@@ -212,10 +220,10 @@ describe('musica en la pantalla de sesion', () => {
 		);
 	});
 
-	it('al entrar suena una pista de sesion y al salir vuelve el fondo', async () => {
+	it('al entrar se calla el fondo y al salir vuelve a sonar', async () => {
 		await montar('manual', 3);
 
-		expect(estadoMock.reproducirSesionMock).toHaveBeenCalledTimes(1);
+		expect(estadoMock.callarFondoMock).toHaveBeenCalledTimes(1);
 		expect(estadoMock.reproducirFondoMock).not.toHaveBeenCalled();
 
 		if (instancia) unmount(instancia);
@@ -242,10 +250,11 @@ describe('musica en la pantalla de sesion', () => {
 		estadoMock.musicaActivada = true;
 		await montar('manual', 3);
 
-		expect(ultimoBoton().getAttribute('aria-label')).toBe(
-			M.configuracion.audio.ariaEstadoMusica.activado
+		const filaMusica = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.getAttribute('aria-label') === M.configuracion.audio.ariaEstadoMusica.activado
 		);
-		ultimoBoton().click();
+		expect(filaMusica).toBeDefined();
+		filaMusica?.click();
 		flushSync();
 
 		expect(estadoMock.establecerMusicaActivadaMock).toHaveBeenCalledWith(false);

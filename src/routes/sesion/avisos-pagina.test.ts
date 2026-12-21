@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
-//
-// Avisos y sonidos de la sesión con reloj simulado: un solo sonido y un
-// solo aviso por cambio de fase, lo que sigue dicho en el descanso y
-// ningún aviso escrito en la pantalla.
+// Avisos y sonidos de la sesión con reloj simulado: un solo aviso por
+// cambio de fase, lo que sigue dicho en el descanso y nada escrito.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
@@ -11,6 +9,7 @@ import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
+import { aplicarSerieCompletada, omitirEjercicio as omitirEjercicioMotor } from '$lib/motor/serie';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import type { SesionEnCurso } from '$lib/motor/schema';
 
@@ -23,7 +22,7 @@ const estadoMock = vi.hoisted(() => ({
 	anunciarAssertiveMock: vi.fn(),
 	anunciarYaMock: vi.fn(),
 	vibrarMock: vi.fn(),
-	reproducirSesionMock: vi.fn(),
+	callarFondoMock: vi.fn(),
 	reproducirFondoMock: vi.fn(),
 	generarSesionMock: vi.fn(),
 	comenzarMock: vi.fn(),
@@ -53,17 +52,15 @@ vi.mock('$lib/a11y/live-region', () => ({
 	anunciarAssertive: (...a: unknown[]) => estadoMock.anunciarAssertiveMock(...a),
 }));
 vi.mock('$lib/a11y/anunciar-ya', () => ({
-	anunciarYa: (texto: string) => {
-		estadoMock.anunciarYaMock(texto);
-		estadoMock.anunciarPoliteMock(texto);
-	},
+	anunciarYa: (t: string) => { estadoMock.anunciarYaMock(t); estadoMock.anunciarPoliteMock(t); },
+	anunciarEnTurno: (t: string) => estadoMock.anunciarPoliteMock(t),
 }));
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...a: unknown[]) => estadoMock.sonarMock(...a),
-	precargar: (...a: unknown[]) => estadoMock.precargarMock(...a),
+	precargar: (...a: unknown[]) => estadoMock.precargarMock(...a), sonidosActivados: () => false,
 }));
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: (...a: unknown[]) => estadoMock.reproducirSesionMock(...a),
+	callarFondo: (...a: unknown[]) => estadoMock.callarFondoMock(...a),
 	reproducirFondo: (...a: unknown[]) => estadoMock.reproducirFondoMock(...a),
 	musicaActivada: () => false,
 	establecerMusicaActivada: () => {},
@@ -79,7 +76,6 @@ vi.mock('$lib/db/estado', () => ({
 }));
 vi.mock('$lib/motor/progresion', () => ({ progresar: () => ({ tipo: 'extremo' }), retroceder: () => ({ tipo: 'extremo' }) }));
 vi.mock('$lib/motor/progresion-sugerida', () => ({
-	evaluarProgresionesSugeridas: () => [],
 	evaluarSugerenciasDeCierre: () => [],
 }));
 vi.mock('$lib/db/sesiones', () => ({
@@ -96,7 +92,11 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	restaurar: () => {},
 	completarSerie: (...a: unknown[]) => {
 		estadoMock.completarSerieMock(...a);
-		if (estadoMock.sesionActual) estadoMock.sesionActual.indice_serie += 1;
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, aplicarSerieCompletada(
+				estadoMock.sesionActual, a[0] as number, a[1] as number | null, a[2] as number,
+			));
+		}
 	},
 	corregirUltimaSerie: () => {},
 	siguienteEjercicio: (...a: unknown[]) => {
@@ -104,6 +104,11 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 		if (estadoMock.sesionActual) {
 			estadoMock.sesionActual.indice_ejercicio += 1;
 			estadoMock.sesionActual.indice_serie = 0;
+		}
+	},
+	omitirEjercicio: (ahora: number) => {
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, omitirEjercicioMotor(estadoMock.sesionActual, ahora));
 		}
 	},
 	registrarDolor: () => Promise.resolve(),
@@ -124,6 +129,7 @@ globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserv
 
 const LINEA_SERIE = 'Serie 1 de 2 completada. Descansa 1 minuto.';
 const SIGUIENTE = 'Sigue con Sentadilla de prueba, serie 2 de 2, 10 repeticiones.';
+const LO_QUE_SIGUE = 'Faltan 20 segundos. Después, serie 2 de 2, 10 repeticiones.';
 
 describe('avisos y sonidos en /sesion', () => {
 	let instancia: ReturnType<typeof mount> | undefined;
@@ -148,6 +154,10 @@ describe('avisos y sonidos en /sesion', () => {
 
 	function dichos(texto: string): number {
 		return estadoMock.anunciarPoliteMock.mock.calls.filter((c) => String(c[0]) === texto).length;
+	}
+
+	function dichosQueContienen(parte: string): number {
+		return estadoMock.anunciarPoliteMock.mock.calls.filter((c) => String(c[0]).includes(parte)).length;
 	}
 
 	function sonidos(evento: string): number {
@@ -192,7 +202,7 @@ describe('avisos y sonidos en /sesion', () => {
 		localStorage.setItem('modo-sesion', modo);
 		establecerCatalogo([
 			ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla de prueba' }),
-			ejercicioBase({ id: 'ej-b', nombre: 'Fondo' }),
+			ejercicioBase({ id: 'ej-b', nombre: 'Fondo', patron: 'PULL_H' }),
 		]);
 		if (chequeo) {
 			estadoMock.obtenerHistorialMock.mockResolvedValue([{
@@ -219,7 +229,7 @@ describe('avisos y sonidos en /sesion', () => {
 		{ ejercicio_id: 'ej-a', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
 	];
 
-	it('automático: al entrar al descanso suena solo inicio-descanso y la línea dice la serie lista', async () => {
+	it('automático: al entrar al descanso no suena y la línea dice la serie lista', async () => {
 		await montar('automatico', dosSeries);
 		await avanzar(15_000);
 		const desde = estadoMock.sonarMock.mock.calls.length;
@@ -231,32 +241,35 @@ describe('avisos y sonidos en /sesion', () => {
 			.slice(desde)
 			.map((c) => c[0])
 			.filter((s) => s === 'inicio-descanso' || s === 'serie-completada');
-		expect(cambios).toEqual(['inicio-descanso']);
+		expect(cambios).toEqual([]);
 		expect(sonidos('serie-completada')).toBe(0);
 		expect(dichos(LINEA_SERIE)).toBe(1);
 		expect(linea()).toBeUndefined();
 	});
 
-	it('automático: a los 15 s se avisa lo que sigue y al terminar solo suena fin-descanso', async () => {
+	it('automático: lo que sigue se dice al faltar 20 s y el descanso cumplido no suena fin-descanso', async () => {
 		await montar('automatico', dosSeries);
 		await avanzar(15_000);
 		await avanzar(30_000);
 		await avanzar(15_000);
 
-		expect(dichos(SIGUIENTE)).toBe(1);
+		expect(dichos(SIGUIENTE)).toBe(0);
+		expect(dichos(LO_QUE_SIGUE)).toBe(0);
 		expect(linea()).toBeUndefined();
 		const desde = estadoMock.sonarMock.mock.calls.length;
-		await avanzar(45_000);
+		await avanzar(25_000);
+		expect(dichos(LO_QUE_SIGUE)).toBe(1);
+		await avanzar(20_000);
 
 		const cambios = estadoMock.sonarMock.mock.calls
 			.slice(desde)
 			.map((c) => c[0])
-			.filter((s) => !['tic', 'tac', 'repeticion', 'aviso-descanso'].includes(s as string));
-		expect(cambios).toEqual(['fin-descanso']);
-		expect(dichos(SIGUIENTE)).toBe(1);
+			.filter((s) => !['tic', 'tac', 'repeticion', 'aviso-descanso', 'cuenta-largada'].includes(s as string));
+		expect(cambios).toEqual([]);
+		expect(dichos(LO_QUE_SIGUE)).toBe(1);
 	});
 
-	it('automático: en pausa esos 15 s no corren', async () => {
+	it('automático: en pausa no corre el tiempo hasta lo que sigue', async () => {
 		await montar('automatico', dosSeries);
 		await avanzar(15_000);
 		await avanzar(30_000);
@@ -264,18 +277,19 @@ describe('avisos y sonidos en /sesion', () => {
 		flushSync();
 		await avanzar(30_000);
 
-		expect(dichos(SIGUIENTE)).toBe(0);
+		expect(dichos(LO_QUE_SIGUE)).toBe(0);
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(M.sesion.anuncioEnPausa);
 		buscarBoton(M.sesion.botonReanudarPiloto)?.click();
 		flushSync();
-		await avanzar(15_000);
+		await avanzar(40_000);
 
-		expect(dichos(SIGUIENTE)).toBe(1);
+		expect(dichos(LO_QUE_SIGUE)).toBe(1);
 	});
 
 	it('omitir a los 5 s un descanso de 60 s avisa lo que sigue', async () => {
 		await montar('automatico', dosSeries);
 		await avanzar(15_000);
+		await avanzar(800);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 		await avanzar(5_000);
@@ -289,23 +303,83 @@ describe('avisos y sonidos en /sesion', () => {
 		expect(sonidos('fin-descanso')).toBe(1);
 	});
 
-	it('automático: Finalizar serie suena al instante y anuncia la serie lista a los 1,5 s', async () => {
+	it('automático: omitir antes del aviso de entrada no dice el descanso en la preparación nueva', async () => {
+		const planEntre: SesionEnCurso['plan'] = [
+			{ ejercicio_id: 'ej-a', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 30 },
+			{ ejercicio_id: 'ej-b', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 30 },
+		];
+		await montar('automatico', planEntre);
+		establecerCatalogo([
+			ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla de prueba' }),
+			ejercicioBase({ id: 'ej-b', nombre: 'Fondo', patron: 'PUSH_H' }),
+		]);
+		await avanzar(15_000);
+		await avanzar(800);
+		buscarBoton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		const pendiente = 'Descansa 30 segundos. Después, Fondo';
+		const nueva = 'Fondo, 1 serie de 10. Se inicia en 15 segundos.';
+		expect(dichosQueContienen(pendiente)).toBe(0);
+
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
+		flushSync();
+		await avanzar(1_500);
+
+		expect(dichosQueContienen(pendiente)).toBe(0);
+		expect(dichos(nueva)).toBe(1);
+	});
+
+	it('manual: omitir antes del aviso de entrada no dice el descanso viejo', async () => {
+		await montar('manual', dosSeries);
+		buscarBoton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		expect(dichos(LINEA_SERIE)).toBe(0);
+
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
+		flushSync();
+		await avanzar(1_500);
+
+		expect(dichos(LINEA_SERIE)).toBe(0);
+		expect(dichos('Serie 2 de 2, 10 repeticiones.')).toBe(1);
+	});
+
+	it('automático: omitir antes del aviso de entrada entre series no dice el descanso viejo', async () => {
 		await montar('automatico', dosSeries);
 		await avanzar(15_000);
+		await avanzar(800);
+		buscarBoton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		const pendiente = 'Serie 1 de 2 completada, con 0 repeticiones. Descansa 1 minuto.';
+		const desde = estadoMock.anunciarPoliteMock.mock.calls.length;
+
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
+		flushSync();
+		await avanzar(1_500);
+
+		expect(dichos(pendiente)).toBe(0);
+		const nuevos = estadoMock.anunciarPoliteMock.mock.calls.slice(desde).map((c) => String(c[0]));
+		expect(nuevos).toContain('5');
+	});
+
+	it('automático: Finalizar serie anuncia la serie lista a los 1,5 s', async () => {
+		await montar('automatico', dosSeries);
+		await avanzar(15_000);
+		await avanzar(800);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 
-		expect(sonidos('inicio-descanso')).toBe(1);
+		expect(sonidos('inicio-descanso')).toBe(0);
 		expect(dichos(LINEA_SERIE)).toBe(0);
 		await avanzar(1_400);
-		expect(dichos('Serie 1 de 2 completada, con 1 repetición. Descansa 1 minuto.')).toBe(0);
+		expect(dichos('Serie 1 de 2 completada, con 0 repeticiones. Descansa 1 minuto.')).toBe(0);
 		await avanzar(100);
-		expect(dichos('Serie 1 de 2 completada, con 1 repetición. Descansa 1 minuto.')).toBe(1);
+		expect(dichos('Serie 1 de 2 completada, con 0 repeticiones. Descansa 1 minuto.')).toBe(1);
 	});
 
 	it('automático: Omitir descanso suena al instante y anuncia lo que sigue a los 1,5 s', async () => {
 		await montar('automatico', dosSeries);
 		await avanzar(15_000);
+		await avanzar(800);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 		await avanzar(1_500);
@@ -328,17 +402,22 @@ describe('avisos y sonidos en /sesion', () => {
 		];
 		await montar('automatico', plan, true);
 		await avanzar(15_000);
+		await avanzar(800);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 		(document.querySelector('#grupo-esfuerzo input[value="3"]') as HTMLElement).click();
 		flushSync();
-		const texto = 'Sigue con Fondo, 1 serie de 10 repeticiones. Se inicia en 15 segundos.';
-		const desde = estadoMock.sonarMock.mock.calls.length;
+		const texto = 'Fondo, 1 serie de 10. Se inicia en 15 segundos.';
 		buscarBoton(M.sesion.botonContinuar)?.click();
+		flushSync();
+		// Toda serie va seguida de un descanso; se omita para llegar al cambio.
+		expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
+		const desde = estadoMock.sonarMock.mock.calls.length;
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
 		flushSync();
 
 		expect(dichos(texto)).toBe(0);
-		expect(estadoMock.sonarMock.mock.calls.slice(desde).map((c) => c[0])).toEqual(['inicio-preparacion']);
+		expect(estadoMock.sonarMock.mock.calls.slice(desde).map((c) => c[0])).toContain('inicio-preparacion');
 		await avanzar(1500);
 
 		expect(dichos(texto)).toBe(1);
@@ -357,8 +436,10 @@ describe('avisos y sonidos en /sesion', () => {
 		(document.querySelector('#grupo-esfuerzo input[value="3"]') as HTMLElement).click();
 		flushSync();
 		const texto = 'Serie 1 de 1, 10 repeticiones. Series completadas en la sesión: 1 de 2.';
-		const desde = estadoMock.sonarMock.mock.calls.length;
 		buscarBoton(M.sesion.botonContinuar)?.click();
+		flushSync();
+		const desde = estadoMock.sonarMock.mock.calls.length;
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
 		flushSync();
 		const titulo = document.querySelector('h1');
 

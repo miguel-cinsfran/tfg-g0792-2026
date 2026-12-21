@@ -1,15 +1,14 @@
 import { base } from '$app/paths';
-
-export type ContextoMusica = 'fondo' | 'sesion';
+import {
+	leerTexto,
+	guardarTexto,
+	leerInterruptor,
+	guardarInterruptor,
+	leerNivel,
+	guardarNivel
+} from '$lib/preferencias/guardadas';
 
 export const PISTAS_FONDO = ['fondo-guitarra.ogg', 'fondo-electronica.ogg'] as const;
-
-export const PISTAS_SESION = [
-	'sesion-lofi.ogg',
-	'sesion-electro.ogg',
-	'sesion-melodic-techno.ogg',
-	'sesion-prog-house.ogg'
-] as const;
 
 const CLAVE_ACTIVADA = 'musica-activada';
 const CLAVE_VOLUMEN = 'volumen-musica';
@@ -17,35 +16,21 @@ const CLAVE_PISTA_FONDO = 'pista-fondo';
 // 15%: al 50% tapaba demasiado. Así no compite con TalkBack ni con los efectos.
 const VOLUMEN_POR_DEFECTO = 0.15;
 
-function clamp(n: number, min: number, max: number): number {
-	if (n < min) return min;
-	if (n > max) return max;
-	return n;
-}
-
 export function musicaActivada(): boolean {
-	try {
-		// Opt-in explícito: la música arranca apagada; solo el '1'
-		// guardado la activa. Un usuario reportó que arrancar sonando
-		// estaba muy fuerte.
-		return localStorage.getItem(CLAVE_ACTIVADA) === '1';
-	} catch {
-		return false;
-	}
+	// Opt-in explícito: la música arranca apagada; solo el '1'
+	// guardado la activa. Un usuario reportó que arrancar sonando
+	// estaba muy fuerte.
+	return leerInterruptor(CLAVE_ACTIVADA, false);
 }
 
 export function establecerMusicaActivada(activada: boolean): void {
-	try {
-		localStorage.setItem(CLAVE_ACTIVADA, activada ? '1' : '0');
-	} catch {
-		// sin storage la preferencia no persiste
-	}
-	// Sin recargar: pausar si suena, reanudar si estaba apagada.
+	guardarInterruptor(CLAVE_ACTIVADA, activada);
+	if (fondoCallado) return;
 	if (typeof Audio === 'undefined') return;
 	const audio = audioLazy();
 	if (audio === null) return;
 	if (activada) {
-		intentarPlay(contextoDeseado);
+		intentarPlay();
 	} else {
 		try {
 			audio.pause();
@@ -56,48 +41,26 @@ export function establecerMusicaActivada(activada: boolean): void {
 }
 
 export function volumenMusica(): number {
-	try {
-		const crudo = localStorage.getItem(CLAVE_VOLUMEN);
-		if (crudo === null) return VOLUMEN_POR_DEFECTO;
-		const n = Number(crudo);
-		if (!Number.isFinite(n)) return VOLUMEN_POR_DEFECTO;
-		return clamp(n, 0, 1);
-	} catch {
-		return VOLUMEN_POR_DEFECTO;
-	}
+	return leerNivel(CLAVE_VOLUMEN, VOLUMEN_POR_DEFECTO);
 }
 
 export function pistaFondo(): string {
-	try {
-		const guardada = localStorage.getItem(CLAVE_PISTA_FONDO);
-		if (guardada !== null && (PISTAS_FONDO as readonly string[]).includes(guardada)) {
-			return guardada;
-		}
-	} catch {
-		// sin storage vale la primera
+	const guardada = leerTexto(CLAVE_PISTA_FONDO);
+	if (guardada !== null && (PISTAS_FONDO as readonly string[]).includes(guardada)) {
+		return guardada;
 	}
 	return PISTAS_FONDO[0];
 }
 
 export function establecerPistaFondo(pista: string): void {
-	try {
-		localStorage.setItem(CLAVE_PISTA_FONDO, pista);
-	} catch {
-		// sin storage la elección no persiste
-	}
-	// Solo interrumpe si el fondo está sonando. Con la sesión sonando
-	// se guarda para la próxima; sin música, no creamos un Audio nuevo.
-	if (contextoDeseado !== 'fondo' || !musicaActivada() || audio === null) return;
-	intentarPlay('fondo');
+	guardarTexto(CLAVE_PISTA_FONDO, pista);
+	if (fondoCallado) return;
+	if (!musicaActivada() || audio === null) return;
+	intentarPlay();
 }
 
 export function establecerVolumenMusica(v: number): void {
-	const n = clamp(v, 0, 1);
-	try {
-		localStorage.setItem(CLAVE_VOLUMEN, String(n));
-	} catch {
-		// sin storage el volumen no persiste
-	}
+	const n = guardarNivel(CLAVE_VOLUMEN, v);
 	// Aplicar en vivo si hay un Audio sonando: feedback inmediato del slider.
 	const audio = audioLazy();
 	if (audio === null) return;
@@ -108,11 +71,9 @@ export function establecerVolumenMusica(v: number): void {
 	}
 }
 
-// Lo que el caller pidió por última vez. Persiste aunque la música esté apagada.
-let contextoDeseado: ContextoMusica = 'fondo';
-
-// Pista de sesión elegida en la última llamada. Se mantiene hasta la próxima.
-let pistaSesion: string = PISTAS_SESION[0];
+// La sesión pone esta marca al entrar. Las preferencias se siguen
+// guardando, pero solo reproducirFondo levanta el silencio.
+let fondoCallado = false;
 
 // Archivo ya cargado en el elemento. Evita resetear el src (y reiniciar
 // el loop) cuando ya coincide. No se compara audio.src directo: su getter
@@ -133,15 +94,6 @@ function audioLazy(): HTMLAudioElement | null {
 		a.loop = true;
 		a.preload = 'auto';
 		a.volume = volumenMusica();
-		// Si la pista de sesión no carga, caemos al fondo elegido. Si ese
-		// tampoco, el evento vuelve a dispararse pero contextoDeseado ya es
-		// 'fondo' y no hace nada.
-		a.addEventListener('error', () => {
-			if (contextoDeseado === 'sesion') {
-				contextoDeseado = 'fondo';
-				intentarPlay('fondo');
-			}
-		});
 		audio = a;
 		return a;
 	} catch {
@@ -153,18 +105,14 @@ function srcPara(pista: string): string {
 	return `${base}/musica/${pista}`;
 }
 
-function pistaPara(contexto: ContextoMusica): string {
-	return contexto === 'fondo' ? pistaFondo() : pistaSesion;
-}
-
-function intentarPlay(contexto: ContextoMusica): void {
+function intentarPlay(): void {
 	if (typeof Audio === 'undefined') return;
 	if (!musicaActivada()) return;
 	const a = audioLazy();
 	if (a === null) return;
 	try {
 		// Solo cambiamos src (y reiniciamos el loop) si cambia el archivo.
-		const pista = pistaPara(contexto);
+		const pista = pistaFondo();
 		if (pistaCargada !== pista) {
 			a.src = srcPara(pista);
 			pistaCargada = pista;
@@ -189,26 +137,32 @@ function registrarDesbloqueo(): void {
 		// tras un gesto) no re-entramos en bucle.
 		window.removeEventListener('pointerdown', onGesto);
 		window.removeEventListener('keydown', onGesto);
-		intentarPlay(contextoDeseado);
+		if (fondoCallado) return;
+		intentarPlay();
 	};
 	window.addEventListener('pointerdown', onGesto, { once: true });
 	window.addEventListener('keydown', onGesto, { once: true });
 }
 
 export function reproducirFondo(): void {
-	contextoDeseado = 'fondo';
-	intentarPlay('fondo');
+	fondoCallado = false;
+	intentarPlay();
 }
 
-export function reproducirSesion(): void {
-	pistaSesion = PISTAS_SESION[Math.floor(Math.random() * PISTAS_SESION.length)] ?? PISTAS_SESION[0];
-	contextoDeseado = 'sesion';
-	intentarPlay('sesion');
+export function callarFondo(): void {
+	fondoCallado = true;
+	if (audio === null) return;
+	try {
+		audio.pause();
+	} catch {
+		// no-op
+	}
 }
 
-// Reanuda el contexto actual respetando el on/off. Usado al volver del background.
+// Volver del segundo plano no rompe el silencio de la sesión.
 export function reanudar(): void {
-	intentarPlay(contextoDeseado);
+	if (fondoCallado) return;
+	intentarPlay();
 }
 
 export function pausar(): void {

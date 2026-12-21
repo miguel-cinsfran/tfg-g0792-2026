@@ -27,9 +27,9 @@ vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: vi.fn(),
 	anunciarAssertive: vi.fn(),
 }));
-vi.mock('$lib/sonido/reproducir', () => ({ sonar: vi.fn(), precargar: vi.fn() }));
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: vi.fn(), precargar: vi.fn(), sonidosActivados: () => false }));
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: vi.fn(),
+	callarFondo: vi.fn(),
 	reproducirFondo: vi.fn(),
 	musicaActivada: () => false,
 	establecerMusicaActivada: () => {},
@@ -66,6 +66,7 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	completarSerie: vi.fn(),
 	corregirUltimaSerie: vi.fn(),
 	siguienteEjercicio: vi.fn(),
+	omitirEjercicio: () => {},
 	registrarDolor: vi.fn(),
 	corregirDolor: vi.fn(),
 	sustituir: vi.fn(),

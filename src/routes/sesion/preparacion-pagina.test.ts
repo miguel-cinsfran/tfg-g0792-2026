@@ -11,6 +11,7 @@ import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
+import { aplicarSerieCompletada, omitirEjercicio as omitirEjercicioMotor } from '$lib/motor/serie';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import type { SesionEnCurso } from '$lib/motor/schema';
 
@@ -40,11 +41,11 @@ vi.mock('$lib/a11y/live-region', () => ({
 
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
-	precargar: () => {},
+	precargar: () => {}, sonidosActivados: () => false,
 }));
 
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: () => {},
+	callarFondo: () => {},
 	reproducirFondo: () => {},
 	musicaActivada: () => false,
 	establecerMusicaActivada: () => {},
@@ -93,9 +94,26 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: () => {},
 	restaurar: () => {},
-	completarSerie: (...args: unknown[]) => estadoMock.completarSerieMock(...args),
+	completarSerie: (...args: unknown[]) => {
+		estadoMock.completarSerieMock(...args);
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, aplicarSerieCompletada(
+				estadoMock.sesionActual, args[0] as number, args[1] as number | null, args[2] as number,
+			));
+		}
+	},
 	corregirUltimaSerie: () => {},
-	siguienteEjercicio: () => {},
+	siguienteEjercicio: () => {
+		if (estadoMock.sesionActual) {
+			estadoMock.sesionActual.indice_ejercicio += 1;
+			estadoMock.sesionActual.indice_serie = 0;
+		}
+	},
+	omitirEjercicio: (ahora: number) => {
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, omitirEjercicioMotor(estadoMock.sesionActual, ahora));
+		}
+	},
 	registrarDolor: () => Promise.resolve(),
 	corregirDolor: () => Promise.resolve(),
 	sustituir: () => {},
@@ -106,6 +124,11 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 
 vi.mock('$lib/motor/generador', () => ({
 	generarSesion: () => ({ plan: [] }),
+}));
+
+vi.mock('$lib/sesion/reporte-dolor', () => ({
+	registrarReporte: async () => 'nuevo',
+	buscarSustitutoDelReporte: async () => ({ sustituto: null, estados: [] }),
 }));
 
 class ResizeObserverStub {
@@ -150,6 +173,10 @@ describe('preparación y botón Finalizar serie en /sesion', () => {
 		return Array.from(document.body.querySelectorAll('button')).find(
 			(el) => el.textContent?.trim() === texto,
 		);
+	}
+
+	function dichos(): string[] {
+		return estadoMock.anunciarPoliteMock.mock.calls.map((c) => String(c[0]));
 	}
 
 	beforeEach(() => {
@@ -227,5 +254,63 @@ describe('preparación y botón Finalizar serie en /sesion', () => {
 		await vi.advanceTimersByTimeAsync(30_000);
 		flushSync();
 		expect(estadoMock.completarSerieMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('automático: el aviso por omitir un ejercicio se dice solo en la primera preparación', async () => {
+		establecerCatalogo([
+			ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla de prueba' }),
+			ejercicioBase({ id: 'ej-b', nombre: 'Fondo' }),
+			ejercicioBase({ id: 'ej-c', nombre: 'Plancha' }),
+		]);
+		estadoMock.sesionActual = {
+			tipo: 'FULL_BODY',
+			fecha_inicio: 1_700_000_000_000,
+			plan: [
+				{ ejercicio_id: 'ej-a', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+				{ ejercicio_id: 'ej-b', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+				{ ejercicio_id: 'ej-c', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+			],
+			indice_ejercicio: 0,
+			indice_serie: 0,
+			ejecutados: [],
+			cancelada_por_dolor: false,
+		};
+		localStorage.setItem('modo-sesion', 'automatico');
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(1_500);
+		flushSync();
+
+		buscarBoton(M.sesion.botonReportarDolor)?.click();
+		flushSync();
+		(document.querySelector('input[name="zonas-dolor"]') as HTMLElement).click();
+		flushSync();
+		buscarBoton(M.sesion.botonConfirmar)?.click();
+		await vi.waitFor(() => expect(buscarBoton(M.sesion.botonOmitirPatron)).toBeDefined(), { timeout: 3000 });
+		flushSync();
+		estadoMock.anunciarPoliteMock.mockClear();
+		buscarBoton(M.sesion.botonOmitirPatron)?.click();
+		flushSync();
+		await vi.advanceTimersByTimeAsync(1_500);
+		flushSync();
+
+		expect(dichos().filter((t) => t.startsWith('Sigue con'))).toEqual([
+			'Sigue con Fondo, 1 serie de 10 repeticiones. Se inicia en 15 segundos.',
+		]);
+
+		await vi.advanceTimersByTimeAsync(15_000);
+		flushSync();
+		buscarBoton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		await vi.advanceTimersByTimeAsync(2_000);
+		flushSync();
+		estadoMock.anunciarPoliteMock.mockClear();
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
+		flushSync();
+		await vi.advanceTimersByTimeAsync(1_500);
+		flushSync();
+
+		expect(dichos().some((t) => t.startsWith('Sigue con'))).toBe(false);
+		expect(dichos()).toContain('Plancha, 1 serie de 10. Se inicia en 15 segundos.');
 	});
 });

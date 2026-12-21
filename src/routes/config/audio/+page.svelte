@@ -23,10 +23,10 @@
 	import { volumenAPorcentaje, porcentajeAVolumen } from '$lib/a11y/volumen';
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
-	import Boton from '$lib/components/Boton.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Interruptor from '$lib/components/Interruptor.svelte';
 	import FilaMusica from '$lib/components/FilaMusica.svelte';
+	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
 
 	let heading = $state<HTMLElement>();
 
@@ -49,7 +49,7 @@
 		const elegido = tema;
 		if (elegido === temaSonidos()) return;
 		establecerTemaSonidos(elegido);
-		sonarMuestra('serie-completada', elegido);
+		sonarMuestra('listo', elegido);
 	});
 
 	// Elegir la pista la guarda y, si el fondo está sonando, la cambia
@@ -112,8 +112,8 @@
 		     interruptor maestro. -->
 		<div class="flex flex-col gap-2">
 			<div class="flex items-center justify-between gap-3">
-				<span class="tabular-nums" aria-hidden="true">{M.configuracion.audio.volumenEfectos.grupo}</span>
-				<span class="tabular-nums" aria-hidden="true">{M.configuracion.audio.volumenEfectos.valor(volumenEfectosPct)}</span>
+				<span class="tabular-nums min-w-0" aria-hidden="true">{M.configuracion.audio.volumenEfectos.grupo}</span>
+				<span class="tabular-nums shrink-0 whitespace-nowrap" aria-hidden="true">{M.configuracion.audio.volumenEfectos.valor(volumenEfectosPct)}</span>
 			</div>
 			<input
 				type="range"
@@ -131,6 +131,7 @@
 			/>
 		</div>
 		<GrupoSeleccion
+			primero
 			leyenda={M.configuracion.audio.temaSonidos}
 			nombre="tema-sonidos"
 			opciones={[
@@ -139,16 +140,18 @@
 			]}
 			bind:valor={tema}
 		/>
-		<Boton variante="secundario" onclick={irAElegirSonidos}>
-			{M.configuracion.audio.elegirSonidos}
-		</Boton>
+		<button type="button" onclick={irAElegirSonidos} class="fila-configuracion">
+			<span>{M.configuracion.audio.elegirSonidos}</span>
+			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
+		</button>
 	</div>
 </div>
 
-<div class="mt-6">
+<div class="mt-10">
 	<div class="flex flex-col gap-4">
 		<FilaMusica />
 		<GrupoSeleccion
+			primero
 			leyenda={M.configuracion.audio.musicaDeFondo}
 			nombre="pista-fondo"
 			opciones={[
@@ -161,8 +164,8 @@
 		     así que el cambio se oye al mover el deslizador, sin muestra. -->
 		<div class="flex flex-col gap-2">
 			<div class="flex items-center justify-between gap-3">
-				<span class="tabular-nums" aria-hidden="true">{M.configuracion.audio.volumenMusica.grupo}</span>
-				<span class="tabular-nums" aria-hidden="true">{M.configuracion.audio.volumenMusica.valor(volumenMusicaPct)}</span>
+				<span class="tabular-nums min-w-0" aria-hidden="true">{M.configuracion.audio.volumenMusica.grupo}</span>
+				<span class="tabular-nums shrink-0 whitespace-nowrap" aria-hidden="true">{M.configuracion.audio.volumenMusica.valor(volumenMusicaPct)}</span>
 			</div>
 			<input
 				type="range"

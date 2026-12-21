@@ -2,8 +2,8 @@
 // transiciones puras que delegan al motor. Sin clase, sin setters
 // directos. Cero lógica de negocio aquí.
 
-import { crearEstadoInicial, cancelarSesionEnCurso, cerrarSesionEnCurso } from '$lib/motor/cierre';
-import { aplicarSerieCompletada, pasarSiguienteEjercicio, corregirUltimaSerie as corregirUltimaSerieMotor } from '$lib/motor/serie';
+import { crearEstadoInicial, cancelarSesionEnCurso, cerrarSesionEnCurso, anotarAvance } from '$lib/motor/cierre';
+import { aplicarSerieCompletada, pasarSiguienteEjercicio, omitirEjercicio as omitirEjercicioMotor, corregirUltimaSerie as corregirUltimaSerieMotor } from '$lib/motor/serie';
 import { registrarZonasDolor, corregirZonasDolor, aplicarSustitucion } from '$lib/motor/dolor';
 import type { Sustituto } from '$lib/motor/dolor';
 import { cerrarSesion } from '$lib/db/sesiones';
@@ -19,6 +19,7 @@ const SIN_SESION = 'No hay sesión activa';
 // lanza). Snapshot porque a IndexedDB no viajan proxies de Svelte 5.
 function respaldar(ahora: number): void {
 	if (estado === null) return;
+	estado = anotarAvance(estado, ahora);
 	void guardarSesionEnCurso($state.snapshot(estado) as SesionEnCurso, ahora);
 }
 
@@ -54,6 +55,14 @@ export function siguienteEjercicio(ahora: number): void {
 	respaldar(ahora);
 }
 
+// Omitir el ejercicio en curso lo saca del orden y deja los índices en la
+// serie que devuelve el motor.
+export function omitirEjercicio(ahora: number): void {
+	if (estado === null) throw new Error(SIN_SESION);
+	estado = omitirEjercicioMotor(estado, ahora);
+	respaldar(ahora);
+}
+
 // Corrige la cantidad de la última serie ya registrada (caso común: el
 // usuario hizo distinto del objetivo y lo arregla desde el descanso).
 // `rir_declarado` queda intacto: la corrección es de cantidad, no de esfuerzo.
@@ -63,18 +72,23 @@ export function corregirUltimaSerie(reps: number, ahora: number): void {
 	respaldar(ahora);
 }
 
-export function registrarDolor(zonas: Zona[], ahora: number): void {
+export function registrarDolor(zonas: Zona[], ahora: number, desdeDescanso = false): void {
 	if (estado === null) throw new Error(SIN_SESION);
-	estado = registrarZonasDolor(estado, zonas);
+	estado = registrarZonasDolor(estado, zonas, desdeDescanso);
 	respaldar(ahora);
 }
 
 // Segunda confirmación del mismo reporte de dolor ("Revisar mis zonas"):
 // corrige lo que ese reporte había marcado en vez de acumular (que
 // conservaría las zonas quitadas).
-export function corregirDolor(zonasPrevias: Zona[], zonas: Zona[], ahora: number): void {
+export function corregirDolor(
+	zonasPrevias: Zona[],
+	zonas: Zona[],
+	ahora: number,
+	desdeDescanso = false,
+): void {
 	if (estado === null) throw new Error(SIN_SESION);
-	estado = corregirZonasDolor(estado, zonasPrevias, zonas);
+	estado = corregirZonasDolor(estado, zonasPrevias, zonas, desdeDescanso);
 	respaldar(ahora);
 }
 

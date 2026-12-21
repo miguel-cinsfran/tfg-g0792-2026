@@ -4,49 +4,55 @@
 // EjercicioSesion dispara la entrada al montarse en EJERCICIO y registra
 // a dónde cierra.
 
-import { M, formatearTiempo } from '$lib/mensajes/ui';
-import { obtenerEjercicio } from '$lib/catalogo/consultas';
+import { M } from '$lib/mensajes/ui';
 import { anunciarYa } from '$lib/a11y/anunciar-ya';
 import { sonar } from '$lib/sonido/reproducir';
 import { vibrar } from '$lib/haptica/vibrar';
 import { obtenerSesion } from '$lib/stores/sesion.svelte';
 import type { SesionEnCurso } from '$lib/motor/schema';
-import { avisarSesion } from './aviso-de-sesion';
+import { avisarSesion, limpiarAvisoSesion } from './aviso-de-sesion';
+import { acompanante } from './acompanar';
 import * as descanso from './descanso-en-curso.svelte';
-import { datosSiguientesDe, textoEnSerie } from './anuncios-de-serie';
 import * as avisos from './avisos-piloto';
 import { crearPiloto, type EstadoPiloto, type Piloto } from './conducir-piloto';
+import { armarEntrada, compasDe, opcionesDePreparacion, type AjustesCableado } from './entrada-piloto';
 import {
 	leerModoSesion,
 	leerSegundosPorRepeticion,
 	leerSegundosDePreparacion,
 	type ModoSesion,
 } from './ajustes-sesion';
-import type { EntradaPiloto, OrigenPiloto } from './piloto';
+import type { OrigenPiloto } from './piloto';
 import type { Evento, OrigenDolor, Resultado, Subvista } from './fases';
 
 export type DestinoCableado = {
 	anunciarPausa: () => void;
 	alSostenerTerminado: (segundos: number) => void;
 	alRitmoTerminado: () => void;
-	textoPreparacion: (nombre: string, total: number, objetivo: string, segundos: number) => string;
-};
-
-type AjustesCableado = {
-	modo: ModoSesion;
-	segPorRep: number;
-	prep: number;
 };
 
 let conductor: Piloto | null = null;
 let destino: DestinoCableado | null = null;
 let ajustes: AjustesCableado | null = null;
 let vinoDeDescanso = false;
-let descansoOmitido = false;
+let descansoOmitido: false | OrigenPiloto = false;
+let finalDescansoFuera = false;
 let avisoSustitutoOmitido = false;
 let ultimaClave: string | null = null;
 let textoPreparacionInicial: string | null = null;
+let ritmoTerminadoSolo = false;
+// Instante del último cambio que llegó solo, para ignorar el toque que
+// llega pegado a él. performance.now() mide aunque el reloj del sistema cambie.
+let ultimoCambioSolo: number | null = null;
 let estado = $state<EstadoPiloto | null>(null);
+
+function registrarCambioSolo(): void {
+	ultimoCambioSolo = performance.now();
+}
+
+function toqueTardio(): boolean {
+	return ultimoCambioSolo !== null && performance.now() - ultimoCambioSolo < 700;
+}
 // Fase que registró transicionar. La pausa y la cuenta del descanso viven
 // en descanso-en-curso: el descanso no tiene piloto.
 let fase: Subvista = 'EJERCICIO';
@@ -58,7 +64,19 @@ function obtenerEstado(): EstadoPiloto | null { return estado; }
 function hayAccion(): boolean { return estado !== null; }
 function enPausa(): boolean { return estado !== null ? estado.enPausa : descanso.enPausa(); }
 function pausarPorVentana(): void {
-	if (fase === 'DESCANSO' && estado === null) descanso.pausarPorVentana();
+	if (fase === 'DESCANSO' && estado === null) {
+		acompanante.bajar();
+		descanso.pausarPorVentana();
+	}
+}
+
+function subirNivelDescanso(): void {
+	if (fase === 'DESCANSO' && estado === null && !descanso.enPausa()) acompanante.subir();
+}
+
+function reanudarPorVentana(): void {
+	descanso.reanudarPorVentana();
+	subirNivelDescanso();
 }
 
 function registrarDestino(nuevo: DestinoCableado): void {
@@ -68,6 +86,7 @@ function registrarDestino(nuevo: DestinoCableado): void {
 function obtenerConductor(): Piloto {
 	if (conductor === null) {
 		conductor = crearPiloto({
+			musica: acompanante,
 			sonar: (e) => { if (!entrandoOculto) sonar(e); },
 			vibrar: (t) => { if (!entrandoOculto) vibrar(t); },
 			anunciar: (t) => { if (!entrandoOculto) anunciarYa(t); },
@@ -76,59 +95,19 @@ function obtenerConductor(): Piloto {
 			alEstado: (e) => {
 				estado = e;
 			},
-			alSostenerTerminado: (s) => destino?.alSostenerTerminado(s),
-			alRitmoTerminado: () => destino?.alRitmoTerminado(),
+			alSostenerTerminado: (s) => {
+				registrarCambioSolo();
+				destino?.alSostenerTerminado(s);
+			},
+			alRitmoTerminado: () => {
+				registrarCambioSolo();
+				ritmoTerminadoSolo = true;
+				destino?.alRitmoTerminado();
+			},
+			alTerminarConteo: () => registrarCambioSolo(),
 		});
 	}
 	return conductor;
-}
-
-function armarEntrada(
-	slot: { ejercicio_id: string; series: number; reps_objetivo: number },
-	ajustesLeidos: AjustesCableado,
-	vieneDeDescanso: boolean,
-	origen?: OrigenPiloto,
-): EntradaPiloto {
-	const esTiempo = (obtenerEjercicio(slot.ejercicio_id)?.medido_en ?? 'repeticiones') === 'segundos';
-	const base = {
-		modo: ajustesLeidos.modo,
-		subvista: 'EJERCICIO' as const,
-		vieneDeDescanso,
-		trasPreparar: false,
-		origen,
-		ajustes: {
-			segundosPorRepeticion: ajustesLeidos.segPorRep,
-			segundosDePreparacion: ajustesLeidos.prep,
-		},
-	};
-	if (esTiempo) {
-		return { ...base, esPorTiempo: true as const, segundos: slot.reps_objetivo };
-	}
-	return { ...base, esPorTiempo: false as const, repeticiones: slot.reps_objetivo };
-}
-
-function textoDePreparacion(
-	slot: { ejercicio_id: string; series: number; reps_objetivo: number },
-	ajustesLeidos: AjustesCableado,
-): string {
-	if (!destino) return '';
-	const esTiempo = (obtenerEjercicio(slot.ejercicio_id)?.medido_en ?? 'repeticiones') === 'segundos';
-	const objetivo = esTiempo ? formatearTiempo(slot.reps_objetivo) : String(slot.reps_objetivo);
-	const nombre = obtenerEjercicio(slot.ejercicio_id)?.nombre ?? slot.ejercicio_id;
-	const preparacion = destino.textoPreparacion(nombre, slot.series, objetivo, ajustesLeidos.prep);
-	if (avisoSustitutoOmitido) {
-		avisoSustitutoOmitido = false;
-		const s = obtenerSesion();
-		const datos = s === null ? null : datosSiguientesDe(s);
-		const frase = datos === null ? preparacion : textoEnSerie(datos);
-		return M.sesion.anuncioPreparacionSerie(`Sigue con ${frase}`, ajustesLeidos.prep);
-	}
-	if (textoPreparacionInicial !== null) {
-		const texto = textoPreparacionInicial;
-		textoPreparacionInicial = null;
-		return texto;
-	}
-	return preparacion;
 }
 
 // En automático la preparación dice qué sigue, igual que al aceptar un
@@ -170,11 +149,13 @@ function entrarALaPantalla(sesion: SesionEnCurso, textoPreparacion?: string): vo
 	estado = null;
 	ajustes = null;
 	ultimaClave = null;
-	avisos.reiniciarAvisos();
 	textoPreparacionInicial = textoPreparacion ?? null;
 	vinoDeDescanso = false;
 	descansoOmitido = false;
+	finalDescansoFuera = false;
 	avisoSustitutoOmitido = false;
+	ritmoTerminadoSolo = false;
+	ultimoCambioSolo = null;
 	descanso.reiniciar();
 	fase = 'EJERCICIO';
 	leerAjustes();
@@ -189,6 +170,8 @@ function salirDeLaPantalla(): void {
 	conductor = null;
 	estado = null;
 	ajustes = null;
+	ritmoTerminadoSolo = false;
+	ultimoCambioSolo = null;
 	descanso.reiniciar();
 }
 
@@ -206,19 +189,22 @@ function entrarSiCorresponde(sesion: SesionEnCurso | null): void {
 	const ajustesLeidos = leerAjustes();
 	const clave = `${sesion.indice_ejercicio}-${sesion.indice_serie}`;
 	const desdeDescanso = vinoDeDescanso;
-	const origen = descansoOmitido ? ('omitido' as const) : undefined;
+	const origen = descansoOmitido === false ? undefined : descansoOmitido;
 	const actual = obtenerConductor();
 	if (actual.enMarcha() && clave === ultimaClave && !desdeDescanso) return;
 	ultimaClave = clave;
 	entrandoOculto = desdeDescanso && typeof document !== 'undefined' && document.hidden;
-	actual.entrar(
-		armarEntrada(slot, ajustesLeidos, desdeDescanso, origen),
-		textoDePreparacion(slot, ajustesLeidos),
-	);
-	if (entrandoOculto) actual.pausar(false);
+	const entrada = armarEntrada(slot, ajustesLeidos, desdeDescanso, origen);
+	const opciones = opcionesDePreparacion(slot, ajustesLeidos, avisoSustitutoOmitido, textoPreparacionInicial);
+	avisoSustitutoOmitido = false;
+	textoPreparacionInicial = null;
+	acompanante.preparar(compasDe(slot, ajustesLeidos));
+	actual.entrar(entrada, opciones);
+	if (entrandoOculto || finalDescansoFuera) actual.pausar(!entrandoOculto);
 	entrandoOculto = false;
 	vinoDeDescanso = false;
 	descansoOmitido = false;
+	finalDescansoFuera = false;
 }
 
 // Pausar y Reanudar de la pantalla: el piloto si hay una acción en marcha,
@@ -228,6 +214,7 @@ function pausar(conAnuncio = true): void {
 	if (estado !== null) {
 		conductor?.pausar(conAnuncio);
 	} else if (fase === 'DESCANSO' && !descanso.enPausaPorPersona()) {
+		acompanante.bajar();
 		descanso.ponerEnPausa();
 		if (conAnuncio) avisarSesion(M.sesion.anuncioEnPausa);
 	}
@@ -265,9 +252,15 @@ function iniciarTiempo(): void {
 
 // La página distingue el descanso cumplido del omitido antes de cambiar
 // de fase: el primero arranca directo, el segundo lleva cuenta de arranque.
-function registrarFinDescanso(omitido: boolean): void {
+function registrarFinDescanso(omitido: boolean, entreEjercicios = false, restantes?: number): void {
+	limpiarAvisoSesion();
+	finalDescansoFuera = !omitido && restantes !== undefined && restantes <= -2;
+	if (!omitido) registrarCambioSolo();
+	// Bajar calla el barrido pendiente; subir en el mismo paso deja la canción plena.
+	if (omitido) acompanante.bajar();
+	acompanante.subir();
 	vinoDeDescanso = true;
-	descansoOmitido = omitido;
+	descansoOmitido = omitido ? (entreEjercicios ? 'nuevo' : 'omitido') : false;
 	descanso.soltar();
 }
 
@@ -277,6 +270,7 @@ function reanudar(): void {
 	} else if (fase === 'DESCANSO' && descanso.enPausaPorPersona()) {
 		descanso.quitarPausa();
 		avisarSesion(M.sesion.anuncioReanudado);
+		subirNivelDescanso();
 	}
 }
 
@@ -296,10 +290,12 @@ function reiniciar(): void {
 	ajustes = null;
 	vinoDeDescanso = false;
 	descansoOmitido = false;
+	finalDescansoFuera = false;
 	descanso.reiniciar();
 	ultimaClave = null;
-	avisos.reiniciarAvisos();
 	textoPreparacionInicial = null;
+	ritmoTerminadoSolo = false;
+	ultimoCambioSolo = null;
 }
 
 // Salir de EJERCICIO detiene el reloj, salvo al reporte de dolor, que
@@ -310,7 +306,10 @@ function alSalir(subvista: Subvista, evento: Evento, resultado: Resultado): Subv
 	if (evento.tipo === 'omitirPatron' || evento.tipo === 'continuarSustituto') {
 		reiniciar();
 	} else if (evento.tipo === 'cerrarSerie') {
+		const espera = ritmoTerminadoSolo ? 2 : 0;
+		ritmoTerminadoSolo = false;
 		detener();
+		acompanante.cerrar(evento.esFinDeSesion, espera);
 	} else if (evento.tipo === 'abrirDolor') {
 		if (fase === 'DESCANSO' && estado === null) pausarPorVentana(); else pausar(false);
 	} else if (subvista === 'EJERCICIO' && proxima !== 'EJERCICIO' && proxima !== 'DOLOR_ZONAS') {
@@ -337,6 +336,15 @@ function transicionar(
 	// Un descanso nuevo arranca corriendo; volver del reporte conserva la pausa.
 	if (proxima === 'DESCANSO' && !saleDelDolor) descanso.quitarPausa();
 	fase = proxima;
+	// El resumen no deja la canción sonando baja. Si la última serie cerró
+	// normal, cerrar() ya la apagó y terminar() no hace nada.
+	if (proxima === 'CIERRE') acompanante.terminar();
+	if (proxima === 'DESCANSO') {
+		subirNivelDescanso();
+		const s = obtenerSesion();
+		const slot = s?.plan[s.indice_ejercicio];
+		if (slot) acompanante.preparar(compasDe(slot, leerAjustes()));
+	}
 	let origen = origenDolor;
 	if (evento.tipo === 'abrirDolor') {
 		origen = evento.desde;
@@ -346,14 +354,14 @@ function transicionar(
 	return { subvista: proxima, origenDolor: origen };
 }
 
-// Con la app en segundo plano la cuenta se detiene en silencio; al volver
-// se oye "En pausa". El descanso sigue corriendo, pero si termina oculto
-// la serie siguiente entra ya en pausa desde entrarSiCorresponde.
+// Al ocultarse pausa solo la serie o su preparación, sin anunciar; el
+// descanso sigue corriendo. Al volver dice "En pausa" si algo quedó detenido;
+// si el descanso terminó fuera, entrarSiCorresponde ya pausó la serie.
 function vigilarSegundoPlano(): () => void {
 	if (typeof document === 'undefined') return () => {};
 	const alCambiar = (): void => {
-		if (document.hidden) pausar(false);
-		else if (hayAccionEnPausa()) avisarSesion(M.sesion.anuncioEnPausa);
+		if (document.hidden && hayAccion()) pausar(false);
+		else if (!document.hidden && hayAccionEnPausa()) avisarSesion(M.sesion.anuncioEnPausa);
 	};
 	document.addEventListener('visibilitychange', alCambiar);
 	return () => {
@@ -365,7 +373,6 @@ export const piloto = {
 	registrarDestino,
 	avisarCambioDeEjercicio,
 	avisarDescanso: avisos.avisarDescanso,
-	avisarLoQueSigue: avisos.avisarLoQueSigue,
 	avisarFinDescanso: avisos.avisarFinDescanso,
 	entrarALaPantalla,
 	salirDeLaPantalla,
@@ -373,7 +380,7 @@ export const piloto = {
 	pausar,
 	reanudar,
 	pausarPorVentana,
-	reanudarPorVentana: descanso.reanudarPorVentana,
+	reanudarPorVentana,
 	leerDescanso: descanso.leer,
 	guardarDescanso: descanso.guardar,
 	hayAccionEnPausa,
@@ -385,6 +392,7 @@ export const piloto = {
 	avisarSustitutoOmitido,
 	transicionar,
 	vigilarSegundoPlano,
+	toqueTardio,
 	hay: hayAccion,
 	obtenerEstado,
 	enPausa,

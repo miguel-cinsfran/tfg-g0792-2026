@@ -188,15 +188,14 @@ describe('sesion store - completarSerie y siguienteEjercicio', () => {
 		expect(sesion.ejecutados[0].reps_reales).toEqual([8]);
 	});
 
-	it('siguienteEjercicio avanza indice_ejercicio y resetea indice_serie', () => {
+	it('completar la ultima serie deja los indices en la serie que sigue', () => {
 		comenzar(plan3Ejercicios(), 'FULL_BODY' as TipoSesion, AHORA);
 		completarSerie(8, 2, AHORA);
 		completarSerie(8, 2, AHORA);
-		// Terminadas 2 series del primer ejercicio.
-		siguienteEjercicio(AHORA);
 		const sesion = obtenerSesion()!;
 		expect(sesion.indice_ejercicio).toBe(1);
 		expect(sesion.indice_serie).toBe(0);
+		expect(sesion.ultima_serie).toEqual({ indice_ejercicio: 0, indice_serie: 1 });
 	});
 });
 
@@ -234,6 +233,28 @@ describe('sesion store - cerrar con Dexie', () => {
 	});
 });
 
+describe('sesion store - duración sin interrupciones', () => {
+	it('varios huecos cortos que suman más de diez minutos no se descuentan', async () => {
+		comenzar(plan3Ejercicios(), 'FULL_BODY' as TipoSesion, AHORA);
+		completarSerie(8, null, AHORA + 6 * 60_000);
+		completarSerie(8, null, AHORA + 12 * 60_000);
+		completarSerie(8, null, AHORA + 18 * 60_000);
+
+		const cerrada = await cerrar(AHORA + 24 * 60_000);
+		expect(cerrada.duracion_minutos).toBe(24);
+	});
+
+	it('un hueco de una hora en medio no cuenta y las series posteriores sí', async () => {
+		comenzar(plan3Ejercicios(), 'FULL_BODY' as TipoSesion, AHORA);
+		completarSerie(8, null, AHORA + 5 * 60_000);
+		completarSerie(8, null, AHORA + 65 * 60_000);
+		completarSerie(8, null, AHORA + 70 * 60_000);
+
+		const cerrada = await cerrar(AHORA + 75 * 60_000);
+		expect(cerrada.duracion_minutos).toBe(15);
+	});
+});
+
 // F-03.2 registro por excepción: en el caso común (fuera de la sesión de
 // chequeo, o series previas a la última de cada ejercicio dentro de ella)
 // la serie se cierra con reps_reales = reps_objetivo y rir_declarado = null
@@ -261,17 +282,17 @@ describe('sesion store - registro por excepcion (F-03.2)', () => {
 
 	it('"Registrar otra cantidad" corrige la ultima serie sin afectar a las demas', () => {
 		comenzar(plan3Ejercicios(), 'FULL_BODY' as TipoSesion, AHORA);
-		// Tres series comunes (caso por excepción).
-		completarSerie(8, null, AHORA);
+		// Dos series comunes (caso por excepción).
 		completarSerie(8, null, AHORA);
 		completarSerie(8, null, AHORA);
 		// El usuario hizo 6 en la última; corrige desde el descanso.
 		corregirUltimaSerie(6, AHORA);
 		const sesion = obtenerSesion()!;
-		expect(sesion.ejecutados[0].reps_reales).toEqual([8, 8, 6]);
-		expect(sesion.ejecutados[0].rir_declarado).toEqual([null, null, null]);
-		// El índice de serie NO se mueve: la corrección es in-place.
-		expect(sesion.indice_serie).toBe(3);
+		expect(sesion.ejecutados[0].reps_reales).toEqual([8, 6]);
+		expect(sesion.ejecutados[0].rir_declarado).toEqual([null, null]);
+		// La corrección no mueve los índices: siguen en la serie que viene.
+		expect(sesion.indice_serie).toBe(0);
+		expect(sesion.indice_ejercicio).toBe(1);
 	});
 
 	it('la correccion de una serie no se propaga a ejercicios siguientes', () => {

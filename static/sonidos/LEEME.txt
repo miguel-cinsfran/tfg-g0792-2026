@@ -1,7 +1,7 @@
 Sonidos de la interfaz
 ======================
 
-Cada evento busca un archivo .mp3 con su nombre exacto dentro de su tema. Si falta, ese evento no suena. El interruptor «Efectos» de Configuración, Sonido y música, los apaga todos.
+Los eventos buscan un archivo con su nombre exacto dentro de su tema. Tres eventos de entrenamiento suenan en cambio los golpes de la carpeta golpes, igual que durante la sesión. Si falta el archivo, ese evento no suena. El interruptor «Efectos» de Configuración, Sonido y música, los apaga todos.
 
 Hay dos temas con los mismos eventos:
 
@@ -16,8 +16,7 @@ Eventos:
 - seleccion.mp3: activación de botones y opciones.
 - tic.mp3 y tac.mp3: pulsos alternados del reloj, uno por segundo.
 - inicio-serie.mp3: al entrar a un ejercicio o retomar tras el descanso.
-- serie-completada.mp3: serie registrada, antes del descanso o de la siguiente.
-- inicio-descanso.mp3: entrada a la vista de descanso.
+- serie-completada: suena golpes/terminar.ogg, el golpe del final de cada serie en la sesión.
 - aviso-descanso.mp3: aviso de que el descanso termina.
 - fin-descanso.mp3: el descanso terminó.
 - mitad-tiempo.mp3: mitad de un intervalo con tiempo.
@@ -29,7 +28,7 @@ Eventos:
 - dolor-registrado.mp3: bloqueo por zonas marcadas con dolor.
 - listo.mp3: confirmación corta de una acción.
 - papelera.mp3: confirmación de borrar todos los datos.
-- repeticion.mp3: un golpe por cada repetición.
+- repeticion: suena golpes/bombo.ogg, el golpe de cada repetición en la sesión.
 - inicio-preparacion.mp3: empieza el tiempo para prepararse.
 - cuenta-largada.mp3: un pitido en cada segundo final.
-- largada.mp3: el pitido largo del inicio.
+- largada: suena golpes/empezar.mp3, el golpe del inicio del ejercicio en la sesión.

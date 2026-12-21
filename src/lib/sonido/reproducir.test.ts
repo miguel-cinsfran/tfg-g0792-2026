@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { existsSync } from 'node:fs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
 	sonar,
@@ -258,10 +259,10 @@ describe('sonar respeta el catálogo y el tema', () => {
 	}
 
 	it('no suena con la entrada apagada aunque el interruptor esté encendido', () => {
-		fijarSonido('inicio-descanso', false);
+		fijarSonido('inicio-serie', false);
 		const { vistos, restaurar } = instalarAudio();
 		try {
-			sonar('inicio-descanso');
+			sonar('inicio-serie');
 			expect(vistos.every((v) => v.plays === 0)).toBe(true);
 		} finally {
 			restaurar();
@@ -312,6 +313,7 @@ describe('sonar respeta el catálogo y el tema', () => {
 			sonarMuestra('listo');
 			expect(vistos.length).toBe(1);
 			expect(vistos[0].plays).toBe(1);
+			expect(vistos[0].src).toContain('/sonidos/efectos/listo.mp3');
 		} finally {
 			restaurar();
 		}
@@ -324,6 +326,68 @@ describe('sonar respeta el catálogo y el tema', () => {
 			sonarMuestra('dolor-registrado');
 			expect(vistos.length).toBe(1);
 			expect(vistos[0].plays).toBe(1);
+		} finally {
+			restaurar();
+		}
+	});
+});
+
+describe('la muestra de los golpes de entrenamiento', () => {
+	function instalarAudio() {
+		const reproducidos: string[] = [];
+		const creados: string[] = [];
+		const original = globalThis.Audio;
+		class AudioMock {
+			src: string;
+			play = vi.fn(() => {
+				reproducidos.push(this.src);
+				return Promise.resolve();
+			});
+			addEventListener = vi.fn();
+			load = vi.fn();
+			constructor(src: string) {
+				this.src = src;
+				creados.push(src);
+			}
+		}
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		(globalThis as any).Audio = AudioMock;
+		return {
+			reproducidos,
+			creados,
+			restaurar: () => {
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				(globalThis as any).Audio = original;
+			}
+		};
+	}
+
+	it.each([
+		['largada', 'golpes/empezar.mp3'],
+		['repeticion', 'golpes/bombo.ogg'],
+		['serie-completada', 'golpes/terminar.ogg']
+	] as const)('%s suena %s con ambos temas, se carga una sola vez y el archivo existe', (evento, archivo) => {
+		const { reproducidos, creados, restaurar } = instalarAudio();
+		try {
+			sonarMuestra(evento, 'efectos');
+			sonarMuestra(evento, 'tonos');
+			expect(reproducidos).toHaveLength(2);
+			for (const src of reproducidos) {
+				expect(src).toContain(`/sonidos/${archivo}`);
+			}
+			expect(creados).toHaveLength(1);
+			expect(existsSync(`static/sonidos/${archivo}`)).toBe(true);
+		} finally {
+			restaurar();
+		}
+	});
+
+	it('listo con tonos sale de la carpeta del tema elegido', () => {
+		const { reproducidos, restaurar } = instalarAudio();
+		try {
+			sonarMuestra('listo', 'tonos');
+			expect(reproducidos).toHaveLength(1);
+			expect(reproducidos[0]).toContain('/sonidos/tonos/listo.mp3');
 		} finally {
 			restaurar();
 		}

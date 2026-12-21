@@ -11,6 +11,7 @@ import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
 import { establecerCatalogo } from '$lib/catalogo/estado';
+import { aplicarSerieCompletada } from '$lib/motor/serie';
 import type { SesionCompletada, SesionEnCurso } from '$lib/motor/schema';
 
 const estadoMock = vi.hoisted(() => ({
@@ -59,11 +60,11 @@ vi.mock('$lib/a11y/live-region', () => ({
 
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
-	precargar: () => {},
+	precargar: () => {}, sonidosActivados: () => false,
 }));
 
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: () => {},
+	callarFondo: () => {},
 	reproducirFondo: () => {},
 	musicaActivada: () => false,
 	establecerMusicaActivada: () => {},
@@ -112,9 +113,17 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: (...args: unknown[]) => estadoMock.comenzarMock(...args),
 	restaurar: () => {},
-	completarSerie: (...args: unknown[]) => estadoMock.completarSerieMock(...args),
+	completarSerie: (...args: unknown[]) => {
+		estadoMock.completarSerieMock(...args);
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, aplicarSerieCompletada(
+				estadoMock.sesionActual, args[0] as number, args[1] as number | null, args[2] as number,
+			));
+		}
+	},
 	corregirUltimaSerie: () => {},
 	siguienteEjercicio: (...args: unknown[]) => estadoMock.siguienteEjercicioMock(...args),
+	omitirEjercicio: () => {},
 	registrarDolor: (...args: unknown[]) => estadoMock.registrarDolorMock(...args),
 	corregirDolor: (...args: unknown[]) => estadoMock.corregirDolorMock(...args),
 	sustituir: (...args: unknown[]) => estadoMock.sustituirMock(...args),
@@ -174,14 +183,16 @@ describe('El descanso vuelve a empezar entero', () => {
 	}
 
 	function sesionEnDescanso(descanso: number, ejecutados: SesionEnCurso['ejecutados'] = []): SesionEnCurso {
+		const hechas = ejecutados.reduce((n, e) => n + e.series_completadas, 0);
 		return {
 			tipo: 'FULL_BODY',
 			fecha_inicio: Date.now(),
 			plan: [
-				{ ejercicio_id: 'ej-a', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: descanso },
+				{ ejercicio_id: 'ej-a', series: hechas + 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: descanso },
 			],
 			indice_ejercicio: 0,
-			indice_serie: 0,
+			// Los índices apuntan a la serie que viene, también en el respaldo.
+			indice_serie: hechas,
 			ejecutados,
 			cancelada_por_dolor: false,
 		};
@@ -243,6 +254,7 @@ describe('El descanso vuelve a empezar entero', () => {
 		if (modo === 'automatico') {
 			await vi.advanceTimersByTimeAsync(15_000);
 			flushSync();
+			await new Promise((r) => setTimeout(r, 800));
 		}
 		await vi.waitFor(() => {
 			expect(buscarBoton(M.sesion.botonSerieTerminada)).toBeDefined();
@@ -266,7 +278,7 @@ describe('El descanso vuelve a empezar entero', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		localStorage.setItem('modo-sesion', 'manual');
-		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
 		estadoMock.perfil = perfilBase();
 		estadoMock.sesionActual = null;
 		estadoMock.anunciarPoliteMock.mockReset();
@@ -441,17 +453,6 @@ describe('El descanso vuelve a empezar entero', () => {
 		expect(cuenta()).toBe('0:45');
 	});
 
-	it('al coincidir, el aviso de lo que sigue calla el hito Faltan de ese segundo', async () => {
-		await llegarADescanso(75);
-		estadoMock.anunciarPoliteMock.mockClear();
-		await vi.advanceTimersByTimeAsync(15_000);
-		flushSync();
-
-		const dichos = estadoMock.anunciarPoliteMock.mock.calls.map((c) => String(c[0]));
-		expect(dichos).toContain(M.sesion.avisoSiguienteSerie('Sentadilla', 1, 2, 10, 'repeticiones'));
-		expect(dichos.filter((d) => d.startsWith('Falta'))).toEqual([]);
-	});
-
 	it('el lector no oye un número nuevo cada segundo en la cuenta del descanso', async () => {
 		await llegarADescanso(90);
 		const leedor = () => document.body.querySelector('.sr-only')?.textContent?.trim() ?? '';
@@ -460,7 +461,7 @@ describe('El descanso vuelve a empezar entero', () => {
 		await vi.advanceTimersByTimeAsync(1_000);
 		flushSync();
 		const estable = leedor();
-		expect(estable).toBe('Descanso: 1 minuto 20 segundos');
+		expect(estable).toBe('Descanso: 1 minuto 30 segundos');
 
 		await vi.advanceTimersByTimeAsync(1_000);
 		flushSync();

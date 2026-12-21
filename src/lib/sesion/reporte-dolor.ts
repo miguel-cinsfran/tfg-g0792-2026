@@ -26,9 +26,10 @@ export async function registrarReporte(
 	zonas: Zona[],
 	zonasYaBloqueadas: Zona[],
 	ahora: number,
+	desdeDescanso = false,
 ): Promise<ResultadoReporte> {
 	if (zonasYaBloqueadas.length === 0) {
-		registrarDolor([...zonas], ahora);
+		registrarDolor([...zonas], ahora, desdeDescanso);
 		await bloquearEjercicio(ejercicioId, [...zonas], ahora);
 		return 'nuevo';
 	}
@@ -39,7 +40,7 @@ export async function registrarReporte(
 		// ya no confirma y agrega las nuevas; no toca las de
 		// reportes anteriores.
 		await ampliarBloqueo(ejercicioId, [...zonas], ahora);
-		corregirDolor(zonasYaBloqueadas, [...zonas], ahora);
+		corregirDolor(zonasYaBloqueadas, [...zonas], ahora, desdeDescanso);
 		return 'corregido';
 	}
 	return 'igual';

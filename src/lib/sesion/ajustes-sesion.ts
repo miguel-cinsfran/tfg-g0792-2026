@@ -1,16 +1,21 @@
 import { rules } from '$lib/motor/reglas';
+import { leerTexto, guardarTexto } from '$lib/preferencias/guardadas';
 
 export type ModoSesion = 'manual' | 'automatico';
+export type Velocidad = 'rapido' | 'normal' | 'lento';
 
 const CLAVE_MODO = 'modo-sesion';
 const CLAVE_SEG_POR_REP = 'sesion-seg-por-rep';
 const CLAVE_PREPARACION = 'sesion-preparacion-seg';
 
 export const MODO_POR_DEFECTO: ModoSesion = 'manual';
+export const VELOCIDAD_POR_DEFECTO: Velocidad = 'normal';
 
-export const SEG_POR_REP_MINIMO = 1;
-export const SEG_POR_REP_MAXIMO = 8;
-export const SEG_POR_REP_PASO = 0.5;
+export const SEGUNDOS_POR_VELOCIDAD: Record<Velocidad, number> = {
+	rapido: 2,
+	normal: 3,
+	lento: 4
+};
 
 export const PREPARACION_MINIMA = 10;
 export const PREPARACION_MAXIMA = 60;
@@ -21,41 +26,29 @@ function esModo(valor: string | null): valor is ModoSesion {
 }
 
 export function leerModoSesion(): ModoSesion {
-	try {
-		const crudo = localStorage.getItem(CLAVE_MODO);
-		if (esModo(crudo)) return crudo;
-		return MODO_POR_DEFECTO;
-	} catch {
-		return MODO_POR_DEFECTO;
-	}
+	const crudo = leerTexto(CLAVE_MODO);
+	if (esModo(crudo)) return crudo;
+	return MODO_POR_DEFECTO;
 }
 
 export function guardarModoSesion(modo: ModoSesion): void {
 	if (!esModo(modo)) return;
-	try {
-		localStorage.setItem(CLAVE_MODO, modo);
-	} catch {
-		// Sin persistencia el modo queda solo para esta corrida.
-	}
-}
-
-export function segundosPorRepeticionPorDefecto(): number {
-	return rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'];
+	guardarTexto(CLAVE_MODO, modo);
 }
 
 export function segundosDePreparacionPorDefecto(): number {
 	return rules.sesion['RULE-SESION-PREPARACION-SEG'];
 }
 
-// El doble redondea el error de binario al sumar pasos de 0,5.
-function esMultiploDeMedio(valor: number): boolean {
-	return Math.abs(valor * 2 - Math.round(valor * 2)) < 1e-9;
+function esVelocidad(valor: string | null): valor is Velocidad {
+	return valor === 'rapido' || valor === 'normal' || valor === 'lento';
 }
 
-function esSegPorRepValido(valor: number): boolean {
-	if (!Number.isFinite(valor)) return false;
-	if (valor < SEG_POR_REP_MINIMO || valor > SEG_POR_REP_MAXIMO) return false;
-	return esMultiploDeMedio(valor);
+// A igual distancia de dos opciones gana la que queda del lado de normal.
+function velocidadMasCercana(valor: number): Velocidad {
+	if (valor < 2.5) return 'rapido';
+	if (valor <= 3.5) return 'normal';
+	return 'lento';
 }
 
 function esPreparacionValida(valor: number): boolean {
@@ -78,68 +71,35 @@ function normalizarPreparacion(valor: number): number {
 	return valor;
 }
 
+export function leerVelocidad(): Velocidad {
+	const crudo = leerTexto(CLAVE_SEG_POR_REP);
+	if (crudo === null) return VELOCIDAD_POR_DEFECTO;
+	const valor = Number(crudo);
+	if (!Number.isFinite(valor) || valor <= 0) return VELOCIDAD_POR_DEFECTO;
+	return velocidadMasCercana(valor);
+}
+
+export function guardarVelocidad(velocidad: Velocidad): void {
+	if (!esVelocidad(velocidad)) return;
+	guardarTexto(CLAVE_SEG_POR_REP, String(SEGUNDOS_POR_VELOCIDAD[velocidad]));
+}
+
 export function leerSegundosPorRepeticion(): number {
-	const defecto = segundosPorRepeticionPorDefecto();
-	try {
-		const crudo = localStorage.getItem(CLAVE_SEG_POR_REP);
-		if (crudo === null) return defecto;
-		const valor = Number(crudo);
-		if (!esSegPorRepValido(valor)) return defecto;
-		return valor;
-	} catch {
-		return defecto;
-	}
-}
-
-export function guardarSegundosPorRepeticion(valor: number): void {
-	if (!esSegPorRepValido(valor)) return;
-	try {
-		localStorage.setItem(CLAVE_SEG_POR_REP, String(valor));
-	} catch {
-		// Sin persistencia el valor queda solo para esta corrida.
-	}
-}
-
-export function subirSegundosPorRepeticion(): number {
-	const actual = leerSegundosPorRepeticion();
-	const siguiente = Math.min(
-		SEG_POR_REP_MAXIMO,
-		Math.round((actual + SEG_POR_REP_PASO) * 2) / 2,
-	);
-	guardarSegundosPorRepeticion(siguiente);
-	return siguiente;
-}
-
-export function bajarSegundosPorRepeticion(): number {
-	const actual = leerSegundosPorRepeticion();
-	const siguiente = Math.max(
-		SEG_POR_REP_MINIMO,
-		Math.round((actual - SEG_POR_REP_PASO) * 2) / 2,
-	);
-	guardarSegundosPorRepeticion(siguiente);
-	return siguiente;
+	return SEGUNDOS_POR_VELOCIDAD[leerVelocidad()];
 }
 
 export function leerSegundosDePreparacion(): number {
 	const defecto = segundosDePreparacionPorDefecto();
-	try {
-		const crudo = localStorage.getItem(CLAVE_PREPARACION);
-		if (crudo === null) return defecto;
-		const valor = normalizarPreparacion(Number(crudo));
-		if (!esPreparacionValida(valor)) return defecto;
-		return valor;
-	} catch {
-		return defecto;
-	}
+	const crudo = leerTexto(CLAVE_PREPARACION);
+	if (crudo === null) return defecto;
+	const valor = normalizarPreparacion(Number(crudo));
+	if (!esPreparacionValida(valor)) return defecto;
+	return valor;
 }
 
 export function guardarSegundosDePreparacion(valor: number): void {
 	if (!esPreparacionValida(valor)) return;
-	try {
-		localStorage.setItem(CLAVE_PREPARACION, String(valor));
-	} catch {
-		// Sin persistencia el valor queda solo para esta corrida.
-	}
+	guardarTexto(CLAVE_PREPARACION, String(valor));
 }
 
 export function subirSegundosDePreparacion(): number {

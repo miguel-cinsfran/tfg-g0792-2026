@@ -10,7 +10,6 @@ import { configuracion } from '$lib/mensajes/configuracion';
 export type EventoSonido =
 	| 'inicio-serie'
 	| 'serie-completada'
-	| 'inicio-descanso'
 	| 'aviso-descanso'
 	| 'fin-descanso'
 	| 'tic'
@@ -54,7 +53,6 @@ const NOMBRES = configuracion.audio.nombres;
 export const CATALOGO_SONIDOS: readonly EntradaSonido[] = [
 	{ clave: 'inicio-serie', nombre: NOMBRES.inicioSerie, familia: 'entrenamiento', motivo: 'Avisa que empieza una serie para tomar posición.', encendidaPorDefecto: true },
 	{ clave: 'serie-completada', nombre: NOMBRES.serieCompletada, familia: 'entrenamiento', motivo: 'Confirma que la serie quedó registrada.', encendidaPorDefecto: true },
-	{ clave: 'inicio-descanso', nombre: NOMBRES.inicioDescanso, familia: 'entrenamiento', motivo: 'Avisa que empieza el descanso.', encendidaPorDefecto: true },
 	{ clave: 'aviso-descanso', nombre: NOMBRES.avisoDescanso, familia: 'entrenamiento', motivo: 'Anticipa que el descanso termina para retomar el ejercicio.', encendidaPorDefecto: true },
 	{ clave: 'fin-descanso', nombre: NOMBRES.finDescanso, familia: 'entrenamiento', motivo: 'Avisa que el descanso terminó.', encendidaPorDefecto: true },
 	{ clave: 'reloj', nombre: NOMBRES.reloj, familia: 'entrenamiento', motivo: 'Marca cada segundo para sostener el ritmo sin mirar.', encendidaPorDefecto: true },

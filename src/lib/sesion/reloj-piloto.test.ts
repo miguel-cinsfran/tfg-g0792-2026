@@ -80,7 +80,7 @@ describe('sostener', () => {
 });
 
 describe('ritmo', () => {
-	it('anuncia cada repetición al empezar y termina', () => {
+	it('anuncia cada repetición al completarla, la última antes de terminar', () => {
 		const sim = crearSimulado();
 		const repeticiones: number[] = [];
 		let termino = 0;
@@ -89,14 +89,14 @@ describe('ritmo', () => {
 			sim.temporizador,
 		);
 		reloj.iniciar({ tipo: 'ritmo', repeticiones: 3, segundosPorRepeticion: 2 });
+		expect(repeticiones).toEqual([]);
+		sim.latir(4);
 		expect(repeticiones).toEqual([1]);
 		sim.latir(4);
 		expect(repeticiones).toEqual([1, 2]);
 		sim.latir(4);
 		expect(repeticiones).toEqual([1, 2, 3]);
-		sim.latir(4);
 		expect(termino).toBe(1);
-		expect(repeticiones).toEqual([1, 2, 3]);
 	});
 });
 
@@ -132,10 +132,10 @@ describe('pausa', () => {
 		);
 		reloj.iniciar({ tipo: 'ritmo', repeticiones: 4, segundosPorRepeticion: 2 });
 		sim.latir(6);
-		expect(repeticiones).toEqual([1, 2]);
+		expect(repeticiones).toEqual([1]);
 		reloj.pausar();
 		sim.latir(10);
-		expect(repeticiones).toEqual([1, 2]);
+		expect(repeticiones).toEqual([1]);
 		expect(termino).toBe(0);
 		reloj.reanudar();
 		sim.latir(10);
@@ -162,13 +162,13 @@ describe('reiniciarRepeticion', () => {
 		const reloj = crearRelojPiloto({ alRepeticion: (n) => repeticiones.push(n) }, sim.temporizador);
 		reloj.iniciar({ tipo: 'ritmo', repeticiones: 3, segundosPorRepeticion: 4 });
 		sim.latir(6);
-		expect(repeticiones).toEqual([1]);
+		expect(repeticiones).toEqual([]);
 		reloj.pausar();
 		reloj.reiniciarRepeticion();
 		sim.latir(7);
-		expect(repeticiones).toEqual([1]);
+		expect(repeticiones).toEqual([]);
 		sim.latir(1);
-		expect(repeticiones).toEqual([1, 2]);
+		expect(repeticiones).toEqual([1]);
 	});
 });
 

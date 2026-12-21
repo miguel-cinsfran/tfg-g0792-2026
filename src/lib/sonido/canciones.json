@@ -1,0 +1,160 @@
+[
+	{
+		"archivo": "sesion-techno-melodico-luminoso-120-1.ogg",
+		"tempo": 120,
+		"tonica": 9,
+		"modo": "menor",
+		"compases": 68,
+		"fase_ms": 268
+	},
+	{
+		"archivo": "sesion-techno-melodico-oscuro-120-1.ogg",
+		"tempo": 120,
+		"tonica": 6,
+		"modo": "menor",
+		"compases": 72
+	},
+	{
+		"archivo": "sesion-house-progresivo-120-2.ogg",
+		"tempo": 120,
+		"tonica": 4,
+		"modo": "menor",
+		"compases": 64,
+		"fase_ms": 265
+	},
+	{
+		"archivo": "sesion-electro-house-jugueton-120-1.ogg",
+		"tempo": 120,
+		"tonica": 7,
+		"modo": "menor",
+		"compases": 68,
+		"fase_ms": 260
+	},
+	{
+		"archivo": "sesion-synthwave-de-persecucion-120-1.ogg",
+		"tempo": 120,
+		"tonica": 5,
+		"modo": "menor",
+		"compases": 76
+	},
+	{
+		"archivo": "sesion-synthwave-de-persecucion-120-2.ogg",
+		"tempo": 120,
+		"tonica": 5,
+		"modo": "menor",
+		"compases": 76
+	},
+	{
+		"archivo": "sesion-videojuego-heroico-120-1.ogg",
+		"tempo": 120,
+		"tonica": 4,
+		"modo": "menor",
+		"compases": 72
+	},
+	{
+		"archivo": "sesion-videojuego-heroico-120-2.ogg",
+		"tempo": 120,
+		"tonica": 4,
+		"modo": "menor",
+		"compases": 72
+	},
+	{
+		"archivo": "sesion-breakbeat-funky-120-1.ogg",
+		"tempo": 120,
+		"tonica": 11,
+		"modo": "menor",
+		"compases": 72
+	},
+	{
+		"archivo": "sesion-disco-moderno-120-1.ogg",
+		"tempo": 120,
+		"tonica": 7,
+		"modo": "mayor",
+		"compases": 76
+	},
+	{
+		"archivo": "sesion-rock-electronico-120-1.ogg",
+		"tempo": 120,
+		"tonica": 4,
+		"modo": "menor",
+		"compases": 68
+	},
+	{
+		"archivo": "sesion-baile-indie-con-bajo-protagonista-120-1.ogg",
+		"tempo": 120,
+		"tonica": 9,
+		"modo": "menor",
+		"compases": 72
+	},
+	{
+		"archivo": "sesion-electronica-con-violin-para-gimnasia-120-1.ogg",
+		"tempo": 120,
+		"tonica": 2,
+		"modo": "menor",
+		"compases": 76,
+		"fase_ms": 268
+	},
+	{
+		"archivo": "sesion-regueton-melodico-con-sintetizador-85-1.ogg",
+		"tempo": 170,
+		"tonica": 9,
+		"modo": "menor",
+		"compases": 96
+	},
+	{
+		"archivo": "sesion-hip-hop-de-pelicula-85-1.ogg",
+		"tempo": 170,
+		"tonica": 5,
+		"modo": "menor",
+		"compases": 88
+	},
+	{
+		"archivo": "sesion-hip-hop-funky-con-metales-85-2.ogg",
+		"tempo": 170,
+		"tonica": 4,
+		"modo": "menor",
+		"compases": 104
+	},
+	{
+		"archivo": "sesion-drum-and-bass-con-fuerza-170-1.ogg",
+		"tempo": 170,
+		"tonica": 7,
+		"modo": "menor",
+		"compases": 100
+	},
+	{
+		"archivo": "sesion-rock-veloz-170-2.ogg",
+		"tempo": 170,
+		"tonica": 4,
+		"modo": "menor",
+		"compases": 108
+	},
+	{
+		"archivo": "sesion-videojuego-veloz-170-1.ogg",
+		"tempo": 170,
+		"tonica": 9,
+		"modo": "menor",
+		"compases": 108
+	},
+	{
+		"archivo": "sesion-videojuego-veloz-170-2.ogg",
+		"tempo": 170,
+		"tonica": 9,
+		"modo": "menor",
+		"compases": 104
+	},
+	{
+		"archivo": "sesion-rock-epico-con-orquesta-170-1.ogg",
+		"tempo": 170,
+		"tonica": 2,
+		"modo": "menor",
+		"compases": 108
+	},
+	{
+		"archivo": "sesion-rock-epico-con-orquesta-170-2.ogg",
+		"tempo": 170,
+		"tonica": 2,
+		"modo": "menor",
+		"compases": 108
+	}
+]

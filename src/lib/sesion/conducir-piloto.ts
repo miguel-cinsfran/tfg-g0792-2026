@@ -1,16 +1,20 @@
-// Conduce las acciones del piloto en la pantalla de sesión: decide la
-// acción al entrar al ejercicio y la corre con dos relojes, uno para las
-// cuentas (preparación y arranque) y otro para la acción en curso. Así la
-// cuenta de arranque puede correr sin perder lo que faltaba de la acción.
-// Sin Svelte ni Dexie: la pantalla pasa sonido, vibración y anuncios.
+// Conduce la sesión con dos relojes: uno para las cuentas y otro para la
+// acción, para que el arranque no pierda lo que faltaba. Sin Svelte ni Dexie.
 
-import { anuncioDeCuenta, segundoDeMitad } from './cuenta-hablada';
+import { M } from '$lib/mensajes/ui';
+import type { Compas } from '$lib/sonido/canciones';
+import { partituraDeRitmo, partituraDeTiempo, type Golpe } from '$lib/sonido/partitura';
+import { anuncioDeCuenta, fraseQueCabe, segundoDeMitad } from './cuenta-hablada';
+import { cantidadAlFinalizar, nuevoEstado, vaciar, type EstadoConductor } from './estado-piloto';
 import { decidirPiloto, type AccionPiloto, type EntradaPiloto } from './piloto';
 import { crearRelojPiloto, type RelojPiloto, type TemporizadorPiloto } from './reloj-piloto';
 
 // El aviso de la preparación espera para que el lector termine de leer el
 // título de la fase anterior. Lo que llega en la espera lo reemplaza.
 const DEMORA_ANUNCIO_MS = 1500;
+// El lector puede tardar en empezar a decir la frase; reservar este margen
+// evita que el primer número de la cuenta se la corte.
+const MARGEN_ARRANQUE_LECTOR_MS = 800;
 const SEGUNDOS_ARRANQUE = 5;
 
 export type EstadoPiloto =
@@ -18,8 +22,15 @@ export type EstadoPiloto =
 	| { accion: 'ritmo'; repeticion: number; total: number; enPausa: boolean; ciclo: number };
 
 export type EfectosPiloto = {
+	musica: {
+		anticipar: (ms: number) => void;
+		empezar: (golpes: readonly Golpe[], compas: Compas, nueva: boolean) => void;
+		bajar: () => void;
+		subir: () => void;
+		libre: () => void;
+	};
 	sonar: (
-		evento: 'inicio-preparacion' | 'cuenta-largada' | 'largada' | 'repeticion' | 'mitad-tiempo',
+		evento: 'inicio-preparacion' | 'cuenta-largada' | 'mitad-tiempo',
 	) => void;
 	vibrar: (tipo: 'corto' | 'largo') => void;
 	anunciar: (texto: string) => void;
@@ -28,10 +39,13 @@ export type EfectosPiloto = {
 	alEstado: (estado: EstadoPiloto | null) => void;
 	alSostenerTerminado: (segundos: number) => void;
 	alRitmoTerminado: () => void;
+	// Solo cuando la cuenta pasa a la acción por su cuenta: omitirla a mano
+	// no cuenta como cambio automático.
+	alTerminarConteo?: () => void;
 };
 
 export type Piloto = {
-	entrar: (entrada: EntradaPiloto, anuncio: string | null) => void;
+	entrar: (entrada: EntradaPiloto, anuncio: string[] | null) => void;
 	pausar: (conAnuncio?: boolean) => void;
 	reanudar: () => void;
 	detener: () => void;
@@ -39,40 +53,6 @@ export type Piloto = {
 	cantidadAlFinalizar: () => number | null;
 	omitirPreparacion: () => void;
 };
-
-type EstadoConductor = {
-	accion: 'preparar' | 'arranque' | 'sostener' | 'ritmo' | null;
-	accionGuardada: 'sostener' | 'ritmo' | null;
-	duracionGuardada: number;
-	restantesGuardados: number;
-	cantidadGuardada: number | null;
-	enPausa: boolean;
-	ciclo: number;
-	restantes: number;
-	duracion: number;
-	repeticion: number;
-	total: number;
-	ultimaEntrada: EntradaPiloto | null;
-	avisoPendiente: ReturnType<typeof setTimeout> | null;
-};
-
-function nuevoEstado(): EstadoConductor {
-	return {
-		accion: null,
-		accionGuardada: null,
-		duracionGuardada: 0,
-		restantesGuardados: 0,
-		cantidadGuardada: null,
-		enPausa: false,
-		ciclo: 0,
-		restantes: 0,
-		repeticion: 1,
-		total: 0,
-		duracion: 0,
-		ultimaEntrada: null,
-		avisoPendiente: null,
-	};
-}
 
 function publicar(estado: EstadoConductor, efectos: EfectosPiloto): void {
 	if (estado.accion === null) {
@@ -105,8 +85,22 @@ function limpiarAviso(estado: EstadoConductor): void {
 	}
 }
 
-// La cuenta de arranque dice el 5 al empezar y corre sin otro texto. El
-// reloj de la acción queda quieto con lo que faltaba, listo para reanudar.
+// Un solo camino para empezar: música, golpes, vibración, palabra y reloj.
+function comenzarAccion(
+	efectos: EfectosPiloto,
+	palabra: string,
+	golpes: readonly Golpe[],
+	compas: Compas,
+	nueva: boolean,
+	iniciarReloj: () => void,
+): void {
+	efectos.musica.empezar(golpes, compas, nueva);
+	efectos.vibrar('largo');
+	efectos.anunciar(palabra);
+	iniciarReloj();
+}
+
+// El arranque dice el 5 y deja el reloj de la acción quieto.
 function comenzarArranque(
 	estado: EstadoConductor,
 	efectos: EfectosPiloto,
@@ -126,19 +120,15 @@ function entrar(
 	relojConteo: RelojPiloto,
 	relojAccion: RelojPiloto,
 	entrada: EntradaPiloto,
-	anuncio: string | null,
+	anuncio: string[] | null,
 ): void {
 	relojConteo.detener();
 	relojAccion.detener();
 	limpiarAviso(estado);
-	estado.accion = null;
-	estado.enPausa = false;
-	estado.accionGuardada = null;
-	estado.duracionGuardada = 0;
-	estado.restantesGuardados = 0;
-	estado.cantidadGuardada = null;
+	vaciar(estado);
 	const decision = decidirPiloto(entrada);
 	if (decision.tipo === 'nada') {
+		if (entrada.modo === 'manual' && !entrada.esPorTiempo) efectos.musica.libre();
 		efectos.alEstado(null);
 		return;
 	}
@@ -147,23 +137,24 @@ function entrar(
 	iniciarDecision(estado, efectos, relojConteo, relojAccion, decision, anuncio);
 }
 
-// Cada decisión arranca su reloj. La preparación espera el aviso que la
-// presenta; el arranque dice su primer número desde comenzarArranque.
+// La preparación elige el aviso que cabe antes del primer número.
 function iniciarDecision(
 	estado: EstadoConductor,
 	efectos: EfectosPiloto,
 	relojConteo: RelojPiloto,
 	relojAccion: RelojPiloto,
 	decision: AccionPiloto,
-	anuncio: string | null,
+	anuncio: string[] | null,
 ): void {
 	if (decision.tipo === 'preparar') {
 		estado.accion = 'preparar';
 		estado.restantes = decision.segundos;
 		estado.duracion = decision.segundos;
 		efectos.sonar('inicio-preparacion');
-		if (anuncio !== null) {
-			const texto = anuncio;
+		if (anuncio !== null && anuncio.length > 0) {
+			const desde = decision.segundos === 10 ? 3 : 5;
+			const disponible = (decision.segundos - desde) * 1000 - DEMORA_ANUNCIO_MS - MARGEN_ARRANQUE_LECTOR_MS;
+			const texto = fraseQueCabe(anuncio, disponible);
 			estado.avisoPendiente = setTimeout(() => {
 				estado.avisoPendiente = null;
 				efectos.avisar(texto);
@@ -172,22 +163,45 @@ function iniciarDecision(
 		relojConteo.iniciar({ tipo: 'preparar', segundos: decision.segundos });
 	} else if (decision.tipo === 'arranque') {
 		comenzarArranque(estado, efectos, relojConteo);
-	} else if (decision.tipo === 'sostener') {
+	} else if (decision.tipo === 'sostener' || decision.tipo === 'ritmo') {
+		iniciarAccion(estado, efectos, relojAccion, decision);
+	}
+	publicar(estado, efectos);
+}
+
+// La acción con partitura comparte el orden: estado, música, palabra y reloj.
+function iniciarAccion(
+	estado: EstadoConductor,
+	efectos: EfectosPiloto,
+	relojAccion: RelojPiloto,
+	decision: Extract<AccionPiloto, { tipo: 'sostener' | 'ritmo' }>,
+): void {
+	if (decision.tipo === 'sostener') {
 		estado.accion = 'sostener';
 		estado.restantes = decision.segundos;
 		estado.duracion = decision.segundos;
-		relojAccion.iniciar({ tipo: 'sostener', segundos: decision.segundos });
-	} else if (decision.tipo === 'ritmo') {
-		estado.accion = 'ritmo';
-		estado.total = decision.repeticiones;
-		estado.repeticion = 1;
-		relojAccion.iniciar({
+		comenzarAccion(
+			efectos, M.sesion.empieza, partituraDeTiempo(decision.segundos),
+			{ tipo: 'tiempo' }, true,
+			() => relojAccion.iniciar({ tipo: 'sostener', segundos: decision.segundos }),
+		);
+		return;
+	}
+	estado.accion = 'ritmo';
+	estado.total = decision.repeticiones;
+	estado.repeticion = 1;
+	estado.ultimoNumero = 0;
+	estado.segPorRep = decision.segundosPorRepeticion;
+	comenzarAccion(
+		efectos, M.sesion.empieza,
+		partituraDeRitmo(decision.repeticiones, decision.segundosPorRepeticion),
+		{ tipo: 'ritmo', segPorRep: decision.segundosPorRepeticion }, true,
+		() => relojAccion.iniciar({
 			tipo: 'ritmo',
 			repeticiones: decision.repeticiones,
 			segundosPorRepeticion: decision.segundosPorRepeticion,
-		});
-	}
-	publicar(estado, efectos);
+		}),
+	);
 }
 
 // La preparación, el arranque y el ejercicio por tiempo dicen su cuenta.
@@ -196,8 +210,9 @@ function anunciarCuenta(estado: EstadoConductor, efectos: EfectosPiloto, restant
 	if (estado.accion === 'preparar' || estado.accion === 'arranque') {
 		const texto = anuncioDeCuenta(estado.duracion, restantes, { soloFinal: true });
 		if (texto !== null) efectos.anunciar(texto);
+		if (restantes === 4) efectos.musica.anticipar(4000);
 	} else if (estado.accion === 'sostener') {
-		const texto = anuncioDeCuenta(estado.duracion, restantes, { soloFinal: false });
+		const texto = anuncioDeCuenta(estado.duracion, restantes, { soloFinal: false }) ?? (restantes === estado.duracion - 1 ? '1' : null);
 		if (texto !== null) efectos.anunciar(texto);
 		if (restantes === segundoDeMitad(estado.duracion)) efectos.sonar('mitad-tiempo');
 	}
@@ -210,20 +225,29 @@ function terminarConteo(
 	relojAccion: RelojPiloto,
 ): void {
 	if (estado.accion === null) return;
-	efectos.sonar('largada');
-	efectos.vibrar('largo');
 	if (estado.accionGuardada !== null) {
 		const accion = estado.accionGuardada;
+		const hechas = estado.cantidadGuardada ?? 0;
+		const palabra = accion === 'ritmo'
+			? fraseQueCabe([M.sesion.repeticion(estado.repeticion), M.sesion.empieza], estado.segPorRep * 1000)
+			: M.sesion.empieza;
 		estado.accionGuardada = null;
 		estado.cantidadGuardada = null;
 		estado.accion = accion;
 		estado.duracion = estado.duracionGuardada;
 		estado.restantes = estado.restantesGuardados;
 		estado.enPausa = false;
-		if (accion === 'ritmo') relojAccion.reiniciarRepeticion();
-		else relojAccion.reanudar();
+		const golpes = accion === 'ritmo'
+			? partituraDeRitmo(estado.total, estado.segPorRep, estado.ultimoNumero)
+			: partituraDeTiempo(estado.duracion, hechas);
+		const compas: Compas = accion === 'ritmo'
+			? { tipo: 'ritmo', segPorRep: estado.segPorRep }
+			: { tipo: 'tiempo' };
+		comenzarAccion(efectos, palabra, golpes, compas, false, () => {
+			if (accion === 'ritmo') relojAccion.reiniciarRepeticion();
+			else relojAccion.reanudar();
+		});
 		publicar(estado, efectos);
-		if (accion === 'ritmo') efectos.anunciar(String(estado.repeticion));
 	} else if (estado.ultimaEntrada !== null) {
 		entrar(estado, efectos, relojConteo, relojAccion, { ...estado.ultimaEntrada, trasPreparar: true }, null);
 	}
@@ -231,12 +255,7 @@ function terminarConteo(
 
 function terminarAccion(estado: EstadoConductor, efectos: EfectosPiloto): void {
 	const hecha = estado.accion;
-	estado.accion = null;
-	estado.enPausa = false;
-	estado.accionGuardada = null;
-	estado.duracionGuardada = 0;
-	estado.restantesGuardados = 0;
-	estado.cantidadGuardada = null;
+	vaciar(estado);
 	efectos.alEstado(null);
 	if (hecha === 'sostener') efectos.alSostenerTerminado(estado.duracion);
 	else if (hecha === 'ritmo') efectos.alRitmoTerminado();
@@ -254,6 +273,7 @@ function pausar(
 	relojConteo.pausar();
 	relojAccion.pausar();
 	estado.enPausa = true;
+	efectos.musica.bajar();
 	if (conAnuncio) efectos.anunciarPausa();
 	publicar(estado, efectos);
 }
@@ -264,6 +284,7 @@ function reanudar(
 	relojConteo: RelojPiloto,
 ): void {
 	if (estado.accion === null || !estado.enPausa) return;
+	efectos.musica.subir();
 	if (estado.accion === 'preparar' || estado.accion === 'arranque') {
 		relojConteo.reanudar();
 		estado.enPausa = false;
@@ -274,7 +295,7 @@ function reanudar(
 	estado.duracionGuardada = estado.duracion;
 	estado.restantesGuardados = estado.restantes;
 	estado.cantidadGuardada =
-		estado.accion === 'ritmo' ? estado.repeticion : estado.duracion - estado.restantes;
+		estado.accion === 'ritmo' ? estado.ultimoNumero : estado.duracion - estado.restantes;
 	comenzarArranque(estado, efectos, relojConteo);
 	publicar(estado, efectos);
 }
@@ -286,23 +307,11 @@ function detener(estado: EstadoConductor, efectos: EfectosPiloto, relojConteo: R
 		relojAccion.detener();
 		return;
 	}
+	efectos.musica.bajar();
 	relojConteo.detener();
 	relojAccion.detener();
-	estado.accion = null;
-	estado.enPausa = false;
-	estado.accionGuardada = null;
-	estado.duracionGuardada = 0;
-	estado.restantesGuardados = 0;
-	estado.cantidadGuardada = null;
+	vaciar(estado);
 	efectos.alEstado(null);
-}
-
-function cantidadAlFinalizar(estado: EstadoConductor): number | null {
-	if (estado.accion === null) return null;
-	if (estado.accion === 'preparar') return 0;
-	if (estado.accion === 'arranque') return estado.cantidadGuardada ?? 0;
-	if (estado.accion === 'ritmo') return estado.repeticion;
-	return estado.duracion - estado.restantes;
 }
 
 function omitirPreparacion(
@@ -322,38 +331,48 @@ function omitirPreparacion(
 	}
 }
 
+function alSegundoConteo(estado: EstadoConductor, efectos: EfectosPiloto, r: number): void {
+	estado.restantes = r;
+	anunciarCuenta(estado, efectos, r);
+	publicar(estado, efectos);
+}
+
+function alSegundoAccion(estado: EstadoConductor, efectos: EfectosPiloto, r: number): void {
+	if (estado.accion === 'sostener') {
+		estado.restantes = r;
+		anunciarCuenta(estado, efectos, r);
+	}
+	publicar(estado, efectos);
+}
+
+// El número dice la repetición hecha; la frase de la penúltima se acorta
+// con el tiempo de un latido para no pisar el número siguiente.
+function alRepeticion(estado: EstadoConductor, efectos: EfectosPiloto, n: number): void {
+	estado.ultimoNumero = n;
+	estado.repeticion = Math.min(n + 1, estado.total);
+	efectos.anunciar(n === estado.total - 1
+		? fraseQueCabe([M.sesion.repeticionFaltaUna(n), String(n)], estado.segPorRep * 1000)
+		: String(n));
+	publicar(estado, efectos);
+}
+
 export function crearPiloto(efectos: EfectosPiloto, temporizador?: TemporizadorPiloto): Piloto {
 	const estado = nuevoEstado();
 	const relojConteo: RelojPiloto = crearRelojPiloto(
 		{
-			alSegundo: (r) => {
-				estado.restantes = r;
-				anunciarCuenta(estado, efectos, r);
-				publicar(estado, efectos);
+			alSegundo: (r) => alSegundoConteo(estado, efectos, r),
+			alUltimosTres: () => { efectos.sonar('cuenta-largada'); efectos.vibrar('corto'); },
+			alTerminar: () => {
+				efectos.alTerminarConteo?.();
+				terminarConteo(estado, efectos, relojConteo, relojAccion);
 			},
-			alUltimosTres: () => {
-				efectos.sonar('cuenta-largada');
-				efectos.vibrar('corto');
-			},
-			alTerminar: () => terminarConteo(estado, efectos, relojConteo, relojAccion),
 		},
 		temporizador,
 	);
 	const relojAccion: RelojPiloto = crearRelojPiloto(
 		{
-			alSegundo: (r) => {
-				if (estado.accion === 'sostener') {
-					estado.restantes = r;
-					anunciarCuenta(estado, efectos, r);
-				}
-				publicar(estado, efectos);
-			},
-			alRepeticion: (n) => {
-				estado.repeticion = n;
-				efectos.sonar('repeticion');
-				efectos.anunciar(String(n));
-				publicar(estado, efectos);
-			},
+			alSegundo: (r) => alSegundoAccion(estado, efectos, r),
+			alRepeticion: (n) => alRepeticion(estado, efectos, n),
 			alTerminar: () => terminarAccion(estado, efectos),
 		},
 		temporizador,

@@ -47,6 +47,9 @@ function montarPiloto() {
 		registro.push({ t: reloj.ahora(), e });
 	};
 	const efectos: EfectosPiloto = {
+		musica: {
+			anticipar: () => {}, empezar: () => {}, bajar: () => {}, subir: () => {}, libre: () => {},
+		},
 		sonar: (evento) => registrar(`sonar:${evento}`),
 		vibrar: (tipo) => registrar(`vibrar:${tipo}`),
 		anunciar: (texto) => registrar(`anunciar:${texto}`),
@@ -121,9 +124,8 @@ describe('piloto: la cuenta de la preparación', () => {
 
 			const desde = Math.min(preparacion - 1, 5);
 			const esperado = Array.from({ length: desde }, (_, i) => String(desde - i));
-			expect(anuncios(registro)).toEqual(esperado);
+			expect(anuncios(registro)).toEqual([...esperado, '¡Empieza!']);
 			expect(instantes(registro, 'sonar:cuenta-largada')).toHaveLength(3);
-			expect(instantes(registro, 'sonar:largada')).toHaveLength(1);
 		});
 	}
 });
@@ -133,7 +135,7 @@ describe('piloto: el aviso de la preparación va por avisar', () => {
 		vi.useFakeTimers();
 		try {
 			const { piloto, registro } = montarPiloto();
-			piloto.entrar(entradaPreparacion(15), 'Terminaste X. Sigue con Y.');
+			piloto.entrar(entradaPreparacion(15), ['Terminaste X. Sigue con Y.']);
 			expect(registro.filter((r) => r.e.startsWith('avisar:'))).toHaveLength(0);
 
 			await vi.advanceTimersByTimeAsync(1500);
@@ -148,9 +150,9 @@ describe('piloto: el aviso de la preparación va por avisar', () => {
 		vi.useFakeTimers();
 		try {
 			const { piloto, registro } = montarPiloto();
-			piloto.entrar(entradaPreparacion(15), 'Primero');
+			piloto.entrar(entradaPreparacion(15), ['Primero']);
 			await vi.advanceTimersByTimeAsync(800);
-			piloto.entrar(entradaPreparacion(15), 'Segundo');
+			piloto.entrar(entradaPreparacion(15), ['Segundo']);
 			await vi.advanceTimersByTimeAsync(1600);
 
 			expect(registro.filter((r) => r.e.startsWith('avisar:'))).toEqual([
@@ -168,7 +170,7 @@ describe('piloto: el ejercicio por tiempo anuncia su cuenta y la mitad', () => {
 		piloto.entrar(entradaTiempo(45, { vieneDeDescanso: true }), null);
 		reloj.avanzar(45_000);
 
-		expect(anuncios(registro)).toEqual(['Faltan 10 segundos', '5', '4', '3', '2', '1']);
+		expect(anuncios(registro)).toEqual(['¡Empieza!', '1', 'Faltan 10 segundos', '5', '4', '3', '2', '1']);
 		// A los 23 s de la cuenta quedan 22.
 		expect(instantes(registro, 'sonar:mitad-tiempo')).toEqual([23_000]);
 	});
@@ -178,8 +180,52 @@ describe('piloto: el ejercicio por tiempo anuncia su cuenta y la mitad', () => {
 		piloto.entrar(entradaTiempo(8, { vieneDeDescanso: true }), null);
 		reloj.avanzar(8_000);
 
-		expect(anuncios(registro)).toEqual(['5', '4', '3', '2', '1']);
+		expect(anuncios(registro)).toEqual(['¡Empieza!', '1', '5', '4', '3', '2', '1']);
 		expect(instantes(registro, 'sonar:mitad-tiempo')).toEqual([]);
+	});
+});
+
+describe('piloto: el primer segundo del ejercicio por tiempo', () => {
+	it('un sostén dice "1" a los 1000 ms de "¡Empieza!", en automático y en manual', () => {
+		const entradas: EntradaPiloto[] = [
+			entradaTiempo(20, { vieneDeDescanso: true }),
+			{ ...entradaTiempo(20, { modo: 'manual' }), origen: 'iniciar', trasPreparar: true },
+		];
+		for (const entrada of entradas) {
+			const { piloto, reloj, registro } = montarPiloto();
+			piloto.entrar(entrada, null);
+			expect(anuncios(registro)).toEqual(['¡Empieza!']);
+			reloj.avanzar(1_000);
+			expect(anuncios(registro)).toEqual(['¡Empieza!', '1']);
+			expect(instantes(registro, 'anunciar:1')).toEqual([1_000]);
+		}
+	});
+
+	it('si en el primer segundo toca otro aviso se dice ese; el hito del 10 ya no cae ahí', () => {
+		const corto = montarPiloto();
+		corto.piloto.entrar(entradaTiempo(6, { vieneDeDescanso: true }), null);
+		corto.reloj.avanzar(1_000);
+		expect(anuncios(corto.registro)).toEqual(['¡Empieza!', '5']);
+		expect(corto.registro.filter((r) => r.e === 'anunciar:1')).toHaveLength(0);
+
+		const medio = montarPiloto();
+		medio.piloto.entrar(entradaTiempo(15, { vieneDeDescanso: true }), null);
+		medio.reloj.avanzar(1_000);
+		expect(anuncios(medio.registro)).toEqual(['¡Empieza!', '1']);
+		expect(medio.registro.filter((r) => r.e === 'anunciar:1')).toHaveLength(1);
+	});
+
+	it('al reanudar un sostén empezado no se repite el "1"', () => {
+		const { piloto, reloj, registro } = montarPiloto();
+		piloto.entrar(entradaTiempo(20, { vieneDeDescanso: true }), null);
+		reloj.avanzar(8_000);
+		piloto.pausar();
+		const desde = registro.length;
+		piloto.reanudar();
+		reloj.avanzar(5_000);
+		expect(anuncios(registro.slice(desde))).toEqual(['5', '4', '3', '2', '1', '¡Empieza!']);
+		reloj.avanzar(1_000);
+		expect(anuncios(registro.slice(desde))).toEqual(['5', '4', '3', '2', '1', '¡Empieza!']);
 	});
 });
 
@@ -188,16 +234,17 @@ describe('piloto: cada repetición del ritmo anuncia su número', () => {
 		[6, 2],
 		[3, 1],
 	] as const) {
-		it(`${repeticiones} repeticiones de ${segundosPorRepeticion} s: "1" a "${repeticiones}", a la vez que cada sonido`, () => {
+		it(`${repeticiones} repeticiones de ${segundosPorRepeticion} s: "1" a "${repeticiones}"`, () => {
 			const { piloto, reloj, registro } = montarPiloto();
 			piloto.entrar(entradaRitmo(repeticiones, segundosPorRepeticion), null);
 			reloj.avanzar(repeticiones * segundosPorRepeticion * 1000);
 
-			const numeros = Array.from({ length: repeticiones }, (_, i) => String(i + 1));
-			expect(anuncios(registro)).toEqual(numeros);
-			expect(instantes(registro, 'sonar:repeticion')).toHaveLength(repeticiones);
-			const anunciadosEn = registro.filter((r) => r.e.startsWith('anunciar:')).map((r) => r.t);
-			expect(anunciadosEn).toEqual(instantes(registro, 'sonar:repeticion'));
+			const numeros = Array.from({ length: repeticiones }, (_, i) =>
+				i === repeticiones - 2 && segundosPorRepeticion >= 2
+					? `${i + 1}, ¡una más!`
+					: String(i + 1),
+			);
+			expect(anuncios(registro)).toEqual(['¡Empieza!', ...numeros]);
 		});
 	}
 });
@@ -213,7 +260,7 @@ describe('piloto: la pausa no anuncia la cuenta y la reanudación sigue', () => 
 
 		piloto.reanudar();
 		reloj.avanzar(8_000);
-		expect(anuncios(registro)).toEqual(['5', '4', '3', '2', '1']);
+		expect(anuncios(registro)).toEqual(['5', '4', '3', '2', '1', '¡Empieza!']);
 		expect(registro.filter((r) => r.e.startsWith('anunciar:')).every((r) => r.t >= 27_000)).toBe(true);
 	});
 
@@ -223,12 +270,14 @@ describe('piloto: la pausa no anuncia la cuenta y la reanudación sigue', () => 
 		reloj.avanzar(5_000);
 		piloto.pausar();
 		reloj.avanzar(20_000);
-		expect(anuncios(registro)).toEqual([]);
+		expect(anuncios(registro)).toEqual(['¡Empieza!', '1']);
 		expect(instantes(registro, 'sonar:mitad-tiempo')).toEqual([]);
 
 		piloto.reanudar();
-		reloj.avanzar(40_000);
-		expect(anuncios(registro)).toEqual(['5', '4', '3', '2', '1', 'Faltan 10 segundos', '5']);
+		reloj.avanzar(45_000);
+		expect(anuncios(registro)).toEqual([
+			'¡Empieza!', '1', '5', '4', '3', '2', '1', '¡Empieza!', 'Faltan 10 segundos', '5', '4', '3', '2', '1',
+		]);
 		expect(instantes(registro, 'sonar:mitad-tiempo')).toHaveLength(1);
 	});
 });
@@ -246,6 +295,20 @@ describe('piloto: lo que se conserva al reanudar', () => {
 		expect(piloto.cantidadAlFinalizar()).toBe(8);
 	});
 
+	it('reanudar la repetición 14 dice solo Empieza si el ritmo es corto', () => {
+		for (const [segundos, esperado] of [[1, '¡Empieza!'], [3, 'Repetición 14']] as const) {
+			const { piloto, reloj, registro } = montarPiloto();
+			piloto.entrar(entradaRitmo(15, segundos), null);
+			reloj.avanzar(13 * segundos * 1000 + 100);
+			piloto.pausar();
+			const desde = registro.length;
+			piloto.reanudar();
+			reloj.avanzar(5_000);
+
+			expect(anuncios(registro.slice(desde))).toEqual(['5', '4', '3', '2', '1', esperado]);
+		}
+	});
+
 	it('un ritmo de 4 s por repetición reanuda la repetición en curso entera', () => {
 		const { piloto, reloj, registro } = montarPiloto();
 		piloto.entrar(entradaRitmo(4, 4), null);
@@ -254,10 +317,88 @@ describe('piloto: lo que se conserva al reanudar', () => {
 		piloto.reanudar();
 		reloj.avanzar(5_000);
 
-		expect(anuncios(registro)).toEqual(['1', '2', '5', '4', '3', '2', '1', '2']);
+		expect(anuncios(registro)).toEqual(['¡Empieza!', '1', '5', '4', '3', '2', '1', 'Repetición 2']);
 		reloj.avanzar(4_000);
-		expect(anuncios(registro)).toEqual(['1', '2', '5', '4', '3', '2', '1', '2', '3']);
-		expect(instantes(registro, 'anunciar:3').at(-1)).toBe(16_000);
+		expect(anuncios(registro)).toEqual(['¡Empieza!', '1', '5', '4', '3', '2', '1', 'Repetición 2', '2']);
+		expect(instantes(registro, 'anunciar:2').at(-1)).toBe(16_000);
+	});
+});
+
+describe('piloto: el número cuenta la repetición hecha', () => {
+	it('5 repeticiones de 3 s: "1" a los 3 s y "5" a los 15 s', () => {
+		const { piloto, reloj, registro } = montarPiloto();
+		piloto.entrar(entradaRitmo(5, 3), null);
+
+		expect(anuncios(registro)).toEqual(['¡Empieza!']);
+		reloj.avanzar(3_000);
+		expect(anuncios(registro)).toEqual(['¡Empieza!', '1']);
+		reloj.avanzar(6_000);
+		expect(anuncios(registro)).toEqual(['¡Empieza!', '1', '2', '3']);
+		reloj.avanzar(6_000);
+		expect(anuncios(registro)).toEqual(['¡Empieza!', '1', '2', '3', '4, ¡una más!', '5']);
+		expect(instantes(registro, 'anunciar:5')).toEqual([15_000]);
+		expect(instantes(registro, 'anunciar:4, ¡una más!')).toEqual([12_000]);
+	});
+
+	it('la frase de la penúltima cabe solo si el ritmo da tiempo', () => {
+		const casos: [number, number, string][] = [
+			[5, 1, '4'],
+			[5, 1.5, '4, ¡una más!'],
+			[15, 1.5, '14'],
+			[15, 2, '14, ¡una más!'],
+		];
+		for (const [repeticiones, segundos, esperado] of casos) {
+			const { piloto, reloj, registro } = montarPiloto();
+			piloto.entrar(entradaRitmo(repeticiones, segundos), null);
+			reloj.avanzar((repeticiones - 1) * segundos * 1000);
+			expect(anuncios(registro).at(-1)).toBe(esperado);
+		}
+	});
+
+	it('una sola repetición no dice "una más"', () => {
+		const { piloto, reloj, registro } = montarPiloto();
+		piloto.entrar(entradaRitmo(1, 3), null);
+		reloj.avanzar(3_000);
+
+		expect(anuncios(registro)).toEqual(['¡Empieza!', '1']);
+		expect(registro.some((r) => r.e === 'anunciar:1, ¡una más!')).toBe(false);
+	});
+});
+
+describe('piloto: la presentación se acorta si no cabe antes del primer número', () => {
+	it('con preparación de 10 s dice la opción corta', async () => {
+		vi.useFakeTimers();
+		try {
+			const nombre = 'Plancha abdominal con piernas elevadas y manos apoyadas en el suelo';
+			const largo = `Sigue con ${nombre}, 2 series de 12 segundos. Se inicia en 10 segundos.`;
+			const medio = `Sigue con ${nombre}, 2 series de 12 segundos.`;
+			const corto = `${nombre}, 12 segundos.`;
+			const { piloto, registro } = montarPiloto();
+			piloto.entrar(entradaPreparacion(10), [largo, medio, corto]);
+
+			expect(registro.filter((r) => r.e.startsWith('avisar:'))).toHaveLength(0);
+			await vi.advanceTimersByTimeAsync(1500);
+			expect(registro.filter((r) => r.e === `avisar:${corto}`)).toHaveLength(1);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+});
+
+describe('piloto: el margen para que el lector arranque', () => {
+	it('descarta la frase que solo cabe si el lector empieza a tiempo', async () => {
+		vi.useFakeTimers();
+		try {
+			const medio = 'Sigue con Plancha abdominal, 2 series de 12 segundos.';
+			const corto = 'Plancha abdominal, 12 segundos.';
+			const { piloto, registro } = montarPiloto();
+			piloto.entrar(entradaPreparacion(10), [medio, corto]);
+
+			await vi.advanceTimersByTimeAsync(1500);
+			expect(registro.filter((r) => r.e === `avisar:${corto}`)).toHaveLength(1);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 
@@ -266,7 +407,7 @@ describe('piloto: el aviso de la preparación pendiente', () => {
 		vi.useFakeTimers();
 		try {
 			const { piloto, registro } = montarPiloto();
-			piloto.entrar(entradaPreparacion(15), 'Terminaste X. Sigue con Y.');
+			piloto.entrar(entradaPreparacion(15), ['Terminaste X. Sigue con Y.']);
 			await vi.advanceTimersByTimeAsync(800);
 			piloto.pausar();
 			await vi.advanceTimersByTimeAsync(1600);
@@ -281,7 +422,7 @@ describe('piloto: el aviso de la preparación pendiente', () => {
 		vi.useFakeTimers();
 		try {
 			const { piloto, registro } = montarPiloto();
-			piloto.entrar(entradaPreparacion(15), 'Terminaste X. Sigue con Y.');
+			piloto.entrar(entradaPreparacion(15), ['Terminaste X. Sigue con Y.']);
 			await vi.advanceTimersByTimeAsync(800);
 			piloto.omitirPreparacion();
 			await vi.advanceTimersByTimeAsync(1600);

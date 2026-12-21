@@ -2,6 +2,8 @@
 // evento"). Se testea aislada; el wiring (Dexie, anuncios, sonido,
 // háptica) vive en +page.svelte, mismo patrón que atras-telefono.ts.
 
+import type { DescansoAntes, SesionEnCurso } from '$lib/motor/schema';
+
 // Lista única de fases, de la que se deriva el tipo. El invariante de
 // foco de la ruta la recorre, así que una fase que se agregue acá queda
 // cubierta sin mantener una segunda lista que se desincronice callada.
@@ -20,20 +22,18 @@ export type Subvista = (typeof SUBVISTAS)[number];
 export type OrigenDolor = 'EJERCICIO' | 'DESCANSO';
 
 export type Evento =
-	// cerrarSerie lleva esUltimaSerieDelEjercicio porque el par
-	// {mostrarPreguntaEsfuerzo, esFinDeSesion} no discrimina la rama
-	// última serie del ejercicio -> EJERCICIO. Las tres banderas las arma
-	// armarEventoCerrarSerie; la máquina no conoce el store.
+	// El descanso que sigue lo decide el motor al registrar la serie; la
+	// máquina solo lee si hay descanso y si la sesión terminó.
 	| {
 			tipo: 'cerrarSerie';
 			mostrarPreguntaEsfuerzo: boolean;
 			esFinDeSesion: boolean;
-			esUltimaSerieDelEjercicio: boolean;
+			descanso: DescansoAntes;
 	  }
-	| { tipo: 'continuarPostSerie'; esFinDeSesion: boolean }
+	| { tipo: 'continuarPostSerie'; esFinDeSesion: boolean; descanso: DescansoAntes }
 	| { tipo: 'finDescanso' }
 	| { tipo: 'abrirDolor'; desde: OrigenDolor }
-	| { tipo: 'confirmarZonas'; haySustituto: boolean }
+	| { tipo: 'confirmarZonas'; haySustituto: boolean; volverAlDescanso?: boolean }
 	| { tipo: 'cancelarDolorZonas' }
 	| { tipo: 'continuarSustituto' }
 	| { tipo: 'interrumpirPorDolor' }
@@ -44,28 +44,20 @@ export type Evento =
 
 export type Contexto = { origenDolor: OrigenDolor | null };
 
-// Datos planos para armar el evento cerrarSerie. Única definición de
-// esUltimaSerieDelEjercicio, esFinDeSesion y mostrarPreguntaEsfuerzo: el
-// componente los deriva llamando esta función en vez de escribir la
-// expresión en cada sitio.
-export type DatosCierreSerie = {
-	indiceEjercicio: number;
-	totalEjercicios: number;
-	serieCompletada: number;
-	totalSeries: number;
-	esChequeo: boolean;
-};
-
+// El evento se arma con la sesión ya registrada: los índices apuntan a la
+// serie que viene y el descanso pendiente lo puso el motor. La pregunta de
+// esfuerzo sigue saliendo al completar la última serie del ejercicio.
 export function armarEventoCerrarSerie(
-	datos: DatosCierreSerie,
+	sesion: SesionEnCurso,
+	serieCompletada: number,
+	totalSeries: number,
+	esChequeo: boolean,
 ): Extract<Evento, { tipo: 'cerrarSerie' }> {
-	const esUltimaSerieDelEjercicio = datos.serieCompletada >= datos.totalSeries;
-	const esUltimoEjercicio = datos.indiceEjercicio === datos.totalEjercicios - 1;
 	return {
 		tipo: 'cerrarSerie',
-		esUltimaSerieDelEjercicio,
-		esFinDeSesion: esUltimaSerieDelEjercicio && esUltimoEjercicio,
-		mostrarPreguntaEsfuerzo: datos.esChequeo && esUltimaSerieDelEjercicio,
+		mostrarPreguntaEsfuerzo: esChequeo && serieCompletada >= totalSeries,
+		esFinDeSesion: sesion.indice_ejercicio >= sesion.plan.length,
+		descanso: sesion.descanso_pendiente ?? 'ninguno',
 	};
 }
 
@@ -114,10 +106,8 @@ function resolverEjercicio(evento: Evento): Resultado {
 		if (evento.esFinDeSesion) {
 			return { tipo: 'ir-a', subvista: 'CIERRE' };
 		}
-		if (evento.esUltimaSerieDelEjercicio) {
-			return { tipo: 'ir-a', subvista: 'EJERCICIO' };
-		}
-		return { tipo: 'ir-a', subvista: 'DESCANSO' };
+		if (evento.descanso !== 'ninguno') return { tipo: 'ir-a', subvista: 'DESCANSO' };
+		return { tipo: 'ir-a', subvista: 'EJERCICIO' };
 	}
 	// `desde` es dato del cableado (setea origenDolor al abrir el
 	// reporte); no se valida contra la fase: el reporte solo se
@@ -134,9 +124,9 @@ function resolverEjercicio(evento: Evento): Resultado {
 
 function resolverPostSerie(evento: Evento): Resultado {
 	if (evento.tipo === 'continuarPostSerie') {
-		return evento.esFinDeSesion
-			? { tipo: 'ir-a', subvista: 'CIERRE' }
-			: { tipo: 'ir-a', subvista: 'EJERCICIO' };
+		if (evento.esFinDeSesion) return { tipo: 'ir-a', subvista: 'CIERRE' };
+		if (evento.descanso !== 'ninguno') return { tipo: 'ir-a', subvista: 'DESCANSO' };
+		return { tipo: 'ir-a', subvista: 'EJERCICIO' };
 	}
 	if (evento.tipo === 'cancelarPostSerie') {
 		return { tipo: 'ir-a', subvista: 'EJERCICIO' };
@@ -162,6 +152,7 @@ function resolverDescanso(evento: Evento): Resultado {
 
 function resolverDolorZonas(evento: Evento, contexto?: Contexto): Resultado {
 	if (evento.tipo === 'confirmarZonas') {
+		if (evento.volverAlDescanso) return { tipo: 'ir-a', subvista: 'DESCANSO' };
 		return evento.haySustituto
 			? { tipo: 'ir-a', subvista: 'DOLOR_SUSTITUTO' }
 			: { tipo: 'ir-a', subvista: 'DOLOR_POOL' };

@@ -1,30 +1,25 @@
 // Anuncios de cambio de fase del piloto, separados del cableado de la
-// pantalla. Guardan si ya se dijo lo que sigue en el descanso.
+// pantalla. Los avisos del descanso los decide la función pura que recibe
+// el Temporizador.
 
 import { M } from '$lib/mensajes/ui';
-import { anunciarPolite } from '$lib/a11y/live-region';
-import { sonar, precargar } from '$lib/sonido/reproducir';
+import { obtenerEjercicio } from '$lib/catalogo/consultas';
+import { ejercicioDeUltimaSerie, mismoGrupoMuscular } from '$lib/motor/serie';
+import type { SesionEnCurso } from '$lib/motor/schema';
+import { sonar } from '$lib/sonido/reproducir';
 import { vibrar } from '$lib/haptica/vibrar';
 import { obtenerSesion } from '$lib/stores/sesion.svelte';
 import { avisarSesion } from './aviso-de-sesion';
 import {
 	avisoAlEntrarDescanso,
-	avisoAlSalirDescanso,
 	contarSeriesDeSesion,
 	datosSiguientesDe,
 	textoEnSerieSinNombre,
-	textoLoQueSigue,
 } from './anuncios-de-serie';
 import type { ModoSesion } from './ajustes-sesion';
 
-let yaSeDijoLoQueSigue = false;
-
-export function reiniciarAvisos(): void {
-	yaSeDijoLoQueSigue = false;
-}
-
 // En manual el título ya dice el nombre: el aviso solo da la serie y su
-// cantidad. Espera al título y va a la región viva, sin cortar su lectura.
+// cantidad. Espera al título y va por el lector sin cortar su lectura.
 export function avisarEntradaManual(): void {
 	vibrar('inicio');
 	const s = obtenerSesion();
@@ -47,44 +42,56 @@ export function avisarSustitutoOmitido(modo: ModoSesion): void {
 	else vibrar('inicio');
 }
 
+// Solo se dice «mismos músculos» cuando el ejercicio recién hecho y el que
+// sigue comparten grupo: en la pareja, core y empuje no lo comparten.
+function mismosMusculosEnDescanso(sesion: SesionEnCurso): boolean {
+	const ultimo = ejercicioDeUltimaSerie(sesion);
+	const slot = sesion.plan[sesion.indice_ejercicio];
+	if (ultimo === null || slot === undefined) return false;
+	return mismoGrupoMuscular(
+		obtenerEjercicio(ultimo.ejercicio_id)?.patron,
+		obtenerEjercicio(slot.ejercicio_id)?.patron,
+	);
+}
+
 export function avisarDescanso(
 	serieCompletada: number,
 	totalSeries: number,
 	descansoSegundos: number,
 	registro: { cantidad: number; indicada: number; unidad: 'repeticiones' | 'segundos' },
+	entreEjercicios = false,
 ): void {
 	const s = obtenerSesion();
 	const datos = s === null ? null : datosSiguientesDe(s);
-	const { texto, sonido } = avisoAlEntrarDescanso(
-		serieCompletada, totalSeries, descansoSegundos, datos, registro,
+	const mismosMusculos = s === null ? false : mismosMusculosEnDescanso(s);
+	const texto = avisoAlEntrarDescanso(
+		serieCompletada, totalSeries, descansoSegundos, datos, registro, entreEjercicios, mismosMusculos,
 	);
 	avisarSesion(texto, { demora: 1500 });
-	if (sonido !== null) sonar(sonido);
-	precargar('fin-descanso');
-	yaSeDijoLoQueSigue = descansoSegundos < 20;
 }
 
-// Lo que sigue a los 15 s de descanso corrido. En el descanso la persona
-// está usando la pantalla: este aviso espera su turno en vez de cortar.
-export function avisarLoQueSigue(): boolean {
-	if (yaSeDijoLoQueSigue) return false;
-	const s = obtenerSesion();
-	const datos = s === null ? null : datosSiguientesDe(s);
-	if (datos === null) return false;
-	anunciarPolite(textoLoQueSigue(datos));
-	yaSeDijoLoQueSigue = true;
-	return true;
-}
-
-// Al omitir el descanso en automático la cuenta de arranque dice solo
-// números, así que el aviso se calla para no pisarlos. En manual no hay
-// cuenta y el aviso sigue siendo la única salida.
-export function avisarFinDescanso(omitido: boolean, modo: ModoSesion): void {
-	const s = obtenerSesion();
-	const datos = s === null ? null : datosSiguientesDe(s);
-	if (datos !== null && (!omitido || modo === 'manual')) {
-		const { texto } = avisoAlSalirDescanso(datos, yaSeDijoLoQueSigue);
-		if (texto !== null) avisarSesion(texto, { demora: 1500 });
+// Al terminar en automático el relevo lo da la señal de la serie, que sale
+// del conductor. En manual, y al omitir en los dos modos, suena el cierre
+// del descanso; en manual se dice además la serie que toca, detrás del
+// título que ya recibió el foco.
+export function avisarFinDescanso(
+	omitido: boolean,
+	modo: ModoSesion,
+	entreEjercicios = false,
+): void {
+	if (entreEjercicios && modo === 'manual') {
+		avisarEntradaManual();
+		return;
 	}
-	yaSeDijoLoQueSigue = false;
+	if (omitido || modo === 'manual') {
+		sonar('fin-descanso');
+		vibrar('descanso-fin');
+	}
+	if (modo === 'manual') {
+		const s = obtenerSesion();
+		const datos = s === null ? null : datosSiguientesDe(s);
+		if (datos !== null) {
+			avisarSesion(`${textoEnSerieSinNombre(datos)}.`, { demora: 1000, turno: 'espera' });
+		}
+	}
 }

@@ -12,6 +12,7 @@ import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
+import { aplicarSerieCompletada, omitirEjercicio as omitirEjercicioMotor } from '$lib/motor/serie';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import type { SesionEnCurso } from '$lib/motor/schema';
 
@@ -39,10 +40,10 @@ vi.mock('$lib/a11y/live-region', () => ({
 }));
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...a: unknown[]) => estadoMock.sonarMock(...a),
-	precargar: () => {},
+	precargar: () => {}, sonidosActivados: () => false,
 }));
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: () => {}, reproducirFondo: () => {},
+	callarFondo: () => {}, reproducirFondo: () => {},
 	musicaActivada: () => false, establecerMusicaActivada: () => {},
 }));
 vi.mock('$lib/haptica/vibrar', () => ({ vibrar: (...a: unknown[]) => estadoMock.vibrarMock(...a) }));
@@ -68,9 +69,21 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: () => {},
 	restaurar: () => {},
-	completarSerie: (...a: unknown[]) => estadoMock.completarSerieMock(...a),
+	completarSerie: (...a: unknown[]) => {
+		estadoMock.completarSerieMock(...a);
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, aplicarSerieCompletada(
+				estadoMock.sesionActual, a[0] as number, a[1] as number | null, a[2] as number,
+			));
+		}
+	},
 	corregirUltimaSerie: () => {},
 	siguienteEjercicio: (...a: unknown[]) => estadoMock.siguienteEjercicioMock(...a),
+	omitirEjercicio: (ahora: number) => {
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, omitirEjercicioMotor(estadoMock.sesionActual, ahora));
+		}
+	},
 	registrarDolor: () => Promise.resolve(),
 	corregirDolor: () => Promise.resolve(),
 	sustituir: (...a: unknown[]) => {
@@ -83,7 +96,10 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	},
 	cancelar: () => {},
 	descartar: () => {},
-	cerrar: async () => ({}),
+	cerrar: async () => ({
+		id: 'sesion-cierre-control', fecha: Date.now(), tipo: 'FULL_BODY',
+		duracion_minutos: 1, cancelada_por_dolor: false, ejercicios: [],
+	}),
 }));
 vi.mock('$lib/motor/generador', () => ({ generarSesion: () => ({ plan: [], patrones_sin_pool: [] }) }));
 vi.mock('$lib/sesion/reporte-dolor', () => ({
@@ -193,18 +209,18 @@ describe('control de la serie en /sesion con relojes simulados', () => {
 		flushSync();
 		await avanzar(5_000);
 
-		expect(numeros()).toEqual(['5', '4', '3', '2', '1', '4']);
+		expect(numeros()).toEqual(['5', '4', '3', '2', '1']); expect(dichos()).toContain('Repetición 4');
 	});
 
-	it('finalizar en la repetición 4 registra 4 y el aviso del descanso lo dice', async () => {
+	it('finalizar a los 25 s registra las 3 repeticiones hechas y el aviso del descanso lo dice', async () => {
 		await montar('automatico');
 		await avanzar(25_000);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 
-		expect(estadoMock.completarSerieMock).toHaveBeenCalledWith(4, null, expect.any(Number));
+		expect(estadoMock.completarSerieMock).toHaveBeenCalledWith(3, null, expect.any(Number));
 		await avanzar(1_500);
-		expect(dichos()).toContain('Serie 1 de 3 completada, con 4 repeticiones. Descansa 1 minuto.');
+		expect(dichos()).toContain('Serie 1 de 3 completada, con 3 repeticiones. Descansa 1 minuto.');
 	});
 
 	it('finalizar un sostén de 20 a los 12 segundos registra 12', async () => {
@@ -265,6 +281,7 @@ describe('control de la serie en /sesion con relojes simulados', () => {
 		expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
 		estadoMock.anunciarPoliteMock.mockClear();
 
+		await avanzar(800);
 		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
 		flushSync();
 		expect(buscarBoton(M.sesion.botonOmitirPreparacion)).toBeDefined();
@@ -320,11 +337,14 @@ describe('control de la serie en /sesion con relojes simulados', () => {
 	it('el descanso que termina oculto deja la serie en pausa y avisa al volver', async () => {
 		await montar('automatico');
 		await avanzar(15_000);
+		await avanzar(800);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 		estadoMock.anunciarPoliteMock.mockClear();
 
 		Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+		document.dispatchEvent(new Event('visibilitychange'));
+		flushSync();
 		await avanzar(59_000);
 		estadoMock.anunciarPoliteMock.mockClear();
 		estadoMock.sonarMock.mockClear();
@@ -344,8 +364,55 @@ describe('control de la serie en /sesion con relojes simulados', () => {
 		buscarBoton(M.sesion.botonReanudarPiloto)?.click();
 		flushSync();
 		await avanzar(5_000);
-		expect(numeros()).toEqual(['5', '4', '3', '2', '1', '1']);
-		expect(estadoMock.sonarMock).toHaveBeenCalledWith('largada');
+		expect(numeros()).toEqual(['5', '4', '3', '2', '1']); expect(dichos()).toContain('Repetición 1');
+	});
+
+	it('el descanso que termina con la app congelada deja la serie en pausa y dice En pausa al volver', async () => {
+		await montar('automatico');
+		await avanzar(15_000);
+		await avanzar(800);
+		buscarBoton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		const inicioDescanso = Date.now();
+		estadoMock.anunciarPoliteMock.mockClear();
+		estadoMock.sonarMock.mockClear();
+
+		Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+		document.dispatchEvent(new Event('visibilitychange'));
+		flushSync();
+		vi.setSystemTime(inicioDescanso + 90_000);
+		Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+		document.dispatchEvent(new Event('visibilitychange'));
+		flushSync();
+		estadoMock.anunciarPoliteMock.mockClear();
+		estadoMock.sonarMock.mockClear();
+		await avanzar(1_000);
+
+		expect(buscarBoton(M.sesion.botonReanudarPiloto)).toBeDefined();
+		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('repeticion');
+		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('largada');
+		expect(dichos()).toContain(M.sesion.anuncioEnPausa);
+		expect(numeros()).toEqual([]);
+	});
+
+	it('salir durante una serie la pausa sin anunciar y al volver dice En pausa', async () => {
+		await montar('automatico');
+		await avanzar(5_000);
+		estadoMock.anunciarPoliteMock.mockClear();
+
+		Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+		document.dispatchEvent(new Event('visibilitychange'));
+		flushSync();
+		expect(buscarBoton(M.sesion.botonReanudarPiloto)).toBeDefined();
+		expect(dichos()).not.toContain(M.sesion.anuncioEnPausa);
+		const cuenta = document.querySelector('.tabular-nums')?.textContent;
+		await avanzar(5_000);
+		expect(document.querySelector('.tabular-nums')?.textContent).toBe(cuenta);
+
+		Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+		document.dispatchEvent(new Event('visibilitychange'));
+		flushSync();
+		expect(dichos()).toContain(M.sesion.anuncioEnPausa);
 	});
 
 	it('manual por tiempo: Iniciar muestra Pausar sin mover el foco y la cuenta sigue hasta el descanso', async () => {
@@ -416,6 +483,7 @@ describe('control de la serie en /sesion con relojes simulados', () => {
 		await montar('automatico', true);
 		await avanzar(35_000);
 		estadoMock.anunciarPoliteMock.mockClear();
+		await avanzar(800);
 		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
 		flushSync();
 		await avanzar(1_500);
@@ -427,10 +495,11 @@ describe('control de la serie en /sesion con relojes simulados', () => {
 		flushSync();
 		await avanzar(25_000);
 		estadoMock.anunciarPoliteMock.mockClear();
+		await avanzar(800);
 		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
 		flushSync();
 		await avanzar(1_500);
-		expect(dichos().some((t) => t.startsWith('Sigue con'))).toBe(true);
+		expect(dichos()).toContain('Serie 2 de 2, 20 segundos.');
 	});
 
 

@@ -4,7 +4,9 @@ import { db, generarId } from './db';
 import { crearError } from '$lib/errores/crear';
 import { rules } from '$lib/motor/reglas';
 import { reactivarEjercicio } from '$lib/motor/dolor';
+import { idBaseDe } from '$lib/motor/variante-actual';
 import { obtenerEjercicio } from '$lib/catalogo/consultas';
+import { obtenerCatalogo } from '$lib/catalogo/estado';
 
 const DIA_MS = 86_400_000;
 
@@ -36,21 +38,42 @@ export async function obtenerEstadosBloqueados(): Promise<EstadoEjercicio[]> {
 	}
 }
 
-export async function actualizarFechaUltimoUso(ejercicio_id: string, ahora: number): Promise<number> {
-	try {
-		return await db.estado_ejercicios.update(ejercicio_id, { fecha_ultimo_uso: ahora });
-	} catch (error) {
-		throw crearError('ERR-DB-WRITE', 'Error al actualizar fecha ultimo uso', error);
-	}
-}
-
-// Persiste el estado de la variante destino al confirmar una
-// progresión/regresión manual. El origen no se toca (ambos en el pool).
+// Guarda la cantidad de un ejercicio. No decide variantes: un ajuste de
+// repeticiones sobre un respaldo no debe mover la variante actual.
 export async function guardarEstado(estado: EstadoEjercicio): Promise<void> {
 	try {
 		await db.estado_ejercicios.put(estado);
 	} catch (error) {
 		throw crearError('ERR-DB-WRITE', 'Error al guardar estado de ejercicio', error);
+	}
+}
+
+// Aceptar un cambio de variante escribe el perfil y el estado en una
+// transacción. Si el destino ya tenía estado, conserva sus repeticiones,
+// series y fechas; si no, guarda el estado nuevo que trae el motor.
+export async function cambiarVarianteActual(estado: EstadoEjercicio): Promise<void> {
+	try {
+		await db.transaction('rw', db.estado_ejercicios, db.perfil, async () => {
+			const ejercicio = obtenerEjercicio(estado.ejercicio_id);
+			if (!ejercicio) {
+				await db.estado_ejercicios.put(estado);
+				return;
+			}
+			const perfil = await db.perfil.get(1);
+			if (!perfil) {
+				await db.estado_ejercicios.put(estado);
+				return;
+			}
+			const base = idBaseDe(ejercicio, [...obtenerCatalogo()]);
+			const previo = await db.estado_ejercicios.get(estado.ejercicio_id);
+			await db.estado_ejercicios.put(previo ?? estado);
+			await db.perfil.put({
+				...perfil,
+				variantes_actuales: { ...(perfil.variantes_actuales ?? {}), [base]: estado.ejercicio_id },
+			});
+		});
+	} catch (error) {
+		throw crearError('ERR-DB-WRITE', 'Error al cambiar la variante actual', error);
 	}
 }
 

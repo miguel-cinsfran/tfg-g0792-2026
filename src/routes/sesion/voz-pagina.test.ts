@@ -11,6 +11,7 @@ import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
+import { aplicarSerieCompletada } from '$lib/motor/serie';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import type { SesionEnCurso } from '$lib/motor/schema';
 
@@ -29,12 +30,14 @@ const estadoMock = vi.hoisted(() => ({
 	obtenerSesionEnCursoMock: vi.fn(),
 	obtenerHistorialMock: vi.fn(),
 	sesionActual: null as SesionEnCurso | null,
+	cerrarResultado: {} as Record<string, unknown>,
 }));
 
 vi.mock('@capacitor/core', () => ({
 	Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => true },
 	registerPlugin: () => ({
-		anunciar: (opciones: { texto: string }) => estadoMock.anunciarPlugin(opciones.texto),
+		anunciar: (opciones: { texto: string; espera?: boolean }) =>
+			estadoMock.anunciarPlugin(opciones.texto, opciones.espera ?? false),
 	}),
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
@@ -45,10 +48,10 @@ vi.mock('$lib/a11y/live-region', () => ({
 }));
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...a: unknown[]) => estadoMock.sonarMock(...a),
-	precargar: (...a: unknown[]) => estadoMock.precargarMock(...a),
+	precargar: (...a: unknown[]) => estadoMock.precargarMock(...a), sonidosActivados: () => false,
 }));
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: vi.fn(),
+	callarFondo: vi.fn(),
 	reproducirFondo: vi.fn(),
 	musicaActivada: () => false,
 	establecerMusicaActivada: () => {},
@@ -81,7 +84,11 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	restaurar: () => {},
 	completarSerie: (...a: unknown[]) => {
 		estadoMock.completarSerieMock(...a);
-		if (estadoMock.sesionActual) estadoMock.sesionActual.indice_serie += 1;
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, aplicarSerieCompletada(
+				estadoMock.sesionActual, a[0] as number, a[1] as number | null, a[2] as number,
+			));
+		}
 	},
 	corregirUltimaSerie: () => {},
 	siguienteEjercicio: (...a: unknown[]) => {
@@ -91,12 +98,13 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 			estadoMock.sesionActual.indice_serie = 0;
 		}
 	},
+	omitirEjercicio: () => {},
 	registrarDolor: () => Promise.resolve(),
 	corregirDolor: () => Promise.resolve(),
 	sustituir: () => {},
 	cancelar: () => {},
 	descartar: () => {},
-	cerrar: async () => ({}),
+	cerrar: async () => estadoMock.cerrarResultado,
 }));
 vi.mock('$lib/motor/generador', () => ({ generarSesion: (...a: unknown[]) => estadoMock.generarSesionMock(...a) }));
 
@@ -119,12 +127,26 @@ describe('avisos por el plugin del lector en /sesion', () => {
 		return estadoMock.anunciarPlugin.mock.calls.filter((c) => String(c[0]) === texto).length;
 	}
 
+	function dichosAlPluginConEspera(texto: string, espera: boolean): number {
+		return estadoMock.anunciarPlugin.mock.calls.filter(
+			(c) => String(c[0]) === texto && c[1] === espera,
+		).length;
+	}
+
+	function sonidos(texto: string): number {
+		return estadoMock.sonarMock.mock.calls.filter((c) => c[0] === texto).length;
+	}
+
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		vi.useFakeTimers();
 		localStorage.clear();
 		estadoMock.perfil = perfilBase();
 		estadoMock.sesionActual = null;
+		estadoMock.cerrarResultado = {
+			duracion_minutos: 18,
+			ejercicios: [{ series_planificadas: 1, series_completadas: 1 }],
+		};
 		for (const mock of [
 			estadoMock.anunciarPlugin, estadoMock.anunciarPoliteMock, estadoMock.anunciarAssertiveMock,
 			estadoMock.sonarMock, estadoMock.vibrarMock, estadoMock.completarSerieMock,
@@ -191,7 +213,7 @@ describe('avisos por el plugin del lector en /sesion', () => {
 		await avanzar(9_500);
 
 		const numeros = estadoMock.anunciarPlugin.mock.calls.slice(desde).map((c) => String(c[0]));
-		expect(numeros).toEqual(['1', '2', '3']);
+		expect(numeros).toEqual(['¡Empieza!', '1', '2, ¡una más!', '3']);
 		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith('1');
 	});
 
@@ -220,11 +242,12 @@ describe('avisos por el plugin del lector en /sesion', () => {
 	it('un aviso de cambio de fase llega al plugin y no a la región', async () => {
 		await montar('automatico', dosSeries);
 		await avanzar(15_000);
+		await avanzar(800);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 		await avanzar(1_500);
 
-		const linea = 'Serie 1 de 2 completada, con 1 repetición. Descansa 1 minuto.';
+		const linea = 'Serie 1 de 2 completada, con 0 repeticiones. Descansa 1 minuto.';
 		expect(dichosAlPlugin(linea)).toBe(1);
 		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith(linea);
 	});
@@ -238,11 +261,119 @@ describe('avisos por el plugin del lector en /sesion', () => {
 		const hito = M.componentes.temporizador.faltan('1 minuto');
 		await avanzar(30_000);
 
-		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(hito);
-		expect(estadoMock.anunciarPlugin).not.toHaveBeenCalledWith(hito);
+		expect(dichosAlPluginConEspera(hito, true)).toBe(1);
+		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith(hito);
 		await avanzar(54_000);
 
 		expect(dichosAlPlugin('5')).toBeGreaterThanOrEqual(1);
 		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalledWith('5');
+	});
+
+	it('automático: tras el descanso la serie siguiente dice Empieza con largada y vibración larga', async () => {
+		await montar('automatico', dosSeries);
+		await avanzar(15_000);
+		await avanzar(30_000);
+		expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
+		estadoMock.anunciarPlugin.mockClear();
+		estadoMock.sonarMock.mockClear();
+		estadoMock.vibrarMock.mockClear();
+
+		await avanzar(60_000);
+
+		expect(dichosAlPlugin('¡Empieza!')).toBe(1);
+		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('largada');
+		expect(estadoMock.vibrarMock).toHaveBeenCalledWith('largo');
+		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('fin-descanso');
+	});
+
+	it('el descanso dice lo que sigue al faltar 20 s y luego la posición a los 10', async () => {
+		const plan = [{ ...dosSeries[0], descanso_segundos: 60 }];
+		await montar('automatico', plan);
+		await avanzar(15_000);
+		await avanzar(30_000);
+		estadoMock.anunciarPlugin.mockClear();
+
+		await avanzar(15_000);
+		expect(estadoMock.anunciarPlugin.mock.calls.some((c) => String(c[0]).startsWith('Sigue con'))).toBe(false);
+
+		await avanzar(25_000);
+		expect(dichosAlPlugin('Faltan 20 segundos. Después, serie 2 de 2, 10 repeticiones.')).toBe(1);
+		expect(dichosAlPluginConEspera('Faltan 20 segundos. Después, serie 2 de 2, 10 repeticiones.', true)).toBe(1);
+
+		await avanzar(10_000);
+		expect(dichosAlPluginConEspera('Faltan 10 segundos. Ponte en posición.', true)).toBe(1);
+	});
+
+	it('los números del descanso cortan la lectura y los hitos esperan su turno', async () => {
+		const plan = [{ ...dosSeries[0], descanso_segundos: 90 }];
+		await montar('automatico', plan);
+		await avanzar(15_000);
+		await avanzar(30_000);
+		estadoMock.anunciarPlugin.mockClear();
+		await avanzar(30_000);
+
+		expect(dichosAlPluginConEspera('Falta 1 minuto', true)).toBe(1);
+		expect(dichosAlPluginConEspera('Falta 1 minuto', false)).toBe(0);
+		await avanzar(59_000);
+
+		expect(dichosAlPluginConEspera('5', false)).toBe(1);
+		expect(dichosAlPluginConEspera('4', false)).toBe(1);
+	});
+
+	it('en manual, al terminar u omitir el descanso dice la serie que toca detrás del título', async () => {
+		await montar('manual', dosSeries);
+		buscarBoton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		estadoMock.anunciarPlugin.mockClear();
+
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
+		flushSync();
+		await avanzar(1_000);
+
+		expect(dichosAlPluginConEspera('Serie 2 de 2, 10 repeticiones.', true)).toBe(1);
+		expect(estadoMock.sonarMock).toHaveBeenCalledWith('fin-descanso');
+		expect(estadoMock.vibrarMock).toHaveBeenCalledWith('descanso-fin');
+	});
+
+	it('automático: el descanso suena cuenta-largada en 3, 2 y 1, sin tic en ese tramo', async () => {
+		await montar('automatico', dosSeries);
+		await avanzar(15_000);
+		await avanzar(30_000);
+		await avanzar(56_000);
+		estadoMock.sonarMock.mockClear();
+
+		expect(sonidos('cuenta-largada')).toBe(0);
+		await avanzar(1_000);
+		expect(sonidos('cuenta-largada')).toBe(1);
+		await avanzar(1_000);
+		expect(sonidos('cuenta-largada')).toBe(2);
+		await avanzar(1_000);
+		expect(sonidos('cuenta-largada')).toBe(3);
+		expect(estadoMock.sonarMock.mock.calls.filter((c) => ['tic', 'tac'].includes(c[0] as string))).toHaveLength(0);
+	});
+
+	it('manual: el descanso no suena cuenta-largada ni tic hasta el final', async () => {
+		await montar('manual', dosSeries);
+		buscarBoton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		await avanzar(56_000);
+		estadoMock.sonarMock.mockClear();
+
+		await avanzar(3_000);
+		expect(sonidos('cuenta-largada')).toBe(0);
+		expect(estadoMock.sonarMock.mock.calls.filter((c) => ['tic', 'tac'].includes(c[0] as string))).toHaveLength(0);
+	});
+
+	it('en automático, la última serie cierra la sesión y dice el resultado', async () => {
+		await montar('automatico', [{ ...dosSeries[0], series: 1 }]);
+		await avanzar(15_000);
+		estadoMock.anunciarPlugin.mockClear();
+		estadoMock.sonarMock.mockClear();
+
+		await avanzar(30_000);
+		await avanzar(1_500);
+
+		expect(dichosAlPlugin('1 de 1 series en 18 minutos.')).toBe(1);
+		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('fin-descanso');
 	});
 });

@@ -13,6 +13,7 @@ import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
 import { establecerCatalogo } from '$lib/catalogo/estado';
+import { aplicarSerieCompletada, omitirEjercicio as omitirEjercicioMotor } from '$lib/motor/serie';
 import type { SesionEnCurso } from '$lib/motor/schema';
 
 const estadoMock = vi.hoisted(() => ({
@@ -23,7 +24,7 @@ const estadoMock = vi.hoisted(() => ({
 	anunciarPoliteMock: vi.fn(),
 	anunciarAssertiveMock: vi.fn(),
 	vibrarMock: vi.fn(),
-	reproducirSesionMock: vi.fn(),
+	callarFondoMock: vi.fn(),
 	reproducirFondoMock: vi.fn(),
 	generarSesionMock: vi.fn(),
 	comenzarMock: vi.fn(),
@@ -51,11 +52,11 @@ vi.mock('$lib/a11y/live-region', () => ({
 
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
-	precargar: (...args: unknown[]) => estadoMock.precargarMock(...args),
+	precargar: (...args: unknown[]) => estadoMock.precargarMock(...args), sonidosActivados: () => false,
 }));
 
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: (...args: unknown[]) => estadoMock.reproducirSesionMock(...args),
+	callarFondo: (...args: unknown[]) => estadoMock.callarFondoMock(...args),
 	reproducirFondo: (...args: unknown[]) => estadoMock.reproducirFondoMock(...args),
 	musicaActivada: () => false,
 	establecerMusicaActivada: () => {},
@@ -104,9 +105,21 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: (...args: unknown[]) => estadoMock.comenzarMock(...args),
 	restaurar: () => {},
-	completarSerie: (...args: unknown[]) => estadoMock.completarSerieMock(...args),
+	completarSerie: (...args: unknown[]) => {
+		estadoMock.completarSerieMock(...args);
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, aplicarSerieCompletada(
+				estadoMock.sesionActual, args[0] as number, args[1] as number | null, args[2] as number,
+			));
+		}
+	},
 	corregirUltimaSerie: () => {},
 	siguienteEjercicio: (...args: unknown[]) => estadoMock.siguienteEjercicioMock(...args),
+	omitirEjercicio: (ahora: number) => {
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, omitirEjercicioMotor(estadoMock.sesionActual, ahora));
+		}
+	},
 	registrarDolor: () => Promise.resolve(),
 	corregirDolor: () => Promise.resolve(),
 	sustituir: (...args: unknown[]) => estadoMock.sustituirMock(...args),
@@ -242,7 +255,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 	}
 
 	it('automático: Pausar es el mismo nodo en la preparación, el ritmo, el descanso y la segunda serie', async () => {
-		await montarReps('automatico', 2);
+		await montarReps('automatico', 3);
 		const nodo = pausa();
 		expect(nodo).not.toBeNull();
 		expect(document.activeElement).toBe(nodo);
@@ -320,6 +333,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 	it('descanso en pausa: la cuenta no avanza ni se anuncia ni suena, y el botón dice En pausa', async () => {
 		await montarReps('automatico', 2);
 		await avanzar(15_000);
+		await avanzar(800);
 		tocar(finalizarSerie() ?? undefined);
 
 		await avanzar(2_000);
@@ -340,6 +354,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 	it('descanso en pausa: al pasar el tiempo no suena el final ni se sale del descanso', async () => {
 		await montarReps('automatico', 2);
 		await avanzar(15_000);
+		await avanzar(800);
 		tocar(finalizarSerie() ?? undefined);
 		tocar(pausa() ?? undefined);
 
@@ -352,6 +367,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 	it('descanso en pausa: Reanudar sigue desde el mismo segundo y anuncia Reanudado', async () => {
 		await montarReps('automatico', 2);
 		await avanzar(15_000);
+		await avanzar(800);
 		tocar(finalizarSerie() ?? undefined);
 		await avanzar(2_000);
 		tocar(pausa() ?? undefined);
@@ -368,6 +384,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 	it('descanso en pausa: +30 segundos suma y no reanuda', async () => {
 		await montarReps('automatico', 2);
 		await avanzar(15_000);
+		await avanzar(800);
 		tocar(finalizarSerie() ?? undefined);
 		tocar(pausa() ?? undefined);
 
@@ -382,6 +399,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 	it('descanso en pausa: omitir deja el descanso en pausa y el siguiente corre', async () => {
 		await montarReps('automatico', 3);
 		await avanzar(15_000);
+		await avanzar(800);
 		tocar(finalizarSerie() ?? undefined);
 		tocar(pausa() ?? undefined);
 

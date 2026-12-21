@@ -1,18 +1,18 @@
-Música de Calistenia Accesible
-==============================
+Música de Kinalan
+=================
 
-Seis pistas instrumentales en Ogg a 96 kbps, creadas por el autor en su equipo. Cada una se repite en bucle sin corte audible.
+Pistas instrumentales en Ogg, creadas por el autor en su equipo. Cada una se repite en bucle sin corte audible.
+
+Navegación, a 96 kbps:
 
 - fondo-guitarra.ogg: navegación por pantallas y menús, 2:21.8. Guitarra acústica punteada. Origen: ACE Music V1 Flash.
 - fondo-electronica.ogg: navegación, alternativa con más movimiento, 2:19.2. Trance progresivo con arpegios. Origen: ACE Music V1 Flash.
-- sesion-lofi.ogg: sesión de entrenamiento, la más cálida, 1:59.8. Lo-fi con batería suave. Origen: ACE-Step 1.5.
-- sesion-electro.ogg: sesión de entrenamiento, de pulso constante, 2:19.2. Electrónica de cuatro tiempos. Origen: ACE-Step 1.5.
-- sesion-melodic-techno.ogg: sesión de entrenamiento, la más hipnótica, 2:20. Techno melódico con arpegio que rueda. Origen: ACE Music V1 Flash.
-- sesion-prog-house.ogg: sesión de entrenamiento, la más rápida, 2:18.4. House progresivo con bombo firme. Origen: ACE-Step 1.5.
+
+Sesión de entrenamiento, a 112 kbps:
+
+- sesion-*.ogg: 22 canciones de 2 a 2:32 minutos. El tempo, la tonalidad y los compases de cada una están en src/lib/sonido/canciones.json. Origen: ACE Music V1 Flash.
 
 Licencias
 ---------
-
-ACE-Step 1.5 publica el código y los pesos bajo licencia MIT. Permite usar las pistas en una aplicación y no pide atribución. Texto completo: https://github.com/ACE-Music/ACE-Step-1.5
 
 ACE Music V1 Flash permite usar las pistas en una aplicación y no pide crédito por pista. Prohíbe entrenar otros modelos con las pistas generadas. Texto completo: https://huggingface.co/ACE-Music/ACE-Music-V1-Flash

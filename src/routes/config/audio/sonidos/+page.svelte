@@ -40,7 +40,6 @@
 	const NOMBRES: Record<ClaveEntrada, string> = {
 		'inicio-serie': M.configuracion.audio.nombres.inicioSerie,
 		'serie-completada': M.configuracion.audio.nombres.serieCompletada,
-		'inicio-descanso': M.configuracion.audio.nombres.inicioDescanso,
 		'aviso-descanso': M.configuracion.audio.nombres.avisoDescanso,
 		'fin-descanso': M.configuracion.audio.nombres.finDescanso,
 		reloj: M.configuracion.audio.nombres.reloj,

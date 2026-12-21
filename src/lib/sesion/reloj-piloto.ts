@@ -42,6 +42,7 @@ type EstadoReloj = {
 	hechasMedias: number;
 	mediasPorRep: number;
 	repActual: number;
+	totalRepeticiones: number;
 };
 
 function crearEstado(): EstadoReloj {
@@ -58,6 +59,7 @@ function crearEstado(): EstadoReloj {
 		hechasMedias: 0,
 		mediasPorRep: 0,
 		repActual: 0,
+		totalRepeticiones: 0,
 	};
 }
 
@@ -90,21 +92,22 @@ function avanzarSegundos(estado: EstadoReloj, avisos: AvisosReloj): boolean {
 	return estado.restantes <= 0;
 }
 
-// El ritmo avanza de a medio segundo: la repetición cambia cada
-// mediasPorRep latidos y el segundo cada dos. Devuelve si terminó.
+// El ritmo avanza de a medio segundo: la repetición se cuenta al
+// completarse, cada mediasPorRep latidos, y antes de avisar que terminó.
 function avanzarRitmo(estado: EstadoReloj, avisos: AvisosReloj): boolean {
 	estado.hechasMedias += 1;
-	if (estado.hechasMedias % estado.mediasPorRep === 0 && estado.hechasMedias < estado.totalMedias) {
-		estado.repActual += 1;
-		avisos.alRepeticion?.(estado.repActual);
+	if (estado.hechasMedias % estado.mediasPorRep === 0) {
+		const completadas = estado.hechasMedias / estado.mediasPorRep;
+		estado.repActual = Math.min(completadas + 1, estado.totalRepeticiones);
+		avisos.alRepeticion?.(completadas);
 	}
 	if (estado.hechasMedias % 2 === 0) avisos.alSegundo?.((estado.totalMedias - estado.hechasMedias) / 2);
 	return estado.hechasMedias >= estado.totalMedias;
 }
 
-// Deja el estado listo para correr y anuncia la primera repetición
-// del ritmo; programar el latido queda en quien inicia.
-function arrancar(estado: EstadoReloj, avisos: AvisosReloj, accion: AccionReloj): void {
+// Deja el estado listo para correr; programar el latido queda en quien
+// inicia. El número del ritmo se dice al completar la repetición.
+function arrancar(estado: EstadoReloj, accion: AccionReloj): void {
 	estado.activa = true;
 	estado.enPausa = false;
 	estado.terminada = false;
@@ -113,9 +116,9 @@ function arrancar(estado: EstadoReloj, avisos: AvisosReloj, accion: AccionReloj)
 		estado.ms = 500;
 		estado.mediasPorRep = Math.round(accion.segundosPorRepeticion * 2);
 		estado.totalMedias = accion.repeticiones * estado.mediasPorRep;
+		estado.totalRepeticiones = accion.repeticiones;
 		estado.hechasMedias = 0;
 		estado.repActual = 1;
-		avisos.alRepeticion?.(1);
 	} else {
 		estado.enRitmo = false;
 		estado.ms = 1000;
@@ -147,7 +150,7 @@ export function crearRelojPiloto(
 	return {
 		iniciar(accion: AccionReloj): void {
 			detenerLatido(estado, temporizador);
-			arrancar(estado, avisos, accion);
+			arrancar(estado, accion);
 			estado.id = temporizador.programar(alLatir, estado.ms);
 		},
 		pausar(): void {

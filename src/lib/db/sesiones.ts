@@ -14,6 +14,14 @@ export async function obtenerHistorial(limite?: number): Promise<SesionCompletad
 	}
 }
 
+export async function obtenerSesionPorId(id: string): Promise<SesionCompletada | undefined> {
+	try {
+		return await db.sesiones.get(id);
+	} catch (error) {
+		throw crearError('ERR-DB-READ', 'Error al obtener sesión del historial', error);
+	}
+}
+
 export async function obtenerUltimaSesion(): Promise<SesionCompletada | undefined> {
 	try {
 		return await db.sesiones.orderBy('fecha').reverse().first();

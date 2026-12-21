@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 //
-// Página /config/sesion: el interruptor de pantalla encendida con su anuncio.
+// Página /config/sesion: el modo, la velocidad de las repeticiones, la
+// preparación y el interruptor de pantalla encendida con sus anuncios.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
@@ -25,6 +26,14 @@ function instalarRegiones(): void {
 	const assertive = document.createElement('div');
 	assertive.id = 'live-assertive';
 	document.body.append(polite, assertive);
+}
+
+function elegir(valor: string): HTMLInputElement {
+	const radio = document.querySelector(`input[value="${valor}"]`) as HTMLInputElement;
+	radio.focus();
+	radio.click();
+	flushSync();
+	return radio;
 }
 
 describe('Pagina Sesion', () => {
@@ -68,88 +77,128 @@ describe('Pagina Sesion', () => {
 		});
 	});
 
-	it('el grupo Cómo avanza la sesión trae las dos opciones con su descripción', () => {
+	it('el grupo Modo de la sesión trae las dos opciones con su descripción', () => {
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		const grupo = document.querySelector('fieldset');
+		const grupo = document.getElementById('grupo-modo-sesion');
 		expect(grupo?.textContent).toContain(M.configuracion.sesion.leyendaModo);
-		const radios = [...document.querySelectorAll('input[type="radio"]')] as HTMLInputElement[];
-		expect(radios.map((r) => r.value).sort()).toEqual(['automatico', 'manual']);
+		const radios = [...document.querySelectorAll('input[name="modo-sesion"]')] as HTMLInputElement[];
+		expect(radios.map((r) => r.value)).toEqual(['manual', 'automatico']);
 		const pares: [string, string][] = [
 			['manual', M.configuracion.sesion.descripcionManual],
 			['automatico', M.configuracion.sesion.descripcionAutomatico],
 		];
 		for (const [valor, descripcion] of pares) {
 			const radio = radios.find((r) => r.value === valor) as HTMLInputElement;
-			const idDescripcion = radio.getAttribute('aria-describedby') as string;
+			const idDescripcion = radio.getAttribute('aria-labelledby')?.split(' ')[1] as string;
 			expect(idDescripcion.length).toBeGreaterThan(0);
 			expect(document.getElementById(idDescripcion)?.textContent).toBe(descripcion);
 		}
+		expect(M.configuracion.sesion.descripcionAutomatico).toBe(
+			'La sesión avanza sin tocar la pantalla. Cada repetición se indica con un sonido y su número, a la velocidad elegida.'
+		);
 	});
 
-	it('el ritmo solo se ve en modo automático', () => {
+	it('el grupo Velocidad de las repeticiones trae tres opciones con su descripción', () => {
+		localStorage.setItem('modo-sesion', 'automatico');
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		expect(document.body.textContent).not.toContain(M.configuracion.sesion.ritmoTitulo);
-		(document.querySelector('input[value="automatico"]') as HTMLInputElement).click();
-		flushSync();
-		expect(document.body.textContent).toContain(M.configuracion.sesion.ritmoTitulo);
+		const grupo = document.getElementById('grupo-velocidad');
+		expect(grupo?.textContent).toContain(M.configuracion.sesion.leyendaVelocidad);
+		const radios = [
+			...document.querySelectorAll('input[name="velocidad-repeticiones"]')
+		] as HTMLInputElement[];
+		expect(radios.map((r) => r.value)).toEqual(['rapido', 'normal', 'lento']);
+		const pares: [string, number][] = [
+			['rapido', 2],
+			['normal', 3],
+			['lento', 4],
+		];
+		for (const [valor, segundos] of pares) {
+			const radio = radios.find((r) => r.value === valor) as HTMLInputElement;
+			const idDescripcion = radio.getAttribute('aria-labelledby')?.split(' ')[1] as string;
+			expect(idDescripcion.length).toBeGreaterThan(0);
+			expect(document.getElementById(idDescripcion)?.textContent).toBe(
+				M.configuracion.sesion.descripcionVelocidad(segundos)
+			);
+		}
+		expect(M.configuracion.sesion.descripcionVelocidad(2)).toBe(
+			'2 segundos por repetición. Una serie de 10 repeticiones dura 20 segundos.'
+		);
+		expect(M.configuracion.sesion.descripcionVelocidad(3)).toBe(
+			'3 segundos por repetición. Una serie de 10 repeticiones dura 30 segundos.'
+		);
+		expect(M.configuracion.sesion.descripcionVelocidad(4)).toBe(
+			'4 segundos por repetición. Una serie de 10 repeticiones dura 40 segundos.'
+		);
 	});
 
-	it('el tiempo para prepararte se ve solo en automático', () => {
+	it('en manual no está el grupo de velocidad ni el de preparación', () => {
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		expect(document.body.textContent).not.toContain(M.configuracion.sesion.preparacionTitulo);
+		expect(document.getElementById('grupo-velocidad')).toBeNull();
+		expect(document.getElementById('sec-sesion-preparacion')).toBeNull();
 		(document.querySelector('input[value="automatico"]') as HTMLInputElement).click();
 		flushSync();
-		expect(document.body.textContent).toContain(M.configuracion.sesion.preparacionTitulo);
+		expect(document.getElementById('grupo-velocidad')).not.toBeNull();
+		expect(document.getElementById('sec-sesion-preparacion')).not.toBeNull();
 	});
 
-	it('con 2,5 segundos la frase de ejemplo dura 25 segundos', () => {
+	it('el lector recorre título, modo, velocidad, preparación y pantalla', () => {
+		localStorage.setItem('modo-sesion', 'automatico');
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+
+		const elementos = [...document.querySelectorAll('h1, fieldset, h2, button.fila-configuracion')];
+		const titulo = document.querySelector('h1') as HTMLElement;
+		const modo = document.getElementById('grupo-modo-sesion') as HTMLElement;
+		const velocidad = document.getElementById('grupo-velocidad') as HTMLElement;
+		const preparacion = document.getElementById('sec-sesion-preparacion') as HTMLElement;
+		const pantalla = document.querySelector('button.fila-configuracion') as HTMLElement;
+		expect(elementos.indexOf(titulo)).toBeLessThan(elementos.indexOf(modo));
+		expect(elementos.indexOf(modo)).toBeLessThan(elementos.indexOf(velocidad));
+		expect(elementos.indexOf(velocidad)).toBeLessThan(elementos.indexOf(preparacion));
+		expect(elementos.indexOf(preparacion)).toBeLessThan(elementos.indexOf(pantalla));
+	});
+
+	it('elegir Lento guarda 4 segundos, avisa una vez y deja el foco en la opción', async () => {
+		localStorage.setItem('modo-sesion', 'automatico');
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+
+		const radio = elegir('lento');
+
+		expect(localStorage.getItem('sesion-seg-por-rep')).toBe('4');
+		expect(document.activeElement).toBe(radio);
+		await vi.waitFor(() => {
+			expect(document.getElementById('live-polite')?.textContent).toBe(
+				M.configuracion.sesion.avisoVelocidad(M.configuracion.sesion.velocidadLento)
+			);
+		});
+		expect(M.configuracion.sesion.avisoVelocidad('Lento')).toBe('Velocidad: Lento');
+	});
+
+	it('entrar con 2,5 guardados marca Normal, no anuncia y no reescribe', async () => {
 		localStorage.setItem('modo-sesion', 'automatico');
 		localStorage.setItem('sesion-seg-por-rep', '2.5');
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		expect(document.body.textContent).toContain('2,5 segundos por repetición');
-		expect(document.body.textContent).toContain('Una serie de 10 repeticiones dura 25 segundos.');
-	});
-
-	it('en el mínimo Más rápido queda deshabilitado y su nombre lo dice', () => {
-		localStorage.setItem('modo-sesion', 'automatico');
-		localStorage.setItem('sesion-seg-por-rep', '1');
-		instancia = mount(PaginaSesion, { target: document.body });
-		flushSync();
-
-		const boton = document.querySelector(
-			'button[aria-label="Más rápido, ya es el mínimo"]'
-		) as HTMLButtonElement;
-		expect(boton, 'botón en tope').not.toBeNull();
-		expect(boton.getAttribute('aria-disabled')).toBe('true');
-	});
-
-	it('en el máximo Más lento queda deshabilitado y su nombre lo dice', () => {
-		localStorage.setItem('modo-sesion', 'automatico');
-		localStorage.setItem('sesion-seg-por-rep', '8');
-		instancia = mount(PaginaSesion, { target: document.body });
-		flushSync();
-
-		const boton = document.querySelector(
-			'button[aria-label="Más lento, ya es el máximo"]'
-		) as HTMLButtonElement;
-		expect(boton, 'botón en tope').not.toBeNull();
-		expect(boton.getAttribute('aria-disabled')).toBe('true');
+		const normal = document.querySelector('input[value="normal"]') as HTMLInputElement;
+		expect(normal.checked).toBe(true);
+		expect(localStorage.getItem('sesion-seg-por-rep')).toBe('2.5');
+		await new Promise((resolver) => setTimeout(resolver, 80));
+		expect(document.getElementById('live-polite')?.textContent).toBe('');
 	});
 
 	it('elegir Automático guarda el modo y lo anuncia una vez', async () => {
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		(document.querySelector('input[value="automatico"]') as HTMLInputElement).click();
-		flushSync();
+		elegir('automatico');
 
 		expect(localStorage.getItem('modo-sesion')).toBe('automatico');
 		await vi.waitFor(() => {
@@ -157,21 +206,41 @@ describe('Pagina Sesion', () => {
 		});
 	});
 
-	it('Más lento sube los segundos y anuncia el valor con el ejemplo', async () => {
-		localStorage.setItem('modo-sesion', 'automatico');
-		localStorage.setItem('sesion-seg-por-rep', '2.5');
+	it.each([
+		['manual', false],
+		['automático', true]
+	])('Mantener la pantalla encendida queda a 32 px del bloque anterior en %s', (_modo, automatico) => {
+		if (automatico) localStorage.setItem('modo-sesion', 'automatico');
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		(document.querySelector('button[aria-label="Más lento"]') as HTMLButtonElement).click();
+		const fila = document.querySelector('button.fila-configuracion') as HTMLElement;
+		const contenedor = fila.parentElement as HTMLElement;
+		expect(contenedor.className).toContain('mt-8');
+		expect(contenedor.className).not.toContain('mt-4');
+		const anterior = contenedor.previousElementSibling as HTMLElement;
+		expect(anterior.className).not.toMatch(/\bmb-/);
+	});
+
+	it('el tiempo de preparación tiene aspecto de rótulo y frase y botones comparten fila', () => {
+		localStorage.setItem('modo-sesion', 'automatico');
+		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		expect(localStorage.getItem('sesion-seg-por-rep')).toBe('3');
-		await vi.waitFor(() => {
-			expect(document.getElementById('live-polite')?.textContent).toBe(
-				'3 segundos por repetición. Una serie de 10 repeticiones dura 30 segundos.'
-			);
-		});
+		const seccion = document.querySelector(
+			'section[aria-labelledby="sec-sesion-preparacion"]'
+		) as HTMLElement;
+		expect(seccion.className).toContain('mt-8');
+		const titulo = document.getElementById('sec-sesion-preparacion') as HTMLElement;
+		expect(titulo.textContent).toBe(M.configuracion.sesion.preparacionTitulo);
+		expect(titulo.className).toContain('font-semibold');
+		expect(titulo.className).toContain('text-[1.0625rem]');
+		expect(titulo.className).not.toMatch(/text-xl/);
+
+		const fila = seccion.querySelector('.flex.flex-wrap') as HTMLElement;
+		expect(fila).not.toBeNull();
+		expect(fila.querySelector('p')?.textContent).toMatch(/^\d+ segundos/);
+		expect(fila.querySelector('.gap-3')).not.toBeNull();
 	});
 
 	it('Menos tiempo baja la preparación y anuncia el valor nuevo', async () => {

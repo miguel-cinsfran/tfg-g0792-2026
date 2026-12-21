@@ -9,7 +9,7 @@ export type AjustesPiloto = {
 
 // Por qué se entra a la acción: el descanso omitido y el "Iniciar" manual
 // llevan cuenta de arranque; el descanso cumplido arranca directo.
-export type OrigenPiloto = 'omitido' | 'iniciar';
+export type OrigenPiloto = 'omitido' | 'nuevo' | 'iniciar';
 
 type BasePiloto = {
 	modo: ModoSesion;
@@ -44,7 +44,7 @@ export function decidirPiloto(entrada: EntradaPiloto): AccionPiloto {
 	}
 	if (entrada.subvista !== 'EJERCICIO') return { tipo: 'nada' };
 	if (entrada.origen === 'omitido' && !entrada.trasPreparar) return { tipo: 'arranque' };
-	const serieLista = entrada.trasPreparar || entrada.vieneDeDescanso;
+	const serieLista = entrada.trasPreparar || (entrada.vieneDeDescanso && entrada.origen !== 'nuevo');
 	if (!serieLista) return { tipo: 'preparar', segundos: entrada.ajustes.segundosDePreparacion };
 	if (entrada.esPorTiempo) return { tipo: 'sostener', segundos: entrada.segundos };
 	return {

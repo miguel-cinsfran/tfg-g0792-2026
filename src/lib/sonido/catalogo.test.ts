@@ -14,7 +14,6 @@ import { configuracion } from '$lib/mensajes/configuracion';
 const EVENTOS: EventoSonido[] = [
 	'inicio-serie',
 	'serie-completada',
-	'inicio-descanso',
 	'aviso-descanso',
 	'fin-descanso',
 	'tic',
@@ -44,7 +43,7 @@ beforeEach(() => {
 
 describe('catálogo de sonidos', () => {
 	it('cada EventoSonido tiene su entrada (tic y tac en reloj)', () => {
-		expect(EVENTOS).toHaveLength(24);
+		expect(EVENTOS).toHaveLength(23);
 		for (const evento of EVENTOS) {
 			expect(entradaDe(evento), `entrada de ${evento}`).toBeDefined();
 		}
@@ -64,7 +63,6 @@ describe('catálogo de sonidos', () => {
 
 	it('el catálogo sigue el orden de familias: entrenamiento, logros, avisos, confirmaciones, navegación', () => {
 		expect(CATALOGO_SONIDOS.map((e) => e.familia)).toEqual([
-			'entrenamiento',
 			'entrenamiento',
 			'entrenamiento',
 			'entrenamiento',

@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import * as fc from 'fast-check';
 import {
 	leerModoSesion,
 	guardarModoSesion,
+	leerVelocidad,
+	guardarVelocidad,
+	SEGUNDOS_POR_VELOCIDAD,
 	leerSegundosPorRepeticion,
-	guardarSegundosPorRepeticion,
-	subirSegundosPorRepeticion,
-	bajarSegundosPorRepeticion,
 	leerSegundosDePreparacion,
 	guardarSegundosDePreparacion,
 	subirSegundosDePreparacion,
 	bajarSegundosDePreparacion,
+	type Velocidad
 } from './ajustes-sesion';
 import { rules } from '$lib/motor/reglas';
 
@@ -61,60 +63,74 @@ describe('modo de sesión', () => {
 	});
 });
 
-describe('segundos por repetición', () => {
-	it('de fábrica es el valor de la regla, no una copia', () => {
-		expect(leerSegundosPorRepeticion()).toBe(
-			rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
+describe('velocidad de las repeticiones', () => {
+	it('sin valor guardado es normal', () => {
+		expect(leerVelocidad()).toBe('normal');
+		expect(leerSegundosPorRepeticion()).toBe(3);
+	});
+
+	it('cada opción se guarda como sus segundos en la clave anterior', () => {
+		guardarVelocidad('rapido');
+		expect(localStorage.getItem('sesion-seg-por-rep')).toBe('2');
+		expect(leerSegundosPorRepeticion()).toBe(SEGUNDOS_POR_VELOCIDAD.rapido);
+		guardarVelocidad('normal');
+		expect(localStorage.getItem('sesion-seg-por-rep')).toBe('3');
+		expect(leerSegundosPorRepeticion()).toBe(SEGUNDOS_POR_VELOCIDAD.normal);
+		guardarVelocidad('lento');
+		expect(localStorage.getItem('sesion-seg-por-rep')).toBe('4');
+		expect(leerSegundosPorRepeticion()).toBe(SEGUNDOS_POR_VELOCIDAD.lento);
+	});
+
+	it('un número viejo cae en la opción más cercana sin reescribir el almacén', () => {
+		const casos: [string | null, Velocidad][] = [
+			['1', 'rapido'],
+			['1.5', 'rapido'],
+			['2', 'rapido'],
+			['2.5', 'normal'],
+			['3', 'normal'],
+			['3.5', 'normal'],
+			['4', 'lento'],
+			['8', 'lento'],
+			['0', 'normal'],
+			['-1', 'normal'],
+			['', 'normal'],
+			['hola', 'normal'],
+			[null, 'normal'],
+		];
+		for (const [guardado, esperado] of casos) {
+			localStorage.clear();
+			if (guardado !== null) localStorage.setItem('sesion-seg-por-rep', guardado);
+			expect(leerVelocidad(), `con ${guardado ?? 'sin almacén'}`).toBe(esperado);
+			expect(localStorage.getItem('sesion-seg-por-rep')).toBe(guardado);
+		}
+	});
+
+	it('para cualquier número positivo la opción leída es la más cercana', () => {
+		fc.assert(
+			fc.property(
+				fc.double({ min: 1e-6, max: 1e6, noNaN: true, noDefaultInfinity: true }),
+				(valor) => {
+					localStorage.setItem('sesion-seg-por-rep', String(valor));
+					const segundos = leerSegundosPorRepeticion();
+					expect([2, 3, 4]).toContain(segundos);
+					for (const otra of [2, 3, 4]) {
+						expect(Math.abs(segundos - valor)).toBeLessThanOrEqual(Math.abs(otra - valor));
+					}
+				}
+			)
 		);
 	});
 
-	it('guarda y lee un valor válido de medio en medio', () => {
-		guardarSegundosPorRepeticion(2.5);
-		expect(leerSegundosPorRepeticion()).toBe(2.5);
-	});
-
-	it('fuera de rango se lee como el de fábrica', () => {
-		localStorage.setItem('sesion-seg-por-rep', '0.5');
-		expect(leerSegundosPorRepeticion()).toBe(
-			rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
-		);
-		localStorage.setItem('sesion-seg-por-rep', '8.5');
-		expect(leerSegundosPorRepeticion()).toBe(
-			rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
-		);
-	});
-
-	it('si no es múltiplo de 0,5 se lee como el de fábrica', () => {
-		localStorage.setItem('sesion-seg-por-rep', '2.3');
-		expect(leerSegundosPorRepeticion()).toBe(
-			rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
-		);
-		localStorage.setItem('sesion-seg-por-rep', 'no-es-un-numero');
-		expect(leerSegundosPorRepeticion()).toBe(
-			rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
-		);
-	});
-
-	it('subir y bajar avanzan de medio en medio', () => {
-		guardarSegundosPorRepeticion(3);
-		expect(subirSegundosPorRepeticion()).toBe(3.5);
-		expect(bajarSegundosPorRepeticion()).toBe(3);
-	});
-
-	it('subir y bajar no pasan los topes 1 y 8', () => {
-		guardarSegundosPorRepeticion(8);
-		expect(subirSegundosPorRepeticion()).toBe(8);
-		guardarSegundosPorRepeticion(1);
-		expect(bajarSegundosPorRepeticion()).toBe(1);
-	});
-
-	it('sin localStorage se lee el de fábrica sin lanzar', () => {
+	it('sin localStorage se lee normal y guardar no lanza', () => {
 		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
 			throw new Error('sin storage');
 		});
-		expect(leerSegundosPorRepeticion()).toBe(
-			rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
-		);
+		expect(leerVelocidad()).toBe('normal');
+		vi.restoreAllMocks();
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('sin storage');
+		});
+		expect(() => guardarVelocidad('lento')).not.toThrow();
 	});
 });
 

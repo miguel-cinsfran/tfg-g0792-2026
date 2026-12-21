@@ -3,8 +3,8 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Perfil, EstadoEjercicio, Zona, SesionCompletada, RegistroDolor } from '$lib/motor/schema';
 import { db, generarId } from './db';
-import { obtenerPerfil, guardarPerfil, actualizarPerfil, marcarPrimeraSesion, borrarPerfil, restablecerBase } from './perfil';
-import { obtenerEstadosTodos, obtenerEstado, obtenerEstadosBloqueados, actualizarFechaUltimoUso, bloquearEjercicio, ampliarBloqueo, marcarResuelto, reprogramarRevision, guardarEstado } from './estado';
+import { obtenerPerfil, guardarPerfil, actualizarPerfil, borrarPerfil, restablecerBase } from './perfil';
+import { obtenerEstadosTodos, obtenerEstado, obtenerEstadosBloqueados, bloquearEjercicio, ampliarBloqueo, marcarResuelto, reprogramarRevision, guardarEstado } from './estado';
 import { obtenerHistorial, obtenerUltimaSesion, cerrarSesion } from './sesiones';
 import { obtenerHistorialDolor } from './dolor';
 
@@ -84,13 +84,6 @@ describe('perfil', () => {
 		const resultado = await obtenerPerfil();
 		expect(resultado?.peso_kg).toBe(80);
 		expect(resultado?.nombre).toBe('Test');
-	});
-
-	it('marcarPrimeraSesion establece fecha_primera_sesion', async () => {
-		await guardarPerfil(perfilEjemplo);
-		await marcarPrimeraSesion(2000000);
-		const resultado = await obtenerPerfil();
-		expect(resultado?.fecha_primera_sesion).toBe(2000000);
 	});
 
 	it('borrarPerfil deja obtenerPerfil en undefined sin tocar otras tablas', async () => {
@@ -282,13 +275,6 @@ describe('estado', () => {
 		const resultado = await obtenerEstado('ej-001');
 		expect(resultado?.ejercicio_id).toBe('ej-001');
 		expect(resultado?.series_objetivo).toBe(3);
-	});
-
-	it('actualizarFechaUltimoUso establece fecha_ultimo_uso', async () => {
-		await db.estado_ejercicios.put(estadoEjemplo);
-		await actualizarFechaUltimoUso('ej-001', 5000);
-		const resultado = await obtenerEstado('ej-001');
-		expect(resultado?.fecha_ultimo_uso).toBe(5000);
 	});
 });
 

@@ -6,7 +6,6 @@ import {
 	volumenMusica,
 	establecerVolumenMusica,
 	reproducirFondo,
-	reproducirSesion,
 	pausar
 } from './musica';
 
@@ -115,14 +114,9 @@ describe('contrato "nunca lanza"', () => {
 		expect(() => reproducirFondo()).not.toThrow();
 	});
 
-	it('reproducirSesion no lanza', () => {
-		expect(() => reproducirSesion()).not.toThrow();
-	});
-
-	it('reproducir* no lanza con musica desactivada', () => {
+	it('reproducirFondo no lanza con musica desactivada', () => {
 		establecerMusicaActivada(false);
 		expect(() => reproducirFondo()).not.toThrow();
-		expect(() => reproducirSesion()).not.toThrow();
 	});
 
 	it('pausar no lanza', () => {
@@ -165,23 +159,6 @@ describe('volumen en vivo al elemento', () => {
 		establecerVolumenMusica(0);
 		expect(musicaActivada()).toBe(true);
 		expect(volumenMusica()).toBe(0);
-		expect(() => reproducirFondo()).not.toThrow();
-	});
-});
-
-describe('fallback sesion -> fondo', () => {
-	// Cuando el .mp3 de sesión no existe, el Audio emite 'error' y
-	// el módulo revierte a fondo. No podemos disparar el evento
-	// 'error' del Audio real de jsdom con un mock simple sin tocar
-	// la abstracción; lo que SÍ probamos es que reproducirSesion
-	// con música activada no rompe, y que llamar reproducirFondo
-	// inmediatamente después tampoco.
-
-	it('reproducirSesion seguido de reproducirFondo no rompe', () => {
-		establecerMusicaActivada(true);
-		expect(() => reproducirSesion()).not.toThrow();
-		expect(() => reproducirFondo()).not.toThrow();
-		expect(() => reproducirSesion()).not.toThrow();
 		expect(() => reproducirFondo()).not.toThrow();
 	});
 });
@@ -243,38 +220,6 @@ describe('pistas y src del elemento Audio', () => {
 		return import('./musica');
 	}
 
-	it('reproducirSesion con random en 0 pone la primera pista de sesion', async () => {
-		vi.spyOn(Math, 'random').mockReturnValue(0);
-		const modulo = await moduloNuevo();
-		modulo.establecerMusicaActivada(true);
-		modulo.reproducirSesion();
-
-		expect(creados).toHaveLength(1);
-		expect(creados[0].src).toContain('sesion-lofi.ogg');
-	});
-
-	it('reproducirSesion con random en 0,99 pone la ultima pista de sesion', async () => {
-		vi.spyOn(Math, 'random').mockReturnValue(0.99);
-		const modulo = await moduloNuevo();
-		modulo.establecerMusicaActivada(true);
-		modulo.reproducirSesion();
-
-		expect(creados[0].src).toContain('sesion-prog-house.ogg');
-	});
-
-	it('dos llamadas con valores distintos cambian el src', async () => {
-		vi.spyOn(Math, 'random').mockReturnValueOnce(0).mockReturnValueOnce(0.99);
-		const modulo = await moduloNuevo();
-		modulo.establecerMusicaActivada(true);
-		modulo.reproducirSesion();
-		const primero = creados[0].src;
-
-		modulo.reproducirSesion();
-
-		expect(creados[0].src).not.toBe(primero);
-		expect(creados[0].src).toContain('sesion-prog-house.ogg');
-	});
-
 	it('pistaFondo vale guitarra sin nada guardado y con un valor desconocido', async () => {
 		const modulo = await moduloNuevo();
 		expect(modulo.pistaFondo()).toBe('fondo-guitarra.ogg');
@@ -294,29 +239,126 @@ describe('pistas y src del elemento Audio', () => {
 		expect(creados[0].src).toContain('fondo-electronica.ogg');
 		expect(modulo.pistaFondo()).toBe('fondo-electronica.ogg');
 	});
+});
 
-	it('establecerPistaFondo no toca la pista de sesion', async () => {
-		vi.spyOn(Math, 'random').mockReturnValue(0);
-		const modulo = await moduloNuevo();
+describe('fondo callado mientras la sesion esta abierta', () => {
+	let creados: AudioCallado[] = [];
+	let gestos: Array<() => void> = [];
+
+	class AudioCallado {
+		src = '';
+		intentos = 0;
+		pausas = 0;
+
+		constructor() {
+			creados.push(this);
+		}
+
+		addEventListener(): void {}
+
+		play(): Promise<void> {
+			this.intentos += 1;
+			return Promise.reject(new Error('autoplay bloqueado'));
+		}
+
+		pause(): void {
+			this.pausas += 1;
+		}
+	}
+
+	beforeEach(() => {
+		creados = [];
+		gestos = [];
+		vi.stubGlobal('Audio', AudioCallado);
+		vi.spyOn(window, 'addEventListener').mockImplementation((tipo, fn) => {
+			if (tipo === 'pointerdown' || tipo === 'keydown') {
+				gestos.push(fn as () => void);
+			}
+		});
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	async function moduloNuevo() {
+		vi.resetModules();
+		return import('./musica');
+	}
+
+	function conFondoSonando(modulo: typeof import('./musica')): AudioCallado {
 		modulo.establecerMusicaActivada(true);
-		modulo.reproducirSesion();
-		const antes = creados[0].src;
+		modulo.reproducirFondo();
+		return creados[0] as AudioCallado;
+	}
+
+	it('callarFondo pausa el fondo que sonaba', async () => {
+		const modulo = await moduloNuevo();
+		const audio = conFondoSonando(modulo);
+
+		modulo.callarFondo();
+
+		expect(audio.pausas).toBe(1);
+	});
+
+	it('al volver del segundo plano no suena el fondo', async () => {
+		const modulo = await moduloNuevo();
+		const audio = conFondoSonando(modulo);
+		modulo.callarFondo();
+		const intentos = audio.intentos;
+
+		modulo.reanudar();
+
+		expect(audio.intentos).toBe(intentos);
+	});
+
+	it('encender la musica no hace sonar el fondo', async () => {
+		const modulo = await moduloNuevo();
+		const audio = conFondoSonando(modulo);
+		modulo.callarFondo();
+		modulo.establecerMusicaActivada(false);
+		const intentos = audio.intentos;
+
+		modulo.establecerMusicaActivada(true);
+
+		expect(audio.intentos).toBe(intentos);
+		expect(modulo.musicaActivada()).toBe(true);
+	});
+
+	it('cambiar la pista de fondo no la hace sonar', async () => {
+		const modulo = await moduloNuevo();
+		const audio = conFondoSonando(modulo);
+		modulo.callarFondo();
+		const intentos = audio.intentos;
 
 		modulo.establecerPistaFondo('fondo-electronica.ogg');
 
-		expect(creados[0].src).toBe(antes);
+		expect(audio.intentos).toBe(intentos);
 		expect(modulo.pistaFondo()).toBe('fondo-electronica.ogg');
 	});
 
-	it('prender la musica durante la sesion suena la pista de sesion al instante', async () => {
-		vi.spyOn(Math, 'random').mockReturnValue(0);
+	it('el primer toque en la pantalla no hace sonar el fondo', async () => {
 		const modulo = await moduloNuevo();
-		modulo.reproducirSesion();
-		expect(creados).toHaveLength(0);
+		const audio = conFondoSonando(modulo);
+		await Promise.resolve();
+		modulo.callarFondo();
+		const intentos = audio.intentos;
+		expect(gestos.length).toBeGreaterThan(0);
 
-		modulo.establecerMusicaActivada(true);
+		gestos[0]?.();
 
-		expect(creados).toHaveLength(1);
-		expect(creados[0].src).toContain('sesion-lofi.ogg');
+		expect(audio.intentos).toBe(intentos);
+	});
+
+	it('reproducirFondo levanta la marca y el fondo vuelve a sonar', async () => {
+		const modulo = await moduloNuevo();
+		const audio = conFondoSonando(modulo);
+		modulo.callarFondo();
+		const intentos = audio.intentos;
+
+		modulo.reproducirFondo();
+
+		expect(audio.intentos).toBe(intentos + 1);
 	});
 });

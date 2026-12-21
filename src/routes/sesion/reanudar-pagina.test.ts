@@ -12,6 +12,7 @@ import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
+import { aplicarSerieCompletada } from '$lib/motor/serie';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import type { SesionEnCurso } from '$lib/motor/schema';
 import type { SesionEnCursoGuardada } from '$lib/db/db';
@@ -42,10 +43,11 @@ vi.mock('$lib/a11y/anunciar-ya', () => ({
 		estadoMock.anunciarYaMock(texto);
 		estadoMock.anunciarPoliteMock(texto);
 	},
+	anunciarEnTurno: (texto: string) => estadoMock.anunciarPoliteMock(texto),
 }));
-vi.mock('$lib/sonido/reproducir', () => ({ sonar: (...a: unknown[]) => estadoMock.sonarMock(...a), precargar: () => {} }));
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: (...a: unknown[]) => estadoMock.sonarMock(...a), precargar: () => {}, sonidosActivados: () => false }));
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: () => {}, reproducirFondo: () => {},
+	callarFondo: () => {}, reproducirFondo: () => {},
 	musicaActivada: () => false, establecerMusicaActivada: () => {},
 }));
 vi.mock('$lib/haptica/vibrar', () => ({ vibrar: (...a: unknown[]) => estadoMock.vibrarMock(...a) }));
@@ -78,9 +80,16 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 		estadoMock.restaurarMock(s);
 		estadoMock.sesionActual = s;
 	},
-	completarSerie: () => {},
+	completarSerie: (...a: unknown[]) => {
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, aplicarSerieCompletada(
+				estadoMock.sesionActual, a[0] as number, a[1] as number | null, a[2] as number,
+			));
+		}
+	},
 	corregirUltimaSerie: () => {},
 	siguienteEjercicio: () => {},
+	omitirEjercicio: () => {},
 	registrarDolor: () => Promise.resolve(),
 	corregirDolor: () => Promise.resolve(),
 	sustituir: () => {},
@@ -98,7 +107,7 @@ class ResizeObserverStub {
 globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 
 const SERIE_EN_CURSO = 'Flexión en pared, serie 2 de 3, 10 repeticiones';
-const PREPARACION = `${SERIE_EN_CURSO}. Se inicia en 15 segundos.`;
+const PREPARACION = `${SERIE_EN_CURSO}.`;
 const REANUDADA = 'Sesión reanudada. Serie 2 de 3, 10 repeticiones.';
 
 function sesionEnCurso(): SesionEnCurso {
@@ -261,6 +270,7 @@ describe('reanudar la sesión al entrar a la pantalla', () => {
 		await montar();
 		await vi.advanceTimersByTimeAsync(15_000);
 		flushSync();
+		await vi.advanceTimersByTimeAsync(800);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 		expect(document.querySelector('h1')?.textContent).toBe(M.sesion.descansoTitulo);
@@ -279,6 +289,7 @@ describe('reanudar la sesión al entrar a la pantalla', () => {
 		await montar();
 		await vi.advanceTimersByTimeAsync(15_000);
 		flushSync();
+		await vi.advanceTimersByTimeAsync(800);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 		buscarBoton(M.sesion.botonAjustarReps)?.click();

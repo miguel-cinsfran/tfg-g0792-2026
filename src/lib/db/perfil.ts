@@ -74,10 +74,3 @@ export async function restablecerBase(): Promise<void> {
 	}
 }
 
-export async function marcarPrimeraSesion(ahora: number): Promise<number> {
-	try {
-		return await db.perfil.update(1, { fecha_primera_sesion: ahora });
-	} catch (error) {
-		throw crearError('ERR-DB-WRITE', 'Error al marcar primera sesion', error);
-	}
-}

@@ -1,19 +1,30 @@
 <script lang="ts">
+	// Historial: una fila por sesión abre su pantalla (/progreso/[id]).
+	// El detalle va aparte para que el lector no pierda la referencia
+	// entre las filas de una lista larga.
 	import { liveQuery } from 'dexie';
+	import { tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { obtenerPerfil } from '$lib/db/perfil';
 	import { obtenerHistorial } from '$lib/db/sesiones';
 	import { obtenerHistorialDolor } from '$lib/db/dolor';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
+	import {
+		registrarOrigenDetalle,
+		leerOrigenDetalle,
+		limpiarOrigenDetalle,
+	} from '$lib/a11y/origen-detalle.svelte';
 	import { textoDeError } from '$lib/errores/texto';
 	import { calcularRacha, calcularMejorRacha } from '$lib/motor/racha';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
-	import { M, type Unidad } from '$lib/mensajes/ui';
+	import { M } from '$lib/mensajes/ui';
 	import { formatearFechaHistorial } from '$lib/mensajes/formato';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
+	import type { SesionCompletada } from '$lib/motor/schema';
 	import Card from '$lib/components/Card.svelte';
 	import Boton from '$lib/components/Boton.svelte';
+	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
 
@@ -54,7 +65,29 @@
 		return () => sub.unsubscribe();
 	});
 
+	// Con origen, el foco espera a que la fila esté pintada y no pasa
+	// antes por el título. El origen se lee sin seguimiento: limpiarlo al
+	// restaurar el foco no debe re-ejecutar el efecto y arrebatárselo.
 	$effect(() => {
+		const id = untrack(() => leerOrigenDetalle('progreso'));
+		if (id !== null) {
+			if (perfil === undefined || historial === undefined || eventosDolor === undefined) return;
+			let cancelado = false;
+			// El historial puede llegar después del montaje: el foco espera
+			// a que las filas estén pintadas, no solo a que cambien los datos.
+			void tick().then(() => {
+				if (cancelado) return;
+				const fila = document.getElementById(`fila-${id}`);
+				if (fila instanceof HTMLElement) {
+					fila.scrollIntoView({ block: 'center' });
+					fila.focus();
+				} else {
+					enfocarPrincipal(heading);
+				}
+				limpiarOrigenDetalle('progreso');
+			});
+			return () => { cancelado = true; };
+		}
 		enfocarPrincipal(heading);
 	});
 
@@ -72,15 +105,13 @@
 		return obtenerEjercicio(ejercicio_id)?.nombre ?? M.progreso.ejercicioNoDisponible;
 	}
 
-	// Sin catálogo no hay manera de saber si el ejercicio era de
-	// repeticiones o de segundos: los números se dejan sin unidad.
-	function unidadDe(ejercicio_id: string): Unidad | null {
-		const ejercicio = obtenerEjercicio(ejercicio_id);
-		return ejercicio === undefined ? null : ejercicio.medido_en ?? 'repeticiones';
-	}
-
 	function fechaEnPalabras(fecha: number): string {
 		return formatearFechaHistorial(fecha, Date.now());
+	}
+
+	function abrir(sesion: SesionCompletada): void {
+		registrarOrigenDetalle(sesion.id, 'progreso');
+		goto(resolve('/progreso/[id]', { id: sesion.id }));
 	}
 </script>
 
@@ -101,7 +132,7 @@
 				<div class="space-y-2">
 					<div class="flex items-center gap-2 tabular-nums">
 						<TramoGuia clase={racha > 0 ? 'text-logro' : 'text-text-secondary'} />
-						<p class="m-0 {racha > 0 ? 'font-semibold' : ''}">{racha > 0 ? M.progreso.llevasRacha(racha) : M.progreso.sinRacha}</p>
+						<p class="m-0 {racha > 0 ? 'font-semibold text-logro' : ''}">{racha > 0 ? M.progreso.llevasRacha(racha) : M.progreso.sinRacha}</p>
 					</div>
 					<div class="flex items-center gap-2 tabular-nums">
 						<CirculoCheque />
@@ -118,22 +149,30 @@
 
 			<section aria-labelledby="progreso-historial-titulo">
 				<h2 id="progreso-historial-titulo">{M.progreso.historialTitulo}</h2>
-				<section class="bg-surface-alt border-2 border-borde-bloque rounded-lg p-4">
-					<div class="divide-y divide-border">
-						{#each historial as sesion (sesion.id)}
-							<details class="desplegable">
-								<summary class="tabular-nums flex min-h-12 items-center py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-acento focus-visible:outline-offset-2">
-									<span class="min-w-0">{M.progreso.resumenSesionHistorial(fechaEnPalabras(sesion.fecha), etiquetaTipoSesion(sesion.tipo), sesion.duracion_minutos, sesion.cancelada_por_dolor)}</span>
-								</summary>
-								<ul>
-									{#each sesion.ejercicios as ejecutado (ejecutado.ejercicio_id)}
-										<li>{M.progreso.lineaHistorial(nombreDe(ejecutado.ejercicio_id), ejecutado.series_planificadas, ejecutado.series_completadas, ejecutado.reps_reales, unidadDe(ejecutado.ejercicio_id))}</li>
-									{/each}
-								</ul>
-							</details>
-						{/each}
-					</div>
-				</section>
+				<ul class="list-none m-0 p-0 bg-surface-alt border-2 border-borde-bloque rounded-lg divide-y divide-border overflow-hidden">
+					{#each historial as sesion (sesion.id)}
+						<li>
+							<button
+								type="button"
+								id="fila-{sesion.id}"
+								aria-label={M.progreso.resumenSesionHistorial(fechaEnPalabras(sesion.fecha), etiquetaTipoSesion(sesion.tipo).toLowerCase(), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
+								class="w-full min-h-12 flex items-center gap-3 text-left px-4 py-3 transition-colors hover:bg-surface-raised active:bg-surface-raised focus-visible:outline-2 focus-visible:outline-acento focus-visible:-outline-offset-2 group"
+								onclick={() => abrir(sesion)}
+							>
+								<div class="flex-1 min-w-0">
+									<span class="block font-semibold text-text-primary tabular-nums">
+										{fechaEnPalabras(sesion.fecha)}
+									</span>
+									<span class="block text-sm text-text-secondary">
+										{M.progreso.lineaTipoDuracion(etiquetaTipoSesion(sesion.tipo), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
+									</span>
+								</div>
+								<ChevronDerecha tamano="1.25em"
+									clase="text-text-secondary shrink-0 transition-transform group-hover:translate-x-0.5" />
+							</button>
+						</li>
+					{/each}
+				</ul>
 			</section>
 		{/if}
 

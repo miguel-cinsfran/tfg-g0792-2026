@@ -63,7 +63,7 @@ describe('registrarReporte', () => {
 		const resultado = await registrarReporte('ej-a', ['hombros'], [], AHORA);
 
 		expect(resultado).toBe('nuevo');
-		expect(dobles.registrarDolor).toHaveBeenCalledWith(['hombros'], AHORA);
+		expect(dobles.registrarDolor).toHaveBeenCalledWith(['hombros'], AHORA, false);
 		expect(dobles.bloquearEjercicio).toHaveBeenCalledWith('ej-a', ['hombros'], AHORA);
 		expect(dobles.registrarDolor.mock.invocationCallOrder[0]).toBeLessThan(
 			dobles.bloquearEjercicio.mock.invocationCallOrder[0],
@@ -78,7 +78,7 @@ describe('registrarReporte', () => {
 
 		expect(resultado).toBe('corregido');
 		expect(dobles.ampliarBloqueo).toHaveBeenCalledWith('ej-a', ['codos'], AHORA);
-		expect(dobles.corregirDolor).toHaveBeenCalledWith(previas, ['codos'], AHORA);
+		expect(dobles.corregirDolor).toHaveBeenCalledWith(previas, ['codos'], AHORA, false);
 		expect(dobles.ampliarBloqueo.mock.invocationCallOrder[0]).toBeLessThan(
 			dobles.corregirDolor.mock.invocationCallOrder[0],
 		);
@@ -99,6 +99,16 @@ describe('registrarReporte', () => {
 		expect(dobles.bloquearEjercicio).not.toHaveBeenCalled();
 		expect(dobles.ampliarBloqueo).not.toHaveBeenCalled();
 		expect(dobles.corregirDolor).not.toHaveBeenCalled();
+	});
+
+	it('abierto desde el descanso pasa el origen a registrar y a corregir', async () => {
+		await registrarReporte('ej-a', ['hombros'], [], AHORA, true);
+		expect(dobles.registrarDolor).toHaveBeenCalledWith(['hombros'], AHORA, true);
+
+		vi.clearAllMocks();
+		dobles.ampliarBloqueo.mockResolvedValue(undefined);
+		await registrarReporte('ej-a', ['codos'], ['hombros'], AHORA, true);
+		expect(dobles.corregirDolor).toHaveBeenCalledWith(['hombros'], ['codos'], AHORA, true);
 	});
 
 	it('mismasZonas ignora el orden de marcado', () => {

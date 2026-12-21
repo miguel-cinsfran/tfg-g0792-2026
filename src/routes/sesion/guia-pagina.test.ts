@@ -10,6 +10,7 @@ import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
+import { aplicarSerieCompletada } from '$lib/motor/serie';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import type { SesionEnCurso } from '$lib/motor/schema';
 
@@ -32,10 +33,10 @@ vi.mock('$lib/a11y/live-region', () => ({
 }));
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...a: unknown[]) => estadoMock.sonar(...a),
-	precargar: () => {},
+	precargar: () => {}, sonidosActivados: () => false,
 }));
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: () => {},
+	callarFondo: () => {},
 	reproducirFondo: () => {},
 	musicaActivada: () => false,
 	establecerMusicaActivada: () => {},
@@ -58,30 +59,14 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: () => {},
 	restaurar: () => {},
-	completarSerie: (reps: number, rir: number | null) => {
+	completarSerie: (reps: number, rir: number | null, ahora: number) => {
 		const s = estadoMock.sesionActual;
 		if (!s) return;
-		const slot = s.plan[s.indice_ejercicio];
-		let ejecutado = s.ejecutados.find((e) => e.ejercicio_id === slot.ejercicio_id);
-		if (!ejecutado) {
-			ejecutado = {
-				ejercicio_id: slot.ejercicio_id,
-				series_planificadas: slot.series,
-				series_completadas: 0,
-				reps_planificadas: slot.reps_objetivo,
-				reps_reales: [],
-				rir_declarado: [],
-				zonas_dolor_reportadas: [],
-			};
-			s.ejecutados.push(ejecutado);
-		}
-		ejecutado.series_completadas += 1;
-		ejecutado.reps_reales.push(reps);
-		ejecutado.rir_declarado.push(rir);
-		s.indice_serie += 1;
+		Object.assign(s, aplicarSerieCompletada(s, reps, rir, ahora));
 	},
 	corregirUltimaSerie: () => {},
 	siguienteEjercicio: () => {},
+	omitirEjercicio: () => {},
 	registrarDolor: () => {},
 	corregirDolor: () => {},
 	sustituir: () => {},

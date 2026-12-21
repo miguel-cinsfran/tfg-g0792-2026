@@ -23,9 +23,9 @@ vi.mock('$app/paths', () => ({ resolve: (ruta: string) => ruta }));
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: () => {}, anunciarAssertive: () => {},
 }));
-vi.mock('$lib/sonido/reproducir', () => ({ sonar: () => {}, precargar: () => {} }));
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: () => {}, precargar: () => {}, sonidosActivados: () => false }));
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: () => {}, reproducirFondo: () => {},
+	callarFondo: () => {}, reproducirFondo: () => {},
 	musicaActivada: () => false, establecerMusicaActivada: () => {},
 }));
 vi.mock('$lib/haptica/vibrar', () => ({ vibrar: () => {} }));
@@ -58,7 +58,7 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: (...args: unknown[]) => estadoMock.comenzar(...args),
 	restaurar: () => {}, completarSerie: () => {}, corregirUltimaSerie: () => {},
-	siguienteEjercicio: () => {}, registrarDolor: () => {}, corregirDolor: () => {},
+	siguienteEjercicio: () => {}, omitirEjercicio: () => {}, registrarDolor: () => {}, corregirDolor: () => {},
 	sustituir: () => {}, cancelar: () => {}, descartar: () => {},
 	cerrar: async () => ({}) as never,
 }));

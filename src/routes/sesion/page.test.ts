@@ -20,6 +20,7 @@ import { mensajePara } from '$lib/errores/mensajes';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
 import { establecerCatalogo } from '$lib/catalogo/estado';
+import { aplicarSerieCompletada, omitirEjercicio as omitirEjercicioMotor } from '$lib/motor/serie';
 import type { SesionCompletada, SesionEnCurso } from '$lib/motor/schema';
 import type { SesionEnCursoGuardada } from '$lib/db/db';
 
@@ -36,7 +37,7 @@ const estadoMock = vi.hoisted(() => ({
 	anunciarAssertiveMock: vi.fn(),
 	anunciarErrorMock: vi.fn(),
 	vibrarMock: vi.fn(),
-	reproducirSesionMock: vi.fn(),
+	callarFondoMock: vi.fn(),
 	reproducirFondoMock: vi.fn(),
 	generarSesionMock: vi.fn(),
 	comenzarMock: vi.fn(),
@@ -51,6 +52,7 @@ const estadoMock = vi.hoisted(() => ({
 	retrocederMock: vi.fn(),
 	evaluarMock: vi.fn(),
 	guardarEstadoMock: vi.fn(),
+	cambiarVarianteActualMock: vi.fn(),
 	// null salvo en el describe de resumen de cierre: ahí simula una
 	// sesión en curso ya cargada, sin pasar por comenzar()/generarSesion.
 	sesionActual: null as SesionEnCurso | null,
@@ -78,11 +80,11 @@ vi.mock('$lib/a11y/live-region', () => ({
 // Sonido, háptica y música: fuera del foco del test.
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
-	precargar: (...args: unknown[]) => estadoMock.precargarMock(...args),
+	precargar: (...args: unknown[]) => estadoMock.precargarMock(...args), sonidosActivados: () => false,
 }));
 
 vi.mock('$lib/sonido/musica', () => ({
-	reproducirSesion: (...args: unknown[]) => estadoMock.reproducirSesionMock(...args),
+	callarFondo: (...args: unknown[]) => estadoMock.callarFondoMock(...args),
 	reproducirFondo: (...args: unknown[]) => estadoMock.reproducirFondoMock(...args),
 	musicaActivada: () => false,
 	establecerMusicaActivada: () => {},
@@ -106,6 +108,7 @@ vi.mock('$lib/db/estado', () => ({
 	bloquearEjercicio: () => Promise.resolve(),
 	ampliarBloqueo: () => Promise.resolve(),
 	guardarEstado: (...args: unknown[]) => estadoMock.guardarEstadoMock(...args),
+	cambiarVarianteActual: (...args: unknown[]) => estadoMock.cambiarVarianteActualMock(...args),
 }));
 
 vi.mock('$lib/motor/progresion', () => ({
@@ -132,9 +135,22 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: (...args: unknown[]) => estadoMock.comenzarMock(...args),
 	restaurar: (...args: unknown[]) => estadoMock.restaurarMock(...args),
-	completarSerie: (...args: unknown[]) => estadoMock.completarSerieMock(...args),
+	completarSerie: (...args: unknown[]) => {
+		estadoMock.completarSerieMock(...args);
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, aplicarSerieCompletada(
+				estadoMock.sesionActual, args[0] as number, args[1] as number | null, args[2] as number,
+			));
+		}
+	},
 	corregirUltimaSerie: () => {},
 	siguienteEjercicio: (...args: unknown[]) => estadoMock.siguienteEjercicioMock(...args),
+	omitirEjercicio: (ahora: number) => {
+		estadoMock.siguienteEjercicioMock(ahora);
+		if (estadoMock.sesionActual) {
+			Object.assign(estadoMock.sesionActual, omitirEjercicioMotor(estadoMock.sesionActual, ahora));
+		}
+	},
 	registrarDolor: (...args: unknown[]) => estadoMock.registrarDolorMock(...args),
 	corregirDolor: (...args: unknown[]) => estadoMock.corregirDolorMock(...args),
 	sustituir: (...args: unknown[]) => estadoMock.sustituirMock(...args),
@@ -508,9 +524,7 @@ describe('Segunda confirmacion de zonas de dolor', () => {
 
 		await vi.waitFor(() => {
 			expect(estadoMock.corregirDolorMock).toHaveBeenCalledWith(
-				['hombros'],
-				['codos'],
-				expect.any(Number),
+				['hombros'], ['codos'], expect.any(Number), false,
 			);
 		});
 		// La segunda confirmación corrige, no vuelve a acumular.
@@ -670,6 +684,7 @@ describe('Sugerencia de progresion: anuncio de error', () => {
 		estadoMock.anunciarPoliteMock.mockReset();
 		estadoMock.progresarMock.mockReset();
 		estadoMock.guardarEstadoMock.mockReset();
+		estadoMock.cambiarVarianteActualMock.mockReset();
 		estadoMock.evaluarMock.mockReset();
 		// usar implementación real con retardo para probar #live-assertive
 		estadoMock.anunciarAssertiveMock.mockImplementation((msg: string) => {
@@ -750,7 +765,7 @@ describe('Sugerencia de progresion: anuncio de error', () => {
 	it('fallo al guardar: anuncia el mensaje del codigo por assertive y sin role alert', async () => {
 		vi.useFakeTimers();
 		estadoMock.progresarMock.mockReturnValue({ tipo: 'cambio', destino: { id: 'ej-c', nombre: 'Fondo' }, estado_nuevo: { ejercicio_id: 'ej-c' } });
-		estadoMock.guardarEstadoMock.mockRejectedValue({ code: 'ERR-DB-WRITE' });
+		estadoMock.cambiarVarianteActualMock.mockRejectedValue({ code: 'ERR-DB-WRITE' });
 		await llevarACierreConSugerencia();
 		const botonSi = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === M.sesion.sugerenciaProgresionBotonSi) as HTMLButtonElement;
 		expect(botonSi).toBeDefined();
@@ -968,6 +983,7 @@ describe('Sugerencias de cierre con bajar', () => {
 		estadoMock.progresarMock.mockReset();
 		estadoMock.retrocederMock.mockReset();
 		estadoMock.guardarEstadoMock.mockReset();
+		estadoMock.cambiarVarianteActualMock.mockReset();
 		estadoMock.evaluarMock.mockReset();
 		estadoMock.guardarEstadoMock.mockResolvedValue(undefined);
 		establecerCatalogo([
@@ -1023,7 +1039,7 @@ describe('Sugerencias de cierre con bajar', () => {
 		await vi.waitFor(() => {
 			expect(document.body.textContent).toContain(M.sesion.sugerenciaRegresionTitulo);
 		});
-		expect(document.body.textContent).toContain(M.sesion.sugerenciaRegresionPregunta('Fondo difícil'));
+		expect(document.body.textContent).toContain(M.sesion.sugerenciaRegresionPregunta('Fondo difícil', 'Fondo fácil'));
 		expect(buscarBoton(M.sesion.sugerenciaRegresionBotonSi)).toBeDefined();
 		expect(buscarBoton(M.sesion.sugerenciaProgresionBotonNo)).toBeDefined();
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
@@ -1031,7 +1047,7 @@ describe('Sugerencias de cierre con bajar', () => {
 		);
 	});
 
-	it('aceptar la sugerencia de bajar aplica retroceder y guarda el estado nuevo', async () => {
+	it('aceptar la sugerencia de bajar aplica retroceder y cambia la variante actual', async () => {
 		estadoMock.retrocederMock.mockReturnValue({
 			tipo: 'cambio',
 			destino: { id: 'ej-facil', nombre: 'Fondo fácil' },
@@ -1044,7 +1060,7 @@ describe('Sugerencias de cierre con bajar', () => {
 		buscarBoton(M.sesion.sugerenciaRegresionBotonSi)?.click();
 		flushSync();
 		await vi.waitFor(() => {
-			expect(estadoMock.guardarEstadoMock).toHaveBeenCalledWith({ ejercicio_id: 'ej-facil' });
+			expect(estadoMock.cambiarVarianteActualMock).toHaveBeenCalledWith({ ejercicio_id: 'ej-facil' });
 		});
 		expect(estadoMock.retrocederMock).toHaveBeenCalledTimes(1);
 		expect((estadoMock.retrocederMock.mock.calls[0] as unknown[])[0]).toEqual(EJ_DURO);
@@ -1154,9 +1170,9 @@ describe('Rótulo al corregir en DESCANSO', () => {
 
 	it('debajo del tiempo dice que viene despues: ejercicio y serie', async () => {
 		await llegarADescanso();
-		// El store mockeado no avanza indice_serie al cerrar (en la app
-		// real ya avanzó): con índice 0, la siguiente es la serie 1 de 2.
-		expect(document.body.textContent).toContain('Después: Ejercicio de prueba, serie 1 de 2');
+		// Los índices ya apuntan a la serie que viene: tras la primera,
+		// la que sigue es la serie 2 de 2.
+		expect(document.body.textContent).toContain('Después: Ejercicio de prueba, serie 2 de 2');
 	});
 
 	it('+30 segundos suma 30 al restante y lo anuncia', async () => {
@@ -1683,6 +1699,11 @@ describe('Cableado con los componentes de ejercicio y post-serie', () => {
 		flushSync();
 		expect(estadoMock.completarSerieMock).toHaveBeenCalledWith(10, 1, expect.any(Number));
 		await vi.waitFor(() => {
+			expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
+		});
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
+		flushSync();
+		await vi.waitFor(() => {
 			expect(buscarBoton(M.sesion.botonSerieTerminada)).toBeDefined();
 		});
 	});
@@ -1724,9 +1745,9 @@ describe('Continuar desde POST_SERIE avanza un ejercicio', () => {
 		});
 		estadoMock.anunciarPoliteMock.mockReset();
 		establecerCatalogo([
-			ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla' }),
-			ejercicioBase({ id: 'ej-b', nombre: 'Fondo' }),
-			ejercicioBase({ id: 'ej-c', nombre: 'Remo' }),
+			ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla', patron: 'SQUAT' }),
+			ejercicioBase({ id: 'ej-b', nombre: 'Fondo', patron: 'PULL_H' }),
+			ejercicioBase({ id: 'ej-c', nombre: 'Remo', patron: 'PULL_V' }),
 		]);
 		estadoMock.sesionActual = {
 			tipo: 'FULL_BODY',
@@ -1759,6 +1780,8 @@ describe('Continuar desde POST_SERIE avanza un ejercicio', () => {
 		await vi.advanceTimersByTimeAsync(15_000);
 		vi.useRealTimers();
 		flushSync();
+		// El reloj del toque tardío es real en este tramo.
+		await new Promise((r) => setTimeout(r, 800));
 
 		const serie = await vi.waitFor(() => {
 			const boton = buscarBoton(M.sesion.botonSerieTerminada);
@@ -1775,11 +1798,16 @@ describe('Continuar desde POST_SERIE avanza un ejercicio', () => {
 		buscarBoton(M.sesion.botonContinuar)?.click();
 		flushSync();
 
-		expect(estadoMock.siguienteEjercicioMock).toHaveBeenCalledTimes(1);
+		// Los índices los mueve completarSerie; el descanso se omite para
+		// pasar al ejercicio que sigue.
+		expect(estadoMock.sesionActual?.indice_ejercicio).toBe(1);
+		expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
+		flushSync();
 		await new Promise((r) => setTimeout(r, 1600));
 		flushSync();
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
-			'Sigue con Fondo, 1 serie de 10 repeticiones. Se inicia en 15 segundos.',
+			'Fondo, 1 serie de 10. Se inicia en 15 segundos.',
 		);
 	});
 });

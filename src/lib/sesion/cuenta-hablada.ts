@@ -5,16 +5,16 @@
 import { formatearTiempo, M } from '$lib/mensajes/ui';
 
 // Hitos de voz: múltiplos de 30 menores que el total si pasa de 60, y el
-// 10 si pasa de 10. El 10 y los múltiplos nunca caen entre 1 y 5, así
-// que no chocan con la cuenta de los últimos cinco segundos.
+// 10 si pasa de 10. Un hito que cae en los últimos cinco segundos se calla:
+// ahí ya habla la cuenta, que no puede competir con otra frase.
 function hitosDe(total: number): number[] {
 	const hitos: number[] = [];
 	if (total > 60) {
 		for (let h = Math.floor(total / 30) * 30; h >= 30; h -= 30) {
-			if (h < total) hitos.push(h);
+			if (h < total && total - h >= 5) hitos.push(h);
 		}
 	}
-	if (total > 10) hitos.push(10);
+	if (total - 10 >= 5) hitos.push(10);
 	return hitos;
 }
 
@@ -38,14 +38,29 @@ export function anuncioDeCuenta(
 	return null;
 }
 
+// Cada dígito se cuenta como seis letras: al leer cifras la voz se detiene
+// más que en una letra, y contarlas como una deja el carril corto.
+export function duracionHablada(texto: string): number {
+	let letras = 0;
+	for (const caracter of texto) letras += /\d/.test(caracter) ? 6 : 1;
+	return Math.max(300, letras * 80);
+}
+
+// La primera opción que termina antes del plazo, o la última si ninguna
+// cabe. Las opciones van de la más larga a la más corta.
+export function fraseQueCabe(opciones: string[], ms: number): string {
+	return opciones.find((texto) => duracionHablada(texto) <= ms) ?? opciones[opciones.length - 1] ?? '';
+}
+
 // Lo que muestra el texto solo para el lector junto al número visible.
-// En cuentas largas baja de diez en diez y luego se queda en diez, para
-// que TalkBack no lea cada segundo; en pausa dice lo que falta exacto.
+// En cuentas largas baja de diez en diez redondeando hacia arriba, para
+// no anunciar menos de lo que falta y que TalkBack no lea cada segundo;
+// en pausa dice lo que falta exacto.
 export function restantesParaLector(total: number, restantes: number, enPausa: boolean): number {
 	if (enPausa) return restantes;
 	if (total <= 10) return total;
 	if (restantes >= total) return total;
-	return Math.max(10, Math.floor(restantes / 10) * 10);
+	return Math.min(total, Math.ceil(restantes / 10) * 10);
 }
 
 // La línea que acompaña al número visible: el mismo texto estable para

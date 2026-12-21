@@ -1,21 +1,25 @@
 // @vitest-environment jsdom
 //
-// Historial: la fecha se lee en palabras y cada línea de ejercicio nombra
-// su unidad. Cubre las formas de serie que puede mostrar el historial.
+// Historial: cada sesión es una fila que abre su pantalla, y la fecha se
+// lee en palabras. Cubre también la vuelta del foco cuando el historial
+// llega después de montar.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaProgreso from './+page.svelte';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
+import { sesionDelHistorial } from '$lib/../../tests/fixtures/sesion-del-historial';
+import { leerOrigenDetalle, limpiarOrigenDetalle } from '$lib/a11y/origen-detalle.svelte';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
-import type { EjercicioEjecutado, RegistroDolor, SesionCompletada } from '$lib/motor/schema';
+import type { RegistroDolor, SesionCompletada } from '$lib/motor/schema';
 import { inicioSemana } from '$lib/motor/racha';
 
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as unknown,
 	historial: [] as SesionCompletada[],
+	historialPromise: null as Promise<SesionCompletada[]> | null,
 	dolor: [] as RegistroDolor[],
 	gotoMock: vi.fn(),
 }));
@@ -33,7 +37,7 @@ vi.mock('$lib/db/perfil', () => ({
 }));
 
 vi.mock('$lib/db/sesiones', () => ({
-	obtenerHistorial: () => Promise.resolve(estadoMock.historial),
+	obtenerHistorial: () => estadoMock.historialPromise ?? Promise.resolve(estadoMock.historial),
 	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 
@@ -41,24 +45,7 @@ vi.mock('$lib/db/dolor', () => ({
 	obtenerHistorialDolor: () => Promise.resolve(estadoMock.dolor),
 }));
 
-function ejecutado(
-	id: string,
-	planificadas: number,
-	completadas: number,
-	reps: number[],
-): EjercicioEjecutado {
-	return {
-		ejercicio_id: id,
-		series_planificadas: planificadas,
-		series_completadas: completadas,
-		reps_planificadas: reps[0] ?? 0,
-		reps_reales: reps,
-		rir_declarado: reps.map(() => null),
-		zonas_dolor_reportadas: [],
-	};
-}
-
-function sesion(fecha: number, ejercicios: EjercicioEjecutado[]): SesionCompletada {
+function sesion(fecha: number, ejercicios: SesionCompletada['ejercicios']): SesionCompletada {
 	return {
 		id: `sesion-${fecha}`,
 		fecha,
@@ -69,17 +56,19 @@ function sesion(fecha: number, ejercicios: EjercicioEjecutado[]): SesionCompleta
 	};
 }
 
-describe('Progreso - historial en palabras', () => {
+describe('Progreso - historial como filas', () => {
 	let instancia: ReturnType<typeof mount>;
-	const FECHA = new Date(2026, 11, 15, 12).getTime();
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
+		Element.prototype.scrollIntoView = () => {};
 		popularCatalogo(catalogoRaw);
 		estadoMock.perfil = perfilBase();
 		estadoMock.historial = [];
+		estadoMock.historialPromise = null;
 		estadoMock.dolor = [];
 		estadoMock.gotoMock.mockReset();
+		limpiarOrigenDetalle('progreso');
 	});
 
 	afterEach(() => {
@@ -90,29 +79,63 @@ describe('Progreso - historial en palabras', () => {
 		return (document.body.textContent ?? '').replace(/\s+/g, ' ').trim();
 	}
 
+	function fila(id: string): HTMLElement | null {
+		return document.getElementById(`fila-${id}`);
+	}
+
 	async function montar(): Promise<void> {
 		instancia = mount(PaginaProgreso, { target: document.body });
 		flushSync();
 		await vi.waitFor(() => {
-			expect(texto()).toContain('Martes 15 de diciembre');
+			expect(texto()).toContain('Jueves 18 de diciembre de 2025');
 		});
 	}
 
-	it('cada línea nombra la unidad y la fecha se lee en palabras', async () => {
-		estadoMock.historial = [sesion(FECHA, [
-			ejecutado('ej-001-push-h-flexion-pared', 3, 3, [12, 12, 12]),
-			ejecutado('ej-002-push-h-flexion-inclinada', 3, 3, [10, 10, 9]),
-			ejecutado('ej-070-core-plancha', 3, 1, [30]),
-			ejecutado('ej-071-core-plancha-rodillas', 3, 0, []),
-		])];
+	it('cada sesión es una fila con botón que abre su pantalla, sin desplegables', async () => {
+		estadoMock.historial = [sesionDelHistorial()];
 		await montar();
 
-		expect(texto()).toContain('Martes 15 de diciembre, Cuerpo completo, 31 minutos');
-		expect(texto()).toContain('Flexión en pared: 3 series de 12 repeticiones');
-		expect(texto()).toContain('Flexión inclinada en superficie firme: 10, 10 y 9 repeticiones');
-		expect(texto()).toContain('Plancha abdominal: 30 segundos, 1 de 3 series');
-		expect(texto()).toContain('Plancha de rodillas: 0 de 3 series');
-		expect(texto()).not.toContain('15/12/2026');
+		expect(document.body.querySelectorAll('details')).toHaveLength(0);
+		const botones = [...document.body.querySelectorAll('ul > li > button')];
+		expect(botones).toHaveLength(1);
+		expect(botones[0].getAttribute('aria-label')).toBe(
+			'Jueves 18 de diciembre de 2025, tren inferior, 24 minutos',
+		);
+		expect(texto()).toContain('Tren inferior, 24 minutos');
+		expect(texto()).not.toContain('Flexión en pared: 3 series');
+
+		fila('sesion-historial-001')?.click();
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/progreso/[id]');
+		expect(leerOrigenDetalle('progreso')).toBe('sesion-historial-001');
+	});
+
+	it('al volver con el historial entregado después, el foco va a la fila de origen', async () => {
+		let entregar!: (s: SesionCompletada[]) => void;
+		estadoMock.historialPromise = new Promise((r) => { entregar = r; });
+		instancia = mount(PaginaProgreso, { target: document.body });
+		flushSync();
+		entregar([sesionDelHistorial({ id: 'sesion-origen' })]);
+		await vi.waitFor(() => expect(fila('sesion-origen')).not.toBeNull());
+		fila('sesion-origen')?.click();
+
+		unmount(instancia);
+		document.body.innerHTML = '';
+		estadoMock.historialPromise = new Promise((r) => { entregar = r; });
+		instancia = mount(PaginaProgreso, { target: document.body });
+		flushSync();
+		const titulo = document.body.querySelector('h1');
+		expect(titulo).not.toBeNull();
+		expect(document.activeElement).not.toBe(titulo);
+		expect(leerOrigenDetalle('progreso')).toBe('sesion-origen');
+
+		entregar([
+			sesionDelHistorial({ id: 'sesion-origen' }),
+			sesionDelHistorial({ id: 'sesion-otra', fecha: new Date(2025, 11, 19, 12).getTime() }),
+		]);
+		await vi.waitFor(() => {
+			expect(document.activeElement).toBe(fila('sesion-origen'));
+		});
+		expect(leerOrigenDetalle('progreso')).toBeNull();
 	});
 
 	it('con sesiones, una tarjeta sin encabezado y la fecha con año pasado', async () => {

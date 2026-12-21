@@ -3,19 +3,12 @@
 // semántica que la racha. Devuelve `meta` para que la UI muestre "X de N"
 // sin recalcular.
 
-import { inicioSemana } from '$lib/motor/racha';
+import { inicioSemana, inicioDia } from '$lib/motor/racha';
 import type { SesionCompletada } from '$lib/motor/schema';
 
 export interface ProgresoSemanal {
 	hechas: number;
 	meta: number;
-}
-
-// Mismo criterio que inicioSemana. Copiado acá: el helper no se exporta
-// del motor y la duplicación es trivial.
-function claveDia(ts: number): number {
-	const fecha = new Date(ts);
-	return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()).getTime();
 }
 
 /** Cuenta días distintos con sesión (no cancelada por dolor) en la semana de `ahora`. */
@@ -29,7 +22,7 @@ export function contarProgresoSemana(
 	for (const sesion of sesiones) {
 		if (sesion.cancelada_por_dolor) continue;
 		if (inicioSemana(sesion.fecha) !== semanaActual) continue;
-		dias.add(claveDia(sesion.fecha));
+		dias.add(inicioDia(sesion.fecha));
 	}
 	return { hechas: dias.size, meta: dias_semana };
 }
