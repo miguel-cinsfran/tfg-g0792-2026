@@ -20,7 +20,9 @@ const estadoMock = vi.hoisted(() => ({
 	sonarMock: vi.fn(),
 	precargarMock: vi.fn(),
 	musicaFondoMock: vi.fn(),
-	musicaSesionMock: vi.fn(),
+	callarFondoMock: vi.fn(),
+	mesaDormirMock: vi.fn(),
+	mesaDespertarMock: vi.fn(),
 	pausarMusicaMock: vi.fn(),
 	reanudarMusicaMock: vi.fn(),
 	esPlataformaNativa: false,
@@ -78,10 +80,16 @@ vi.mock('$lib/sonido/reproducir', () => ({
 
 vi.mock('$lib/sonido/musica', () => ({
 	reproducirFondo: (...args: unknown[]) => estadoMock.musicaFondoMock(...args),
-	reproducirSesion: (...args: unknown[]) =>
-		estadoMock.musicaSesionMock(...args),
+	callarFondo: (...args: unknown[]) => estadoMock.callarFondoMock(...args),
 	pausar: (...args: unknown[]) => estadoMock.pausarMusicaMock(...args),
 	reanudar: (...args: unknown[]) => estadoMock.reanudarMusicaMock(...args)
+}));
+
+vi.mock('$lib/sonido/mesa', () => ({
+	mesa: {
+		dormir: (...args: unknown[]) => estadoMock.mesaDormirMock(...args),
+		despertar: (...args: unknown[]) => estadoMock.mesaDespertarMock(...args)
+	}
 }));
 
 // Capacitor.isNativePlatform() = false evita que onMount monte el
@@ -186,6 +194,7 @@ function montar(
 		| '/biblioteca'
 		| `/biblioteca/${string}`
 		| '/progreso'
+		| `/progreso/${string}`
 		| '/perfil'
 		| '/config'
 		| `/config/${string}`
@@ -282,6 +291,20 @@ describe('Barra de pestanas (+layout.svelte)', () => {
 		expect(activos[0].getAttribute('aria-label')).toBe(
 			'Ejercicios seleccionada'
 		);
+	});
+
+	it('la barra sigue visible en el detalle, con la pestaña marcada', () => {
+		instancia = montar('/progreso/s1');
+		const botones = document.body.querySelectorAll(
+			'nav[aria-label="Navegación principal"] button'
+		);
+		expect(botones).toHaveLength(4);
+		const activos = [...botones].filter((b) =>
+			b.getAttribute('aria-label')?.endsWith(' seleccionada')
+		);
+		expect(activos.map((b) => b.getAttribute('aria-label'))).toEqual([
+			'Progreso seleccionada',
+		]);
 	});
 
 	it('en /perfil la cuarta pestaña lleva "Perfil seleccionada"', () => {
@@ -792,9 +815,9 @@ describe('Service worker solo en web (+layout.svelte)', () => {
 	});
 });
 
-// Fuera de las pestañas, este listener ejecuta el Atrás de la pantalla,
-// no retrocede por historial: si no, Configuración > Aspecto > Atrás de
-// pantalla > atrás del sistema vuelve a Aspecto y el usuario queda en un
+// Fuera de las raíces de pestaña, este listener ejecuta el Atrás de la
+// pantalla, no retrocede por historial: si no, Configuración > Aspecto >
+// Atrás de pantalla > atrás del sistema vuelve a Aspecto y queda en un
 // bucle.
 describe('Atrás del teléfono (+layout.svelte)', () => {
 	let instancia: ReturnType<typeof mount> | null = null;
@@ -847,6 +870,29 @@ describe('Atrás del teléfono (+layout.svelte)', () => {
 		expect(volver).not.toHaveBeenCalled();
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/');
 	});
+
+	it.each(['/biblioteca/ej-001', '/progreso/s1'] as const)(
+		'%s ejecuta el Atrás de la pantalla, no va a Inicio ni retrocede',
+		async (ruta) => {
+			instancia = montar(ruta);
+			const volver = vi.fn();
+			registrarVolver(volver);
+			(await listener())({ canGoBack: true });
+			expect(volver).toHaveBeenCalledOnce();
+			expect(estadoMock.gotoMock).not.toHaveBeenCalled();
+			expect(back).not.toHaveBeenCalled();
+		},
+	);
+
+	it.each(['/biblioteca/ej-001', '/progreso/s1'] as const)(
+		'%s sin Atrás registrado retrocede por historial',
+		async (ruta) => {
+			instancia = montar(ruta);
+			(await listener())({ canGoBack: true });
+			expect(back).toHaveBeenCalledOnce();
+			expect(estadoMock.gotoMock).not.toHaveBeenCalled();
+		},
+	);
 });
 
 // En nativo, pasar a segundo plano pausa la música y volver la reanuda.
@@ -858,6 +904,8 @@ describe('Pausa de la música (+layout.svelte)', () => {
 		document.body.innerHTML = '';
 		estadoMock.pausarMusicaMock.mockReset();
 		estadoMock.reanudarMusicaMock.mockReset();
+		estadoMock.mesaDormirMock.mockReset();
+		estadoMock.mesaDespertarMock.mockReset();
 		estadoMock.listenerEstadoApp = null;
 		estadoMock.esPlataformaNativa = true;
 	});
@@ -876,16 +924,19 @@ describe('Pausa de la música (+layout.svelte)', () => {
 		return estadoMock.listenerEstadoApp as (ev: { isActive: boolean }) => void;
 	}
 
-	it('en nativo, appStateChange pausa al pasar a segundo plano y reanuda al volver', async () => {
+	it('en nativo, appStateChange pausa y duerme la mesa al pasar a segundo plano, y reanuda y despierta al volver', async () => {
 		instancia = montar('/');
 		const alCambiarEstado = await listenerEstado();
 
 		alCambiarEstado({ isActive: false });
 		expect(estadoMock.pausarMusicaMock).toHaveBeenCalledOnce();
+		expect(estadoMock.mesaDormirMock).toHaveBeenCalledOnce();
 		expect(estadoMock.reanudarMusicaMock).not.toHaveBeenCalled();
+		expect(estadoMock.mesaDespertarMock).not.toHaveBeenCalled();
 
 		alCambiarEstado({ isActive: true });
 		expect(estadoMock.reanudarMusicaMock).toHaveBeenCalledOnce();
+		expect(estadoMock.mesaDespertarMock).toHaveBeenCalledOnce();
 	});
 });
 

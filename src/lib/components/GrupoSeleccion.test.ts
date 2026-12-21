@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
+import axe from 'axe-core';
 import GrupoSeleccion from './GrupoSeleccion.svelte';
+
+function nombreAccesible(input: HTMLInputElement): string {
+	(axe.utils as unknown as { getFlattenedTree: (raiz: Node) => unknown[] }).getFlattenedTree(
+		document.body
+	);
+	return axe.commons.text.accessibleText(input).trim();
+}
 
 describe('GrupoSeleccion', () => {
 	let instancia: ReturnType<typeof mount>;
@@ -28,6 +36,21 @@ describe('GrupoSeleccion', () => {
 		expect(document.body.querySelector('legend')?.textContent).toBe('Elige');
 		const radios = document.body.querySelectorAll('input[type="radio"]');
 		expect(radios).toHaveLength(2);
+	});
+
+	it('el radio con descripcion dice primero el nombre y lleva su estado', () => {
+		instancia = mount(GrupoSeleccion, {
+			target: document.body,
+			props: { leyenda: 'Elige', nombre: 'g', opciones: OPCIONES, valor: 'a' }
+		});
+		flushSync();
+		const radios = document.body.querySelectorAll(
+			'input[type="radio"]'
+		) as NodeListOf<HTMLInputElement>;
+		expect(radios[0].type).toBe('radio');
+		expect(radios[0].checked).toBe(true);
+		expect(nombreAccesible(radios[0])).toBe('A. primera');
+		expect(nombreAccesible(radios[1])).toBe('B');
 	});
 
 	it('marca checked el radio cuyo valor coincide', () => {
@@ -131,6 +154,24 @@ describe('GrupoSeleccion', () => {
 		flushSync();
 		const fieldset = document.body.querySelector('fieldset');
 		expect(fieldset?.getAttribute('aria-describedby')).toBe('explicacion grupo-x-error');
+	});
+
+	it('el mensaje de error usa el tamaño del texto normal', () => {
+		instancia = mount(GrupoSeleccion, {
+			target: document.body,
+			props: {
+				leyenda: 'Elige',
+				nombre: 'g',
+				opciones: OPCIONES,
+				valor: null,
+				error: 'Falta elegir',
+				id: 'grupo-x'
+			}
+		});
+		flushSync();
+		const mensaje = document.body.querySelector('#grupo-x-error') as HTMLElement;
+		expect(mensaje).not.toBeNull();
+		expect(mensaje.className).not.toMatch(/text-sm|text-xs/);
 	});
 
 	it('con etiquetadoPor, el fieldset toma el nombre del titulo y no hay legend', () => {

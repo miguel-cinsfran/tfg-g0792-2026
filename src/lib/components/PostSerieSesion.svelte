@@ -5,6 +5,7 @@
 	import type { SesionEnCurso } from '$lib/motor/schema';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import Boton from '$lib/components/Boton.svelte';
+	import Card from '$lib/components/Card.svelte';
 	import ContadorReps from '$lib/components/ContadorReps.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 
@@ -35,13 +36,14 @@
 	let unidad = $derived(ejercicio?.medido_en ?? 'repeticiones');
 
 	$effect(() => {
+		void ajustando;
 		enfocarPrincipal(refPostSerieTitulo);
 	});
 </script>
 
-<section class="bg-surface-alt border-2 border-borde-bloque rounded-lg p-4">
-	<h2 tabindex="-1" bind:this={refPostSerieTitulo} class="text-lg font-semibold text-text-primary mb-2">
-		{M.sesion.tituloPostSerie(sesion.indice_serie + 1, slot.series)}
+<Card>
+	<h2 tabindex="-1" bind:this={refPostSerieTitulo} class="text-text-primary mb-2">
+		{ajustando ? M.sesion.corregirTitulo : M.sesion.tituloPostSerie(sesion.indice_serie + 1, slot.series)}
 	</h2>
 	<p>{M.sesion.confirmacionPostSerie(repsReales, unidad)}</p>
 	{#if ajustando}
@@ -73,7 +75,7 @@
 			</Boton>
 		</div>
 	{/if}
-</section>
+</Card>
 <BarraAccion>
 	{#snippet primaria()}
 		<!-- Boton siempre pulsable: el error se muestra via GrupoSeleccion. -->

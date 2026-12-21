@@ -8,12 +8,16 @@
 	let {
 		abierto,
 		titulo,
+		idTitulo,
 		alCerrar,
 		children,
 		acciones,
 	}: {
 		abierto: boolean;
 		titulo: string;
+		// Id propio cuando el contenido de afuera nombra al grupo por el
+		// título del diálogo: así el título se dice una sola vez.
+		idTitulo?: string;
 		alCerrar: () => void;
 		children: Snippet;
 		// Botones propios del diálogo (confirmar/cancelar). Si no se
@@ -26,6 +30,7 @@
 	let visible = $state(false);
 	let cerrando = $state(false);
 	const idDialogo = crypto.randomUUID();
+	const tituloId = $derived(idTitulo ?? `${idDialogo}-titulo`);
 	let zonaContenido = $state<HTMLElement>();
 	let fondo = $state<HTMLElement>();
 	let puestosInertes: HTMLElement[] = [];
@@ -223,13 +228,13 @@
 		id={idDialogo}
 		role="dialog"
 		aria-modal="true"
-		aria-labelledby="{idDialogo}-titulo"
+		aria-labelledby={tituloId}
 		class="fixed inset-x-4 top-1/2 -translate-y-1/2 z-50 bg-surface-alt border border-border rounded-lg max-w-lg mx-auto max-h-[calc(100svh-var(--alto-barra-accion,0px)-env(safe-area-inset-bottom)-3rem)] flex flex-col overflow-hidden"
 		class:dialogo-entrada={!cerrando}
 		class:dialogo-salida={cerrando}
 	>
 		<div class="flex items-start justify-between gap-2 px-6 pt-6 pb-4">
-			<h2 id="{idDialogo}-titulo" tabindex="-1" class="text-xl font-semibold text-text-primary m-0">
+			<h2 id={tituloId} tabindex="-1" class="text-xl font-semibold text-text-primary m-0">
 				{titulo}
 			</h2>
 			<!-- Cierre del encabezado: nombre accesible distinto del "Volver"
@@ -250,7 +255,7 @@
 	     El tabindex se pasa por spread porque su valor es condicional y el
 	     compilador no puede comprobarlo en el marcado. -->
 	<div
-		class="overflow-y-auto px-6"
+		class="overflow-y-auto px-6 min-h-0"
 		bind:this={zonaContenido}
 		onscroll={actualizarMasAbajo}
 		{...{ tabindex: hayDesborde ? 0 : undefined }}

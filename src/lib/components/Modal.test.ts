@@ -270,6 +270,13 @@ describe('Modal: zona con desplazamiento enfocable con teclado (WCAG 2.1.1)', ()
 		}
 	);
 
+	it('el cuerpo desplazable puede achicarse dentro de la columna del diálogo', () => {
+		const dialogo = abrirConTitulo('Elige los días');
+		const zona = dialogo.querySelector('div.overflow-y-auto') as HTMLElement | null;
+		expect(zona, 'zona con desplazamiento del Modal').not.toBeNull();
+		expect(zona?.className).toContain('min-h-0');
+	});
+
 	it('sin desborde, la zona no lleva tabindex', () => {
 		const dialogo = abrirConTitulo('Confirmar');
 		const zona = dialogo.querySelector('div.overflow-y-auto') as HTMLElement | null;

@@ -6,6 +6,7 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import Tarima from '$lib/components/Tarima.svelte';
 	import Modal from '$lib/components/Modal.svelte';
+	import DemostracionEjercicio from '$lib/components/DemostracionEjercicio.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
 	import MotivosEjercicio from '$lib/components/MotivosEjercicio.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
@@ -17,6 +18,8 @@
 	import { avisarSesion, limpiarAvisoSesion } from '$lib/sesion/aviso-de-sesion';
 	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
 	import { recorrido } from '$lib/sesion/recorrido';
+	import { leerSegundosPorRepeticion } from '$lib/sesion/ajustes-sesion';
+	import type { TipoRitmoFigura } from '$lib/figuras/ritmo-figura';
 	import Guia from '$lib/components/Guia.svelte';
 
 	let {
@@ -46,6 +49,22 @@
 	);
 	let guia = $derived(recorrido(sesion, true));
 	let estado = $derived(piloto.obtenerEstado());
+	let segPorRep = leerSegundosPorRepeticion();
+	let libre = $derived(
+		piloto.modo() === 'manual' && unidad === 'repeticiones'
+			&& estado === null && !piloto.enPausa(),
+	);
+	let ritmoFigura = $derived<TipoRitmoFigura | null>(
+		libre
+			? 'libre'
+			: estado === null || estado.enPausa
+				? null
+				: estado.accion === 'ritmo'
+					? 'ritmo'
+					: estado.accion === 'sostener'
+						? 'sostener'
+						: null,
+	);
 	let enCuenta = $derived(estado?.accion === 'preparar' || estado?.accion === 'arranque');
 	let iniciarManual = $derived(unidad === 'segundos' && piloto.modo() === 'manual' && estado === null);
 	let textoBarra = $derived(
@@ -75,7 +94,6 @@
 		anunciarPausa: () => avisarSesion(M.sesion.anuncioEnPausa),
 		alSostenerTerminado: (s) => onCronometroParado(s),
 		alRitmoTerminado: () => onSerieTerminada(),
-		textoPreparacion: M.sesion.anuncioPreparacion,
 	});
 
 	// Las tres ventanas pausan en silencio: el foco del diálogo habla primero.
@@ -98,6 +116,7 @@
 	}
 
 	function alClicBarra(): void {
+		if (piloto.toqueTardio()) return;
 		if (enCuenta) piloto.omitirPreparacion();
 		else if (iniciarManual) piloto.iniciarTiempo();
 		else onSerieTerminada();
@@ -108,14 +127,14 @@
 	<!-- El nombre del ejercicio es el h1 de la pantalla; la figura va en la
 	     tarima y acá quedan el progreso con el objetivo, sobre el fondo. -->
 	<Tarima>
-		<FiguraEjercicio id={slot.ejercicio_id} panel tamano="9rem" />
+		<FiguraEjercicio id={slot.ejercicio_id} panel tamano="min(38vh, 20rem)" ritmo={ritmoFigura} {segPorRep} />
 		<Guia grupos={guia} clase="mt-4 justify-center" />
 	</Tarima>
-	<p class="m-0 text-base font-semibold text-text-secondary">
+	<p class="m-0 text-xl font-bold text-text-primary">
 		{M.sesion.progresoEjercicio(sesion.indice_ejercicio + 1, sesion.plan.length)},
 			{M.sesion.progresoSerie(sesion.indice_serie + 1, slot.series, true)}.
 	</p>
-	<p class="m-0 mt-1"><span aria-hidden="true"><span>{partesObjetivo.rotulo}</span>{ESPACIO}<span class="block text-3xl font-bold">{partesObjetivo.valor}</span>{partesObjetivo.resto === '' ? '' : ESPACIO}<span>{partesObjetivo.resto}</span></span><span class="sr-only">{M.sesion.objetivo(slot.reps_objetivo, unidad, slot.rir_objetivo)}</span></p>
+	<p class="m-0 mt-2"><span aria-hidden="true"><span>{partesObjetivo.rotulo}</span>{ESPACIO}<span class="block text-3xl font-bold cantidad-objetivo">{partesObjetivo.valor}</span>{partesObjetivo.resto === '' ? '' : ESPACIO}<span>{partesObjetivo.resto}</span></span><span class="sr-only">{M.sesion.objetivo(slot.reps_objetivo, unidad, slot.rir_objetivo)}</span></p>
 	<div class="mt-6 flex flex-col gap-2">
 		{#if ejercicio}
 			<Boton variante="secundario" onclick={abrirComoHacer}>
@@ -142,6 +161,7 @@
 	</div>
 	{#if ejercicio && modalAbierto}
 		<Modal abierto={modalAbierto} titulo={M.sesion.tituloComoHacer(ejercicio.nombre)} alCerrar={() => modalAbierto = false}>
+			<DemostracionEjercicio id={slot.ejercicio_id} />
 			<DescripcionEjercicio descripcion={ejercicio.descripcion} />
 			<MotivosEjercicio motivos={slot.motivos ?? []} />
 		</Modal>
@@ -161,3 +181,9 @@
 	</Boton>
 	{/snippet}
 </BarraAccion>
+
+<style>
+	.cantidad-objetivo {
+		hyphens: auto;
+	}
+</style>

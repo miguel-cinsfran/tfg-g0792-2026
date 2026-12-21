@@ -9,11 +9,14 @@
 	import { M } from '$lib/mensajes/ui';
 	import Interruptor from '$lib/components/Interruptor.svelte';
 
+	let { alCambiar }: { alCambiar?: (encendida: boolean) => void } = $props();
+
 	let musica = $state(musicaActivada());
 
 	function alternar(): void {
 		musica = !musica;
 		establecerMusicaActivada(musica);
+		alCambiar?.(musica);
 		avisar(
 			musica ? M.configuracion.audio.estadoMusica.activado : M.configuracion.audio.estadoMusica.desactivado,
 			'exito'

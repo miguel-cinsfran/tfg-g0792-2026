@@ -54,7 +54,7 @@
 	id={fieldsetId}
 	aria-labelledby={etiquetadoPor}
 	aria-describedby={describedby}
-	class="border-0 p-0 {primero ? 'mt-0!' : 'mt-8!'} mb-4"
+	class="border-0 p-0 {primero ? 'm-0!' : 'mt-8! mb-4'}"
 >
 	{#if leyenda !== undefined}
 		<legend class="text-text-primary font-semibold mb-2">{leyenda}</legend>
@@ -79,7 +79,7 @@
 		{/each}
 	</div>
 	{#if tieneError}
-		<p id={errorId} class="mt-2 text-sm text-error">
+		<p id={errorId} class="mt-2 text-error">
 			{error}
 		</p>
 	{/if}

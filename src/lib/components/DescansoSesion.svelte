@@ -6,17 +6,28 @@
 	import { sonar } from '$lib/sonido/reproducir';
 	import { M } from '$lib/mensajes/ui';
 	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
+	import { acompanante } from '$lib/sesion/acompanar';
+	import { avisoDelDescanso, datosSiguientesDe } from '$lib/sesion/anuncios-de-serie';
 	import { recorrido } from '$lib/sesion/recorrido';
+	import { ejercicioDeUltimaSerie, duracionDescansoPendiente } from '$lib/motor/serie';
 	import type { SesionEnCurso } from '$lib/motor/schema';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import Boton from '$lib/components/Boton.svelte';
+	import Modal from '$lib/components/Modal.svelte';
+	import DemostracionEjercicio from '$lib/components/DemostracionEjercicio.svelte';
+	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
+	import MotivosEjercicio from '$lib/components/MotivosEjercicio.svelte';
 	import Tarima from '$lib/components/Tarima.svelte';
 	import ContadorReps from '$lib/components/ContadorReps.svelte';
 	import Temporizador from '$lib/components/Temporizador.svelte';
 	import Alerta from '$lib/components/iconos/Alerta.svelte';
 	import Bandera from '$lib/components/iconos/Bandera.svelte';
 	import Saltar from '$lib/components/iconos/Saltar.svelte';
+	import Cronometro from '$lib/components/iconos/Cronometro.svelte';
+	import Informacion from '$lib/components/iconos/Informacion.svelte';
+	import Lapiz from '$lib/components/iconos/Lapiz.svelte';
 	import Guia from '$lib/components/Guia.svelte';
+	import KinDescanso from '$lib/components/KinDescanso.svelte';
 
 	let {
 		sesion,
@@ -24,7 +35,6 @@
 		repsReales = $bindable(0),
 		onFinDescanso,
 		onAbrirReporteDolor,
-		onLoQueSigue,
 		onTerminarSesion,
 	}: {
 		sesion: SesionEnCurso;
@@ -32,18 +42,41 @@
 		repsReales?: number;
 		onFinDescanso: () => void;
 		onAbrirReporteDolor: () => void;
-		onLoQueSigue: () => boolean;
 		onTerminarSesion: () => void;
 	} = $props();
 
 	let refTemporizador = $state<{ agregarSegundos: (n: number) => number } | null>(null);
+	let modalAbierto = $state(false);
+	let modalAnterior = false;
+	let restantesDescanso = $state<number | null>(null);
+
+	function abrirComoHacer(): void {
+		piloto.pausarPorVentana();
+		limpiarAvisoSesion();
+		modalAbierto = true;
+	}
+
+	$effect(() => {
+		if (modalAnterior && !modalAbierto) {
+			piloto.reanudarPorVentana();
+			piloto.devolverFocoReanudar();
+		}
+		modalAnterior = modalAbierto;
+	});
 
 	// Al volver de una ventana el Temporizador nace con la cuenta de la
 	// serie en curso, guardada en el cableado mientras estuvo desmontado.
 	let inicioDescanso = $derived(modoAjusteDescanso ? null : piloto.leerDescanso());
 
 	let slot = $derived(sesion.plan[sesion.indice_ejercicio]);
-	let unidad = $derived(obtenerEjercicio(slot.ejercicio_id)?.medido_en ?? 'repeticiones');
+	let ultimo = $derived(ejercicioDeUltimaSerie(sesion));
+	let entreEjercicios = $derived(
+		ultimo !== null && ultimo.ejercicio_id !== slot.ejercicio_id,
+	);
+	let duracionDescanso = $derived(duracionDescansoPendiente(sesion));
+	let ejercicioSiguiente = $derived(obtenerEjercicio(slot.ejercicio_id));
+	let siguiente = $derived(datosSiguientesDe(sesion));
+	let unidad = $derived(ejercicioSiguiente?.medido_en ?? 'repeticiones');
 	// En descanso la serie recién cerrada ya está en ejecutados: no hay actual.
 	let guia = $derived(recorrido(sesion, false));
 
@@ -56,7 +89,9 @@
 		const actual = s.plan[s.indice_ejercicio];
 		if (!actual) return '';
 		const esUltimoEjercicio = s.indice_ejercicio >= s.plan.length - 1;
-		const esUltimaSerie = s.indice_serie + 1 >= actual.series;
+		// El índice apunta a la serie que viene: no queda ninguna cuando
+		// ya llegó al total del ejercicio.
+		const esUltimaSerie = s.indice_serie >= actual.series;
 		if (esUltimoEjercicio && esUltimaSerie) {
 			return M.sesion.lineaDespues(null, 0, 0);
 		}
@@ -66,11 +101,7 @@
 
 	function manejarAvisoDescanso() {
 		vibrar('descanso-aviso');
-		sonar('aviso-descanso');
-	}
-
-	function alCorrer(corridos: number): boolean {
-		return corridos === 15 ? onLoQueSigue() : false;
+		if (piloto.modo() === 'manual') sonar('aviso-descanso');
 	}
 
 	function pedirTerminar(): void {
@@ -78,11 +109,27 @@
 		onTerminarSesion();
 	}
 
+	function omitirDescanso(): void {
+		if (piloto.toqueTardio()) return;
+		onFinDescanso();
+	}
+
 	function manejarSumarDescanso() {
+		acompanante.bajar();
 		const nuevo = refTemporizador?.agregarSegundos(30);
 		if (nuevo !== null && nuevo !== undefined) {
 			// El Boton ya suena 'seleccion'; el anuncio dice el restante.
 			avisarSesion(M.sesion.anuncioDescansoExtendido(nuevo));
+		}
+	}
+
+	// El descanso que pasa directo a la serie prepara su entrada con el
+	// barrido; sumar tiempo lo calla desde manejarSumarDescanso.
+	function alEstadoDescanso(restantes: number, corridos: number): void {
+		restantesDescanso = restantes;
+		piloto.guardarDescanso(restantes, corridos);
+		if (restantes === 4 && piloto.modo() === 'automatico' && !entreEjercicios) {
+			acompanante.anticipar(4000);
 		}
 	}
 
@@ -108,29 +155,60 @@
 	</BarraAccion>
 {:else}
 	<Tarima>
-		<div class="text-center my-4">
-			{#key sesion.indice_ejercicio + '-' + sesion.indice_serie}
-				<Temporizador
-					bind:this={refTemporizador}
-					segundos={slot.descanso_segundos}
-					restantesIniciales={inicioDescanso?.restantes}
-					corridosIniciales={inicioDescanso?.corridos}
-					pausado={piloto.enPausa()}
-					alEstado={(restantes, corridos) => piloto.guardarDescanso(restantes, corridos)}
-					alTerminar={onFinDescanso}
-					alAviso={manejarAvisoDescanso}
-					alSegundo={alCorrer}
-					aviso_segundos={3}
+		<div class="escena">
+			<div class="kin">
+				<KinDescanso
+					restantes={restantesDescanso ?? duracionDescanso}
+					id={ejercicioSiguiente?.id ?? slot.ejercicio_id}
 				/>
-			{/key}
+			</div>
+			<div class="text-center">
+				{#key sesion.indice_ejercicio + '-' + sesion.indice_serie}
+					<Temporizador
+						bind:this={refTemporizador}
+						segundos={duracionDescanso}
+						anuncioDelSegundo={(total, restantes, corridos, datos) =>
+							avisoDelDescanso(total, restantes, corridos, datos, entreEjercicios)}
+						restantesIniciales={inicioDescanso?.restantes}
+						corridosIniciales={inicioDescanso?.corridos}
+						pausado={piloto.enPausa()}
+						reloj={false}
+						alEstado={alEstadoDescanso}
+						alTerminar={onFinDescanso}
+						alAviso={manejarAvisoDescanso}
+						aviso_segundos={3}
+						cuentaLargada={piloto.modo() === 'automatico'}
+						{siguiente}
+					/>
+				{/key}
+			</div>
 		</div>
 		<p class="m-0 mt-2 text-center text-text-secondary">{lineaDespuesTexto}</p>
 		<Guia grupos={guia} clase="mt-4 justify-center" />
 	</Tarima>
-	<!-- Herramientas: sumar descanso, corregir cantidad, reportar dolor. Viven en el contenido. -->
+	<!-- Herramientas: el repaso del ejercicio que viene solo entre ejercicios,
+	     luego sumar descanso, corregir cantidad y reportar dolor. -->
 	<div class="mt-4 flex flex-col gap-2">
-		<Boton variante="secundario" onclick={manejarSumarDescanso}>{M.sesion.botonSumarDescanso}</Boton>
-		<Boton variante="secundario" onclick={() => modoAjusteDescanso = true}>{M.sesion.botonAjustarReps}</Boton>
+		{#if entreEjercicios && ejercicioSiguiente}
+			<Boton variante="secundario" onclick={abrirComoHacer}>
+				<span class="inline-flex items-center gap-2">
+					<Informacion tamano="1.25em" />
+					{M.sesion.tituloComoHacer(ejercicioSiguiente.nombre)}
+				</span>
+			</Boton>
+		{/if}
+		<Boton variante="secundario" onclick={manejarSumarDescanso}>
+			<span class="inline-flex items-center gap-2">
+				<Cronometro tamano="1.25em" />
+				{M.sesion.botonSumarDescanso}
+			</span>
+		</Boton>
+		<Boton variante="secundario" onclick={() => modoAjusteDescanso = true}>
+			<span class="inline-flex items-center gap-2">
+				<Lapiz tamano="1.25em" />
+				{M.sesion.botonAjustarReps}
+			</span>
+		</Boton>
 		<Boton variante="secundario" onclick={onAbrirReporteDolor}>
 			<span class="inline-flex items-center gap-2">
 				<Alerta tamano="1.25em" />
@@ -151,7 +229,7 @@
 			<!-- Siempre "Omitir descanso"; al llegar a 0 la sesión
 			     avanza sola, no se convierte en "Continuar": ese cambio
 			     de copia no se alcanzaba a ver y confundía. -->
-			<Boton variante="primario" tamano="grande" onclick={onFinDescanso} silencioso>
+			<Boton variante="primario" tamano="grande" onclick={omitirDescanso} silencioso>
 				<span class="inline-flex items-center gap-2">
 					<Saltar tamano="1.25em" />
 					{M.sesion.botonSaltarDescanso}
@@ -159,4 +237,29 @@
 			</Boton>
 		{/snippet}
 	</BarraAccion>
+	{#if entreEjercicios && ejercicioSiguiente && modalAbierto}
+		<Modal abierto={modalAbierto} titulo={M.sesion.tituloComoHacer(ejercicioSiguiente.nombre)} alCerrar={() => modalAbierto = false}>
+			<DemostracionEjercicio id={slot.ejercicio_id} />
+			<DescripcionEjercicio descripcion={ejercicioSiguiente.descripcion} />
+			<MotivosEjercicio motivos={slot.motivos ?? []} />
+		</Modal>
+	{/if}
 {/if}
+
+<style>
+	.escena {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75rem;
+	}
+	.kin {
+		flex: 0 1 40%;
+		min-width: 3rem;
+		max-width: 40%;
+	}
+	.escena .text-center {
+		flex: 0 0 auto;
+	}
+</style>

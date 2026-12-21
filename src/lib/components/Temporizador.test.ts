@@ -1,25 +1,25 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
+import { SvelteSet } from 'svelte/reactivity';
 import { readFileSync } from 'node:fs';
 import Temporizador from './Temporizador.svelte';
 
 const codigoAnillo = readFileSync('src/lib/components/AnilloTiempo.svelte', 'utf-8');
 
-vi.mock('$lib/a11y/live-region', () => ({
-	anunciarPolite: vi.fn(),
-	anunciarAssertive: vi.fn(),
+const mocks = vi.hoisted(() => ({
+	politico: vi.fn(), inmediato: vi.fn(), enTurno: vi.fn(), sonido: vi.fn(),
 }));
 
-vi.mock('$lib/sonido/reproducir', () => ({
-	sonar: vi.fn(),
+vi.mock('$lib/a11y/live-region', () => ({ anunciarPolite: mocks.politico, anunciarAssertive: vi.fn() }));
+vi.mock('$lib/a11y/anunciar-ya', () => ({
+	anunciarYa: (t: string) => { mocks.inmediato(t); mocks.politico(t); },
+	anunciarEnTurno: (t: string) => { mocks.enTurno(t); mocks.politico(t); },
 }));
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: mocks.sonido }));
 
-import { anunciarPolite } from '$lib/a11y/live-region';
-import { sonar } from '$lib/sonido/reproducir';
-
-const anunciarPoliteMock = vi.mocked(anunciarPolite);
-const sonarMock = vi.mocked(sonar);
+const anunciarPoliteMock = mocks.politico;
+const sonarMock = mocks.sonido;
 
 describe('Temporizador - hitos de voz', () => {
 	let instancia: ReturnType<typeof mount>;
@@ -44,25 +44,19 @@ describe('Temporizador - hitos de voz', () => {
 		});
 		flushSync();
 
-		// Avanzar a restantes = 60 (90 - 30 = 60)
 		vi.advanceTimersByTime(30_000);
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith('Falta 1 minuto');
 
-		// Avanzar a restantes = 30 (60 - 30 = 30)
 		vi.advanceTimersByTime(30_000);
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 30 segundos');
 
-		// Avanzar a restantes = 10 (30 - 20 = 10)
 		vi.advanceTimersByTime(20_000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 10 segundos');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 10 segundos. Ponte en posición.');
 
-		// Finalizar: alTerminar se dispara. Los últimos 5s (5,4,3,2,1)
-		// SÍ se anuncian, pero NO se anuncia "0 segundos" ni "1 minuto"
-		// al pisar 0. El "Siguiente serie" del descanso lo emite el
-		// padre, no el componente.
+		// Al terminar, los últimos 5s se anuncian pero no el 0.
 		anunciarPoliteMock.mockClear();
 		vi.advanceTimersByTime(10_000);
 		flushSync();
@@ -78,25 +72,21 @@ describe('Temporizador - hitos de voz', () => {
 		});
 		flushSync();
 
-		// restantes = 90 (120 - 30 = 90)
 		vi.advanceTimersByTime(30_000);
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith('Falta 1 minuto 30 segundos');
 
-		// restantes = 60 (90 - 30 = 60)
 		vi.advanceTimersByTime(30_000);
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith('Falta 1 minuto');
 
-		// restantes = 30 (60 - 30 = 30)
 		vi.advanceTimersByTime(30_000);
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 30 segundos');
 
-		// restantes = 10 (30 - 20 = 10)
 		vi.advanceTimersByTime(20_000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 10 segundos');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 10 segundos. Ponte en posición.');
 	});
 
 	it('descanso de 30s (<= 60): solo anuncia en 10', () => {
@@ -114,9 +104,9 @@ describe('Temporizador - hitos de voz', () => {
 		// restantes = 10 (30 - 20 = 10)
 		vi.advanceTimersByTime(10_000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 10 segundos');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Faltan 10 segundos. Ponte en posición.');
 
-		// Finalizar: alTerminar se dispara, sin anuncio de voz en 0
+		// Al terminar no se anuncia el 0.
 		anunciarPoliteMock.mockClear();
 		const alTerminar = vi.fn();
 		instancia = mount(Temporizador, {
@@ -171,11 +161,8 @@ describe('Temporizador - ultimos 5 segundos anunciados de a uno', () => {
 		flushSync();
 		anunciarPoliteMock.mockClear();
 
-		// Con segundos=10, el conteo arranca en 10; el primer tick
-		// decrementa a 9, y la regla del componente chequea hitos
-		// contra el nuevo valor. Por lo tanto "Faltan 10 segundos" no
-		// se anuncia (arrancamos en 10, no "quedan 10"). Lo que SÍ se
-		// anuncia es la cuenta final de a uno.
+		// El conteo arranca en 10, así que el hito de 10 no se anuncia:
+		// solo la cuenta final de a uno.
 		vi.advanceTimersByTime(5_000);
 		flushSync();
 		const cinco = anunciarPoliteMock.mock.calls.filter(
@@ -215,7 +202,7 @@ describe('Temporizador - ultimos 5 segundos anunciados de a uno', () => {
 
 		const llamadas = anunciarPoliteMock.mock.calls.map((c) => c[0]);
 		for (const n of [10, 5, 4, 3, 2, 1]) {
-			const texto = n <= 5 ? String(n) : `Faltan ${n} segundos`;
+			const texto = n <= 5 ? String(n) : n === 10 ? 'Faltan 10 segundos. Ponte en posición.' : `Faltan ${n} segundos`;
 			expect(llamadas.filter((m) => m === texto).length).toBe(1);
 		}
 	});
@@ -318,7 +305,7 @@ describe('Temporizador - agregarSegundos', () => {
 		vi.advanceTimersByTime(13_000);
 		flushSync();
 		expect(anunciarPoliteMock.mock.calls.map((c) => c[0])).toEqual([
-			'Faltan 10 segundos', '5', '4', '3', '2', '1',
+			'5', '4', '3', '2', '1',
 		]);
 	});
 });
@@ -403,6 +390,319 @@ describe('Temporizador - reloj visible y texto del lector', () => {
 		const accesible = textoAccesible();
 		expect(accesible).toContain('Descanso: 1 minuto 30 segundos');
 		expect(accesible).not.toContain('1:30');
+	});
+});
+
+describe('Temporizador - la cuenta sale de la hora real', () => {
+	let instancia: ReturnType<typeof mount> | undefined;
+
+	function relojVisible(): string {
+		return document.querySelector('p [aria-hidden="true"]')?.textContent?.trim() ?? '';
+	}
+
+	function segundosVisibles(): number {
+		const partes = relojVisible().split(':').map(Number);
+		return partes[0] * 60 + partes[1];
+	}
+
+	function dichos(): string[] {
+		return anunciarPoliteMock.mock.calls.map((c) => String(c[0]));
+	}
+
+	function anuncioCadaNumero(_total: number, restantes: number): string {
+		return `n${restantes}`;
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+		anunciarPoliteMock.mockClear();
+		sonarMock.mockClear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		vi.useRealTimers();
+	});
+
+	it('un salto de treinta segundos baja treinta y uno y solo dice el número final', () => {
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 90, reloj: false, anuncioDelSegundo: anuncioCadaNumero },
+		});
+		flushSync();
+		expect(relojVisible()).toBe('1:30');
+
+		vi.setSystemTime(Date.now() + 30_000);
+		vi.advanceTimersByTime(1_000);
+		flushSync();
+
+		expect(relojVisible()).toBe('0:59');
+		expect(dichos()).toEqual(['n60', 'n59']);
+		for (let n = 61; n <= 89; n++) expect(dichos()).not.toContain(`n${n}`);
+	});
+
+	it('un salto de cinco segundos baja seis y solo dice el número final', () => {
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 30, reloj: false, anuncioDelSegundo: anuncioCadaNumero },
+		});
+		flushSync();
+		expect(relojVisible()).toBe('0:30');
+
+		vi.setSystemTime(Date.now() + 5_000);
+		vi.advanceTimersByTime(1_000);
+		flushSync();
+
+		expect(relojVisible()).toBe('0:24');
+		expect(dichos()).toEqual(['n25', 'n24']);
+		for (let n = 26; n <= 30; n++) expect(dichos()).not.toContain(`n${n}`);
+	});
+
+	it('pausado diez segundos no cambia el número y al reanudar sigue desde ahí', () => {
+		const pausas = new SvelteSet<boolean>();
+		pausas.add(true);
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 60, reloj: false, get pausado() { return pausas.has(true); } },
+		});
+		flushSync();
+		expect(relojVisible()).toBe('1:00');
+
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		expect(relojVisible()).toBe('1:00');
+
+		pausas.delete(true);
+		flushSync();
+		vi.advanceTimersByTime(2_000);
+		flushSync();
+		expect(relojVisible()).toBe('0:58');
+	});
+
+	it('dos pausas seguidas no pierden un segundo por pausa', () => {
+		const pausas = new SvelteSet<boolean>();
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 60, reloj: false, get pausado() { return pausas.has(true); } },
+		});
+		flushSync();
+		expect(relojVisible()).toBe('1:00');
+
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		expect(relojVisible()).toBe('0:50');
+
+		pausas.add(true);
+		flushSync();
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		expect(relojVisible()).toBe('0:50');
+		pausas.delete(true);
+		flushSync();
+
+		vi.advanceTimersByTime(5_000);
+		flushSync();
+		expect(relojVisible()).toBe('0:45');
+
+		pausas.add(true);
+		flushSync();
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		expect(relojVisible()).toBe('0:45');
+		pausas.delete(true);
+		flushSync();
+
+		vi.advanceTimersByTime(5_000);
+		flushSync();
+		expect(relojVisible()).toBe('0:40');
+	});
+
+	it('agregarSegundos después de un salto suma sobre el número real', () => {
+		const montado = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 60, reloj: false },
+		});
+		instancia = montado;
+		flushSync();
+
+		vi.setSystemTime(Date.now() + 5_000);
+		vi.advanceTimersByTime(1_000);
+		flushSync();
+		expect(relojVisible()).toBe('0:54');
+
+		const agregar = (montado as unknown as { agregarSegundos: (n: number) => number }).agregarSegundos;
+		expect(agregar(30)).toBe(84);
+		flushSync();
+		expect(relojVisible()).toBe('1:24');
+
+		vi.advanceTimersByTime(1_000);
+		flushSync();
+		expect(relojVisible()).toBe('1:23');
+	});
+
+	it('alTerminar recibe cero a tiempo y un negativo cuando el salto pasa el final', () => {
+		const aTiempo = vi.fn();
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 10, reloj: false, alTerminar: aTiempo },
+		});
+		flushSync();
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		expect(aTiempo).toHaveBeenCalledWith(0);
+		if (instancia) { unmount(instancia); instancia = undefined; }
+
+		document.body.innerHTML = '';
+		const tarde = vi.fn();
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 10, reloj: false, alTerminar: tarde },
+		});
+		flushSync();
+		vi.setSystemTime(Date.now() + 20_000);
+		vi.advanceTimersByTime(1_000);
+		flushSync();
+		expect(tarde).toHaveBeenCalledWith(-10);
+		expect(relojVisible()).toBe('0:00');
+	});
+
+	it('un salto que pasa el final muestra cero y solo alTerminar recibe el negativo', () => {
+		const alTerminar = vi.fn();
+		const alEstado = vi.fn();
+		const pausas = new SvelteSet<boolean>();
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: {
+				segundos: 10, reloj: false, alTerminar, alEstado,
+				get pausado() { return pausas.has(true); },
+			},
+		});
+		flushSync();
+
+		vi.setSystemTime(Date.now() + 40_000);
+		vi.advanceTimersByTime(1_000);
+		flushSync();
+
+		expect(relojVisible()).toBe('0:00');
+		expect(alEstado).toHaveBeenCalledWith(0, expect.any(Number));
+		expect(alTerminar).toHaveBeenCalledWith(-30);
+
+		pausas.add(true);
+		flushSync();
+		expect(document.querySelector('.sr-only')?.textContent?.trim()).toBe('Descanso: 0 segundos');
+	});
+
+	it('tras reanudar con fracción de 999 ms cada segundo cambia una sola vez', () => {
+		const pausas = new SvelteSet<boolean>();
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 10, get pausado() { return pausas.has(true); } },
+		});
+		flushSync();
+
+		vi.setSystemTime(Date.now() + 999);
+		pausas.add(true);
+		flushSync();
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		expect(relojVisible()).toBe('0:10');
+
+		pausas.delete(true);
+		flushSync();
+		const vistos: string[] = [];
+		for (let i = 0; i < 20; i++) {
+			vi.advanceTimersByTime(250);
+			flushSync();
+			const actual = relojVisible();
+			if (vistos[vistos.length - 1] !== actual) vistos.push(actual);
+		}
+		expect(vistos).toEqual(['0:09', '0:08', '0:07', '0:06', '0:05']);
+		expect(sonarMock).toHaveBeenCalledTimes(5);
+	});
+
+	it('la reanudación sigue los corridos desde donde quedaron', () => {
+		const alEstado = vi.fn();
+		const pausas = new SvelteSet<boolean>();
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: {
+				segundos: 60, reloj: false, alEstado,
+				get pausado() { return pausas.has(true); },
+			},
+		});
+		flushSync();
+
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		expect(alEstado).toHaveBeenLastCalledWith(50, 10);
+
+		pausas.add(true);
+		flushSync();
+		vi.advanceTimersByTime(10_000);
+		flushSync();
+		alEstado.mockClear();
+		pausas.delete(true);
+		flushSync();
+
+		vi.advanceTimersByTime(3_000);
+		flushSync();
+		expect(alEstado.mock.calls.map((c) => c[1])).toEqual([11, 12, 13]);
+	});
+
+	it('otra reanudación no suma un corrido al conservar los anteriores', () => {
+		const alEstado = vi.fn();
+		const pausas = new SvelteSet<boolean>();
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: {
+				segundos: 30, reloj: false, alEstado,
+				get pausado() { return pausas.has(true); },
+			},
+		});
+		flushSync();
+
+		vi.advanceTimersByTime(5_000);
+		flushSync();
+		expect(alEstado).toHaveBeenLastCalledWith(25, 5);
+
+		pausas.add(true);
+		flushSync();
+		vi.advanceTimersByTime(7_000);
+		flushSync();
+		alEstado.mockClear();
+		pausas.delete(true);
+		flushSync();
+
+		vi.advanceTimersByTime(2_000);
+		flushSync();
+		expect(alEstado.mock.calls.map((c) => [c[0], c[1]])).toEqual([[24, 6], [23, 7]]);
+	});
+
+	it('con saltos de reloj al azar el número nunca sube ni baja de cero', () => {
+		let semilla = 12345;
+		const azar = (): number => {
+			semilla = (semilla * 1103515245 + 12345) % 2147483648;
+			return semilla / 2147483648;
+		};
+		instancia = mount(Temporizador, {
+			target: document.body,
+			props: { segundos: 120, reloj: false },
+		});
+		flushSync();
+		let anterior = 120;
+		for (let i = 0; i < 40; i++) {
+			const salto = Math.floor(azar() * 4);
+			if (salto > 0) vi.setSystemTime(Date.now() + salto * 1_000);
+			vi.advanceTimersByTime(1_000);
+			flushSync();
+			const visible = segundosVisibles();
+			expect(visible).toBeLessThanOrEqual(anterior);
+			expect(visible).toBeGreaterThanOrEqual(0);
+			anterior = visible;
+		}
 	});
 });
 

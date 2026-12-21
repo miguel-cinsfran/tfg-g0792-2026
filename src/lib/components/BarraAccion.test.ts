@@ -90,6 +90,21 @@ describe('BarraAccion', () => {
 		expect(contenedor.className).toMatch(/max-w-lg/);
 	});
 
+	it('en ventana baja el aire va fuera de la línea y el relleno interior sigue siendo py-3', () => {
+		instancia = mount(BarraAccion, {
+			target: document.body,
+			props: { primaria: snippetBoton('Continuar') },
+		});
+		flushSync();
+
+		const region = document.body.querySelector('[role="region"]') as HTMLElement;
+		const contenido = region.firstElementChild as HTMLElement;
+		expect(region.className).toContain('[@media(max-height:640px)]:mt-4');
+		expect(contenido.className).not.toContain('[@media(max-height:640px)]:mt-4');
+		expect(contenido.className).toContain('py-3');
+		expect(contenido.className).toContain('[@media(max-height:640px)]:px-0');
+	});
+
 	it('renderiza la primaria si la secundaria no se provee', () => {
 		instancia = mount(BarraAccion, {
 			target: document.body,
@@ -152,6 +167,11 @@ describe('BarraAccion (estructural: pantalla baja por altura)', () => {
 
 	it('la barra conserva position fixed por defecto (caso vertical intacto)', () => {
 		expect(fuente).toMatch(/fixed/);
+	});
+
+	it('en ventana baja el contenido no lleva relleno lateral y separa 1 rem arriba', () => {
+		expect(fuente).toMatch(/\[@media\(max-height:640px\)\]:px-0/);
+		expect(fuente).toMatch(/\[@media\(max-height:640px\)\]:mt-4/);
 	});
 });
 

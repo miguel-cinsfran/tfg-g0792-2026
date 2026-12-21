@@ -11,6 +11,7 @@
 
 <script lang="ts">
 	import { importarDatos } from '$lib/importar/importar';
+	import { descartar } from '$lib/stores/sesion.svelte';
 	import { crearError } from '$lib/errores/crear';
 	import { textoDeError } from '$lib/errores/texto';
 	import { avisar } from '$lib/a11y/avisar.svelte';
@@ -21,11 +22,13 @@
 
 	let {
 		onImportado,
-		etiquetaBoton = M.componentes.importarRespaldo.etiquetaBoton
+		etiquetaBoton = M.componentes.importarRespaldo.etiquetaBoton,
+		variante = 'primario'
 	}: {
 		// Llamado tras éxito. El host decide a dónde ir.
 		onImportado: () => void;
 		etiquetaBoton?: string;
+		variante?: 'primario' | 'secundario';
 	} = $props();
 
 	contadorInstancias = contadorInstancias + 1;
@@ -59,6 +62,7 @@
 				return;
 			}
 			await importarDatos(datos);
+			descartar();
 			avisar(M.componentes.importarRespaldo.datosImportados, 'exito');
 			onImportado();
 		} catch (e) {
@@ -86,7 +90,7 @@
 <!-- El error se muestra via el aviso visible: una sola llamada a
      `avisar` cubre lector + pantalla, no se renderiza inline. -->
 <div class="mt-6 flex flex-col gap-2">
-	<Boton variante="primario" onclick={manejarImportar} deshabilitado={guardando}>
+	<Boton {variante} onclick={manejarImportar} deshabilitado={guardando}>
 		{etiquetaBoton}
 	</Boton>
 </div>

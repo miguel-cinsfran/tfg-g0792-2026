@@ -8,9 +8,10 @@
 	import { obtenerSesionEnCurso } from '$lib/db/sesion-en-curso';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite } from '$lib/a11y/live-region';
+	import { CALI_REPOSO_ID } from '$lib/figuras/poses-cali';
 	import { sonar } from '$lib/sonido/reproducir';
 	import { anunciarError } from '$lib/errores/anunciar';
-	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
+	import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
 	import { bloqueosVencidos } from '$lib/motor/dolor';
 	import { calcularRacha } from '$lib/motor/racha';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
@@ -20,19 +21,15 @@
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
-	import Tarima from '$lib/components/Tarima.svelte';
+	import EscenarioCali from '$lib/components/EscenarioCali.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
 	import Calendario from '$lib/components/iconos/Calendario.svelte';
 	import Guia from '$lib/components/Guia.svelte';
 	import type { EstadoSerie } from '$lib/sesion/recorrido';
 	import { numeroSemana } from './semana';
-	import {
-		consejoDelArranque,
-		consejoAnunciado,
-		marcarConsejoAnunciado,
-	} from '$lib/consejos/estado';
-	import { consejosActivados, anuncioConsejoActivado } from '$lib/consejos/preferencias';
+
+	const DIA_MS = 86_400_000;
 
 	let heading = $state<HTMLElement>();
 	let perfil = $state<Awaited<ReturnType<typeof obtenerPerfil>> | null | undefined>(undefined);
@@ -48,13 +45,14 @@
 	// Aviso de sesión sin terminar: se consulta UNA vez al entrar, como
 	// el respaldo de /sesion. La marca de tiempo es la misma Date.now()
 	// que usa el resto de la pantalla.
-	let sesionEnCurso = $state(false);
+	let sesionGuardada = $state<Awaited<ReturnType<typeof obtenerSesionEnCurso>> | undefined>(undefined);
 	$effect(() => {
 		obtenerSesionEnCurso(Date.now()).then(
-			(r) => { sesionEnCurso = r !== null; },
-			() => { sesionEnCurso = false; },
+			(r) => { sesionGuardada = r; },
+			() => { sesionGuardada = null; },
 		);
 	});
+	let sesionEnCurso = $derived(sesionGuardada != null);
 
 	$effect(() => {
 		const sub = liveQuery(() => obtenerPerfil()).subscribe({
@@ -92,28 +90,29 @@
 		enfocarPrincipal(heading);
 	});
 
-	// La selección vive en el módulo (estable por arranque): $derived la
-	// lee una vez y queda fija para la visita.
-	let consejo = $derived(consejoDelArranque());
-	// 1,5 s dejan pasar la lectura del h1 antes del consejo.
-	$effect(() => {
-		if (!consejo || !consejosActivados() || !anuncioConsejoActivado() || consejoAnunciado()) {
-			return;
-		}
-		const texto = consejo.texto;
-		const timer = setTimeout(() => {
-			anunciarPolite(texto);
-			marcarConsejoAnunciado();
-		}, 1500);
-		return () => clearTimeout(timer);
-	});
-
 	let vistaPrevia = $derived(
 		perfil && estados && historial && ultimaSesion !== undefined
 			? obtenerVistaPrevia(perfil, estados, historial, ultimaSesion, [...obtenerCatalogo()], Date.now())
 			: undefined,
 	);
 	let vencidos = $derived(estados ? bloqueosVencidos(estados, Date.now()) : []);
+	let estadoCali = $derived.by<'lista' | 'en_curso' | 'descansando'>(() => {
+		if (sesionEnCurso) return 'en_curso';
+		const ahora = Date.now();
+		const entrenadoHoy = (historial ?? []).some(
+			(s) => !s.cancelada_por_dolor
+				&& new Date(s.fecha).toDateString() === new Date(ahora).toDateString(),
+		);
+		return entrenadoHoy ? 'descansando' : 'lista';
+	});
+	let idCali = $derived.by(() => {
+		if (estadoCali === 'descansando') return CALI_REPOSO_ID;
+		if (estadoCali === 'en_curso' && sesionGuardada) {
+			const actual = sesionGuardada.sesion.plan[sesionGuardada.sesion.indice_ejercicio];
+			if (actual) return actual.ejercicio_id;
+		}
+		return vistaPrevia?.plan[0]?.ejercicio_id ?? '';
+	});
 	// El sufijo con el nombre lo arma la ruta; el módulo compone el título.
 	let sufijoTitulo = $derived(perfil?.nombre ? `, ${perfil.nombre}` : '');
 
@@ -165,8 +164,9 @@
 		{#if vencidos.length > 0 && !pospuestoLocal}
 			{@const bloqueado = vencidos[0]}
 			{@const ejercicio = obtenerEjercicio(bloqueado.ejercicio_id)}
+			{@const dias = bloqueado.fecha_bloqueo === null ? null : Math.floor((Date.now() - bloqueado.fecha_bloqueo) / DIA_MS)}
 			<Card titulo={M.inicio.ejercicioEnPausaTitulo}>
-				<p>{M.inicio.enPausa(bloqueado.razon_bloqueo?.replace(PREFIJO_RAZON_DOLOR, '') ?? M.inicio.zonaSinDetalle, ejercicio?.nombre ?? bloqueado.ejercicio_id)}</p>
+				<p>{M.inicio.enPausa(bloqueado.razon_bloqueo?.replace(PREFIJO_RAZON_DOLOR, '') ?? M.inicio.zonaSinDetalle, ejercicio?.nombre ?? bloqueado.ejercicio_id, dias)}</p>
 				<div class="flex flex-col gap-2 mt-2">
 					<Boton variante="primario" onclick={() => manejarResolver(bloqueado.ejercicio_id)} deshabilitado={cargando} silencioso>{M.inicio.botonSinDolor}</Boton>
 					<Boton variante="secundario" onclick={() => manejarReprogramar(bloqueado.ejercicio_id)} deshabilitado={cargando}>{M.inicio.botonSigueMolestando}</Boton>
@@ -188,21 +188,15 @@
 				{/if}
 			</Boton>
 			{#if vistaPrevia}
+				{@const minutos = redondearMinutos(vistaPrevia.duracionEstimadaSeg)}
 				<section>
-					<h2 class="text-lg font-semibold text-text-primary mt-0 mb-2">{M.inicio.proximaSesionTitulo}</h2>
-					<p class="tabular-nums">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, perfil.duracion_sesion_min * 60)}</p>
-					{#if vistaPrevia.plan.length > 0}
-						<Tarima>
-							<div class="flex items-end justify-around gap-1">
-								{#each vistaPrevia.plan as slot (slot.ejercicio_id)}
-									{@const ejercicio = obtenerEjercicio(slot.ejercicio_id)}
-									{#if ejercicio}
-										<FiguraEjercicio id={ejercicio.id} panel clase="flex-1 min-w-0 max-w-[7rem] h-auto" />
-									{/if}
-								{/each}
-							</div>
-						</Tarima>
-					{/if}
+					<h2 class="font-semibold text-text-primary mt-0 mb-2">{M.inicio.proximaSesionTitulo}</h2>
+					<EscenarioCali
+						estado={estadoCali}
+						id={idCali}
+						nombreEjercicio={obtenerEjercicio(idCali)?.nombre}
+						texto={M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}
+					/>
 					{#if vistaPrevia.patrones_sin_pool.length > 0}
 						<p>{M.inicio.patronesSinPool(vistaPrevia.patrones_sin_pool.map((p) => etiquetaPatron(p)).join(', '))}</p>
 					{/if}
@@ -211,7 +205,10 @@
 							{#each vistaPrevia.plan as slot (slot.ejercicio_id)}
 								{@const ejercicio = obtenerEjercicio(slot.ejercicio_id)}
 								{#if ejercicio}
-									<li>{ejercicio.nombre}</li>
+									<li class="flex items-center gap-2">
+										<FiguraEjercicio id={ejercicio.id} tamano="3rem" clase="max-w-full h-auto shrink-0" />
+										<span>{ejercicio.nombre}</span>
+									</li>
 								{/if}
 							{/each}
 						</ol>
@@ -236,16 +233,11 @@
 					clase="justify-start mt-2"
 				/>
 				{#if racha > 0}
-					<div class="flex items-center gap-2 tabular-nums">
+					<div class="flex items-center gap-2 tabular-nums mt-3">
 						<TramoGuia clase="text-logro" />
-						<p class="m-0"><span class="text-logro">{M.inicio.racha(racha)}</span></p>
+						<p class="m-0 font-semibold text-logro">{M.inicio.racha(racha)}</p>
 					</div>
 				{/if}
-			</Card>
-		{/if}
-		{#if consejo && consejosActivados()}
-			<Card titulo={M.inicio.consejo.titulo}>
-				<p>{consejo.texto}</p>
 			</Card>
 		{/if}
 	</div>

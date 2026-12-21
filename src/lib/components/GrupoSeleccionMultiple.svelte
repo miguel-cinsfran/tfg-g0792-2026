@@ -79,7 +79,7 @@
 		{/each}
 	</div>
 	{#if tieneError}
-		<p id={errorId} class="mt-2 text-sm text-error">
+		<p id={errorId} class="mt-2 text-error">
 			{error}
 		</p>
 	{/if}

@@ -1,10 +1,10 @@
 // Aspecto de la app (claro, oscuro, alto contraste). Preferencia de
 // dispositivo en localStorage, como la de pantalla encendida: sobrevive
-// a "borrar todo". Todo acceso a localStorage va en try/catch y las
-// llamadas al plugin nativo son best-effort y nunca lanzan.
+// a "borrar todo". Las llamadas al plugin nativo son best-effort y nunca lanzan.
 
 import { Capacitor } from '@capacitor/core';
 import { M } from '$lib/mensajes/ui';
+import { leerTexto, guardarTexto } from '$lib/preferencias/guardadas';
 
 export type PreferenciaAspecto = 'sistema' | 'claro' | 'oscuro' | 'contraste';
 export type TemaAspecto = 'claro' | 'oscuro' | 'contraste';
@@ -21,23 +21,15 @@ const COLOR_TEMA: Record<TemaAspecto, string> = {
 };
 
 export function leerAspecto(): PreferenciaAspecto {
-	try {
-		const crudo = localStorage.getItem(CLAVE_ASPECTO);
-		if (crudo === 'sistema' || crudo === 'claro' || crudo === 'oscuro' || crudo === 'contraste') {
-			return crudo;
-		}
-		return 'sistema';
-	} catch {
-		return 'sistema';
+	const crudo = leerTexto(CLAVE_ASPECTO);
+	if (crudo === 'sistema' || crudo === 'claro' || crudo === 'oscuro' || crudo === 'contraste') {
+		return crudo;
 	}
+	return 'sistema';
 }
 
 export function guardarAspecto(preferencia: PreferenciaAspecto): void {
-	try {
-		localStorage.setItem(CLAVE_ASPECTO, preferencia);
-	} catch {
-		// Sin persistencia: el tema queda aplicado solo esta corrida.
-	}
+	guardarTexto(CLAVE_ASPECTO, preferencia);
 }
 
 /** Etiqueta visible de la preferencia guardada (la fila del índice la muestra). */

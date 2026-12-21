@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
+import axe from 'axe-core';
 import GrupoSeleccionMultiple from './GrupoSeleccionMultiple.svelte';
+
+function nombreAccesible(input: HTMLInputElement): string {
+	(axe.utils as unknown as { getFlattenedTree: (raiz: Node) => unknown[] }).getFlattenedTree(
+		document.body
+	);
+	return axe.commons.text.accessibleText(input).trim();
+}
 
 describe('GrupoSeleccionMultiple', () => {
 	let instancia: ReturnType<typeof mount>;
@@ -28,6 +36,29 @@ describe('GrupoSeleccionMultiple', () => {
 		flushSync();
 		expect(document.body.querySelector('legend')?.textContent).toBe('Marca');
 		expect(document.body.querySelectorAll('input[type="checkbox"]')).toHaveLength(3);
+	});
+
+	it('el checkbox con descripcion dice primero el nombre y lleva su estado', () => {
+		instancia = mount(GrupoSeleccionMultiple, {
+			target: document.body,
+			props: {
+				leyenda: 'Marca',
+				nombre: 'g',
+				opciones: [
+					{ valor: 'a', etiqueta: 'Fuerza', descripcion: 'Pocas repeticiones...' },
+					{ valor: 'b', etiqueta: 'Resistencia' }
+				],
+				valores: ['a']
+			}
+		});
+		flushSync();
+		const checks = document.body.querySelectorAll(
+			'input[type="checkbox"]'
+		) as NodeListOf<HTMLInputElement>;
+		expect(checks[0].type).toBe('checkbox');
+		expect(checks[0].checked).toBe(true);
+		expect(nombreAccesible(checks[0])).toBe('Fuerza. Pocas repeticiones...');
+		expect(nombreAccesible(checks[1])).toBe('Resistencia');
 	});
 
 	it('marca checked los checkboxes cuyos valores estan en el array', () => {
@@ -149,6 +180,24 @@ describe('GrupoSeleccionMultiple', () => {
 		flushSync();
 		const fieldset = document.body.querySelector('fieldset');
 		expect(fieldset?.getAttribute('aria-describedby')).toBe('explicacion grupo-y-error');
+	});
+
+	it('el mensaje de error usa el tamaño del texto normal', () => {
+		instancia = mount(GrupoSeleccionMultiple, {
+			target: document.body,
+			props: {
+				leyenda: 'Marca',
+				nombre: 'g',
+				opciones: OPCIONES,
+				valores: [],
+				error: 'Falta',
+				id: 'grupo-y'
+			}
+		});
+		flushSync();
+		const mensaje = document.body.querySelector('#grupo-y-error') as HTMLElement;
+		expect(mensaje).not.toBeNull();
+		expect(mensaje.className).not.toMatch(/text-sm|text-xs/);
 	});
 
 	it('con etiquetadoPor, el fieldset toma el nombre del titulo y no hay legend', () => {

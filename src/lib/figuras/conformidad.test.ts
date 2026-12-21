@@ -6,6 +6,7 @@ import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'jso
 import { FIGURAS } from './figuras';
 import type { Figura, Punto } from './figuras';
 import { esqueleto } from './esqueleto';
+import { ESTILO_PERSONAJE } from './estilo-personaje';
 
 type Esqueleto = ReturnType<typeof esqueleto>;
 type Seccion = 'posicion_inicial' | 'ejecucion' | 'referencias_propioceptivas';
@@ -266,15 +267,15 @@ const pieAlEscalon = medida(
 const brazoPiernaLinea = medida(
 	'línea de la mano, el hombro, la cadera y el talón',
 	(z) => Math.min(
-		angulo(z.brazos[0][2], z.brazos[0][1], z.hombro),
-		angulo(z.hombro, z.c, z.piernas[1][1]),
-		angulo(z.c, z.piernas[1][1], z.piernas[1][2]),
+		angulo(z.brazos[1][2], z.brazos[1][1], z.hombro),
+		angulo(z.hombro, z.c, z.piernas[0][1]),
+		angulo(z.c, z.piernas[0][1], z.piernas[0][2]),
 	),
 	165, 195,
 );
 const manoNoMasAlta = medida(
 	'mano no por encima de la espalda',
-	(z) => z.brazos[0][2][1] - z.hombro[1],
+	(z) => z.brazos[1][2][1] - z.hombro[1],
 	-4, 100,
 );
 const manosArriba = medida(
@@ -407,5 +408,12 @@ describe('conformidad de las figuras con su descripción', () => {
 			fallos,
 			`${fallos.length} de ${contador} medidas fallan\n${fallos.join('\n')}`,
 		).toEqual([]);
+	});
+
+	it('el brazo cercano de la extensión cruzada no entra en la cabeza', () => {
+		const z = esqueleto(FIGURAS['ej-073-core-extension-cruzada']!, 1);
+		const radio = ESTILO_PERSONAJE.radioCabeza;
+		const dentro = z.brazos[0].filter((p) => distancia(p, z.cabeza) < radio);
+		expect(dentro, `puntos del brazo cercano dentro de la cabeza: ${JSON.stringify(dentro)}`).toEqual([]);
 	});
 });

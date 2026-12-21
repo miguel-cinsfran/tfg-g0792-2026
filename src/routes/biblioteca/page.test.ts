@@ -62,6 +62,26 @@ describe('Pagina de la biblioteca', () => {
 		await Promise.all(db.tables.map((t) => t.clear()));
 	});
 
+	it('la figura no sobresale de una columna de a lo sumo 3 rem y el nombre no se parte con guion', () => {
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		const boton = document.getElementById(`ej-${primerEjercicio.id}`) as HTMLElement;
+		const figura = boton.firstElementChild as HTMLElement;
+		expect(figura.className).toMatch(/w-\[18%\]/);
+		expect(figura.className).toMatch(/max-w-\[3rem\]/);
+		expect(figura.className).not.toMatch(/max-w-\[18%\]/);
+		const dibujo = boton.querySelector('svg') as SVGElement;
+		expect(dibujo.getAttribute('class')).toMatch(/max-w-full/);
+		expect(dibujo.getAttribute('class')).toMatch(/h-auto/);
+		for (const fila of document.body.querySelectorAll<HTMLElement>('button[id^="ej-"]')) {
+			const nombre = fila.querySelector('span') as HTMLElement;
+			expect(nombre.className).not.toMatch(/hyphens-auto/);
+			expect(nombre.className).toMatch(/break-words/);
+			expect(nombre.className).not.toMatch(/overflow-wrap:anywhere/);
+		}
+	});
+
 	it('cada boton de ejercicio lleva id="ej-{id}" estable y unico', () => {
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
@@ -145,7 +165,7 @@ describe('Biblioteca - fuera del plan', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(botonesCon('No incluido en tu plan: requiere barra o anclaje').length).toBe(6);
+			expect(botonesCon('Fuera de tu plan: requiere barra o anclaje').length).toBe(6);
 		});
 	});
 
@@ -155,9 +175,9 @@ describe('Biblioteca - fuera del plan', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(botonesCon('No incluido en tu plan: involucra muñecas').length).toBeGreaterThan(0);
+			expect(botonesCon('Fuera de tu plan: involucra muñecas').length).toBeGreaterThan(0);
 		});
-		expect(botonesCon('No incluido en tu plan: requiere barra o anclaje')).toHaveLength(0);
+		expect(botonesCon('Fuera de tu plan: requiere barra o anclaje')).toHaveLength(0);
 	});
 });
 
@@ -172,7 +192,7 @@ describe('Biblioteca: segunda línea de la fila', () => {
 		const boton = document.getElementById(`ej-${ejercicioId}`);
 		expect(boton, `botón para ${ejercicioId} presente`).not.toBeNull();
 		const lineas = boton?.querySelectorAll('span');
-		expect(lineas?.length, 'nombre y segunda línea presentes').toBe(2);
+		expect(lineas?.length, 'nombre y segunda línea presentes').toBeGreaterThanOrEqual(2);
 		return normalizar(lineas?.[1]?.textContent);
 	}
 
@@ -205,13 +225,13 @@ describe('Biblioteca: segunda línea de la fila', () => {
 
 		const segundoId = (ejercicioCatalogo[1] as { id: string }).id;
 		await vi.waitFor(() => {
-			expect(segundaLinea(primerEjercicio.id)).toContain('en pausa por dolor');
+			expect(segundaLinea(primerEjercicio.id)).toContain('En pausa por dolor');
 		});
-		expect(segundaLinea(primerEjercicio.id)).toBe('Nivel principiante, en pausa por dolor');
-		expect(segundaLinea(segundoId)).toBe('Nivel principiante');
+		expect(segundaLinea(primerEjercicio.id)).toBe('En pausa por dolor, nivel principiante');
+		expect(segundaLinea(segundoId)).toBe('Superada, nivel principiante');
 		const boton = document.getElementById(`ej-${primerEjercicio.id}`);
 		expect(boton?.getAttribute('aria-label')).toBe(
-			'Flexión en pared, nivel principiante, en pausa por dolor'
+			'Flexión en pared, en pausa por dolor, nivel principiante'
 		);
 	});
 
@@ -266,14 +286,88 @@ describe('Biblioteca: figura propia en cada fila', () => {
 
 		const bloqueado = document.getElementById(`ej-${primerEjercicio.id}`);
 		await vi.waitFor(() => {
-			expect(bloqueado?.textContent).toContain('en pausa por dolor');
+			expect(bloqueado?.textContent).toContain('En pausa por dolor');
 		});
 		const otro = document.getElementById(`ej-${(ejercicioCatalogo[1] as { id: string }).id}`);
 		expect(bloqueado?.querySelector('svg')?.outerHTML).not.toBe(
 			otro?.querySelector('svg')?.outerHTML,
 		);
 		expect(bloqueado?.getAttribute('aria-label')).toBe(
-			'Flexión en pared, nivel principiante, en pausa por dolor',
+			'Flexión en pared, en pausa por dolor, nivel principiante',
+		);
+	});
+});
+
+describe('Biblioteca: relación del ejercicio con la persona', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function fila(id: string): HTMLButtonElement {
+		const boton = document.getElementById(`ej-${id}`);
+		expect(boton, `fila para ${id}`).not.toBeNull();
+		return boton as HTMLButtonElement;
+	}
+
+	function segundaLinea(id: string): string {
+		return (fila(id).querySelectorAll('span')[1]?.textContent ?? '')
+			.replace(/\s+/g, ' ')
+			.trim();
+	}
+
+	beforeEach(async () => {
+		document.body.innerHTML = '';
+		popularCatalogo(catalogoRaw);
+		await Promise.all(db.tables.map((t) => t.clear()));
+	});
+
+	afterEach(async () => {
+		if (instancia) unmount(instancia);
+		await Promise.all(db.tables.map((t) => t.clear()));
+	});
+
+	it('con la de rodillas como actual: superada, superada, actual y siguiente', async () => {
+		await guardarPerfil(
+			perfilBase({
+				variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
+			}),
+		);
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(segundaLinea('ej-001-push-h-flexion-pared')).toBe('Superada, nivel principiante');
+		});
+		expect(segundaLinea('ej-002-push-h-flexion-inclinada')).toBe('Superada, nivel principiante');
+		expect(segundaLinea('ej-003-push-h-flexion-rodillas')).toBe('Variante actual, nivel principiante');
+		expect(segundaLinea('ej-004-push-h-flexion-estandar')).toBe('Siguiente variante, nivel intermedio');
+
+		const casos = [
+			['ej-001-push-h-flexion-pared', 'Flexión en pared', 'superada, nivel principiante'],
+			['ej-002-push-h-flexion-inclinada', 'Flexión inclinada en superficie firme', 'superada, nivel principiante'],
+			['ej-003-push-h-flexion-rodillas', 'Flexión de rodillas', 'variante actual, nivel principiante'],
+			['ej-004-push-h-flexion-estandar', 'Flexión estándar', 'siguiente variante, nivel intermedio'],
+		];
+		for (const [id, nombre, visible] of casos) {
+			expect(fila(id).getAttribute('aria-label')).toBe(`${nombre}, ${visible}`);
+		}
+	});
+
+	it('más adelante y extremo de la cadena dicen la relación con la actual', async () => {
+		await guardarPerfil(
+			perfilBase({
+				variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-001-push-h-flexion-pared' },
+			}),
+		);
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(segundaLinea('ej-003-push-h-flexion-rodillas')).toBe(
+				'Más adelante, nivel principiante',
+			);
+		});
+		expect(segundaLinea('ej-004-push-h-flexion-estandar')).toBe('Más adelante, nivel intermedio');
+		expect(fila('ej-003-push-h-flexion-rodillas').getAttribute('aria-label')).toBe(
+			'Flexión de rodillas, más adelante, nivel principiante',
 		);
 	});
 });

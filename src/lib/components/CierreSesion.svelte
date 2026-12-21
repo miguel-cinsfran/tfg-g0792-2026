@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
-	import { guardarEstado, obtenerEstado } from '$lib/db/estado';
+	import { guardarEstado, obtenerEstado, cambiarVarianteActual } from '$lib/db/estado';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { etiquetaTipoSesion } from '$lib/catalogo/etiquetas';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
@@ -13,7 +13,11 @@
 	import { anunciarError } from '$lib/errores/anunciar';
 	import { progresar, retroceder } from '$lib/motor/progresion';
 	import { estadoConRepsObjetivo } from '$lib/motor/progresion-sugerida';
-	import type { SugerenciaProgresion, SugerenciaReps } from '$lib/motor/progresion-sugerida';
+	import type {
+		SugerenciaProgresion,
+		SugerenciaReps,
+		SugerenciaVariante,
+	} from '$lib/motor/progresion-sugerida';
 	import { parametrosDeObjetivo } from '$lib/motor/reglas';
 	import type { Objetivo, SesionCompletada } from '$lib/motor/schema';
 	import type { EstadoSerie } from '$lib/sesion/recorrido';
@@ -98,7 +102,7 @@
 				anunciarAssertive(msg);
 				return;
 			}
-		await guardarEstado(resultado.estado_nuevo);
+		await cambiarVarianteActual(resultado.estado_nuevo);
 		anunciarPolite(M.sesion.anuncioProgresionAplicada(resultado.destino.nombre));
 		sonar(actual.sentido === 'bajar' ? 'listo' : 'logro');
 		avanzarSugerencia();
@@ -109,6 +113,12 @@
 		} finally {
 			aplicandoSugerencia = false;
 		}
+	}
+
+	// La sugerencia ya trae el destino: la pregunta lo nombra sin
+	// recalcular la variante ni leer el catálogo de nuevo.
+	function nombreDestino(sug: SugerenciaVariante): string {
+		return obtenerEjercicio(sug.destino_id)?.nombre ?? '';
 	}
 
 	function rechazarSugerencia(): void {
@@ -179,7 +189,7 @@
 		</Tarima>
 	{/if}
 	<Card>
-		<p class="text-lg font-semibold font-mono tabular-nums text-text-primary mt-2">
+		<p class="text-lg font-semibold font-mono tabular-nums text-text-primary">
 			{M.sesion.duracionCierre(
 				capitalizar(formatearDuracionSesion(completada.duracion_minutos)),
 				hechasSeries,
@@ -187,7 +197,7 @@
 			)}
 		</p>
 
-		<h2 class="font-semibold text-text-primary mt-4">{M.sesion.ejerciciosHechosTitulo}</h2>
+		<h2 class="text-text-primary mt-4">{M.sesion.ejerciciosHechosTitulo}</h2>
 		<ul class="m-0 p-0 list-none flex flex-col gap-1">
 			{#each resumenEjercicios as nombre, i (i)}
 				<li class="text-text-primary">{nombre}</li>
@@ -210,7 +220,7 @@
 
 		{#if vistaPreviaCierre !== null}
 			<div class="mt-4 pt-4 border-t border-border">
-				<h2 class="font-semibold text-text-primary mt-0">{M.sesion.proximaSesionTitulo}</h2>
+				<h2 class="text-text-primary mt-0">{M.sesion.proximaSesionTitulo}</h2>
 				<p class="text-text-primary m-0">
 					{etiquetaTipoSesion(vistaPreviaCierre.tipo)}, {vistaPreviaCierre.plan.length} ejercicios
 				</p>
@@ -238,8 +248,8 @@
 						? M.sesion.sugerenciaRepsBajarPregunta(sug.ejercicio.nombre, sug.valor_actual, sug.nuevo_valor, sug.unidad)
 						: M.sesion.sugerenciaRepsSubirPregunta(sug.ejercicio.nombre, sug.valor_actual, sug.nuevo_valor, sug.unidad)
 					: sug.sentido === 'bajar'
-						? M.sesion.sugerenciaRegresionPregunta(sug.ejercicio.nombre)
-						: M.sesion.sugerenciaProgresionPregunta(sug.ejercicio.nombre)}
+						? M.sesion.sugerenciaRegresionPregunta(sug.ejercicio.nombre, nombreDestino(sug))
+						: M.sesion.sugerenciaProgresionPregunta(sug.ejercicio.nombre, nombreDestino(sug))}
 			</p>
 			{#if errorSugerencia !== null}
 				<p class="text-error mt-2">{errorSugerencia}</p>

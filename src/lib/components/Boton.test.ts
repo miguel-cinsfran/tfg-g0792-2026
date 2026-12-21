@@ -118,6 +118,25 @@ describe('Boton', () => {
 		expect(boton.getAttribute('type')).toBe('button');
 	});
 
+	it('el atributo form asocia el botón con un formulario fuera de él', () => {
+		const form = document.createElement('form');
+		form.id = 'form-datos';
+		document.body.appendChild(form);
+		const onSubmit = vi.fn((e: Event) => e.preventDefault());
+		form.addEventListener('submit', onSubmit);
+		instancia = mount(Boton, {
+			target: document.body,
+			props: { children: snippetTexto('Guardar'), type: 'submit', form: 'form-datos' },
+		});
+		flushSync();
+		const boton = document.body.querySelector('button') as HTMLButtonElement;
+		expect(boton.getAttribute('form')).toBe('form-datos');
+		expect(boton.form).toBe(form);
+		boton.click();
+		expect(onSubmit).toHaveBeenCalledOnce();
+		form.remove();
+	});
+
 	it('con avance muestra flecha derecha envuelta en span', () => {
 		instancia = mount(Boton, {
 			target: document.body,

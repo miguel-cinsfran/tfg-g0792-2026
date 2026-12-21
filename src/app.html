@@ -37,9 +37,22 @@
 			// atributo antes del primer cuadro, igual que el tema.
 			var hayMovimiento = true;
 			try {
-				var quitarAnimaciones = localStorage.getItem('quitar-animaciones') === '1';
+				var preferenciaAnimaciones = localStorage.getItem('animaciones');
+				if (
+					preferenciaAnimaciones !== 'sistema' &&
+					preferenciaAnimaciones !== 'activadas' &&
+					preferenciaAnimaciones !== 'desactivadas'
+				) {
+					preferenciaAnimaciones =
+						localStorage.getItem('quitar-animaciones') === '1' ? 'desactivadas' : 'sistema';
+				}
 				var reduceMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-				hayMovimiento = !quitarAnimaciones && !reduceMovimiento;
+				hayMovimiento =
+					preferenciaAnimaciones === 'activadas'
+						? true
+						: preferenciaAnimaciones === 'desactivadas'
+							? false
+							: !reduceMovimiento;
 			} catch (e) {
 				// Sin storage o sin matchMedia el movimiento queda activo.
 			}

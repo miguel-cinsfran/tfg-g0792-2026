@@ -186,3 +186,27 @@ describe('tramo de la guía', () => {
 		expect(izquierdas[0] + anchos[0] + huecos[0] + anchos[1] + huecos[1] + anchos[2]).toBe(256);
 	});
 });
+
+describe('ancho del dibujo del ícono', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+	});
+
+	it('el svg lleva shrink-0 con clase recibida y sin ella', () => {
+		instancia = mount(Equis, { target: document.body });
+		flushSync();
+		const sinClase = document.body.querySelector('svg');
+		expect(sinClase?.classList.contains('shrink-0')).toBe(true);
+		unmount(instancia);
+
+		document.body.innerHTML = '';
+		instancia = mount(Equis, { target: document.body, props: { clase: 'mi-clase' } });
+		flushSync();
+		const conClase = document.body.querySelector('svg');
+		expect(conClase?.classList.contains('shrink-0')).toBe(true);
+		expect(conClase?.classList.contains('mi-clase')).toBe(true);
+	});
+});

@@ -12,7 +12,7 @@ import {
 	leerAspecto,
 	resolverTemaAspecto
 } from '$lib/aspecto/aspecto';
-import { resolverMovimiento } from '$lib/aspecto/movimiento';
+import { leerAnimaciones, resolverMovimiento } from '$lib/aspecto/movimiento';
 
 const html = readFileSync('src/app.html', 'utf-8');
 
@@ -114,13 +114,15 @@ describe('color de theme-color del script previo al dibujo', () => {
 });
 
 // El atributo decide el CSS desde el primer cuadro: el script no puede
-// importar el módulo, así que se comprueba que coincide con resolverMovimiento.
+// importar el módulo, así que se comprueba que coincide con resolverMovimiento
+// para las tres opciones y para la clave vieja.
 describe('movimiento del script previo al dibujo de app.html', () => {
 	const matchMediaOriginal = window.matchMedia;
 
-	function estadoMovimiento(quitar: boolean, reduce: boolean): string {
+	function estadoMovimiento(preferencia: string | null, reduce: boolean, vieja: boolean): string {
 		localStorage.clear();
-		if (quitar) localStorage.setItem('quitar-animaciones', '1');
+		if (preferencia !== null) localStorage.setItem('animaciones', preferencia);
+		if (vieja) localStorage.setItem('quitar-animaciones', '1');
 		window.matchMedia = ((consulta: string) => ({
 			matches: consulta.includes('prefers-reduced-motion') ? reduce : false,
 			media: consulta,
@@ -131,7 +133,7 @@ describe('movimiento del script previo al dibujo de app.html', () => {
 		document.documentElement.removeAttribute('data-movimiento');
 		new Function(guion)();
 		const puesto = document.documentElement.getAttribute('data-movimiento');
-		const esperado = resolverMovimiento(quitar, reduce) ? 'activo' : 'quieto';
+		const esperado = resolverMovimiento(leerAnimaciones(), reduce) ? 'activo' : 'quieto';
 		return `${puesto}|${esperado}`;
 	}
 
@@ -139,15 +141,19 @@ describe('movimiento del script previo al dibujo de app.html', () => {
 		window.matchMedia = matchMediaOriginal;
 	});
 
-	for (const [quitar, reduce] of [
-		[false, false],
-		[true, false],
-		[false, true],
-		[true, true]
+	for (const [preferencia, reduce, vieja] of [
+		['sistema', false, false],
+		['sistema', true, false],
+		['activadas', false, false],
+		['activadas', true, false],
+		['desactivadas', false, false],
+		['desactivadas', true, false],
+		[null, false, true],
+		[null, true, true],
+		['sistema', false, true]
 	] as const) {
-		it(`pone "${resolverMovimiento(quitar, reduce) ? 'activo' : 'quieto'}" con preferencia ${quitar} y teléfono ${reduce}`, () => {
-			const [puesto, esperado] = estadoMovimiento(quitar, reduce).split('|');
-			expect(esperado).toBe(resolverMovimiento(quitar, reduce) ? 'activo' : 'quieto');
+		it(`pone ${resolverMovimiento(preferencia ?? (vieja ? 'desactivadas' : 'sistema'), reduce) ? 'activo' : 'quieto'} con ${preferencia ?? 'sin clave nueva'}, teléfono ${reduce} y clave vieja ${vieja}`, () => {
+			const [puesto, esperado] = estadoMovimiento(preferencia, reduce, vieja).split('|');
 			expect(puesto).toBe(esperado);
 		});
 	}

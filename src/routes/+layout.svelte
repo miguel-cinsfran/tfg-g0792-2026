@@ -13,14 +13,20 @@
 	import { M } from '$lib/mensajes/ui';
 	import { sonar } from '$lib/sonido/reproducir';
 	import { reproducirFondo, pausar as pausarMusica, reanudar as reanudarMusica } from '$lib/sonido/musica';
+	import { mesa } from '$lib/sonido/mesa';
 	import { aplicarAlEntrarSesion, aplicarAlSalirSesion, transicionSesion } from '$lib/pantalla/despierta';
 	import { aplicarPreferenciaAspecto, iniciarEscuchaSistema } from '$lib/aspecto/aspecto';
 	import { aplicarMovimiento, hayMovimiento, iniciarEscuchaMovimiento } from '$lib/aspecto/movimiento';
-	import { esRutaConBarraDePestanas } from '$lib/a11y/barra-pestanas';
+	import {
+		RAICES_PESTANAS,
+		esRaizDePestana,
+		esRutaConBarraDePestanas,
+	} from '$lib/a11y/barra-pestanas';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { decidirAccionAtras, PLAZO_DOBLE_ATRAS_MS } from '$lib/navegacion/atras-telefono';
 	import { obtenerVolver } from '$lib/navegacion/atras-pantalla';
 	import { decidirTransicion, consumirMarcaVolver } from '$lib/navegacion/transicion';
+	import Boton from '$lib/components/Boton.svelte';
 	import Casa from '$lib/components/iconos/Casa.svelte';
 	import Persona from '$lib/components/iconos/Persona.svelte';
 	import GraficoBarras from '$lib/components/iconos/GraficoBarras.svelte';
@@ -37,6 +43,7 @@
 	let detenerEscuchaAspecto: (() => void) | null = null;
 	let detenerEscuchaMovimiento: (() => void) | null = null;
 	let detenerCapturaGlobal: (() => void) | null = null;
+	let desmontado = false;
 
 	// Traemos a la vista cada focusin porque el WebView no scrollea solo
 	// con TalkBack. 'nearest' es idempotente y respeta el scroll-padding
@@ -92,17 +99,18 @@
 	async function registrarAtrasDelSistema() {
 		if (!Capacitor.isNativePlatform()) return;
 		const { App } = await import('@capacitor/app');
+		if (desmontado) return;
 		void App.addListener('backButton', ({ canGoBack }) => {
 			const ev = new CustomEvent('volveratras', { cancelable: true });
 			window.dispatchEvent(ev);
 			if (ev.defaultPrevented) return;
 			const ruta = page.url.pathname;
-			const esPestana = esRutaConBarraDePestanas(ruta);
+			const raizPestana = esRaizDePestana(ruta);
 			const esInicio = ruta === '/';
-			// Solo las rutas sin pestañas miran el registro: con barra
-			// el teléfono siempre va a Inicio o minimiza.
-			const volver = esPestana ? null : obtenerVolver();
-			const accion = decidirAccionAtras(ruta, dobleAtrasArmado, esPestana, esInicio, volver !== null);
+			// Solo en la raíz de una pestaña se va a Inicio o se arma el
+			// doble atrás; en una sub-ruta manda el Atrás registrado.
+			const volver = raizPestana ? null : obtenerVolver();
+			const accion = decidirAccionAtras(ruta, dobleAtrasArmado, raizPestana, esInicio, volver !== null);
 			if (accion.tipo === 'volver-pantalla') {
 				volver?.();
 				return;
@@ -135,32 +143,47 @@
 		});
 	}
 
-	// Pausar/reanudar música al pasar a background/volver.
+	// Al pasar a segundo plano calla la música y duerme la mesa; al volver
+	// las dos despiertan.
 	async function registrarPausaMusica() {
 		if (!Capacitor.isNativePlatform()) return;
 		const { App } = await import('@capacitor/app');
+		if (desmontado) return;
 		const handle = await App.addListener('appStateChange', ({ isActive }) => {
-			if (isActive) reanudarMusica();
-			else pausarMusica();
+			if (isActive) {
+				reanudarMusica();
+				mesa.despertar();
+			} else {
+				pausarMusica();
+				mesa.dormir();
+			}
 		});
-		appStateListener = handle;
+		if (desmontado) void handle.remove();
+		else appStateListener = handle;
 	}
 
 	onMount(async () => {
 		detenerCapturaGlobal = instalarCapturaGlobal();
 		sonar('inicio-app');
-
-		await limpiarServiceWorkerNativo();
-
-		await prepararArranque();
-
-		await registrarAtrasDelSistema();
-		await registrarPausaMusica();
-
 		document.addEventListener('focusin', onFocusIn);
+
+		for (const paso of [
+			limpiarServiceWorkerNativo,
+			prepararArranque,
+			registrarAtrasDelSistema,
+			registrarPausaMusica,
+		]) {
+			if (desmontado) return;
+			try {
+				await paso();
+			} catch (e) {
+				guardarError(e);
+			}
+		}
 	});
 
 	onDestroy(() => {
+		desmontado = true;
 		detenerCapturaGlobal?.();
 		document.removeEventListener('focusin', onFocusIn);
 		detenerEscuchaAspecto?.();
@@ -207,12 +230,23 @@
 	// dibuja maciza para distinguirse por la forma, no solo por color.
 	type IconoPestana = Component<{ tamano?: string; clase?: string; relleno?: boolean }>;
 
-	const tabs = [
-		{ href: '/', label: M.navegacion.inicio, Icono: Casa },
-		{ href: '/biblioteca', label: M.navegacion.ejercicios, Icono: Persona },
-		{ href: '/progreso', label: M.navegacion.progreso, Icono: GraficoBarras },
-		{ href: '/perfil', label: M.navegacion.perfil, Icono: CirculoUsuario }
-	] as const satisfies ReadonlyArray<{ href: string; label: string; Icono: IconoPestana }>;
+	const ICONOS_PESTANA = {
+		'/': Casa,
+		'/biblioteca': Persona,
+		'/progreso': GraficoBarras,
+		'/perfil': CirculoUsuario
+	} as const satisfies Record<(typeof RAICES_PESTANAS)[number], IconoPestana>;
+	const ETIQUETAS_PESTANA = {
+		'/': M.navegacion.inicio,
+		'/biblioteca': M.navegacion.ejercicios,
+		'/progreso': M.navegacion.progreso,
+		'/perfil': M.navegacion.perfil
+	} as const satisfies Record<(typeof RAICES_PESTANAS)[number], string>;
+	const tabs = RAICES_PESTANAS.map((href) => ({
+		href,
+		label: ETIQUETAS_PESTANA[href],
+		Icono: ICONOS_PESTANA[href]
+	}));
 
 	let currentPath = $derived(page.url.pathname);
 	// La pantalla encendida actúa solo en /sesion: al entrar se pide
@@ -286,7 +320,7 @@
 			{mensajePara(data.error)}
 		</div>
 		<p>{mensajePara(data.error)}</p>
-		<button onclick={() => location.reload()}>{M.navegacion.botonReintentar}</button>
+		<Boton silencioso onclick={() => location.reload()}>{M.navegacion.botonReintentar}</Boton>
 	</main>
 {:else}
 	<div id="live-polite" aria-live="polite" aria-atomic="true" class="sr-only"></div>
@@ -336,13 +370,13 @@
 								sonar('cambio-pestania');
 								void goto(resolve(tab.href));
 							}}
-							class="flex flex-col items-center justify-center gap-1 w-full px-2 py-2 min-h-12 text-center no-underline border-t-4 transition-colors hover:text-acento active:text-acento text-xs {activo ? 'text-acento font-bold border-acento pestana-activa' : 'text-text-secondary border-transparent'}"
+							class="flex flex-col items-center justify-center gap-1 w-full px-[2px] py-2 min-h-12 text-center no-underline border-t-4 transition-colors hover:text-acento active:text-acento text-[0.875rem] hyphens-auto {activo ? 'text-acento font-bold border-acento pestana-activa' : 'text-text-secondary border-transparent'}"
 						>
 							<tab.Icono tamano="2em" relleno={activo} />
 							<!-- El nombre accesible completo va en el aria-label del botón;
-							     la etiqueta visible pasa de renglon con el texto agrandado
-							     en vez de recortarse. -->
-						<span class="block max-w-full text-center [overflow-wrap:anywhere]">{tab.label}</span>
+							     la etiqueta visible se parte por sílabas con la letra
+							     agrandada en vez de recortarse. -->
+						<span class="block max-w-full text-center">{tab.label}</span>
 						</button>
 					</li>
 				{/each}

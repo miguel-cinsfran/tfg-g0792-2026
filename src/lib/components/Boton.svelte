@@ -15,6 +15,7 @@
 		enLinea = false,
 		etiqueta,
 		id,
+		form,
 	}: {
 		children: Snippet;
 		onclick?: () => void;
@@ -35,6 +36,8 @@
 		etiqueta?: string;
 		// Id para mover el foco programaticamente (ej. tras "No puedo").
 		id?: string;
+		// Id del form que se envía con este botón, aunque esté fuera de él.
+		form?: string;
 	} = $props();
 
 	// `disabled` saca al botón del arbol de accesibilidad y le tira el foco;
@@ -62,7 +65,7 @@
 	);
 </script>
 
-<button {type} {id} onclick={(event) => handleClick(event)} aria-disabled={deshabilitado || undefined} aria-label={etiqueta} class={clases}>
+<button {type} {id} {form} onclick={(event) => handleClick(event)} aria-disabled={deshabilitado || undefined} aria-label={etiqueta} class={clases}>
 	{#if avance}
 		<span class="inline-flex items-center justify-center gap-2">
 			{@render children()}

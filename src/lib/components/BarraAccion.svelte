@@ -65,11 +65,11 @@
 
 <div
 	bind:clientHeight={altoBarra}
-	class="fixed bottom-0 left-0 right-0 z-10 bg-surface border-t {conContenidoDebajo ? 'border-t-border-strong' : 'border-border'} pb-[env(safe-area-inset-bottom)] [@media(max-height:640px)]:static"
+	class="fixed bottom-0 left-0 right-0 z-10 bg-surface border-t {conContenidoDebajo ? 'border-t-border-strong' : 'border-border'} pb-[env(safe-area-inset-bottom)] [@media(max-height:640px)]:static [@media(max-height:640px)]:mt-4"
 	role="region"
 	aria-label={M.componentes.barraAccion.accionesPantalla}
 >
-	<div class="mx-auto max-w-lg px-4 py-3 flex flex-col gap-2 sm:flex-row sm:gap-3">
+	<div class="mx-auto max-w-lg px-4 py-3 flex flex-col gap-2 sm:flex-row sm:gap-3 [@media(max-height:640px)]:px-0">
 	<div class="flex-1">
 		{@render primaria()}
 	</div>

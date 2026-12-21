@@ -108,8 +108,10 @@
 		</Boton>
 		<!-- Sin aria-live acá: el anuncio sale por la región global via anunciarPolite.
 		     El valor mide a lo sumo 1.875rem y cede con la letra agrandada;
-		     el wbr deja partir "100%" solo entre el número y el signo. -->
-		<span data-valor class="valor max-w-full min-w-0 shrink font-bold tabular-nums font-mono text-text-primary text-center [overflow-wrap:anywhere]" aria-hidden={unidad === 'porcentaje' ? 'true' : undefined}>{#if unidad === 'porcentaje'}{valor}<wbr />%{:else}{valor}{/if}</span>
+		     reserva tres cifras (cuatro con el signo) para que los botones
+		     no se muevan al pasar de 9 a 10. El wbr deja partir "100%"
+		     solo entre el número y el signo. -->
+		<span data-valor class="valor {unidad === 'porcentaje' ? 'valor-porcentaje' : ''} max-w-full min-w-0 shrink font-bold tabular-nums font-mono text-text-primary text-center [overflow-wrap:anywhere]" aria-hidden={unidad === 'porcentaje' ? 'true' : undefined}>{#if unidad === 'porcentaje'}{valor}<wbr />%{:else}{valor}{/if}</span>
 		{#if unidad === 'porcentaje'}<span class="sr-only">{valor}%</span>{/if}
 		<Boton
 			variante="secundario"
@@ -128,5 +130,10 @@
 	.valor {
 		font-size: min(1.875rem, 12vw);
 		line-height: 2rem;
+		min-width: 3ch;
+	}
+
+	.valor-porcentaje {
+		min-width: 4ch;
 	}
 </style>

@@ -127,6 +127,21 @@ describe('ControlPiloto', () => {
 		expect(textoAccesible()).toBe(`${M.sesion.botonReanudarPiloto} Repetición 1 de 10`);
 	});
 
+	it('en ritmo el número es grande, el total va a su lado y el lector oye lo mismo', () => {
+		piloto.estado = { accion: 'ritmo', repeticion: 3, total: 6, enPausa: false, ciclo: 1 };
+		instancia = mount(ControlPiloto, { target: document.body });
+		flushSync();
+
+		const numero = document.querySelector('.repeticion-numero') as HTMLElement;
+		expect(numero.textContent?.trim()).toBe('3');
+		expect(numero.className).toContain('text-[5.5rem]');
+		const visible = numero.closest('[aria-hidden="true"]') as HTMLElement;
+		expect(visible.textContent?.replace(/\s+/g, ' ').trim()).toBe('Repetición 3 de 6');
+		expect(document.querySelector('.sr-only')?.textContent?.replace(/\s+/g, ' ').trim())
+			.toBe('Repetición 3 de 6');
+		expect(textoAccesible()).toBe(M.sesion.botonPausar);
+	});
+
 	it('el anillo muestra la etiqueta sobre el reloj en minutos y segundos', () => {
 		piloto.estado = { accion: 'preparar', restantes: 15, duracion: 15, enPausa: false, ciclo: 1 };
 		instancia = mount(ControlPiloto, { target: document.body });

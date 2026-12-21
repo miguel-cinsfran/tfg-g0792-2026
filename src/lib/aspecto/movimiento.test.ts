@@ -3,11 +3,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
 	aplicarMovimiento,
-	guardarQuitarAnimaciones,
+	guardarAnimaciones,
 	hayMovimiento,
 	iniciarEscuchaMovimiento,
-	leerQuitarAnimaciones,
+	leerAnimaciones,
 	resolverMovimiento,
+	CLAVE_ANIMACIONES,
 	CLAVE_QUITAR_ANIMACIONES
 } from './movimiento';
 
@@ -58,33 +59,60 @@ describe('movimiento', () => {
 	});
 
 	it('sin preferencia y con el sistema sin reducir hay movimiento', () => {
-		expect(leerQuitarAnimaciones()).toBe(false);
-		expect(resolverMovimiento(false, false)).toBe(true);
+		expect(leerAnimaciones()).toBe('sistema');
+		expect(resolverMovimiento('sistema', false)).toBe(true);
 		expect(hayMovimiento()).toBe(true);
 		aplicarMovimiento();
 		expect(atributo()).toBe('activo');
 	});
 
-	it('con la preferencia guardada no hay movimiento', () => {
-		guardarQuitarAnimaciones(true);
-		expect(localStorage.getItem(CLAVE_QUITAR_ANIMACIONES)).toBe('1');
-		expect(leerQuitarAnimaciones()).toBe(true);
-		expect(resolverMovimiento(true, false)).toBe(false);
+	it('con "desactivadas" no hay movimiento aunque el sistema no reduzca', () => {
+		guardarAnimaciones('desactivadas');
+		expect(localStorage.getItem(CLAVE_ANIMACIONES)).toBe('desactivadas');
+		expect(resolverMovimiento('desactivadas', false)).toBe(false);
 		expect(hayMovimiento()).toBe(false);
 		aplicarMovimiento();
 		expect(atributo()).toBe('quieto');
 	});
 
-	it('con el sistema reduciendo no hay movimiento aunque la preferencia este apagada', () => {
+	it('con el teléfono reduciendo y activadas, hay movimiento', () => {
 		sistemaReduce = true;
 		instalarMatchMedia();
-		expect(resolverMovimiento(false, true)).toBe(false);
+		guardarAnimaciones('activadas');
+		expect(resolverMovimiento('activadas', true)).toBe(true);
+		expect(hayMovimiento()).toBe(true);
+		aplicarMovimiento();
+		expect(atributo()).toBe('activo');
+	});
+
+	it('con "sistema" y el teléfono reduciendo no hay movimiento', () => {
+		sistemaReduce = true;
+		instalarMatchMedia();
+		guardarAnimaciones('sistema');
+		expect(resolverMovimiento('sistema', true)).toBe(false);
 		expect(hayMovimiento()).toBe(false);
 		aplicarMovimiento();
 		expect(atributo()).toBe('quieto');
 	});
 
-	it('un cambio del sistema se refleja sin recargar', () => {
+	it('la clave vieja "quitar-animaciones" en 1 se lee como "desactivadas"', () => {
+		localStorage.setItem(CLAVE_QUITAR_ANIMACIONES, '1');
+		expect(leerAnimaciones()).toBe('desactivadas');
+		expect(hayMovimiento()).toBe(false);
+		aplicarMovimiento();
+		expect(atributo()).toBe('quieto');
+	});
+
+	it('con quitar-animaciones en 1 y después sistema elegido, sin reducción del teléfono, hay movimiento', () => {
+		localStorage.setItem(CLAVE_QUITAR_ANIMACIONES, '1');
+		guardarAnimaciones('sistema');
+		expect(leerAnimaciones()).toBe('sistema');
+		expect(hayMovimiento()).toBe(true);
+		aplicarMovimiento();
+		expect(atributo()).toBe('activo');
+	});
+
+	it('un cambio del sistema se refleja sin recargar mientras la opción es "sistema"', () => {
 		aplicarMovimiento();
 		expect(atributo()).toBe('activo');
 		const detener = iniciarEscuchaMovimiento();
@@ -99,12 +127,22 @@ describe('movimiento', () => {
 		expect(atributo()).toBe('activo');
 	});
 
-	it('desactivar la preferencia devuelve el movimiento sin recargar', () => {
-		guardarQuitarAnimaciones(true);
+	it('un cambio del sistema no quita el movimiento con "activadas"', () => {
+		guardarAnimaciones('activadas');
+		aplicarMovimiento();
+		const detener = iniciarEscuchaMovimiento();
+
+		cambiarSistema(true);
+		expect(atributo()).toBe('activo');
+		detener();
+	});
+
+	it('elegir "sistema" devuelve el movimiento sin recargar', () => {
+		guardarAnimaciones('desactivadas');
 		aplicarMovimiento();
 		expect(atributo()).toBe('quieto');
 
-		guardarQuitarAnimaciones(false);
+		guardarAnimaciones('sistema');
 		aplicarMovimiento();
 		expect(atributo()).toBe('activo');
 		expect(hayMovimiento()).toBe(true);

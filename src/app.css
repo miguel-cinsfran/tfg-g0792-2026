@@ -28,6 +28,9 @@
 	/* Tarima salvia, el lugar donde se entrena. */
 	--color-tarima: #cad7c5;
 
+	/* Anteojos del personaje: oscuros en los tres temas. */
+	--color-lente: #141414;
+
 	/* Lapacho, para lo que ya se logró (racha, sesión completada,
 	   semana completa). */
 	--color-logro: #8e2a63;
@@ -90,6 +93,7 @@
 	--color-accion-borde: #cad7c5;
 
 	--color-tarima: #2f3b2b;
+	--color-lente: #141414;
 
 	--color-logro: #f0a6cc;
 
@@ -125,6 +129,7 @@
 	--color-accion-borde: #ffd60a;
 
 	--color-tarima: #1a1a1a;
+	--color-lente: #000000;
 
 	--color-logro: #f2f2f2;
 
@@ -138,6 +143,9 @@
 
 	--color-icono-fondo: transparent;
 
+	/* text-sm acompaña a la letra base agrandada de este tema. */
+	--text-sm: 1rem;
+
 	color-scheme: dark;
 }
 
@@ -148,6 +156,14 @@
 :root[data-tema="contraste"] button,
 :root[data-tema="contraste"] .fila-configuracion {
 	font-weight: 700;
+}
+/* La negrita de los botones de alto contraste llega a la segunda línea
+   de las filas y la confunde con la etiqueta. */
+.fila-configuracion .text-text-secondary,
+.divide-y > li > button .text-text-secondary,
+:root[data-tema="contraste"] .fila-configuracion .text-text-secondary,
+:root[data-tema="contraste"] .divide-y > li > button .text-text-secondary {
+	font-weight: 400;
 }
 
 /* Dentro del boton primario la mancha se confunde con el relleno:
@@ -291,9 +307,15 @@ button.bg-accion {
 		hyphens: manual;
 		overflow-wrap: break-word;
 	}
+	/* El último renglón de párrafos y listas no se queda con una palabra
+	   sola cuando se puede partir de otro modo. */
 	p {
 		margin-block-end: 0.75rem;
 		overflow-wrap: break-word;
+		text-wrap: pretty;
+	}
+	li {
+		text-wrap: pretty;
 	}
 
 	/* Controles de formulario: oscuros, con limite >= 3:1 y target de 48px */
@@ -306,7 +328,7 @@ button.bg-accion {
 		padding: 0.625rem 0.75rem;
 		background-color: var(--color-surface-alt);
 		border: 1px solid var(--color-border-strong);
-		border-radius: 0.5rem;
+		border-radius: var(--radius-lg);
 	}
 	input[type='checkbox'],
 	input[type='radio'] {
@@ -405,9 +427,9 @@ html[data-sentido-transicion='atras']::view-transition-new(root) {
 	animation: pulso-pestania var(--duracion-media) var(--curva-respuesta);
 }
 
-/* Desplegable estandar: chevron indicador a la derecha, apunta a la
-   derecha cerrado y hacia abajo abierto. Reemplaza el triangulo nativo.
-   Absoluto para no alterar el layout inline del summary. */
+/* Desplegable estandar: chevron a la derecha, abajo cerrado y arriba
+   abierto. ChevronDerecha queda para lo que abre otra pantalla. Reemplaza
+   el triangulo nativo; absoluto para no alterar el layout del summary. */
 details.desplegable > summary {
 	position: relative;
 	padding-right: 2.25rem;
@@ -423,15 +445,15 @@ details.desplegable > summary::after {
 	top: 50%;
 	width: 0.5rem;
 	height: 0.5rem;
-	margin-top: -0.3125rem;
+	margin-top: -0.4375rem;
 	border-right: 2px solid var(--color-acento);
 	border-bottom: 2px solid var(--color-acento);
-	transform: rotate(-45deg);
+	transform: rotate(45deg);
 	transition: transform var(--duracion-toque) var(--curva-respuesta);
 }
 details.desplegable[open] > summary::after {
-	transform: rotate(45deg);
-	margin-top: -0.4375rem;
+	transform: rotate(-135deg);
+	margin-top: -0.3125rem;
 }
 
 /* Ocultar visualmente pero mantener para lectores de pantalla */
@@ -480,7 +502,7 @@ details.desplegable[open] > summary::after {
 	padding: 0.75rem 1rem;
 	background-color: var(--color-surface-alt);
 	border: 1px solid var(--color-border-strong);
-	border-radius: 0.5rem;
+	border-radius: var(--radius-lg);
 	color: var(--color-text-primary);
 	font-weight: 500;
 	text-align: left;
@@ -567,7 +589,7 @@ input[type="file"]::file-selector-button {
 	padding: 0.5rem 1rem;
 	background-color: var(--color-surface-alt);
 	border: 1px solid var(--color-border-strong);
-	border-radius: 0.5rem;
+	border-radius: var(--radius-lg);
 	color: var(--color-text-primary);
 	font: inherit;
 	font-weight: 500;
@@ -582,7 +604,7 @@ input[type="file"]::file-selector-button {
 details.desplegable-fila {
 	background-color: var(--color-surface-alt);
 	border: 1px solid var(--color-border-strong);
-	border-radius: 0.5rem;
+	border-radius: var(--radius-lg);
 }
 details.desplegable-fila > summary {
 	display: flex;

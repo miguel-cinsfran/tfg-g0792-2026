@@ -11,18 +11,21 @@ import 'fake-indexeddb/auto';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaInicio from './+page.svelte';
 import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
+import { CALI_REPOSO_ID } from '$lib/figuras/poses-cali';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { M } from '$lib/mensajes/ui';
 import type { SesionEnCursoGuardada } from '$lib/db/db';
-import type { EjercicioPlanificado, SesionCompletada } from '$lib/motor/schema';
+import type { EjercicioPlanificado, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
 
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as unknown,
 	historial: [] as SesionCompletada[],
+	estados: [] as EstadoEjercicio[],
 	sesionEnCurso: null as SesionEnCursoGuardada | null,
 	plan: [] as EjercicioPlanificado[],
+	duracionEstimadaSeg: 1318,
 	obtenerSesionEnCursoMock: vi.fn(),
 	gotoMock: vi.fn(),
 	anunciarPoliteMock: vi.fn(),
@@ -55,7 +58,7 @@ vi.mock('$lib/db/perfil', () => ({
 }));
 
 vi.mock('$lib/db/estado', () => ({
-	obtenerEstadosTodos: () => Promise.resolve([]),
+	obtenerEstadosTodos: () => Promise.resolve(estadoMock.estados),
 	marcarResuelto: () => Promise.resolve(),
 	reprogramarRevision: () => Promise.resolve(),
 	PREFIJO_RAZON_DOLOR: 'Dolor en ',
@@ -70,18 +73,25 @@ vi.mock('$lib/db/sesion-en-curso', () => ({
 	obtenerSesionEnCurso: (...args: unknown[]) => estadoMock.obtenerSesionEnCursoMock(...args),
 }));
 
-vi.mock('$lib/motor/vista-previa', () => ({
-	obtenerVistaPrevia: () => ({
-		tipo: 'FULL_BODY',
-		plan: estadoMock.plan,
-		patrones_sin_pool: [],
-		patrones_fuera_del_plan: [],
-		decisiones: [],
-	}),
-}));
+vi.mock('$lib/motor/vista-previa', async (importOriginal) => {
+	const mod = await importOriginal<typeof import('$lib/motor/vista-previa')>();
+	return {
+		...mod,
+		obtenerVistaPrevia: () => ({
+			tipo: 'FULL_BODY',
+			plan: estadoMock.plan,
+			patrones_sin_pool: [],
+			patrones_fuera_del_plan: [],
+			decisiones: [],
+			duracionEstimadaSeg: estadoMock.duracionEstimadaSeg,
+		}),
+	};
+});
 
 beforeEach(() => {
 	estadoMock.plan = [];
+	estadoMock.duracionEstimadaSeg = 1318;
+	localStorage.setItem('quitar-animaciones', '1');
 });
 
 describe('Inicio sin anuncio de llegada', () => {
@@ -235,18 +245,16 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 
 	// Cada figura se identifica por su dibujo: comparar los dibujos en orden
 	// detecta tanto una figura que falta como un cambio de orden.
-	function dibujosReferencia(ids: string[]): string[] {
-		return ids.map((id) => {
-			const referencia = mount(FiguraEjercicio, {
-				target: document.body,
-				props: { id, panel: true, tamano: '3rem', clase: 'flex-1 min-w-0 max-w-[6.5rem]' },
-			});
-			flushSync();
-			const dibujo = document.querySelector('svg')!.innerHTML;
-			unmount(referencia);
-			document.body.innerHTML = '';
-			return dibujo;
+	function dibujoReferencia(id: string, props: Record<string, unknown>): string {
+		const referencia = mount(FiguraEjercicio, {
+			target: document.body,
+			props: { id, ...props },
 		});
+		flushSync();
+		const dibujo = document.querySelector('svg')!.innerHTML;
+		unmount(referencia);
+		document.body.innerHTML = '';
+		return dibujo;
 	}
 
 	function slot(ejercicio_id: string): EjercicioPlanificado {
@@ -272,45 +280,40 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 		if (instancia) unmount(instancia);
 	});
 
-	it('las figuras van en la tarima, en el orden de la lista numerada', async () => {
+	it('la lista numerada lleva la figura chica a la izquierda de cada nombre', async () => {
 		const ids = [
 			'ej-001-push-h-flexion-pared',
 			'ej-002-push-h-flexion-inclinada',
 			'ej-003-push-h-flexion-rodillas',
 		];
 		estadoMock.plan = ids.map(slot);
+		const esperados = ids.map((id) =>
+			dibujoReferencia(id, { tamano: '3rem', clase: 'max-w-full h-auto shrink-0' }));
+		const esperadoGrande = dibujoReferencia(ids[0]!, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
 		instancia = mount(PaginaInicio, { target: document.body });
 		flushSync();
 
-		const tarima = await vi.waitFor(() => {
-			const t = document.querySelector('[style*="--figura-fondo"]');
-			expect(t).not.toBeNull();
-			return t as HTMLElement;
+		const lista = await vi.waitFor(() => {
+			const l = document.querySelector('ol');
+			expect(l).not.toBeNull();
+			return l as HTMLElement;
 		});
-		const lista = document.querySelector('ol');
-		expect(lista).not.toBeNull();
-		expect(lista?.className).toBe('');
-		const nombres = Array.from(lista!.querySelectorAll('li')).map((li) => li.textContent?.trim());
+		const filas = Array.from(lista.querySelectorAll('li'));
+		const nombres = filas.map((li) => li.textContent?.trim());
 		expect(nombres).toEqual([
 			'Flexión en pared',
 			'Flexión inclinada en superficie firme',
 			'Flexión de rodillas',
 		]);
-		const dibujos = Array.from(tarima.querySelectorAll('svg'));
-		expect(dibujos).toHaveLength(3);
-		expect(tarima.querySelectorAll('li')).toHaveLength(0);
-		expect(lista!.querySelectorAll('svg')).toHaveLength(0);
-		const fila = dibujos[0]!.parentElement as HTMLElement;
-		expect(['items-end', 'justify-around', 'gap-1'].every((c) => fila.classList.contains(c))).toBe(true);
-		expect(
-			dibujos.every((f) => ['flex-1', 'min-w-0', 'max-w-[7rem]', 'h-auto'].every((c) => f.classList.contains(c)))
-		).toBe(true);
-		const esperados = dibujosReferencia(ids);
-		expect(dibujos.map((f) => f.innerHTML)).toEqual(esperados);
+		expect(filas.map((li) => li.querySelector('svg')!.innerHTML)).toEqual(esperados);
+		const tarima = document.querySelector('[style*="--figura-fondo"]')!;
+		expect(tarima.querySelectorAll('svg')).toHaveLength(1);
+		expect(tarima.querySelector('svg')!.innerHTML).toBe(esperadoGrande);
 	});
 
-	it('un plan de uno muestra una figura y un solo nombre', async () => {
-		estadoMock.plan = [slot('ej-004-push-h-flexion-estandar')];
+	it('un plan de uno muestra una figura en la tarima y un solo nombre en la lista', async () => {
+		const id = 'ej-004-push-h-flexion-estandar';
+		estadoMock.plan = [slot(id)];
 		instancia = mount(PaginaInicio, { target: document.body });
 		flushSync();
 
@@ -320,9 +323,242 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 			return t as HTMLElement;
 		});
 		expect(tarima.querySelectorAll('svg')).toHaveLength(1);
-		const lista = document.querySelector('ol');
-		expect(Array.from(lista!.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual([
+		const lista = document.querySelector('ol')!;
+		expect(Array.from(lista.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual([
 			'Flexión estándar',
 		]);
+		expect(lista.querySelectorAll('li svg')).toHaveLength(1);
+	});
+});
+
+describe('Inicio - el resumen dice la duración del plan', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase({ duracion_sesion_min: 45 });
+		estadoMock.historial = [];
+		estadoMock.plan = Array.from({ length: 6 }, (_, i) =>
+			slot(`ej-00${i + 1}-push-h-flexion-pared`));
+		estadoMock.duracionEstimadaSeg = 1318;
+		popularCatalogo(catalogoRaw);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	function slot(ejercicio_id: string): EjercicioPlanificado {
+		return {
+			ejercicio_id,
+			series: 2,
+			reps_objetivo: 10,
+			rir_objetivo: 2,
+			descanso_segundos: 60,
+		};
+	}
+
+	it('dice unos 20 minutos por la estimación del plan, no los 45 elegidos', async () => {
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain('unos 20 minutos');
+		});
+		expect(document.body.textContent).not.toContain('unos 45 minutos');
+	});
+
+	it('otra estimación del plan cambia el resumen sin tocar el perfil', async () => {
+		estadoMock.duracionEstimadaSeg = 8 * 60;
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain('unos 10 minutos');
+		});
+		expect(document.body.textContent).not.toContain('unos 45 minutos');
+	});
+});
+
+describe('Inicio - el estado de Cali', () => {
+	let instancia: ReturnType<typeof mount>;
+	const PRIMERO = 'ej-001-push-h-flexion-pared';
+	const EN_CURSO = 'ej-002-push-h-flexion-inclinada';
+
+	function slot(ejercicio_id: string): EjercicioPlanificado {
+		return {
+			ejercicio_id,
+			series: 2,
+			reps_objetivo: 10,
+			rir_objetivo: 2,
+			descanso_segundos: 60,
+		};
+	}
+
+	function dibujoReferencia(id: string, props: Record<string, unknown>): string {
+		const referencia = mount(FiguraEjercicio, {
+			target: document.body,
+			props: { id, ...props },
+		});
+		flushSync();
+		const dibujo = document.querySelector('svg')!.innerHTML;
+		unmount(referencia);
+		document.body.innerHTML = '';
+		return dibujo;
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.historial = [];
+		estadoMock.plan = [slot(PRIMERO)];
+		popularCatalogo(catalogoRaw);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	async function dibujoDeLaTarima(): Promise<string> {
+		const tarima = await vi.waitFor(() => {
+			const t = document.querySelector('[style*="--figura-fondo"]');
+			expect(t).not.toBeNull();
+			return t as HTMLElement;
+		});
+		return tarima.querySelector('svg')!.innerHTML;
+	}
+
+	it('con sesión en curso muestra el ejercicio donde quedó la sesión', async () => {
+		const esperado = dibujoReferencia(EN_CURSO, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue({
+			id: 1,
+			guardada_en: Date.now(),
+			sesion: {
+				tipo: 'FULL_BODY',
+				fecha_inicio: Date.now(),
+				plan: [slot(EN_CURSO)],
+				indice_ejercicio: 0,
+				indice_serie: 0,
+				ejecutados: [],
+				cancelada_por_dolor: false,
+			},
+		});
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		expect(await dibujoDeLaTarima()).toBe(esperado);
+	});
+
+	it('con una sesión completada hoy muestra a Cali en reposo', async () => {
+		const esperado = dibujoReferencia(CALI_REPOSO_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		estadoMock.historial = [{
+			id: 'hoy',
+			fecha: Date.now(),
+			tipo: 'FULL_BODY',
+			ejercicios: [],
+			duracion_minutos: 20,
+			cancelada_por_dolor: false,
+		}];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		expect(await dibujoDeLaTarima()).toBe(esperado);
+	});
+
+	it('con una sesión completada ayer muestra el primer ejercicio del plan', async () => {
+		const esperado = dibujoReferencia(PRIMERO, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		estadoMock.historial = [{
+			id: 'ayer',
+			fecha: Date.now() - 24 * 60 * 60 * 1000,
+			tipo: 'FULL_BODY',
+			ejercicios: [],
+			duracion_minutos: 20,
+			cancelada_por_dolor: false,
+		}];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		expect(await dibujoDeLaTarima()).toBe(esperado);
+	});
+
+	it('con una sesión cancelada hoy muestra el primer ejercicio del plan', async () => {
+		const esperado = dibujoReferencia(PRIMERO, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		estadoMock.historial = [{
+			id: 'hoy-cancelada',
+			fecha: Date.now(),
+			tipo: 'FULL_BODY',
+			ejercicios: [],
+			duracion_minutos: 20,
+			cancelada_por_dolor: true,
+		}];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		expect(await dibujoDeLaTarima()).toBe(esperado);
+	});
+});
+
+describe('Inicio - días desde que se reportó el dolor', () => {
+	let instancia: ReturnType<typeof mount>;
+	const dia = 86_400_000;
+
+	function bloqueado(fecha_bloqueo: number | null): EstadoEjercicio {
+		return {
+			ejercicio_id: 'ej-001-push-h-flexion-pared',
+			series_objetivo: 3,
+			reps_objetivo: 8,
+			bloqueado: true,
+			razon_bloqueo: 'Dolor en muñecas',
+			fecha_bloqueo,
+			fecha_revision: Date.now() - 1000,
+			fecha_ultimo_uso: null,
+		};
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.historial = [];
+		estadoMock.plan = [];
+		estadoMock.estados = [];
+		popularCatalogo(catalogoRaw);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	async function montarCon(fecha_bloqueo: number | null): Promise<string> {
+		estadoMock.estados = [bloqueado(fecha_bloqueo)];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.inicio.ejercicioEnPausaTitulo);
+		});
+		return document.body.textContent ?? '';
+	}
+
+	it('con 56 días desde el bloqueo dice 56, no 28', async () => {
+		const texto = await montarCon(Date.now() - 56 * dia);
+		expect(texto).toContain('Hace 56 días reportaste dolor en muñecas con Flexión en pared.');
+		expect(texto).not.toContain('Hace 28 días');
+	});
+
+	it('con un día dice «Hace 1 día» en singular', async () => {
+		const texto = await montarCon(Date.now() - dia);
+		expect(texto).toContain('Hace 1 día reportaste dolor en muñecas con Flexión en pared.');
+		expect(texto).not.toContain('Hace 1 días');
+	});
+
+	it('sin fecha de bloqueo no dice un número de días', async () => {
+		const texto = await montarCon(null);
+		expect(texto).toContain('Reportaste dolor en muñecas con Flexión en pared.');
+		expect(texto).not.toContain('Hace');
 	});
 });

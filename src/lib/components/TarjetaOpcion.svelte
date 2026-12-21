@@ -3,8 +3,10 @@
   Rinde el label entero con el input real focuseable (sr-only) para que
   el lector anuncie el tipo, la etiqueta y el estado.
   El bloque visible queda fuera del árbol de accesibilidad y el input
-  toma su nombre y descripción por referencia: cada opción es una sola
-  parada con nombre, descripción y estado, sin repetir el texto.
+  toma su nombre por referencia: con descripción, el nombre y un punto
+  solo para el lector van antes que la descripción, para que todo lector
+  diga primero el nombre. Cada opción es una sola parada, sin repetir
+  el texto fuera de los mensajes.
 -->
 <script lang="ts">
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
@@ -35,9 +37,9 @@
 </script>
 
 <label
-	class="group flex items-start gap-3 rounded-lg bg-surface-alt min-h-12 cursor-pointer select-none touch-manipulation hundirse focus-within:ring-2 focus-within:ring-acento focus-within:ring-offset-2 focus-within:ring-offset-surface {elegida
-		? 'border-2 border-acento p-[11px] text-acento'
-		: 'border border-border-strong p-3 text-text-primary'}"
+	class="group relative flex items-start gap-3 rounded-lg bg-surface-alt min-h-12 cursor-pointer select-none touch-manipulation hundirse focus-within:ring-2 focus-within:ring-acento focus-within:ring-offset-2 focus-within:ring-offset-surface {elegida
+		? 'border-2 border-acento px-[15px] py-[calc(0.75rem-1px)] text-acento'
+		: 'border border-border-strong px-[16px] py-3 text-text-primary'}"
 >
 	<input
 		type={tipo}
@@ -45,16 +47,15 @@
 		name={nombre}
 		value={valor}
 		checked={elegida}
-		aria-labelledby={idEtiqueta}
-		aria-describedby={descripcion ? idDescripcion : undefined}
+		aria-labelledby={descripcion ? `${idEtiqueta} ${idDescripcion}` : idEtiqueta}
 		onchange={alCambiar}
 	/>
 	<div class="flex-1 min-w-0" aria-hidden="true">
 		<div id={idEtiqueta} class="font-bold {elegida ? 'text-acento' : 'text-text-primary'}">
-			{etiqueta}
+			{etiqueta}{#if descripcion}<span class="sr-only">.</span>{/if}
 		</div>
 		{#if descripcion}
-			<div id={idDescripcion} class="text-sm {elegida ? 'text-acento/80' : 'text-text-secondary'}">
+			<div id={idDescripcion} class="text-sm text-text-secondary">
 				{descripcion}
 			</div>
 		{/if}

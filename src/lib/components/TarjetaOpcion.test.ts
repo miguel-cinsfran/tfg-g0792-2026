@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
+import axe from 'axe-core';
 import TarjetaOpcion from './TarjetaOpcion.svelte';
+
+function nombreAccesible(input: HTMLInputElement): string {
+	(axe.utils as unknown as { getFlattenedTree: (raiz: Node) => unknown[] }).getFlattenedTree(
+		document.body
+	);
+	return axe.commons.text.accessibleText(input).trim();
+}
 
 describe('TarjetaOpcion', () => {
 	let instancia: ReturnType<typeof mount>;
@@ -33,24 +41,84 @@ describe('TarjetaOpcion', () => {
 		expect(document.getElementById(idEtiqueta as string)?.textContent).toBe('Empieza una serie');
 	});
 
-	it('la descripcion llega por aria-describedby', () => {
+	it('con descripcion, el nombre accesible es el nombre, un punto y la descripcion', () => {
 		instancia = mount(TarjetaOpcion, {
 			target: document.body,
 			props: {
 				tipo: 'radio',
 				nombre: 'g',
 				valor: 'a',
-				etiqueta: 'Empieza una serie',
-				descripcion: 'Suena al empezar',
+				etiqueta: 'Fuerza',
+				descripcion: 'Pocas repeticiones...',
 				elegida: false,
 				alCambiar: () => {}
 			}
 		});
 		flushSync();
 		const input = document.body.querySelector('input') as HTMLInputElement;
-		const idDescripcion = input.getAttribute('aria-describedby');
-		expect(idDescripcion).not.toBeNull();
-		expect(document.getElementById(idDescripcion as string)?.textContent).toBe('Suena al empezar');
+		expect(nombreAccesible(input)).toBe('Fuerza. Pocas repeticiones...');
+		expect(nombreAccesible(input).startsWith('Fuerza')).toBe(true);
+	});
+
+	it('sin descripcion, el nombre accesible es solo el nombre', () => {
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'radio',
+				nombre: 'g',
+				valor: 'a',
+				etiqueta: 'Fuerza',
+				elegida: false,
+				alCambiar: () => {}
+			}
+		});
+		flushSync();
+		const input = document.body.querySelector('input') as HTMLInputElement;
+		expect(nombreAccesible(input)).toBe('Fuerza');
+	});
+
+	it('con descripcion, el input no usa aria-describedby', () => {
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'radio',
+				nombre: 'g',
+				valor: 'a',
+				etiqueta: 'Fuerza',
+				descripcion: 'Pocas repeticiones...',
+				elegida: false,
+				alCambiar: () => {}
+			}
+		});
+		flushSync();
+		const input = document.body.querySelector('input') as HTMLInputElement;
+		expect(input.hasAttribute('aria-describedby')).toBe(false);
+	});
+
+	it('el punto del nombre es solo para el lector y el nombre sigue arriba de la descripcion', () => {
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'radio',
+				nombre: 'g',
+				valor: 'a',
+				etiqueta: 'Fuerza',
+				descripcion: 'Pocas repeticiones...',
+				elegida: false,
+				alCambiar: () => {}
+			}
+		});
+		flushSync();
+		const ids = (document.body.querySelector('input') as HTMLInputElement)
+			.getAttribute('aria-labelledby')
+			?.split(' ');
+		const nombre = document.getElementById(ids?.[0] as string) as HTMLElement;
+		const descripcion = document.getElementById(ids?.[1] as string) as HTMLElement;
+		expect(nombre.compareDocumentPosition(descripcion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
+		expect(nombre.querySelector('span.sr-only')?.textContent).toBe('.');
+		expect(nombre.textContent).toBe('Fuerza.');
+		expect(descripcion.textContent).toBe('Pocas repeticiones...');
+		expect(descripcion.querySelector('.sr-only')).toBeNull();
 	});
 
 	it('sin descripcion no expone aria-describedby', () => {
@@ -105,5 +173,76 @@ describe('TarjetaOpcion', () => {
 		const tarjeta = document.body.querySelector('label') as HTMLLabelElement;
 		tarjeta.click();
 		expect(alCambiar).toHaveBeenCalled();
+	});
+
+	it('la descripción de la opción elegida no lleva opacidad', () => {
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'radio',
+				nombre: 'g',
+				valor: 'a',
+				etiqueta: 'Empieza una serie',
+				descripcion: 'Suena al empezar',
+				elegida: true,
+				alCambiar: () => {}
+			}
+		});
+		flushSync();
+		const input = document.body.querySelector('input') as HTMLInputElement;
+		const idDescripcion = input.getAttribute('aria-labelledby')?.split(' ')[1];
+		const descripcion = document.getElementById(idDescripcion as string) as HTMLElement;
+		expect(descripcion.className).toContain('text-text-secondary');
+		expect(descripcion.className).not.toMatch(/text-acento|opacity/);
+	});
+
+	it('el relleno lateral en píxeles compensa el borde y el texto no se mueve al elegir', () => {
+		const propsBase = {
+			tipo: 'radio' as const,
+			nombre: 'g',
+			valor: 'a',
+			etiqueta: 'Empieza una serie',
+			alCambiar: () => {}
+		};
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: { ...propsBase, elegida: false }
+		});
+		flushSync();
+		const sinElegir = document.body.querySelector('label') as HTMLElement;
+		expect(sinElegir.className).toMatch(/px-\[\d+px\]/);
+
+		unmount(instancia);
+		document.body.innerHTML = '';
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: { ...propsBase, elegida: true }
+		});
+		flushSync();
+		const elegida = document.body.querySelector('label') as HTMLElement;
+		expect(elegida.className).toMatch(/px-\[\d+px\]/);
+
+		const distanciaAlTexto = (tarjeta: HTMLElement): number =>
+			Number(tarjeta.className.match(/px-\[(\d+)px\]/)?.[1]) +
+			(tarjeta.className.includes('border-2') ? 2 : 1);
+		expect(distanciaAlTexto(sinElegir)).toBe(17);
+		expect(distanciaAlTexto(elegida)).toBe(17);
+	});
+
+	it('la etiqueta lleva relative para que la casilla sr-only quede dentro de la tarjeta', () => {
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'radio',
+				nombre: 'g',
+				valor: 'a',
+				etiqueta: 'Empieza una serie',
+				elegida: false,
+				alCambiar: () => {}
+			}
+		});
+		flushSync();
+		const tarjeta = document.body.querySelector('label') as HTMLElement;
+		expect(tarjeta.classList.contains('relative')).toBe(true);
 	});
 });

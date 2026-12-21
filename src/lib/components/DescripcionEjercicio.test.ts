@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import type { DescripcionPropioceptiva } from '$lib/motor/schema';
+import { M } from '$lib/mensajes/ui';
 import DescripcionEjercicio from './DescripcionEjercicio.svelte';
 
 // Datos mínimos: solo importa la FORMA (cuantas listas/secciones), no el
@@ -25,54 +26,40 @@ describe('DescripcionEjercicio', () => {
 		if (instancia) unmount(instancia);
 	});
 
-	it('sin plegarClaves: 4 secciones planas, sin <details>', () => {
+	function montar(): void {
 		instancia = mount(DescripcionEjercicio, {
 			target: document.body,
 			props: { descripcion },
 		});
 		flushSync();
+	}
+
+	it('las cuatro secciones son encabezados y listas, sin desplegables', () => {
+		montar();
 
 		expect(document.querySelector('details')).toBeNull();
-		// Posición inicial + Ejecución + Referencias + Errores.
-		expect(document.querySelectorAll('h3').length).toBe(4);
-		expect(document.querySelectorAll('li').length).toBe(9);
+		expect([...document.querySelectorAll('h3')].map((h) => h.textContent?.trim())).toEqual([
+			M.componentes.descripcionEjercicio.posicionInicial,
+			M.componentes.descripcionEjercicio.ejecucion,
+			M.componentes.descripcionEjercicio.referenciasPropioceptivas,
+			M.componentes.descripcionEjercicio.erroresComunes,
+		]);
+		expect(document.querySelectorAll('ol')).toHaveLength(2);
+		expect(document.querySelectorAll('li')).toHaveLength(9);
 	});
 
-	it('con plegarClaves: referencias y errores dentro del details, posicion y ejecucion fuera', () => {
-		instancia = mount(DescripcionEjercicio, {
-			target: document.body,
-			props: { descripcion, plegarClaves: true },
-		});
-		flushSync();
+	it('las referencias y los errores se leen sin abrir nada', () => {
+		montar();
 
-		const details = document.querySelector('details');
-		expect(details).not.toBeNull();
-
-		const todas = Array.from(document.querySelectorAll('h3'));
-		expect(todas.length).toBe(4);
-
-		const adentro = Array.from(details!.querySelectorAll('h3'));
-		const afuera = todas.filter((h) => !details!.contains(h));
-		// Solo las dos últimas secciones (referencias, errores) se pliegan.
-		expect(adentro.length).toBe(2);
-		expect(afuera.length).toBe(2);
-
-		// Todo el contenido sigue presente: nada se pierde al plegar.
-		expect(document.querySelectorAll('li').length).toBe(9);
-	});
-
-	it('el details usa solo la clase "desplegable" y el summary con el texto de contrato', () => {
-		instancia = mount(DescripcionEjercicio, {
-			target: document.body,
-			props: { descripcion, plegarClaves: true },
-		});
-		flushSync();
-
-		const details = document.querySelector('details')!;
-		expect(details.className).toBe('desplegable');
-
-		const summary = details.querySelector('summary');
-		expect(summary).not.toBeNull();
-		expect(summary!.textContent).toBe('Postura y errores comunes');
+		const listas = [...document.querySelectorAll('ul')];
+		expect(listas).toHaveLength(2);
+		expect([...listas[0].querySelectorAll('li')].map((li) => li.textContent?.trim())).toEqual([
+			'r1',
+			'r2',
+		]);
+		expect([...listas[1].querySelectorAll('li')].map((li) => li.textContent?.trim())).toEqual([
+			'x1',
+			'x2',
+		]);
 	});
 });

@@ -8,6 +8,8 @@
 	import { resolve } from '$app/paths';
 	import { PATRONES } from '$lib/motor/schema';
 	import type { Patron, EstadoEjercicio, Perfil } from '$lib/motor/schema';
+	import { relacionConPersona } from '$lib/motor/variante-actual';
+	import type { RelacionVariante } from '$lib/motor/variante-actual';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerEstadosBloqueados } from '$lib/db/estado';
 	import { obtenerPerfil } from '$lib/db/perfil';
@@ -66,27 +68,59 @@
 		return () => sub.unsubscribe();
 	});
 
-	// Segunda línea de la fila: si el perfil deja el ejercicio fuera se
-	// muestra la causa; si no, el nivel como siempre. El bloqueo por
-	// dolor de la sesión manda sobre ambas: es temporal y se revisa.
-	function segundaLinea(ej: EjercicioValidado, bloqueado: boolean): string {
-		// Local para el narrowing: `perfil` es state mutable y TS no lo
-		// angosta dentro del callback del filter.
+	// La relación manda: primero lo que impide entrenar, después la
+	// posición en la cadena respecto de la variante actual.
+	// Sin perfil no hay relación que mostrar y queda el nivel de siempre.
+	function relacionDe(ej: EjercicioValidado): RelacionVariante | null {
 		const p = perfil;
-		if (!bloqueado && p !== null && p !== undefined) {
-			if (ej.requiere_anclaje && !p.tiene_anclaje) {
-				return M.biblioteca.fueraPorAnclaje;
-			}
-			const zonas = ej.zonas_involucradas.filter((z) =>
-				p.zonas_dolor_preexistente.includes(z),
-			);
-			if (zonas.length > 0) {
-				return M.biblioteca.fueraPorDolor(
-					zonas.map((z) => etiquetaZona(z).toLowerCase()).join(', '),
-				);
-			}
+		if (!p) return null;
+		return relacionConPersona(ej, p, [...bloqueos.values()], [...catalogo]);
+	}
+
+	function etiquetaDe(relacion: RelacionVariante): string | null {
+		switch (relacion) {
+			case 'actual':
+				return M.biblioteca.etiquetaRelacion.actual;
+			case 'anterior_superada':
+				return M.biblioteca.etiquetaRelacion.anterior_superada;
+			case 'siguiente':
+				return M.biblioteca.etiquetaRelacion.siguiente;
+			case 'mas_adelante':
+				return M.biblioteca.etiquetaRelacion.mas_adelante;
+			default:
+				return null;
 		}
-		return M.biblioteca.nivelDeEjercicio(ej.nivel_requerido, bloqueado);
+	}
+
+	function zonasFueraDe(ej: EjercicioValidado): string {
+		// `perfil` es state mutable: se angosta en una variable local
+		// antes del filter.
+		const p = perfil;
+		const zonas = ej.zonas_involucradas.filter((z) => p?.zonas_dolor_preexistente.includes(z));
+		return zonas.map((z) => etiquetaZona(z).toLowerCase()).join(', ');
+	}
+
+	// La etiqueta va aparte para resaltar la actual y la superada sin
+	// tocar el resto de la segunda línea.
+	function lineaDe(
+		ej: EjercicioValidado,
+		relacion: RelacionVariante | null,
+	): { etiqueta: string; resto: string } {
+		const etiqueta = relacion === null ? null : etiquetaDe(relacion);
+		if (etiqueta !== null) {
+			const linea = M.biblioteca.relacionConNivel(etiqueta, ej.nivel_requerido);
+			return { etiqueta, resto: linea.slice(etiqueta.length) };
+		}
+		if (relacion === 'fuera_por_equipo') {
+			return { etiqueta: '', resto: M.biblioteca.fueraPorAnclaje };
+		}
+		if (relacion === 'fuera_por_dolor') {
+			return { etiqueta: '', resto: M.biblioteca.fueraPorDolor(zonasFueraDe(ej)) };
+		}
+		return {
+			etiqueta: '',
+			resto: M.biblioteca.nivelDeEjercicio(ej.nivel_requerido, bloqueos.has(ej.id)),
+		};
 	}
 
 	const grupos = PATRONES
@@ -117,28 +151,36 @@
 		     el recorte de las esquinas no lo oculte. -->
 		<ul class="list-none m-0 p-0 mt-2 bg-surface-alt border-2 border-borde-bloque rounded-lg divide-y divide-border overflow-hidden">
 			{#each grupo.ejercicios as ej (ej.id)}
+				{@const relacion = relacionDe(ej)}
+				{@const linea = lineaDe(ej, relacion)}
 				<li>
 					<button
 						type="button"
 						id="ej-{ej.id}"
-						aria-label={M.biblioteca.nombreFila(ej.nombre, segundaLinea(ej, bloqueos.has(ej.id)))}
+						aria-label={M.biblioteca.nombreFila(ej.nombre, linea.etiqueta + linea.resto)}
 						class="w-full min-h-12 flex items-center gap-3 text-left px-4 py-3 transition-colors hover:bg-surface-raised active:bg-surface-raised focus-visible:outline-2 focus-visible:outline-acento focus-visible:-outline-offset-2 group"
 						onclick={() => abrir(ej)}
 					>
-						<div class="w-12 shrink-0">
+						<div class="w-[18%] max-w-[3rem] shrink">
 							{#if bloqueos.has(ej.id)}
 								<Candado tamano="1.25em" clase="text-text-secondary" />
 							{:else}
-								<FiguraEjercicio id={ej.id} tamano="3rem" />
+								<FiguraEjercicio id={ej.id} tamano="3rem" clase="max-w-full h-auto" />
 							{/if}
 						</div>
 						<div class="flex-1 min-w-0">
-							<span class="block font-semibold text-text-primary">
+							<span class="block font-semibold text-text-primary break-words">
 								{ej.nombre}
 							</span>
-						<span class="block text-sm text-text-secondary">
-							{segundaLinea(ej, bloqueos.has(ej.id))}
-						</span>
+							<span class="block text-sm text-text-secondary">
+								{#if relacion === 'actual'}
+									<span class="font-bold text-accion">{linea.etiqueta}</span>{linea.resto}
+								{:else if relacion === 'anterior_superada'}
+									<span class="text-logro">{linea.etiqueta}</span>{linea.resto}
+								{:else}
+									{linea.etiqueta}{linea.resto}
+								{/if}
+							</span>
 						</div>
 						<ChevronDerecha tamano="1.25em"
 							clase="text-text-secondary shrink-0 transition-transform group-hover:translate-x-0.5" />

@@ -25,7 +25,7 @@
 				: estado === 'actual'
 					? 'bg-acento border-acento'
 					: 'border-border-strong'}
-			{@const alto = estado === 'actual' ? 'h-[18px]' : 'h-3'}
+			{@const alto = estado === 'actual' ? 'h-[1.125rem]' : 'h-3'}
 			<span
 				class="barra {alto} min-w-[2px] max-w-[2.75rem] flex-1 rounded-full border-2 {relleno}"
 				data-estado={estado}

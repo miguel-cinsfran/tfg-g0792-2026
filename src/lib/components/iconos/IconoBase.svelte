@@ -25,7 +25,7 @@
 	viewBox="0 0 256 256"
 	fill="currentColor"
 	aria-hidden="true"
-	class={clase}
+	class="shrink-0 {clase}"
 >
 	{#if mancha !== undefined}
 		<path d={mancha} fill="var(--color-icono-fondo)" />

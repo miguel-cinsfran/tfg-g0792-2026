@@ -74,7 +74,7 @@ describe('Guia', () => {
 		const barras = piezas().filter((p) => p.dataset.estado !== 'cambio');
 		expect(barras).toHaveLength(4);
 		expect(barras[0]?.classList.contains('h-3')).toBe(true);
-		expect(barras[1]?.classList.contains('h-[18px]')).toBe(true);
+		expect(barras[1]?.classList.contains('h-[1.125rem]')).toBe(true);
 		expect(barras[2]?.classList.contains('h-3')).toBe(true);
 		expect(barras.every((b) => b.classList.contains('max-w-[2.75rem]'))).toBe(true);
 		const puntos = [...document.querySelectorAll('[data-estado="cambio"] span')];
