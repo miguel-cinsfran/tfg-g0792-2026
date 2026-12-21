@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-	evaluarProgresionesSugeridas,
 	evaluarSugerenciasDeCierre,
 	esChequeoDeLaSesion,
 } from './progresion-sugerida';
@@ -71,7 +70,7 @@ describe('esChequeoDeLaSesion', () => {
 	});
 });
 
-describe('evaluarProgresionesSugeridas (ALG-12)', () => {
+describe('evaluarSugerenciasDeCierre (ALG-12)', () => {
 	const EJ_FACIL: Ejercicio = ejercicioBase({
 		id: 'ej-facil',
 		progresion_id: 'ej-dificil',
@@ -88,38 +87,38 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		// Hay dos sesiones esta semana: la actual NO es la primera.
 		const previa = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
 		const actual = sesion(MIERCOLES, [ejecutado('ej-facil', 10, 10, 3)]);
-		expect(evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
 	});
 
 	it('no sugiere si la sesion fue cancelada por dolor', () => {
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-facil', 10, 10, 3)]);
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)], true);
-		expect(evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
 	});
 
 	it('no sugiere si no hay suficientes sesiones de chequeo del ejercicio', () => {
 		// Solo hay 1 sesión de chequeo (la actual) que cumple: faltan 2.
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
-		expect(evaluarProgresionesSugeridas([], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
+		expect(evaluarSugerenciasDeCierre([], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
 	});
 
 	it('sugiere cuando 2 chequeos cumplen: objetivo alcanzado y RIR >= 3', () => {
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-facil', 10, 10, 3)]);
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
-		const r = evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia');
+		const r = evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia');
 		expect(r).toEqual([repsEsperadas(EJ_FACIL, 'subir', 10, 12)]);
 	});
 
 	it('no sugiere si una de las 2 sesiones tuvo RIR < 3', () => {
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-facil', 10, 10, 1)]);
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
-		expect(evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
 	});
 
 	it('no sugiere si en una sesion no se alcanzo el objetivo de reps', () => {
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-facil', 10, 7, 3)]);
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
-		expect(evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
 	});
 
 	it('las sesiones que NO son de chequeo (rir null en la ultima serie) no cuentan', () => {
@@ -129,7 +128,7 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		// sobre ese ejercicio). Por eso falta el dato: no cuenta.
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-facil', 10, 10, null)]);
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
-		expect(evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
 	});
 
 	it('una sesion cancelada por dolor no cuenta como chequeo (la siguiente de la semana vuelve a ser chequeo)', () => {
@@ -153,7 +152,7 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		);
 		// cuentaChequeosCumplidos cuenta: completa (chequeo, cumple) + actual
 		// (chequeo, cumple) = 2 últimas, todas cumplen. SUGIERE.
-		const r = evaluarProgresionesSugeridas([cancelada, completa], actual, catalogo, REGLA, [], 'hipertrofia');
+		const r = evaluarSugerenciasDeCierre([cancelada, completa], actual, catalogo, REGLA, [], 'hipertrofia');
 		expect(r).toEqual([repsEsperadas(EJ_FACIL, 'subir', 10, 12)]);
 	});
 
@@ -166,7 +165,7 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
 		const estados = [estadoBase({ ejercicio_id: 'ej-facil', reintroduccion_sesiones_restantes: 1 })];
 		expect(
-			evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, estados, 'hipertrofia'),
+			evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, estados, 'hipertrofia'),
 		).toEqual([]);
 	});
 
@@ -174,7 +173,7 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-facil', 10, 10, 3)]);
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
 		const estados = [estadoBase({ ejercicio_id: 'ej-facil', reintroduccion_sesiones_restantes: null })];
-		const r = evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, estados, 'hipertrofia');
+		const r = evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, estados, 'hipertrofia');
 		expect(r).toEqual([repsEsperadas(EJ_FACIL, 'subir', 10, 12)]);
 	});
 
@@ -183,7 +182,7 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		// progresion_id es null: no hay variante a la cual subir.
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-extremo', 12, 12, 3)]);
 		const actual = sesion(LUNES, [ejecutado('ej-extremo', 12, 12, 3)]);
-		expect(evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia')).toEqual([]);
 	});
 
 	it('mezcla de ejercicios: los que cumplen en rango sugieren, el de una sola vez no', () => {
@@ -200,7 +199,7 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 			ejecutado('ej-extremo', 10, 10, 3),
 			ejecutado('ej-otro', 10, 10, 3),
 		]);
-		const r = evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia');
+		const r = evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia');
 		expect(r).toEqual([repsEsperadas(EJ_EXTREMO, 'subir', 10, 12), repsEsperadas(EJ_FACIL, 'subir', 10, 12)]);
 	});
 
@@ -213,7 +212,7 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 			ejecutado('ej-otro', 10, 10, 3),
 			ejecutado('ej-facil', 10, 10, 3),
 		]);
-		const r = evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia');
+		const r = evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia');
 		expect(r.map((s) => s.ejercicio.id)).toEqual(['ej-facil', 'ej-otro']);
 	});
 
@@ -223,15 +222,15 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		const antigua = sesion(diasAntes(30), [ejecutado('ej-facil', 10, 7, 3)]);
 		const media = sesion(LUNES_ANTERIOR, [ejecutado('ej-facil', 10, 10, 3)]);
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
-		const r = evaluarProgresionesSugeridas([antigua, media], actual, catalogo, REGLA, [], 'hipertrofia');
+		const r = evaluarSugerenciasDeCierre([antigua, media], actual, catalogo, REGLA, [], 'hipertrofia');
 		expect(r).toEqual([repsEsperadas(EJ_FACIL, 'subir', 10, 12)]);
 	});
 
 	it('es determinista: dos llamadas con mismo input retornan identico', () => {
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-facil', 10, 10, 3)]);
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
-		const a = evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia');
-		const b = evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia');
+		const a = evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia');
+		const b = evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia');
 		expect(a).toEqual(b);
 	});
 
@@ -240,7 +239,7 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
 		const copiaHist = JSON.parse(JSON.stringify([previa]));
 		const copiaSes = JSON.parse(JSON.stringify(actual));
-		evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia');
+		evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia');
 		expect(previa).toEqual(copiaHist[0]);
 		expect(actual).toEqual(copiaSes);
 	});
@@ -264,8 +263,8 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
 		const copiaHist = JSON.parse(JSON.stringify([previa]));
 		const copiaSes = JSON.parse(JSON.stringify(actual));
-		evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia');
-		evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia');
+		evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia');
+		evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia');
 		expect(previa).toEqual(copiaHist[0]);
 		expect(actual).toEqual(copiaSes);
 	});
@@ -277,7 +276,7 @@ describe('evaluarProgresionesSugeridas (ALG-12)', () => {
 		// estado; aquí verificamos que cae dentro del rango de hipertrofia.
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-facil', 10, 10, 3)]);
 		const actual = sesion(LUNES, [ejecutado('ej-facil', 10, 10, 3)]);
-		const [sug] = evaluarProgresionesSugeridas([previa], actual, catalogo, REGLA, [], 'hipertrofia');
+		const [sug] = evaluarSugerenciasDeCierre([previa], actual, catalogo, REGLA, [], 'hipertrofia');
 		expect(sug).toBeDefined();
 		expect(sug).toEqual(repsEsperadas(EJ_FACIL, 'subir', 10, 12));
 		if ('nuevo_valor' in sug) {
@@ -315,9 +314,11 @@ describe('evaluarSugerenciasDeCierre (ALG-13)', () => {
 		]);
 	});
 
-	it('un solo chequeo sin llegar no alcanza para sugerir bajar', () => {
+	it('un solo chequeo no basta para la regla semanal, pero la serie por debajo del piso sugiere bajar', () => {
 		const actual = sesion(LUNES, [ejecutado('ej-baja', 10, 7, 1)]);
-		expect(evaluarSugerenciasDeCierre([], actual, catalogoCierre, REGLA, [], 'hipertrofia')).toEqual([]);
+		expect(evaluarSugerenciasDeCierre([], actual, catalogoCierre, REGLA, [], 'hipertrofia')).toEqual([
+			{ ejercicio: EJ_BAJA, destino_id: 'ej-mas-facil', sentido: 'bajar' },
+		]);
 	});
 
 	it('en el piso del rango, sin regresion_id no se sugiere bajar aunque no llegue en 2 chequeos', () => {
@@ -335,10 +336,12 @@ describe('evaluarSugerenciasDeCierre (ALG-13)', () => {
 		);
 	});
 
-	it('con rir null en la ultima el chequeo no cuenta: sin 2 datos no se sugiere bajar', () => {
+	it('sin rir el chequeo semanal no cuenta, pero el piso sugiere bajar de variante', () => {
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-baja', 10, 7, 1)]);
 		const actual = sesion(LUNES, [ejecutado('ej-baja', 10, 7, null)]);
-		expect(evaluarSugerenciasDeCierre([previa], actual, catalogoCierre, REGLA, [], 'hipertrofia')).toEqual([]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogoCierre, REGLA, [], 'hipertrofia')).toEqual([
+			{ ejercicio: EJ_BAJA, destino_id: 'ej-mas-facil', sentido: 'bajar' },
+		]);
 	});
 
 	it('un ejercicio que sube y otro que baja vuelven juntos ordenados por id', () => {
@@ -356,17 +359,53 @@ describe('evaluarSugerenciasDeCierre (ALG-13)', () => {
 		]);
 	});
 
-	it('evaluarProgresionesSugeridas ignora el criterio de bajar (solo subir)', () => {
-		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-baja', 10, 7, 1)]);
-		const actual = sesion(LUNES, [ejecutado('ej-baja', 10, 7, 1)]);
-		expect(evaluarProgresionesSugeridas([previa], actual, catalogoCierre, REGLA, [], 'hipertrofia')).toEqual([]);
-	});
-
-	it('evaluarProgresionesSugeridas marca sentido subir', () => {
+	it('evaluarSugerenciasDeCierre marca sentido subir', () => {
 		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-sube', 10, 10, 3)]);
 		const actual = sesion(LUNES, [ejecutado('ej-sube', 10, 10, 3)]);
-		expect(evaluarProgresionesSugeridas([previa], actual, catalogoCierre, REGLA, [], 'hipertrofia')).toEqual([
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogoCierre, REGLA, [], 'hipertrofia')).toEqual([
 			repsEsperadas(EJ_SUBE, 'subir', 10, 12),
 		]);
+	});
+});
+
+describe('bajar por el piso del rango en cualquier sesión (R-PRO-09)', () => {
+	const EJ_DURO = ejercicioBase({ id: 'ej-duro', regresion_id: 'ej-mas-facil', progresion_id: null });
+	const EJ_FACIL = ejercicioBase({ id: 'ej-mas-facil', progresion_id: 'ej-duro' });
+	const EJ_BASE = ejercicioBase({ id: 'ej-base-sin-red' });
+	const catalogoPiso = [EJ_DURO, EJ_FACIL, EJ_BASE];
+	const MARTES = new Date(2026, 5, 9, 8, 0).getTime();
+
+	it('una sesión que no es de chequeo sugiere bajar si la última serie quedó por debajo del piso', () => {
+		const previa = sesion(LUNES, [ejecutado('ej-duro', 10, 10, 3)]);
+		const actual = sesion(MARTES, [ejecutado('ej-duro', 10, 7, null)]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogoPiso, REGLA, [], 'hipertrofia')).toEqual([
+			{ ejercicio: EJ_DURO, destino_id: 'ej-mas-facil', sentido: 'bajar' },
+		]);
+	});
+
+	it('con la última serie en el piso no sugiere bajar', () => {
+		const previa = sesion(LUNES, [ejecutado('ej-duro', 10, 10, 3)]);
+		const actual = sesion(MARTES, [ejecutado('ej-duro', 10, 8, null)]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogoPiso, REGLA, [], 'hipertrofia')).toEqual([]);
+	});
+
+	it('sin variante más fácil no sugiere bajar', () => {
+		const previa = sesion(LUNES, [ejecutado('ej-base-sin-red', 10, 10, 3)]);
+		const actual = sesion(MARTES, [ejecutado('ej-base-sin-red', 10, 5, null)]);
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogoPiso, REGLA, [], 'hipertrofia')).toEqual([]);
+	});
+
+	it('en reintroducción tras dolor no sugiere bajar', () => {
+		const previa = sesion(LUNES, [ejecutado('ej-duro', 10, 10, 3)]);
+		const actual = sesion(MARTES, [ejecutado('ej-duro', 10, 7, null)]);
+		const estados = [estadoBase({ ejercicio_id: 'ej-duro', reintroduccion_sesiones_restantes: 2 })];
+		expect(evaluarSugerenciasDeCierre([previa], actual, catalogoPiso, REGLA, estados, 'hipertrofia')).toEqual([]);
+	});
+
+	it('no duplica la sugerencia semanal de bajar del mismo ejercicio', () => {
+		const previa = sesion(LUNES_ANTERIOR, [ejecutado('ej-duro', 8, 5, 1)]);
+		const actual = sesion(LUNES, [ejecutado('ej-duro', 8, 5, 1)]);
+		const r = evaluarSugerenciasDeCierre([previa], actual, catalogoPiso, REGLA, [], 'hipertrofia');
+		expect(r.filter((s) => s.ejercicio.id === 'ej-duro')).toHaveLength(1);
 	});
 });

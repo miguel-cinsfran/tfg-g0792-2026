@@ -17,6 +17,22 @@ export interface ResultadoCierre {
 	estados: EstadoEjercicio[];
 }
 
+const LIMITE_AUSENCIA_MS = 10 * 60_000;
+
+// Un hueco de hasta diez minutos se atribuye al ritmo de la persona y no se
+// descuenta; uno mayor se descuenta entero. Un respaldo sin marca viene de
+// una versión que no medía huecos, así que no se inventa la interrupción.
+export function anotarAvance(sesion: SesionEnCurso, ahora: number): SesionEnCurso {
+	if (sesion.ultimo_avance === undefined) return sesion;
+	const hueco = ahora - sesion.ultimo_avance;
+	const acumulado = sesion.ausencia_ms ?? 0;
+	return {
+		...sesion,
+		ultimo_avance: ahora,
+		ausencia_ms: hueco > LIMITE_AUSENCIA_MS ? acumulado + hueco : acumulado,
+	};
+}
+
 export function crearEstadoInicial(
 	plan: EjercicioPlanificado[],
 	tipo: TipoSesion,
@@ -26,6 +42,7 @@ export function crearEstadoInicial(
 	return {
 		tipo,
 		fecha_inicio: ahora,
+		ultimo_avance: ahora,
 		plan,
 		indice_ejercicio: 0,
 		indice_serie: 0,
@@ -48,6 +65,7 @@ export function cerrarSesionEnCurso(
 	estadosPrevios: EstadoEjercicio[],
 	ahora: number,
 ): ResultadoCierre {
+	const conAvance = anotarAvance(sesion, ahora);
 	const completada: SesionCompletada = {
 		id: `sesion-${ahora}`,
 		fecha: ahora,
@@ -56,7 +74,9 @@ export function cerrarSesionEnCurso(
 		// Piso 0: un reloj que retrocedió (ajuste manual o cambio de huso a
 		// mitad de sesión) no dice cuánto duró en realidad, y un negativo
 		// persistido para siempre en el historial es peor que un cero.
-		duracion_minutos: Math.max(0, Math.round((ahora - sesion.fecha_inicio) / 60_000)),
+		duracion_minutos: Math.max(0, Math.round(
+			(ahora - conAvance.fecha_inicio - (conAvance.ausencia_ms ?? 0)) / 60_000,
+		)),
 		cancelada_por_dolor: sesion.cancelada_por_dolor,
 		...(sesion.decisiones === undefined ? {} : { decisiones: [...sesion.decisiones] }),
 	};

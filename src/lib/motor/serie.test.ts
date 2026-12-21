@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { aplicarSerieCompletada, pasarSiguienteEjercicio, corregirUltimaSerie } from './serie';
+import {
+	aplicarSerieCompletada,
+	corregirUltimaSerie,
+	ejercicioDeUltimaSerie,
+	mismoGrupoMuscular,
+	pasarSiguienteEjercicio,
+} from './serie';
 import { crearEstadoInicial } from './cierre';
 import type { EjercicioPlanificado } from './schema';
 import { AHORA } from '../../../tests/fixtures/ahora';
@@ -150,5 +156,76 @@ describe('corregirUltimaSerie (F-03.2 registro por excepcion)', () => {
 	it('lanza si el ejercicio actual no tiene series registradas', () => {
 		const s0 = crearEstadoInicial(plan(), 'FULL_BODY', AHORA);
 		expect(() => corregirUltimaSerie(s0, 5, AHORA)).toThrow();
+	});
+});
+
+describe('la pareja y la serie recién hecha', () => {
+	function planEnPareja(): EjercicioPlanificado[] {
+		return [
+			{ ejercicio_id: 'ej-a', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90, bloque: 0, transicion_segundos: 30 },
+			{ ejercicio_id: 'ej-b', series: 2, reps_objetivo: 8, rir_objetivo: 2, descanso_segundos: 90, bloque: 0, transicion_segundos: 30 },
+		];
+	}
+
+	it('registrar la serie guarda cuál fue y apunta a la de la pareja', () => {
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(planEnPareja(), 'FULL_BODY', AHORA), 10, null, AHORA);
+		expect(s1.ultima_serie).toEqual({ indice_ejercicio: 0, indice_serie: 0 });
+		expect(s1.descanso_pendiente).toBe('transicion');
+		expect(s1.indice_ejercicio).toBe(1);
+		expect(s1.indice_serie).toBe(0);
+	});
+
+	it('tras la serie de la pareja vuelve al primero con descanso del objetivo', () => {
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(planEnPareja(), 'FULL_BODY', AHORA), 10, null, AHORA);
+		const s2 = aplicarSerieCompletada(s1, 8, null, AHORA);
+		expect(s2.ultima_serie).toEqual({ indice_ejercicio: 1, indice_serie: 0 });
+		expect(s2.descanso_pendiente).toBe('vuelta');
+		expect(s2.indice_ejercicio).toBe(0);
+		expect(s2.indice_serie).toBe(1);
+	});
+
+	it('la serie recién hecha se lee de ultima_serie aunque el índice ya esté en la pareja', () => {
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(planEnPareja(), 'FULL_BODY', AHORA), 10, null, AHORA);
+		expect(ejercicioDeUltimaSerie(s1)?.ejercicio_id).toBe('ej-a');
+	});
+
+	it('corregir desde el descanso de transición corrige la serie recién hecha', () => {
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(planEnPareja(), 'FULL_BODY', AHORA), 10, null, AHORA);
+		const s2 = corregirUltimaSerie(s1, 7, AHORA);
+		expect(s2.ejecutados[0].reps_reales).toEqual([7]);
+		expect(s2.ejecutados.find((e) => e.ejercicio_id === 'ej-b')).toBeUndefined();
+	});
+});
+
+describe('descanso entre ejercicios del mismo grupo (ADR-0023)', () => {
+	it('dos patrones de un mismo grupo descansan y los de grupos distintos no', () => {
+		expect(mismoGrupoMuscular('SQUAT', 'HINGE')).toBe(true);
+		expect(mismoGrupoMuscular('PUSH_H', 'PUSH_V')).toBe(true);
+		expect(mismoGrupoMuscular('SQUAT', 'PULL_H')).toBe(false);
+		expect(mismoGrupoMuscular(undefined, 'SQUAT')).toBe(false);
+	});
+
+	it('la última serie se atribuye al actual mientras sigue en él', () => {
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(plan(), 'FULL_BODY', AHORA), 10, 3, AHORA);
+		expect(ejercicioDeUltimaSerie(s1)?.ejercicio_id).toBe('ej-a');
+	});
+
+	it('con el índice ya avanzado se atribuye al ejercicio anterior', () => {
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(plan(), 'FULL_BODY', AHORA), 10, 3, AHORA);
+		const s2 = pasarSiguienteEjercicio(s1, AHORA);
+		expect(ejercicioDeUltimaSerie(s2)?.ejercicio_id).toBe('ej-a');
+	});
+
+	it('antes de la primera serie no hay ejercicio de última serie', () => {
+		expect(ejercicioDeUltimaSerie(crearEstadoInicial(plan(), 'FULL_BODY', AHORA))).toBeNull();
+	});
+
+	it('la corrección desde el descanso alcanza al ejercicio terminado, no al que viene', () => {
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(plan(), 'FULL_BODY', AHORA), 10, 3, AHORA);
+		const s2 = aplicarSerieCompletada(s1, 9, 1, AHORA);
+		const s3 = pasarSiguienteEjercicio(s2, AHORA);
+		const s4 = corregirUltimaSerie(s3, 5, AHORA);
+		expect(s4.ejecutados[0].reps_reales).toEqual([10, 5]);
+		expect(s4.ejecutados).toHaveLength(1);
 	});
 });

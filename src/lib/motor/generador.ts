@@ -17,11 +17,10 @@ import type {
 } from './schema.js';
 import { rules, templates, parametrosDeObjetivo } from './reglas.js';
 import type { ParametrosObjetivo, Slot, TemplateDef } from './reglas.js';
-import { ordenarParaSeleccion } from './seleccion.js';
-import { nivelNumerico, grupoDePatron } from './evaluacion.js';
-import type { GrupoEvaluable } from './evaluacion.js';
+import { idVarianteActualDe, elegirVarianteDisponible } from './variante-actual.js';
 import {
-	motivosDelPlan,
+	motivosDeVariante,
+	motivosDeCantidad,
 	motivosDeTiempo,
 	decisionesDelGenerador,
 	desgloseDeCantidad,
@@ -34,7 +33,18 @@ export {
 	type EsPorTiempo,
 	type ItemPlanConPrioridad,
 } from './presupuesto.js';
-import { recortarAPresupuesto, type EsPorTiempo, type ItemPlanConPrioridad } from './presupuesto.js';
+import {
+	recortarAPresupuesto,
+	sumarSeriesConExperiencia,
+	type EsPorTiempo,
+	type ItemPlanConPrioridad,
+} from './presupuesto.js';
+import { formarBloques } from './bloques.js';
+
+function esPorTiempoDe(catalogo: Ejercicio[]): EsPorTiempo {
+	const porId = new Map(catalogo.map((e) => [e.id, e]));
+	return (id) => porId.get(id)?.medido_en === 'segundos';
+}
 
 export { limitarAlRango } from './reglas.js';
 
@@ -56,14 +66,12 @@ interface ContextoSeleccion {
 	plantilla: TemplateDef;
 	params: ParametrosObjetivo;
 	objetivo: Objetivo;
+	perfil: Perfil;
 	catalogo: Ejercicio[];
 	estados: EstadoEjercicio[];
-	idsRecientes: Set<string>;
 	idsBloqueados: Set<string>;
 	estadoPorId: Map<string, EstadoEjercicio>;
 	zonasDolor: Set<Zona>;
-	desdeBase: Set<GrupoEvaluable>;
-	nivelPorGrupo: Record<GrupoEvaluable, number>;
 	tieneAnclaje: boolean;
 }
 
@@ -72,42 +80,22 @@ function armarContextoSeleccion(
 	perfil: Perfil,
 	catalogo: Ejercicio[],
 	estados: EstadoEjercicio[],
-	sesionesRecientes: SesionCompletada[],
 ): ContextoSeleccion {
 	const plantilla = templates[tipo_sesion];
 	const params = parametrosDeObjetivo(perfil.objetivo);
-
-	const ventana = rules.ejercicio_seleccion['RULE-SEL-HISTORIAL-SESIONES'];
-	const idsRecientes = new Set(
-		[...sesionesRecientes]
-			.sort((a, b) => b.fecha - a.fecha)
-			.slice(0, ventana)
-			.flatMap((s) => s.ejercicios.map((e) => e.ejercicio_id)),
-	);
-
 	const idsBloqueados = new Set(estados.filter((e) => e.bloqueado).map((e) => e.ejercicio_id));
 	const estadoPorId = new Map(estados.map((e) => [e.ejercicio_id, e]));
-	const zonasDolor = new Set(perfil.zonas_dolor_preexistente);
-	const desdeBase = new Set(perfil.grupos_desde_base ?? []);
-	const nivelPorGrupo: Record<GrupoEvaluable, number> = {
-		PUSH: nivelNumerico(perfil.evaluacion_por_patron.PUSH),
-		PULL: nivelNumerico(perfil.evaluacion_por_patron.PULL),
-		LEGS: nivelNumerico(perfil.evaluacion_por_patron.LEGS),
-		CORE: nivelNumerico(perfil.evaluacion_por_patron.CORE),
-	};
 
 	return {
 		plantilla,
 		params,
 		objetivo: perfil.objetivo,
+		perfil,
 		catalogo,
 		estados,
-		idsRecientes,
 		idsBloqueados,
 		estadoPorId,
-		zonasDolor,
-		desdeBase,
-		nivelPorGrupo,
+		zonasDolor: new Set(perfil.zonas_dolor_preexistente),
 		tieneAnclaje: perfil.tiene_anclaje,
 	};
 }
@@ -118,19 +106,11 @@ function filtrarPool(
 	contexto: ContextoSeleccion,
 	idsElegidos: Set<string>,
 ): Ejercicio[] {
-	// Nivel: el filtro conservador no pisa una elección explícita del
-	// usuario. Un estado propio solo existe por haberlo ejecutado o por
-	// haberlo elegido (cambio de variante en biblioteca, sugerencia de
-	// progresión aceptada); sin esta excepción, la variante confirmada
-	// por encima del nivel no aparecía nunca.
+	// El nivel solo fija la variante inicial; la generación no filtra
+	// por nivel. Cada lugar usa la variante actual de su cadena.
 	const pool = catalogo.filter(
 		(e) =>
 			e.patron === slot.patron &&
-			(nivelNumerico(e.nivel_requerido) <= contexto.nivelPorGrupo[grupoDePatron(slot.patron)] ||
-				contexto.estadoPorId.has(e.id)) &&
-			(!contexto.desdeBase.has(grupoDePatron(e.patron)) ||
-				e.regresion_id === null ||
-				contexto.estadoPorId.has(e.id)) &&
 			(!e.requiere_anclaje || contexto.tieneAnclaje) &&
 			!contexto.idsBloqueados.has(e.id) &&
 			!idsElegidos.has(e.id) &&
@@ -155,16 +135,33 @@ function tienePoolPermanente(slot: Slot, catalogo: Ejercicio[], contexto: Contex
 	return poolPermanente.length > 0;
 }
 
-function candidatosDelSlot(
+type ResultadoSlot =
+	| { tipo: 'fuera_del_plan' }
+	| { tipo: 'sin_pool' }
+	| { tipo: 'elegido'; ejercicio: Ejercicio; esRespaldo: boolean };
+
+function elegirDelSlot(
 	slot: Slot,
-	pool: Ejercicio[],
-	idsRecientes: Set<string>,
-): { candidatos: Ejercicio[]; hayFrescos: boolean } {
-	if (!slot.novedad) return { candidatos: pool, hayFrescos: false };
-	const frescos = pool.filter((e) => !idsRecientes.has(e.id));
-	return frescos.length > 0
-		? { candidatos: frescos, hayFrescos: true }
-		: { candidatos: pool, hayFrescos: false };
+	catalogo: Ejercicio[],
+	contexto: ContextoSeleccion,
+	idsElegidos: Set<string>,
+): ResultadoSlot {
+	const pool = filtrarPool(slot, catalogo, contexto, idsElegidos);
+	if (pool.length === 0) {
+		return { tipo: tienePoolPermanente(slot, catalogo, contexto) ? 'sin_pool' : 'fuera_del_plan' };
+	}
+
+	const representante = catalogo.find(
+		(e) => e.patron === slot.patron && (slot.subpatron === undefined || e.subpatron === slot.subpatron),
+	)!;
+	const actualId = idVarianteActualDe(representante, contexto.perfil, catalogo);
+	const actual = catalogo.find((e) => e.id === actualId) ?? representante;
+	const { ejercicio, esRespaldo } = elegirVarianteDisponible(
+		actual,
+		new Set(pool.map((e) => e.id)),
+		catalogo,
+	);
+	return ejercicio === null ? { tipo: 'sin_pool' } : { tipo: 'elegido', ejercicio, esRespaldo };
 }
 
 function planificarSlot(
@@ -175,32 +172,25 @@ function planificarSlot(
 	patronesSinPool: Patron[],
 	patronesFueraDelPlan: Patron[],
 ): ItemPlanConPrioridad | null {
-	const pool = filtrarPool(slot, catalogo, contexto, idsElegidos);
-
-	if (pool.length === 0) {
-		if (tienePoolPermanente(slot, catalogo, contexto)) patronesSinPool.push(slot.patron);
-		else patronesFueraDelPlan.push(slot.patron);
+	const resultado = elegirDelSlot(slot, catalogo, contexto, idsElegidos);
+	if (resultado.tipo === 'sin_pool') {
+		if (!slot.opcional) patronesSinPool.push(slot.patron);
 		return null;
 	}
-
-	const { candidatos, hayFrescos } = candidatosDelSlot(slot, pool, contexto.idsRecientes);
-	const elegido = ordenarParaSeleccion(candidatos, contexto.estados, contexto.objetivo, catalogo)[0];
+	if (resultado.tipo === 'fuera_del_plan') {
+		if (!slot.opcional) patronesFueraDelPlan.push(slot.patron);
+		return null;
+	}
+	const { ejercicio: elegido, esRespaldo } = resultado;
 	idsElegidos.add(elegido.id);
 
 	const estado = contexto.estadoPorId.get(elegido.id);
-	const motivos = motivosDelPlan(
-		{
-			pool, candidatos, novedad: slot.novedad, hayFrescos,
-			estados: contexto.estados, objetivo: contexto.objetivo, catalogo,
-		},
-		estado,
-		elegido,
-	);
+	const motivos = [
+		...motivosDeVariante(esRespaldo),
+		...motivosDeCantidad(estado, elegido, contexto.objetivo),
+	];
 
-	const series =
-		slot.prioridad_series === 'alta'
-			? contexto.params.series_por_ejercicio
-			: Math.max(contexto.params.series_por_ejercicio - 1, 2);
+	const series = contexto.params.series_por_ejercicio;
 
 	const entry: EjercicioPlanificado = {
 		ejercicio_id: elegido.id,
@@ -208,27 +198,33 @@ function planificarSlot(
 		reps_objetivo: calcularRepsPlanificadas(estado, elegido, contexto.objetivo),
 		rir_objetivo: contexto.params.rir,
 		descanso_segundos: contexto.params.descanso_seg,
+		transicion_segundos: contexto.params.transicion_seg,
 		motivos,
 	};
-	return { entry, prioridad: slot.prioridad_series, patron: slot.patron };
+	return {
+		entry,
+		prioridad: slot.prioridad_series,
+		patron: slot.patron,
+		...(slot.opcional ? { opcional: true } : {}),
+	};
 }
 
 function recortarSegunPerfil(
 	items: readonly ItemPlanConPrioridad[],
 	perfil: Perfil,
 	catalogo: Ejercicio[],
+	transicionSeg: number,
 ): ItemPlanConPrioridad[] {
 	const presupuesto = rules.presupuesto;
-	const porId = new Map(catalogo.map((e) => [e.id, e]));
-	const esPorTiempo: EsPorTiempo = (id) => porId.get(id)?.medido_en === 'segundos';
 	return recortarAPresupuesto(
 		items,
 		perfil.duracion_sesion_min * 60,
 		presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
 		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
 		presupuesto['RULE-PRESUPUESTO-MIN-SERIES'],
-		esPorTiempo,
+		esPorTiempoDe(catalogo),
 		perfil.objetivo,
+		transicionSeg,
 	);
 }
 
@@ -239,14 +235,20 @@ function planRecortado(
 ): { plan: EjercicioPlanificado[]; quitados: ItemPlanConPrioridad[] } {
 	const antesPorId = new Map(itemsConPrioridad.map((i) => [i.entry.ejercicio_id, i]));
 	const quedan = new Set(recortado.map((i) => i.entry.ejercicio_id));
-	const quitados = itemsConPrioridad.filter((i) => !quedan.has(i.entry.ejercicio_id));
+	// Los opcionales que no entraron nunca se ofrecieron: no se informan
+	// como ejercicios quitados por tiempo.
+	const quitados = itemsConPrioridad.filter(
+		(i) => !quedan.has(i.entry.ejercicio_id) && i.opcional !== true,
+	);
 	const plan = recortado.map((item) => {
 		const antes = antesPorId.get(item.entry.ejercicio_id);
 		const perdioSeries = antes !== undefined && item.entry.series < antes.entry.series;
+		const ganoSeries = antes !== undefined && item.entry.series > antes.entry.series;
 		return {
 			...item.entry,
 			motivos: [
 				...(item.entry.motivos ?? []),
+				...(ganoSeries ? ['R-CAN-07' as const] : []),
 				...motivosDeTiempo(perdioSeries, item.prioridad, objetivo),
 			],
 		};
@@ -254,19 +256,58 @@ function planRecortado(
 	return { plan, quitados };
 }
 
-// `sesionesRecientes` es el historial reciente; el filtro de novedad
-// toma las últimas RULE-SEL-HISTORIAL-SESIONES por fecha (lo recorta
-// la función, no hace falta pre-cortarlo). `decisionInicial`, cuando
-// llega, es la regla de división que fijó `tipo_sesion`.
+// Forma los bloques del plan completo antes de recortar para que la
+// estimación aproveche las parejas, y los vuelve a formar después porque
+// quitar ejercicios no deja huecos en la numeración.
+function planRecortadoPorBloques(
+	itemsConPrioridad: readonly ItemPlanConPrioridad[],
+	perfil: Perfil,
+	catalogo: Ejercicio[],
+	transicionSeg: number,
+): { plan: EjercicioPlanificado[]; quitados: ItemPlanConPrioridad[] } {
+	const planCompleto = formarBloques(
+		itemsConPrioridad.map((i) => i.entry), perfil.objetivo, catalogo,
+	);
+	const itemsConBloque = itemsConPrioridad.map((i, indice) => ({
+		...i,
+		entry: planCompleto[indice],
+	}));
+	const recortado = recortarSegunPerfil(itemsConBloque, perfil, catalogo, transicionSeg);
+	const presupuesto = rules.presupuesto;
+	const sumado = sumarSeriesConExperiencia(
+		recortado,
+		perfil,
+		perfil.duracion_sesion_min * 60,
+		presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
+		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
+		esPorTiempoDe(catalogo),
+		transicionSeg,
+	);
+	const { plan: recortadoFinal, quitados } = planRecortado(
+		itemsConBloque, sumado, perfil.objetivo,
+	);
+	const plan = formarBloques(recortadoFinal, perfil.objetivo, catalogo).map(
+		(entry): EjercicioPlanificado => ({
+			...entry,
+			motivos: [...(entry.motivos ?? []), 'R-ORD-01'],
+		}),
+	);
+	return { plan, quitados };
+}
+
+// El historial ya no decide variantes: cada lugar usa la actual de su
+// cadena. Se conserva el argumento por la interfaz existente.
+// `decisionInicial`, cuando llega, es la regla de división que fijó
+// `tipo_sesion`.
 export function generarSesion(
 	tipo_sesion: TipoSesion,
 	perfil: Perfil,
 	catalogo: Ejercicio[],
 	estados: EstadoEjercicio[],
-	sesionesRecientes: SesionCompletada[],
+	_sesionesRecientes: SesionCompletada[],
 	decisionInicial?: DecisionSesion,
 ): GeneracionResultado {
-	const contexto = armarContextoSeleccion(tipo_sesion, perfil, catalogo, estados, sesionesRecientes);
+	const contexto = armarContextoSeleccion(tipo_sesion, perfil, catalogo, estados);
 
 	// Un mismo ejercicio no se repite dentro de la sesión aunque dos
 	// slots compartan pool. Defensa ante templates futuros.
@@ -283,8 +324,9 @@ export function generarSesion(
 
 	// patrones_sin_pool se computa antes del recorte: la falta de pool
 	// no se resuelve quitando ejercicios.
-	const recortado = recortarSegunPerfil(itemsConPrioridad, perfil, catalogo);
-	const { plan, quitados } = planRecortado(itemsConPrioridad, recortado, perfil.objetivo);
+	const { plan, quitados } = planRecortadoPorBloques(
+		itemsConPrioridad, perfil, catalogo, contexto.params.transicion_seg,
+	);
 
 	return {
 		plan,

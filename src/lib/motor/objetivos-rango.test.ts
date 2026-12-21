@@ -118,21 +118,19 @@ describe('P3: preferencia de variante por objetivo', () => {
 		return [base, medio, exigente];
 	}
 
-	it('fuerza elige la variante más exigente del slot', () => {
+	it('fuerza ya no elige la variante más exigente del slot', () => {
 		const r = ordenarParaSeleccion(cadena(), [], 'fuerza', cadena());
-		expect(r[0].id).toBe('ej-c');
+		expect(r[0].id).toBe('ej-a');
 	});
 
-	it('resistencia elige la variante más accesible del slot', () => {
+	it('resistencia decide por el mismo criterio que fuerza', () => {
 		const r = ordenarParaSeleccion(cadena(), [], 'resistencia', cadena());
 		expect(r[0].id).toBe('ej-a');
 	});
 
-	it('resistencia prefiere la accesible aunque se haya usado hace más', () => {
+	it('sin preferencia por objetivo gana la que lleva más tiempo sin usarse', () => {
 		// Candidatos en orden inverso y fechas que favorecen a la
-		// exigente: sin preferencia ganaría ej-c por fecha de último uso
-		// más vieja; con preferencia gana ej-a por dificultad aunque se
-		// haya usado ayer.
+		// exigente: la fecha decide, no la dificultad.
 		const estados = [
 			estadoBase({ ejercicio_id: 'ej-a', fecha_ultimo_uso: AHORA - DIA_MS }),
 			estadoBase({ ejercicio_id: 'ej-b', fecha_ultimo_uso: AHORA - 10 * DIA_MS }),
@@ -140,10 +138,10 @@ describe('P3: preferencia de variante por objetivo', () => {
 		];
 		const candidatos = [...cadena()].reverse();
 		const r = ordenarParaSeleccion(candidatos, estados, 'resistencia', cadena());
-		expect(r.map((e) => e.id)).toEqual(['ej-a', 'ej-b', 'ej-c']);
+		expect(r.map((e) => e.id)).toEqual(['ej-c', 'ej-b', 'ej-a']);
 	});
 
-	it('el generador con fuerza planifica la exigente y con resistencia la accesible', () => {
+	it('el objetivo no cambia la variante inicial que planifica el generador', () => {
 		const soloPush: Ejercicio[] = [
 			...cadena(),
 			ejercicioBase({ id: 'ej-pull-h', patron: 'PULL_H', zonas_involucradas: ['codos'] }),
@@ -168,6 +166,7 @@ describe('P3: preferencia de variante por objetivo', () => {
 		expect(fuerza.plan.find((p) => ['ej-a', 'ej-b', 'ej-c'].includes(p.ejercicio_id))?.ejercicio_id).toBe(
 			'ej-c',
 		);
+
 		const resistencia = generarSesion(
 			'FULL_BODY',
 			perfilBase({ objetivo: 'resistencia', duracion_sesion_min: 45 }),
@@ -177,7 +176,7 @@ describe('P3: preferencia de variante por objetivo', () => {
 		);
 		expect(
 			resistencia.plan.find((p) => ['ej-a', 'ej-b', 'ej-c'].includes(p.ejercicio_id))?.ejercicio_id,
-		).toBe('ej-a');
+		).toBe('ej-c');
 	});
 });
 
@@ -189,8 +188,8 @@ describe('P7: el tiempo estimado depende de lo que se hace en la serie', () => {
 				prioridad: 'alta',
 			},
 		];
-		// 3 series de (10 reps x 3 s + 90 s de descanso) = 360 s.
-		expect(duracionEstimada(items, 3, 0, () => false)).toBe(360);
+		// 3 series de (10 reps x 3 s + 90 s de descanso), menos el último descanso = 270 s.
+		expect(duracionEstimada(items, 3, 0, () => false)).toBe(270);
 	});
 
 	it('una serie por tiempo cuesta sus segundos más el descanso', () => {
@@ -200,8 +199,8 @@ describe('P7: el tiempo estimado depende de lo que se hace en la serie', () => {
 				prioridad: 'alta',
 			},
 		];
-		// 2 series de (40 s + 60 s de descanso) = 200 s.
-		expect(duracionEstimada(items, 3, 0, () => true)).toBe(200);
+		// 2 series de (40 s + 60 s de descanso), menos el último descanso = 140 s.
+		expect(duracionEstimada(items, 3, 0, () => true)).toBe(140);
 	});
 });
 

@@ -68,7 +68,7 @@
 		<FiguraEjercicio id={idFigura} panel animada tamano="9rem" />
 	</Tarima>
 	{#if descripcion}
-		<DescripcionEjercicio descripcion={descripcion} encabezado="h2" plegarClaves />
+		<DescripcionEjercicio descripcion={descripcion} encabezado="h2" />
 	{/if}
 
 	<div>
@@ -89,7 +89,7 @@
 			class="mt-2 text-2xl font-bold tabular-nums font-mono"
 		/>
 		{#if error}
-			<p id="error-reps" class="mt-1 text-sm text-error">{error}</p>
+			<p id="error-reps" class="mt-1 text-error">{error}</p>
 		{/if}
 	</div>
 

@@ -8,6 +8,8 @@ import { evaluarNivelInicial } from '$lib/motor/evaluacion';
 import type { EntradaEvaluacion, ResultadoEvaluacion, GrupoEvaluable } from '$lib/motor/evaluacion';
 import { grupoVaciadoPorDolor, PATRONES_POR_GRUPO } from '$lib/motor/evaluacion';
 import { obtenerCatalogo } from '$lib/catalogo/estado';
+import { variantesIniciales, ID_BASE_PRUEBA } from '$lib/motor/variante-actual';
+import { parametrosDeObjetivo } from '$lib/motor/reglas';
 import { elegirSplit } from '$lib/motor/split';
 import type { AjusteDesbalance, Nivel, Perfil, Zona } from '$lib/motor/schema';
 import { guardarPerfil } from '$lib/db/perfil';
@@ -145,6 +147,23 @@ function armarPerfil(
 	fechaDisc: number,
 ): Omit<Perfil, 'id'> {
 	const { split } = elegirSplit(estado.dias_semana, nivelGlobal);
+	const cantidades = {
+		[ID_BASE_PRUEBA.PUSH]: estado.reps_push,
+		[ID_BASE_PRUEBA.PULL]: estado.reps_pull,
+		[ID_BASE_PRUEBA.LEGS]: estado.reps_legs,
+		[ID_BASE_PRUEBA.CORE]: estado.segundos_core,
+	};
+	const variantes_actuales = variantesIniciales(
+		{
+			evaluacion_por_patron: evaluacionPorPatron,
+			grupos_desde_base: gruposDesdeBase,
+			tiene_anclaje: estado.tiene_anclaje,
+			zonas_dolor_preexistente: zonasDolor,
+		},
+		obtenerCatalogo(),
+		cantidades,
+		parametrosDeObjetivo(estado.objetivo),
+	);
 	return {
 		nombre: estado.nombre,
 		anio_nacimiento: estado.anio_nacimiento,
@@ -156,6 +175,7 @@ function armarPerfil(
 		nivel_experiencia: nivelGlobal,
 		evaluacion_por_patron: evaluacionPorPatron,
 		grupos_desde_base: gruposDesdeBase,
+		variantes_actuales,
 		ajuste_desbalance_activo: ajusteDesbalance,
 		fecha_evaluacion: ahora,
 		dias_semana: estado.dias_semana,

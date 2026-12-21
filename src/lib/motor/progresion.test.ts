@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { progresar, retroceder } from './progresion';
+import { progresar, retroceder, bajarVariante } from './progresion';
 import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
+import { estadoBase } from '../../../tests/fixtures/estado-base';
+import { perfilBase } from '../../../tests/fixtures/perfil-base';
 
 describe('progresar / retroceder (ALG-09)', () => {
 	it('sin progresion_id es el extremo de la cadena', () => {
@@ -29,11 +31,11 @@ describe('progresar / retroceder (ALG-09)', () => {
 		}
 	});
 
-	it('series_objetivo sale del objetivo del perfil (fuerza = 4)', () => {
+	it('series_objetivo sale del objetivo del perfil (fuerza = 3)', () => {
 		const destino = ejercicioBase({ id: 'ej-dificil' });
 		const origen = ejercicioBase({ id: 'ej-facil', progresion_id: 'ej-dificil' });
 		const r = progresar(origen, [origen, destino], 'fuerza');
-		if (r.tipo === 'cambio') expect(r.estado_nuevo.series_objetivo).toBe(4);
+		if (r.tipo === 'cambio') expect(r.estado_nuevo.series_objetivo).toBe(3);
 		expect(r.tipo).toBe('cambio');
 	});
 
@@ -56,3 +58,43 @@ describe('progresar / retroceder (ALG-09)', () => {
 		});
 	});
 });
+
+describe('cambio de variante (P8 y P9)', () => {
+	const base = ejercicioBase({ id: 'ej-base', progresion_id: 'ej-dificil' });
+	const destino = ejercicioBase({ id: 'ej-dificil', regresion_id: 'ej-base' });
+	const catalogo = [base, destino];
+
+	it('conserva el estado guardado del destino al bajar o subir', () => {
+		const guardado = estadoBase({
+			ejercicio_id: 'ej-dificil',
+			series_objetivo: 5,
+			reps_objetivo: 9,
+			fecha_ultimo_uso: 500,
+		});
+		const r = progresar(base, catalogo, 'hipertrofia', [guardado]);
+		expect(r.tipo).toBe('cambio');
+		if (r.tipo === 'cambio') {
+			expect(r.estado_nuevo).toEqual(guardado);
+			expect(r.variantes_actuales).toEqual({ 'ej-base': 'ej-dificil' });
+		}
+	});
+
+	it('crea el estado solo si el destino no tiene uno', () => {
+		const r = progresar(base, catalogo, 'hipertrofia', []);
+		expect(r.tipo).toBe('cambio');
+		if (r.tipo === 'cambio') {
+			expect(r.estado_nuevo.reps_objetivo).toBe(8);
+			expect(r.variantes_actuales).toEqual({ 'ej-base': 'ej-dificil' });
+		}
+	});
+
+	it('bajar a mano es el mismo cambio que bajar al cerrar', () => {
+		const perfil = perfilBase({
+			variantes_actuales: { 'ej-base': 'ej-dificil' },
+		});
+		expect(bajarVariante(destino, catalogo, perfil, [])).toEqual(
+			retroceder(destino, catalogo, 'hipertrofia', []),
+		);
+	});
+});
+

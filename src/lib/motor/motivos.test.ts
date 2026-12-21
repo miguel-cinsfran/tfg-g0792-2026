@@ -136,7 +136,7 @@ describe('P6: el plan no cambia con la trazabilidad', () => {
 				patrones_fuera_del_plan: resultado.patrones_fuera_del_plan,
 			};
 		});
-		expect(hash(JSON.stringify(resumen))).toBe('3a36d872');
+		expect(hash(JSON.stringify(resumen))).toBe('354bc90e');
 	});
 });
 
@@ -169,7 +169,7 @@ describe('R-SEL-01 solo cuando la variedad descartó a alguien', () => {
 		}
 	});
 
-	it('con una sesión previa que usó un candidato, el del mismo lugar sí la lleva', () => {
+	it('con una sesión previa que usó un candidato, el lugar sigue usando su variante actual', () => {
 		const usado = vista().plan[0].ejercicio_id;
 		const historial = [
 			sesionBase({
@@ -194,8 +194,8 @@ describe('R-SEL-01 solo cuando la variedad descartó a alguien', () => {
 			(p) => catalogo.find((e) => e.id === p.ejercicio_id)?.patron === patron,
 		);
 		expect(delLugar.length).toBeGreaterThan(0);
-		expect(delLugar[0].ejercicio_id).not.toBe(usado);
-		expect(delLugar[0].motivos).toContain('R-SEL-01');
+		expect(delLugar[0].ejercicio_id).toBe(usado);
+		expect(delLugar[0].motivos).toContain('R-SEL-08');
 		for (const item of resultado.plan) {
 			if (catalogo.find((e) => e.id === item.ejercicio_id)?.patron === patron) continue;
 			expect(item.motivos).not.toContain('R-SEL-01');
@@ -358,11 +358,11 @@ describe('motivos en el plan generado', () => {
 		expect(resultado.decisiones).toContainEqual({ regla: 'R-ELE-08', patron: 'PULL_H' });
 	});
 
-	it('el recorte por tiempo deja R-TIE-01 en el plan y R-TIE-03 en las decisiones', () => {
+	it('el recorte por tiempo deja R-TIE-03 en las decisiones cuando no baja series', () => {
 		const perfil = perfilBase({ objetivo: 'fuerza', duracion_sesion_min: 20 });
 		const resultado = generarSesion('FULL_BODY', perfil, catalogo, [], []);
 		const conTiempo = resultado.plan.flatMap((p) => p.motivos ?? []);
-		expect(conTiempo).toContain('R-TIE-01');
+		expect(conTiempo).not.toContain('R-TIE-01');
 		expect(resultado.decisiones.some((d) => d.regla === 'R-TIE-03')).toBe(true);
 	});
 });

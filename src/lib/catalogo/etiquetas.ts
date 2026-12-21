@@ -1,4 +1,6 @@
 import type { Objetivo, Patron, TipoSesion, Zona } from '$lib/motor/schema';
+import { parametrosDeObjetivo, type ParametrosObjetivo } from '$lib/motor/reglas';
+import { formatearTiempo } from '$lib/mensajes/formato';
 
 const ETIQUETAS_PATRON: Record<Patron, string> = {
 	PUSH_H: 'empujar hacia delante',
@@ -45,17 +47,35 @@ const ETIQUETAS_OBJETIVO: Record<Objetivo, string> = {
 	resistencia: 'Resistencia',
 };
 
-const DESCRIPCIONES_OBJETIVO: Record<Objetivo, string> = {
-	fuerza: 'Pocas repeticiones de la variante más difícil que puedas hacer, con descansos largos',
-	hipertrofia: 'Aumento de masa muscular con 8 a 12 repeticiones, cerca de tu límite',
-	resistencia:
-		'Muchas repeticiones con descansos cortos. Recomendado si quieres bajar de peso, aunque el peso depende sobre todo de la alimentación',
+const TEXTOS_FIJOS_OBJETIVO: Record<
+	Objetivo,
+	{ proposito: string; variante: string; organizacion: string }
+> = {
+	fuerza: {
+		proposito: 'Para ganar fuerza.',
+		variante: ' de una variante exigente',
+		organizacion: 'Los ejercicios van en parejas.',
+	},
+	hipertrofia: {
+		proposito: 'Para ganar masa muscular.',
+		variante: '',
+		organizacion: 'Los ejercicios van en parejas.',
+	},
+	resistencia: {
+		proposito: 'Para hacer más repeticiones seguidas.',
+		variante: ' de una variante accesible',
+		organizacion: 'Los ejercicios van en circuito.',
+	},
 };
 
 export function etiquetaObjetivo(objetivo: Objetivo): string {
 	return ETIQUETAS_OBJETIVO[objetivo];
 }
 
-export function descripcionObjetivo(objetivo: Objetivo): string {
-	return DESCRIPCIONES_OBJETIVO[objetivo];
+export function descripcionObjetivo(
+	objetivo: Objetivo,
+	parametros: ParametrosObjetivo = parametrosDeObjetivo(objetivo),
+): string {
+	const fijos = TEXTOS_FIJOS_OBJETIVO[objetivo];
+	return `${fijos.proposito} De ${parametros.reps_min} a ${parametros.reps_max} repeticiones${fijos.variante}, hasta ${parametros.series_por_ejercicio} series por ejercicio y ${formatearTiempo(parametros.descanso_seg)} de descanso. ${fijos.organizacion}`;
 }

@@ -164,12 +164,12 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.datos.titulo}</h1>
 </Cabecera>
 
-<form onsubmit={manejarEnvio} novalidate>
+<form id="form-datos-alta" onsubmit={manejarEnvio} novalidate>
 	<div class="space-y-6">
 	<Card>
 		<div class="space-y-4">
 				<div>
-					<label id="etiqueta-nombre" for="nombre" aria-hidden="true">Nombre</label>
+					<label id="etiqueta-nombre" for="nombre" aria-hidden="true" class="block mb-1.5">Nombre</label>
 					<input
 						type="text"
 						id="nombre"
@@ -182,13 +182,13 @@
 						required
 					/>
 					{#if errorNombre}
-						<p id="error-nombre" class="mt-1 text-sm text-error">
+						<p id="error-nombre" class="mt-1 text-error">
 							{errorNombre}
 						</p>
 					{/if}
 				</div>
 				<div>
-					<label id="etiqueta-edad" for="edad" aria-hidden="true">Edad</label>
+					<label id="etiqueta-edad" for="edad" aria-hidden="true" class="block mb-1.5">Edad</label>
 					<input
 						type="text"
 						inputmode="numeric"
@@ -202,13 +202,13 @@
 						required
 					/>
 					{#if errorEdad}
-						<p id="error-edad" class="mt-1 text-sm text-error">
+						<p id="error-edad" class="mt-1 text-error">
 							{errorEdad}
 						</p>
 					{/if}
 				</div>
 				<div>
-					<label id="etiqueta-peso" for="peso" aria-hidden="true">Peso</label>
+					<label id="etiqueta-peso" for="peso" aria-hidden="true" class="block mb-1.5">Peso</label>
 					<div class="flex items-center gap-2">
 						<input
 							type="text"
@@ -221,16 +221,16 @@
 							aria-invalid={errorPeso !== null ? 'true' : undefined}
 							aria-describedby={'unidad-peso' + (errorPeso !== null ? ' error-peso' : '')}
 						/>
-						<span id="unidad-peso" aria-hidden="true" class="text-text-secondary shrink-0">kg</span>
+						<span id="unidad-peso" aria-hidden="true" class="w-10 shrink-0 text-text-secondary">kg</span>
 					</div>
 					{#if errorPeso}
-						<p id="error-peso" class="mt-1 text-sm text-error">
+						<p id="error-peso" class="mt-1 text-error">
 							{errorPeso}
 						</p>
 					{/if}
 				</div>
 				<div>
-					<label id="etiqueta-altura" for="altura" aria-hidden="true">Altura</label>
+					<label id="etiqueta-altura" for="altura" aria-hidden="true" class="block mb-1.5">Altura</label>
 					<div class="flex items-center gap-2">
 						<input
 							type="text"
@@ -243,10 +243,10 @@
 							aria-invalid={errorAltura !== null ? 'true' : undefined}
 							aria-describedby={'unidad-altura' + (errorAltura !== null ? ' error-altura' : '')}
 						/>
-						<span id="unidad-altura" aria-hidden="true" class="text-text-secondary shrink-0">cm</span>
+						<span id="unidad-altura" aria-hidden="true" class="w-10 shrink-0 text-text-secondary">cm</span>
 					</div>
 					{#if errorAltura}
-						<p id="error-altura" class="mt-1 text-sm text-error">
+						<p id="error-altura" class="mt-1 text-error">
 							{errorAltura}
 						</p>
 					{/if}
@@ -254,17 +254,16 @@
 		</div>
 	</Card>
 	{#if mayorDe40}
-		<p class="text-sm">{M.onboarding.datos.avisoEdad}</p>
+		<p>{M.onboarding.datos.avisoEdad}</p>
 	{/if}
 	</div>
 </form>
 <BarraAccion>
 	{#snippet primaria()}
-		<!-- type="button" porque vive fuera del <form> (la barra va al
-		     final del DOM). La validación y la navegación van por
-		     manejarEnvio. El form sigue existiendo para soportar submit
-		     con Enter desde cualquier input. -->
-		<Boton variante="primario" tamano="grande" type="button" onclick={manejarEnvio} avance>
+		<!-- El atributo form asocia el botón con el formulario aunque la
+		     barra va al final del DOM. Así el toque y Enter en cualquier
+		     campo pasan por manejarEnvio una sola vez. -->
+		<Boton variante="primario" tamano="grande" type="submit" form="form-datos-alta" avance>
 			{M.onboarding.comun.continuar}
 		</Boton>
 	{/snippet}

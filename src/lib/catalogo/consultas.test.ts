@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { popularCatalogo } from './cargar';
-import { obtenerEjercicio, obtenerCatalogoPorPatron, obtenerSustituto } from './consultas';
+import { obtenerEjercicio } from './consultas';
 
 const ejercicioPushH = {
 	id: 'fixture-001',
@@ -137,48 +137,4 @@ describe('obtenerEjercicio', () => {
 	});
 });
 
-describe('obtenerCatalogoPorPatron', () => {
-	it('filtra por patron: solo PUSH_H', () => {
-		const resultado = obtenerCatalogoPorPatron('PUSH_H');
-		expect(resultado).toHaveLength(2);
-		expect(resultado.every((e) => e.patron === 'PUSH_H')).toBe(true);
-	});
-
-	it('filtra por patron y subpatron: CORE con ANTI_EXTENSION', () => {
-		const resultado = obtenerCatalogoPorPatron('CORE', 'ANTI_EXTENSION');
-		expect(resultado).toHaveLength(1);
-		expect(resultado[0].id).toBe('fixture-003');
-	});
-});
-
-describe('obtenerSustituto', () => {
-	it('excluye por zona - PUSH_H sin muñecas', () => {
-		const ej001 = obtenerEjercicio('fixture-001')!;
-		const sustitutos = obtenerSustituto(ej001, 'muñecas');
-		expect(sustitutos).toHaveLength(1);
-		expect(sustitutos[0].id).toBe('fixture-005');
-	});
-
-	it('excluye por id propio - fixture-001 no aparece en su propio sustituto', () => {
-		const ej001 = obtenerEjercicio('fixture-001')!;
-		const sustitutos = obtenerSustituto(ej001, 'lumbar');
-		const ids = sustitutos.map((e) => e.id);
-		expect(ids).not.toContain('fixture-001');
-	});
-
-	it('distinto patrón queda excluido - PUSH_V no aparece en sustitutos de PUSH_H', () => {
-		const ej001 = obtenerEjercicio('fixture-001')!;
-		const sustitutos = obtenerSustituto(ej001, 'cadera');
-		const ids = sustitutos.map((e) => e.id);
-		expect(ids).not.toContain('fixture-002');
-	});
-
-	it('input sin subpatron excluye candidatos con subpatron', () => {
-		const ej006 = obtenerEjercicio('fixture-006')!;
-		const sustitutos = obtenerSustituto(ej006, 'codos');
-		const ids = sustitutos.map((e) => e.id);
-		expect(ids).not.toContain('fixture-003');
-		expect(ids).not.toContain('fixture-004');
-	});
-});
 

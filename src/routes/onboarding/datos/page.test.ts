@@ -181,6 +181,19 @@ describe('Pagina de datos - altura en centimetros', () => {
 		input.dispatchEvent(new Event('input', { bubbles: true }));
 	}
 
+	it('los rótulos son de bloque y dejan 6 px hasta el campo', () => {
+		estadoMock.obtenerMock.mockReturnValue(estadoBase());
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		const etiquetas = [...document.body.querySelectorAll('label')];
+		expect(etiquetas).toHaveLength(4);
+		for (const etiqueta of etiquetas) {
+			expect(etiqueta.classList.contains('block')).toBe(true);
+			expect(etiqueta.classList.contains('mb-1.5')).toBe(true);
+		}
+	});
+
 	it('una altura de 175 cm guardada se escribe 175', () => {
 		estadoMock.obtenerMock.mockReturnValue(estadoBase({ altura_cm: 175 }));
 		instancia = mount(PaginaDatos, { target: document.body });
@@ -210,6 +223,30 @@ describe('Pagina de datos - altura en centimetros', () => {
 		expect(estadoMock.actualizarMock).toHaveBeenCalledWith(
 			expect.objectContaining({ altura_cm: 175 })
 		);
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/siguiente');
+	});
+
+	it('Continuar envía el formulario y avanza una sola vez', () => {
+		estadoMock.obtenerMock.mockReturnValue(estadoBase());
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		escribir('nombre', 'Ana');
+		escribir('edad', '30');
+		escribir('peso', '70');
+		escribir('altura', '175');
+		flushSync();
+
+		const continuar = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === 'Continuar'
+		) as HTMLButtonElement;
+		expect(continuar.type).toBe('submit');
+		expect(continuar.form).toBe(document.querySelector('form'));
+		continuar.click();
+		flushSync();
+
+		expect(estadoMock.actualizarMock).toHaveBeenCalledOnce();
+		expect(estadoMock.gotoMock).toHaveBeenCalledOnce();
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/siguiente');
 	});
 

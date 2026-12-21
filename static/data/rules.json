@@ -59,7 +59,8 @@
     "RULE-PRESUPUESTO-SEG-POR-REPETICION": 3,
 		"RULE-PRESUPUESTO-CALENTAMIENTO-SEG": 0,
 		"RULE-PRESUPUESTO-MIN-SERIES": 2,
-		"_nota": "Estimacion del tiempo de trabajo por serie a partir de lo planificado: cada repeticion cuesta SEG-POR-REPETICION segundos y cada serie por tiempo cuesta sus segundos. El descanso se suma por cada serie. CALENTAMIENTO_SEG se deja en 0 (el calentamiento se elimino); MIN_SERIES es el piso tras recortar. Ver motor/decisiones.md."
+		"RULE-PRESUPUESTO-MAX-SERIES-CON-EXPERIENCIA": 4,
+		"_nota": "Estimacion del tiempo de trabajo por serie a partir de lo planificado: cada repeticion cuesta SEG-POR-REPETICION segundos y cada serie por tiempo cuesta sus segundos. El descanso se suma por cada serie. CALENTAMIENTO_SEG se deja en 0 (el calentamiento se elimino); MIN_SERIES es el piso tras recortar; MAX-SERIES-CON-EXPERIENCIA es el tope al sumar una serie cuando sobra tiempo y el grupo tiene experiencia. Ver motor/decisiones.md."
 	},
 
   "rendimiento_ui": {

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { PATRONES, TIPOS_SESION, ZONAS } from '$lib/motor/schema';
+import { parametrosDeObjetivo } from '$lib/motor/reglas';
 import {
 	etiquetaObjetivo,
 	etiquetaPatron,
@@ -32,13 +33,20 @@ describe('etiquetaPatron', () => {
 describe('descripcionObjetivo', () => {
 	it('cada objetivo dice lo que el motor hace', () => {
 		expect(descripcionObjetivo('fuerza')).toBe(
-			'Pocas repeticiones de la variante más difícil que puedas hacer, con descansos largos',
+			'Para ganar fuerza. De 4 a 6 repeticiones de una variante exigente, hasta 3 series por ejercicio y 2 minutos 30 segundos de descanso. Los ejercicios van en parejas.',
 		);
 		expect(descripcionObjetivo('hipertrofia')).toBe(
-			'Aumento de masa muscular con 8 a 12 repeticiones, cerca de tu límite',
+			'Para ganar masa muscular. De 8 a 12 repeticiones, hasta 3 series por ejercicio y 1 minuto 30 segundos de descanso. Los ejercicios van en parejas.',
 		);
 		expect(descripcionObjetivo('resistencia')).toBe(
-			'Muchas repeticiones con descansos cortos. Recomendado si quieres bajar de peso, aunque el peso depende sobre todo de la alimentación',
+			'Para hacer más repeticiones seguidas. De 15 a 20 repeticiones de una variante accesible, hasta 3 series por ejercicio y 1 minuto de descanso. Los ejercicios van en circuito.',
+		);
+	});
+
+	it('toma los números de los parámetros que recibe', () => {
+		const parametros = { ...parametrosDeObjetivo('fuerza'), reps_max: 8 };
+		expect(descripcionObjetivo('fuerza', parametros)).toBe(
+			'Para ganar fuerza. De 4 a 8 repeticiones de una variante exigente, hasta 3 series por ejercicio y 2 minutos 30 segundos de descanso. Los ejercicios van en parejas.',
 		);
 	});
 

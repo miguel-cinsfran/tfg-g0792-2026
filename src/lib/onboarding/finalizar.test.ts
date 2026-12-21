@@ -6,15 +6,17 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { db } from '$lib/db/db';
-import { obtenerPerfil } from '$lib/db/perfil';
+import { obtenerPerfil, guardarPerfil } from '$lib/db/perfil';
+import { guardarEstado, obtenerEstado, cambiarVarianteActual } from '$lib/db/estado';
 import { obtener, actualizar, reiniciar } from '$lib/onboarding/estado';
 import { AHORA } from '../../../tests/fixtures/ahora';
 import { estadoOnboardingCompleto } from '../../../tests/fixtures/onboarding-base';
+import { estadoBase } from '../../../tests/fixtures/estado-base';
+import { perfilBase } from '../../../tests/fixtures/perfil-base';
 import { evaluarNivelInicial } from '$lib/motor/evaluacion';
 
-// Se importa al final del archivo porque finalizar.ts no existe aún (RED).
-// Descomentar cuando exista:
 import { finalizar } from './finalizar';
+import { ID_BASE_PRUEBA } from '$lib/motor/variante-actual';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import { CatalogoSchema } from '$lib/catalogo/schema';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
@@ -203,6 +205,60 @@ describe('finalizar', () => {
 		expect(cero.grupos_desde_base).toContain('PULL');
 	});
 
+	it('guarda la variante actual de las nueve cadenas según el nivel del alta', async () => {
+		establecerCatalogo(CatalogoSchema.parse(catalogoRaw).ejercicios);
+		try {
+			const perfil = await finalizar(
+				estadoOnboardingCompleto({
+					reps_push: 10,
+					reps_pull: 6,
+					reps_legs: 20,
+					segundos_core: 30,
+				}),
+				AHORA,
+			);
+			expect(Object.keys(perfil.variantes_actuales ?? {})).toHaveLength(9);
+			expect(perfil.variantes_actuales?.['ej-001-push-h-flexion-pared']).toBe('ej-004-push-h-flexion-estandar');
+			expect(perfil.variantes_actuales?.['ej-010-push-v-pike-inclinado']).toBe('ej-011-push-v-pike-estandar');
+		} finally {
+			establecerCatalogo([]);
+		}
+	});
+
+	it('guardar una cantidad no cambia la variante actual', async () => {
+		const base = 'ej-001-push-h-flexion-pared';
+		const respaldo = 'ej-002-push-h-flexion-inclinada';
+		establecerCatalogo(CatalogoSchema.parse(catalogoRaw).ejercicios);
+		try {
+			await guardarPerfil(perfilBase({ variantes_actuales: { [base]: base } }));
+			await db.estado_ejercicios.put(estadoBase({ ejercicio_id: respaldo, reps_objetivo: 9 }));
+
+			await guardarEstado(estadoBase({ ejercicio_id: respaldo, reps_objetivo: 12 }));
+
+			expect((await obtenerEstado(respaldo))?.reps_objetivo).toBe(12);
+			expect((await obtenerPerfil())?.variantes_actuales?.[base]).toBe(base);
+		} finally {
+			establecerCatalogo([]);
+		}
+	});
+
+	it('cambiar de variante conserva el estado previo del destino', async () => {
+		const base = 'ej-001-push-h-flexion-pared';
+		const destino = 'ej-002-push-h-flexion-inclinada';
+		establecerCatalogo(CatalogoSchema.parse(catalogoRaw).ejercicios);
+		try {
+			await guardarPerfil(perfilBase({ variantes_actuales: { [base]: base } }));
+			await db.estado_ejercicios.put(estadoBase({ ejercicio_id: destino, reps_objetivo: 9 }));
+
+			await cambiarVarianteActual(estadoBase({ ejercicio_id: destino, reps_objetivo: 12 }));
+
+			expect((await obtenerPerfil())?.variantes_actuales?.[base]).toBe(destino);
+			expect((await obtenerEstado(destino))?.reps_objetivo).toBe(9);
+		} finally {
+			establecerCatalogo([]);
+		}
+	});
+
 	it('prueba salteada por dolor: vale 0, no exige respuesta ni entra en base', async () => {
 		establecerCatalogo(CatalogoSchema.parse(catalogoRaw).ejercicios);
 		try {
@@ -212,6 +268,44 @@ describe('finalizar', () => {
 			);
 			expect(perfil.evaluacion_por_patron.PUSH).toBe('principiante');
 			expect(perfil.grupos_desde_base ?? []).not.toContain('PUSH');
+		} finally {
+			establecerCatalogo([]);
+		}
+	});
+
+	it('el objetivo baja la variante inicial de la cadena con prueba baja', async () => {
+		establecerCatalogo(CatalogoSchema.parse(catalogoRaw).ejercicios);
+		try {
+			const perfil = await finalizar(
+				estadoOnboardingCompleto({
+					objetivo: 'resistencia',
+					reps_push: 12,
+					reps_pull: 6,
+					reps_legs: 20,
+					segundos_core: 25,
+				}),
+				AHORA,
+			);
+			expect(perfil.variantes_actuales?.[ID_BASE_PRUEBA.PUSH]).toBe('ej-003-push-h-flexion-rodillas');
+			expect(perfil.variantes_actuales?.[ID_BASE_PRUEBA.CORE]).toBe('ej-071-core-plancha-rodillas');
+			expect(perfil.variantes_actuales?.[ID_BASE_PRUEBA.PULL]).toBe('ej-021-pull-h-remo-rodillas');
+		} finally {
+			establecerCatalogo([]);
+		}
+	});
+
+	it('sin barra y sin prueba de remo, esa cadena se queda como hoy', async () => {
+		establecerCatalogo(CatalogoSchema.parse(catalogoRaw).ejercicios);
+		try {
+			const perfil = await finalizar(
+				estadoOnboardingCompleto({
+					objetivo: 'resistencia',
+					tiene_anclaje: false,
+					reps_pull: null,
+				}),
+				AHORA,
+			);
+			expect(perfil.variantes_actuales?.[ID_BASE_PRUEBA.PULL]).toBe('ej-021-pull-h-remo-rodillas');
 		} finally {
 			establecerCatalogo([]);
 		}

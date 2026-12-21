@@ -6,13 +6,24 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as fc from 'fast-check';
 import { generarSesion, recortarAPresupuesto, duracionEstimada } from './generador';
+import { formarBloques, siguientePaso } from './bloques';
 import { calcularRacha, calcularMejorRacha } from './racha';
 import { establecerCatalogo } from '$lib/catalogo/estado';
+import { cadenaDe, idVarianteActualDe } from './variante-actual';
+import { grupoDePatron } from './evaluacion';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
-import type { SesionCompletada } from './schema';
+import type {
+	EjercicioEjecutado,
+	EjercicioPlanificado,
+	Objetivo,
+	SesionCompletada,
+	SesionEnCurso,
+} from './schema';
+import { OBJETIVOS } from './schema';
 import {
 	catalogo,
 	porId,
+	idsCatalogo,
 	SEMILLA,
 	CORRIDAS_GENERADOR,
 	CORRIDAS_BARATAS,
@@ -272,6 +283,24 @@ describe('propiedades del motor con fast-check', () => {
 				{ seed: SEMILLA, numRuns: CORRIDAS_GENERADOR },
 			);
 		});
+
+		it('ningún lugar pide una variante más exigente que la actual de su cadena', () => {
+			fc.assert(
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
+					const { plan } = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+					for (const item of plan) {
+						const ejercicio = porId.get(item.ejercicio_id)!;
+						const cadena = cadenaDe(ejercicio, catalogo);
+						const indiceActual = cadena.findIndex(
+							(e) => e.id === idVarianteActualDe(ejercicio, perfil, catalogo),
+						);
+						const indiceElegido = cadena.findIndex((e) => e.id === ejercicio.id);
+						expect(indiceElegido).toBeLessThanOrEqual(indiceActual);
+					}
+				}),
+				{ seed: SEMILLA, numRuns: CORRIDAS_GENERADOR },
+			);
+		});
 	});
 
 	describe('rachas', () => {
@@ -299,5 +328,151 @@ describe('propiedades del motor con fast-check', () => {
 				{ seed: SEMILLA, numRuns: CORRIDAS_BARATAS },
 			);
 		});
+	});
+});
+
+const arbPlanParaBloques: fc.Arbitrary<EjercicioPlanificado[]> = fc
+	.array(
+		fc.record({
+			id: fc.constantFrom(...idsCatalogo),
+			series: fc.integer({ min: 1, max: 4 }),
+		}),
+		{ minLength: 1, maxLength: 6 },
+	)
+	.map((entradas) => {
+		const vistos = new Set<string>();
+		const plan: EjercicioPlanificado[] = [];
+		for (const { id, series } of entradas) {
+			if (vistos.has(id)) continue;
+			vistos.add(id);
+			plan.push({
+				ejercicio_id: id,
+				series,
+				reps_objetivo: 10,
+				rir_objetivo: 2,
+				descanso_segundos: 60,
+			});
+		}
+		return plan;
+	});
+
+function sesionVacia(plan: readonly EjercicioPlanificado[], omitidos: number[] = []): SesionEnCurso {
+	return {
+		tipo: 'FULL_BODY',
+		fecha_inicio: 0,
+		plan: [...plan],
+		indice_ejercicio: 0,
+		indice_serie: 0,
+		ejecutados: [],
+		cancelada_por_dolor: false,
+		omitidos: [...omitidos],
+	};
+}
+
+function completar(sesion: SesionEnCurso, indice: number, serie: number): SesionEnCurso {
+	const slot = sesion.plan[indice];
+	const encontrada = sesion.ejecutados.find((e) => e.ejercicio_id === slot.ejercicio_id);
+	const actualizada: EjercicioEjecutado = {
+		ejercicio_id: slot.ejercicio_id,
+		series_planificadas: slot.series,
+		series_completadas: serie + 1,
+		reps_planificadas: slot.reps_objetivo,
+		reps_reales: [],
+		rir_declarado: [],
+		zonas_dolor_reportadas: [],
+	};
+	return {
+		...sesion,
+		ejecutados:
+			encontrada === undefined
+				? [...sesion.ejecutados, actualizada]
+				: sesion.ejecutados.map((e) => (e.ejercicio_id === slot.ejercicio_id ? actualizada : e)),
+	};
+}
+
+function recorrido(sesionInicial: SesionEnCurso) {
+	let sesion = sesionInicial;
+	const pasos: { indice: number; serie: number }[] = [];
+	const tope = sesion.plan.reduce((acc, p) => acc + p.series, 0);
+	while (pasos.length < tope) {
+		const paso = siguientePaso(sesion);
+		if (paso.tipo === 'fin') break;
+		pasos.push({ indice: paso.indice_ejercicio, serie: paso.indice_serie });
+		sesion = completar(sesion, paso.indice_ejercicio, paso.indice_serie);
+	}
+	return pasos;
+}
+
+describe('sesión por bloques', () => {
+	it('hace exactamente todas las series del plan, una vez cada una y en orden', () => {
+		fc.assert(
+			fc.property(arbPlanParaBloques, fc.constantFrom(...OBJETIVOS), (planBase, objetivo) => {
+				const plan = formarBloques(planBase, objetivo, catalogo);
+				const pasos = recorrido(sesionVacia(plan));
+				const hechos = pasos.map((p) => `${p.indice}:${p.serie}`);
+				const esperados = plan.flatMap((p, i) =>
+					Array.from({ length: p.series }, (_, s) => `${i}:${s}`),
+				);
+				expect(hechos.length).toBe(esperados.length);
+				expect(new Set(hechos).size).toBe(hechos.length);
+				expect([...hechos].sort()).toEqual([...esperados].sort());
+				plan.forEach((p, i) => {
+					expect(pasos.filter((paso) => paso.indice === i).map((paso) => paso.serie)).toEqual(
+						Array.from({ length: p.series }, (_, s) => s),
+					);
+				});
+			}),
+			{ seed: SEMILLA, numRuns: CORRIDAS_BARATAS },
+		);
+	});
+
+	it('nunca empareja dos ejercicios del mismo grupo con fuerza o hipertrofia', () => {
+		fc.assert(
+			fc.property(
+				arbPlanParaBloques,
+				fc.constantFrom<Objetivo>('fuerza', 'hipertrofia'),
+				(planBase, objetivo) => {
+					const plan = formarBloques(planBase, objetivo, catalogo);
+					const porBloque = new Map<number, string[]>();
+					for (const entry of plan) {
+						const bloque = entry.bloque ?? 0;
+						porBloque.set(bloque, [...(porBloque.get(bloque) ?? []), entry.ejercicio_id]);
+					}
+					for (const ids of porBloque.values()) {
+						const grupos = ids.map((id) => grupoDePatron(porId.get(id)!.patron));
+						expect(new Set(grupos).size).toBe(grupos.length);
+					}
+				},
+			),
+			{ seed: SEMILLA, numRuns: CORRIDAS_BARATAS },
+		);
+	});
+
+	it('nunca pasa de dos ejercicios por bloque salvo en resistencia', () => {
+		fc.assert(
+			fc.property(arbPlanParaBloques, fc.constantFrom(...OBJETIVOS), (planBase, objetivo) => {
+				const plan = formarBloques(planBase, objetivo, catalogo);
+				const porBloque = new Map<number, number>();
+				for (const entry of plan) {
+					const bloque = entry.bloque ?? 0;
+					porBloque.set(bloque, (porBloque.get(bloque) ?? 0) + 1);
+				}
+				for (const cantidad of porBloque.values()) {
+					expect(cantidad).toBeLessThanOrEqual(objetivo === 'resistencia' ? plan.length : 2);
+				}
+			}),
+			{ seed: SEMILLA, numRuns: CORRIDAS_BARATAS },
+		);
+	});
+
+	it('un lugar omitido nunca vuelve a ofrecerse', () => {
+		fc.assert(
+			fc.property(arbPlanParaBloques, fc.constantFrom(...OBJETIVOS), (planBase, objetivo) => {
+				const plan = formarBloques(planBase, objetivo, catalogo);
+				const pasos = recorrido(sesionVacia(plan, [0]));
+				expect(pasos.some((paso) => paso.indice === 0)).toBe(false);
+			}),
+			{ seed: SEMILLA, numRuns: CORRIDAS_BARATAS },
+		);
 	});
 });

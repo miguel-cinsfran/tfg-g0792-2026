@@ -33,7 +33,7 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.evaluacion.legs.titulo}</h1>
 </Cabecera>
 
-<p class="mt-2 text-text-secondary">
+<p class="mt-2">
 	{M.onboarding.evaluacion.legs.instruccion}
 </p>
 

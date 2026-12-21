@@ -237,8 +237,6 @@ function propuestaBajada(
 
 // `regla` viene por argumento para que el módulo sea puro y testeable
 // sin importar el JSON (mismo patrón que progresion.ts con el objetivo).
-// Con `conBajar` en false solo devuelve las de subir (compatibilidad con
-// la UI que ya consumía ALG-12); en true suma las de bajar (ALG-13).
 // Sugiere para un ejercicio: subir si llega holgado, bajar si no llega
 // de forma sostenida. Subir exige alcanzar el objetivo y bajar exige no
 // alcanzarlo: un ejercicio no cumple los dos criterios a la vez.
@@ -247,7 +245,6 @@ function sugerenciasDeEjercicio(
 	historial: SesionCompletada[],
 	sesionActual: SesionCompletada,
 	regla: number,
-	conBajar: boolean,
 	objetivo: Objetivo,
 ): SugerenciaProgresion[] {
 	const sugerencias: SugerenciaProgresion[] = [];
@@ -268,18 +265,16 @@ function sugerenciasDeEjercicio(
 	if (listoParaSubir && planificado !== null) {
 		sugerencias.push(...propuestaSubida(ejercicio, planificado, rango));
 	}
-	if (conBajar) {
-		const { cumple: cuestaSostener } = cuentaChequeosCumplidos(
-			historial,
-			sesionActual,
-			ejercicio.id,
-			true,
-			regla,
-			cumpleBajar,
-		);
-		if (cuestaSostener && planificado !== null) {
-			sugerencias.push(...propuestaBajada(ejercicio, planificado, rango));
-		}
+	const { cumple: cuestaSostener } = cuentaChequeosCumplidos(
+		historial,
+		sesionActual,
+		ejercicio.id,
+		true,
+		regla,
+		cumpleBajar,
+	);
+	if (cuestaSostener && planificado !== null) {
+		sugerencias.push(...propuestaBajada(ejercicio, planificado, rango));
 	}
 	return sugerencias;
 }
@@ -290,7 +285,6 @@ function recolectarSugerencias(
 	catalogo: Ejercicio[],
 	regla: number,
 	estados: EstadoEjercicio[] = [],
-	conBajar: boolean,
 	objetivo: Objetivo,
 ): SugerenciaProgresion[] {
 	if (sesionActual.cancelada_por_dolor) return [];
@@ -309,7 +303,7 @@ function recolectarSugerencias(
 		if (!ejercicio) continue;
 		if (enReintroduccion.has(ejercicio.id)) continue; // volumen reducido
 		candidatos.push(
-			...sugerenciasDeEjercicio(ejercicio, historial, sesionActual, regla, conBajar, objetivo),
+			...sugerenciasDeEjercicio(ejercicio, historial, sesionActual, regla, objetivo),
 		);
 	}
 
@@ -319,15 +313,36 @@ function recolectarSugerencias(
 	return candidatos;
 }
 
-export function evaluarProgresionesSugeridas(
-	historial: SesionCompletada[],
+// R-PRO-09: al cerrar CUALQUIER sesión, la última serie por debajo del
+// piso del rango sugiere bajar de variante. No pide el esfuerzo: fuera
+// del chequeo no se pregunta, alcanza con la cantidad registrada.
+function sugerenciasPorPiso(
 	sesionActual: SesionCompletada,
 	catalogo: Ejercicio[],
-	regla: number,
-	estados: EstadoEjercicio[] = [],
+	estados: readonly EstadoEjercicio[],
 	objetivo: Objetivo,
+	yaSugeridos: ReadonlySet<string>,
 ): SugerenciaProgresion[] {
-	return recolectarSugerencias(historial, sesionActual, catalogo, regla, estados, false, objetivo);
+	const params = parametrosDeObjetivo(objetivo);
+	const enReintroduccion = new Set(
+		estados
+			.filter((e) => (e.reintroduccion_sesiones_restantes ?? 0) > 0)
+			.map((e) => e.ejercicio_id),
+	);
+	const sugerencias: SugerenciaProgresion[] = [];
+	for (const ejecutado of sesionActual.ejercicios) {
+		if (yaSugeridos.has(ejecutado.ejercicio_id) || enReintroduccion.has(ejecutado.ejercicio_id)) continue;
+		const ejercicio = catalogo.find((e) => e.id === ejecutado.ejercicio_id);
+		if (!ejercicio || ejercicio.regresion_id === null) continue;
+		const piso = ejercicio.medido_en === 'segundos' ? params.seg_min : params.reps_min;
+		if (ultimaSerieDe(ejecutado).reps_reales >= piso) continue;
+		sugerencias.push({
+			ejercicio,
+			destino_id: ejercicio.regresion_id,
+			sentido: 'bajar',
+		});
+	}
+	return sugerencias;
 }
 
 export function evaluarSugerenciasDeCierre(
@@ -338,5 +353,10 @@ export function evaluarSugerenciasDeCierre(
 	estados: EstadoEjercicio[] = [],
 	objetivo: Objetivo,
 ): SugerenciaProgresion[] {
-	return recolectarSugerencias(historial, sesionActual, catalogo, regla, estados, true, objetivo);
+	if (sesionActual.cancelada_por_dolor) return [];
+	const candidatos = recolectarSugerencias(historial, sesionActual, catalogo, regla, estados, objetivo);
+	const yaSugeridos = new Set(candidatos.map((s) => s.ejercicio.id));
+	candidatos.push(...sugerenciasPorPiso(sesionActual, catalogo, estados, objetivo, yaSugeridos));
+	candidatos.sort((a, b) => (a.ejercicio.id < b.ejercicio.id ? -1 : 1));
+	return candidatos;
 }

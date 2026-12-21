@@ -41,6 +41,7 @@ interface RulesShape {
 		'RULE-PRESUPUESTO-SEG-POR-REPETICION': number;
 		'RULE-PRESUPUESTO-CALENTAMIENTO-SEG': number;
 		'RULE-PRESUPUESTO-MIN-SERIES': number;
+		'RULE-PRESUPUESTO-MAX-SERIES-CON-EXPERIENCIA': number;
 	};
 	haptica: {
 		'RULE-HAP-INICIO-MS': number;
@@ -75,6 +76,7 @@ interface ObjetivosShape {
 		'OBJ-FUERZA-SEG-MIN': number;
 		'OBJ-FUERZA-SEG-MAX': number;
 		'OBJ-FUERZA-DESCANSO-SEG': number;
+		'OBJ-FUERZA-TRANSICION-SEG': number;
 		'OBJ-FUERZA-RIR': number;
 		'OBJ-FUERZA-SERIES-POR-EJERCICIO': number;
 		'OBJ-FUERZA-PASO-REPS': number;
@@ -86,6 +88,7 @@ interface ObjetivosShape {
 		'OBJ-HIPER-SEG-MIN': number;
 		'OBJ-HIPER-SEG-MAX': number;
 		'OBJ-HIPER-DESCANSO-SEG': number;
+		'OBJ-HIPER-TRANSICION-SEG': number;
 		'OBJ-HIPER-RIR': number;
 		'OBJ-HIPER-SERIES-POR-EJERCICIO': number;
 		'OBJ-HIPER-PASO-REPS': number;
@@ -97,6 +100,7 @@ interface ObjetivosShape {
 		'OBJ-RESIS-SEG-MIN': number;
 		'OBJ-RESIS-SEG-MAX': number;
 		'OBJ-RESIS-DESCANSO-SEG': number;
+		'OBJ-RESIS-TRANSICION-SEG': number;
 		'OBJ-RESIS-RIR': number;
 		'OBJ-RESIS-SERIES-POR-EJERCICIO': number;
 		'OBJ-RESIS-PASO-REPS': number;
@@ -119,6 +123,7 @@ interface Slot {
 	subpatron?: SubpatronCore;
 	novedad: boolean;
 	prioridad_series: PrioridadSeries;
+	opcional?: boolean;
 }
 
 interface TemplateDef {
@@ -148,6 +153,7 @@ export interface ParametrosObjetivo {
 	series_por_ejercicio: number;
 	rir: number;
 	descanso_seg: number;
+	transicion_seg: number;
 	reps_min: number;
 	reps_max: number;
 	seg_min: number;
@@ -163,6 +169,7 @@ export function parametrosDeObjetivo(objetivo: Objetivo): ParametrosObjetivo {
 				series_por_ejercicio: objetivos.fuerza['OBJ-FUERZA-SERIES-POR-EJERCICIO'],
 				rir: objetivos.fuerza['OBJ-FUERZA-RIR'],
 				descanso_seg: objetivos.fuerza['OBJ-FUERZA-DESCANSO-SEG'],
+				transicion_seg: objetivos.fuerza['OBJ-FUERZA-TRANSICION-SEG'],
 				reps_min: objetivos.fuerza['OBJ-FUERZA-REPS-MIN'],
 				reps_max: objetivos.fuerza['OBJ-FUERZA-REPS-MAX'],
 				seg_min: objetivos.fuerza['OBJ-FUERZA-SEG-MIN'],
@@ -175,6 +182,7 @@ export function parametrosDeObjetivo(objetivo: Objetivo): ParametrosObjetivo {
 				series_por_ejercicio: objetivos.hipertrofia['OBJ-HIPER-SERIES-POR-EJERCICIO'],
 				rir: objetivos.hipertrofia['OBJ-HIPER-RIR'],
 				descanso_seg: objetivos.hipertrofia['OBJ-HIPER-DESCANSO-SEG'],
+				transicion_seg: objetivos.hipertrofia['OBJ-HIPER-TRANSICION-SEG'],
 				reps_min: objetivos.hipertrofia['OBJ-HIPER-REPS-MIN'],
 				reps_max: objetivos.hipertrofia['OBJ-HIPER-REPS-MAX'],
 				seg_min: objetivos.hipertrofia['OBJ-HIPER-SEG-MIN'],
@@ -187,6 +195,7 @@ export function parametrosDeObjetivo(objetivo: Objetivo): ParametrosObjetivo {
 				series_por_ejercicio: objetivos.resistencia['OBJ-RESIS-SERIES-POR-EJERCICIO'],
 				rir: objetivos.resistencia['OBJ-RESIS-RIR'],
 				descanso_seg: objetivos.resistencia['OBJ-RESIS-DESCANSO-SEG'],
+				transicion_seg: objetivos.resistencia['OBJ-RESIS-TRANSICION-SEG'],
 				reps_min: objetivos.resistencia['OBJ-RESIS-REPS-MIN'],
 				reps_max: objetivos.resistencia['OBJ-RESIS-REPS-MAX'],
 				seg_min: objetivos.resistencia['OBJ-RESIS-SEG-MIN'],

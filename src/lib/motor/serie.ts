@@ -1,7 +1,41 @@
 // Procesar serie completada y avance al siguiente ejercicio. Cubre el
 // progreso DENTRO de la sesión; el ciclo de vida vive en cierre.ts.
 
-import type { EjercicioEjecutado, SesionEnCurso } from './schema.js';
+import { grupoDePatron } from './evaluacion.js';
+import { siguientePaso } from './bloques.js';
+import type {
+	DescansoAntes, EjercicioEjecutado, EjercicioPlanificado, Patron, SesionEnCurso,
+} from './schema.js';
+
+// Dos ejercicios seguidos comparten grupo muscular cuando sus patrones
+// pertenecen al mismo grupo de evaluación.
+export function mismoGrupoMuscular(
+	patronTermina: Patron | undefined,
+	patronViene: Patron | undefined,
+): boolean {
+	if (patronTermina === undefined || patronViene === undefined) return false;
+	return grupoDePatron(patronTermina) === grupoDePatron(patronViene);
+}
+
+// La serie recién hecha la guarda `aplicarSerieCompletada` antes de mover
+// los índices, así que no hay que deducirla de dónde apuntan ahora.
+export function ejercicioDeUltimaSerie(sesion: SesionEnCurso): EjercicioPlanificado | null {
+	const ultima = sesion.ultima_serie;
+	if (ultima === undefined) return null;
+	return sesion.plan[ultima.indice_ejercicio] ?? null;
+}
+
+// Duración del descanso que sigue a la serie registrada. La transición la
+// pone el ejercicio que viene; la vuelta, el descanso del ejercicio hecho.
+// Sin descanso pendiente se mantiene la cuenta de las sesiones guardadas
+// antes de que existiera el campo.
+export function duracionDescansoPendiente(sesion: SesionEnCurso): number {
+	const ultimo = ejercicioDeUltimaSerie(sesion);
+	const slot = sesion.plan[sesion.indice_ejercicio];
+	if (sesion.descanso_pendiente === 'transicion') return slot?.transicion_segundos ?? 30;
+	if (sesion.descanso_pendiente === 'vuelta') return ultimo?.descanso_segundos ?? slot?.descanso_segundos ?? 0;
+	return (ultimo ?? slot)?.descanso_segundos ?? 0;
+}
 
 // Entrada nueva en ejecutados para el slot actual. También la usa
 // dolor.ts cuando el dolor llega antes de la primera serie.
@@ -50,7 +84,27 @@ export function aplicarSerieCompletada(
 		reps_reales: [...actual.reps_reales, reps_reales],
 		rir_declarado: [...actual.rir_declarado, rir_declarado],
 	};
-	return { ...sesion, ejecutados, indice_serie: sesion.indice_serie + 1 };
+	const registrada: SesionEnCurso = {
+		...sesion,
+		ejecutados,
+		ultima_serie: { indice_ejercicio: sesion.indice_ejercicio, indice_serie: sesion.indice_serie },
+	};
+	const paso = siguientePaso(registrada);
+	if (paso.tipo === 'fin') {
+		return {
+			...registrada,
+			indice_ejercicio: sesion.plan.length,
+			indice_serie: 0,
+			descanso_pendiente: 'ninguno',
+		};
+	}
+	const descanso_pendiente: DescansoAntes = paso.descanso_antes;
+	return {
+		...registrada,
+		descanso_pendiente,
+		indice_ejercicio: paso.indice_ejercicio,
+		indice_serie: paso.indice_serie,
+	};
 }
 
 // Posiciona los índices en el siguiente del plan.
@@ -59,6 +113,25 @@ export function pasarSiguienteEjercicio(sesion: SesionEnCurso, _ahora: number): 
 		throw new Error('pasarSiguienteEjercicio: la sesion ya no tiene ejercicio en curso');
 	}
 	return { ...sesion, indice_ejercicio: sesion.indice_ejercicio + 1, indice_serie: 0 };
+}
+
+// Quita el ejercicio en curso del orden y coloca los índices en la serie
+// que devuelve el motor. Es el único otro lugar, además de completar una
+// serie, que mueve los índices.
+export function omitirEjercicio(sesion: SesionEnCurso, _ahora: number): SesionEnCurso {
+	if (sesion.indice_ejercicio >= sesion.plan.length) {
+		throw new Error('omitirEjercicio: no hay ejercicio en curso');
+	}
+	const conOmitido: SesionEnCurso = {
+		...sesion,
+		omitidos: [...(sesion.omitidos ?? []), sesion.indice_ejercicio],
+		descanso_pendiente: 'ninguno',
+	};
+	const paso = siguientePaso(conOmitido);
+	if (paso.tipo === 'fin') {
+		return { ...conOmitido, indice_ejercicio: sesion.plan.length, indice_serie: 0 };
+	}
+	return { ...conOmitido, indice_ejercicio: paso.indice_ejercicio, indice_serie: paso.indice_serie };
 }
 
 // Reemplaza el último `reps_reales` por un valor corregido, manteniendo
@@ -71,8 +144,11 @@ export function corregirUltimaSerie(
 	if (sesion.indice_ejercicio >= sesion.plan.length) {
 		throw new Error('corregirUltimaSerie: no hay ejercicio en curso');
 	}
-	const id = sesion.plan[sesion.indice_ejercicio].ejercicio_id;
-	const i = sesion.ejecutados.findIndex((e) => e.ejercicio_id === id);
+	const slot = ejercicioDeUltimaSerie(sesion);
+	if (slot === null) {
+		throw new Error('corregirUltimaSerie: no hay serie registrada que corregir');
+	}
+	const i = sesion.ejecutados.findIndex((e) => e.ejercicio_id === slot.ejercicio_id);
 	if (i === -1) {
 		throw new Error('corregirUltimaSerie: el ejercicio actual no tiene series registradas');
 	}

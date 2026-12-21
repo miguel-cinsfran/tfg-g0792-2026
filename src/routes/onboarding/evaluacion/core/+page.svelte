@@ -88,7 +88,7 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.evaluacion.core.titulo}</h1>
 </Cabecera>
 
-<p class="mt-2 text-text-secondary">
+<p class="mt-2">
 	{M.onboarding.evaluacion.core.instruccion}
 </p>
 
@@ -97,7 +97,7 @@
 		<FiguraEjercicio id={ID_FIGURA} panel animada tamano="9rem" />
 	</Tarima>
 	{#if descripcion}
-		<DescripcionEjercicio descripcion={descripcion} encabezado="h2" plegarClaves />
+		<DescripcionEjercicio descripcion={descripcion} encabezado="h2" />
 	{/if}
 
 	<Card titulo={M.onboarding.evaluacion.core.medicion}>
@@ -115,7 +115,7 @@
 		</div>
 	</Card>
 
-	<details class="clase-tema-anotar desplegable" bind:open={anotarAbierto}>
+	<details class="desplegable desplegable-fila" bind:open={anotarAbierto}>
 		<summary>{M.onboarding.evaluacion.core.anotarAMano}</summary>
 		<label id="etiqueta-segundos" for="segundos-input" class="block text-text-primary" aria-hidden="true">
 			{M.onboarding.evaluacion.core.preguntaSegundos}
@@ -134,7 +134,7 @@
 			class="mt-2 text-2xl font-bold tabular-nums font-mono"
 		/>
 		{#if error}
-			<p id="error-segundos" class="mt-1 text-sm text-error">{error}</p>
+			<p id="error-segundos" class="mt-1 text-error">{error}</p>
 		{/if}
 	</details>
 
@@ -150,44 +150,3 @@
 	{/snippet}
 </BarraAccion>
 
-<style>
-	/* Mismo patrón que la Ayuda: <details>/<summary> nativo, el lector
-	   anuncia "expandible/contraible" sin ARIA custom. */
-	.clase-tema-anotar {
-		background-color: var(--color-surface-alt);
-		border: 1px solid var(--color-border);
-		border-radius: 0.5rem;
-		padding: 0;
-	}
-	.clase-tema-anotar[open] {
-		border-color: var(--color-border-strong);
-	}
-	.clase-tema-anotar > summary {
-		min-height: 3rem;
-		padding: 0.75rem 2.25rem 0.75rem 1rem;
-		font-weight: 600;
-		color: var(--color-text-primary);
-		cursor: pointer;
-		display: flex;
-		align-items: center;
-		touch-action: manipulation;
-		user-select: none;
-	}
-	.clase-tema-anotar > summary:focus {
-		outline: none;
-	}
-	.clase-tema-anotar > summary:focus-visible {
-		outline: 2px solid var(--color-acento);
-		outline-offset: 2px;
-		border-radius: 0.5rem;
-	}
-	.clase-tema-anotar > :not(summary) {
-		padding-inline: 1rem;
-	}
-	.clase-tema-anotar > :not(summary):first-child {
-		padding-top: 0.25rem;
-	}
-	.clase-tema-anotar > :not(summary):last-child {
-		padding-bottom: 0.75rem;
-	}
-</style>

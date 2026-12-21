@@ -58,46 +58,30 @@ describe('compararCandidatos: orden y regla del mismo comparador', () => {
 	const dificultades = new Map([['ej-base', 0], ['ej-dificil', 1]]);
 	const sinFechas = new Map<string, number | null>();
 
-	it('en fuerza gana el mas exigente y la regla es R-SEL-03', () => {
-		expect(compararCandidatos(exigente, base, sinFechas, dificultades, 'fuerza')).toEqual({
-			orden: -1,
-			regla: 'R-SEL-03',
-		});
-		expect(compararCandidatos(base, exigente, sinFechas, dificultades, 'fuerza').regla).toBe('R-SEL-03');
-	});
-
-	it('en resistencia gana el mas accesible y la regla es R-SEL-04', () => {
-		expect(compararCandidatos(base, exigente, sinFechas, dificultades, 'resistencia')).toEqual({
-			orden: -1,
-			regla: 'R-SEL-04',
-		});
-		expect(compararCandidatos(exigente, base, sinFechas, dificultades, 'resistencia').regla).toBe('R-SEL-04');
-	});
-
-	it('sin diferencia de exigencia decide el uso y la regla es R-SEL-05', () => {
+	it('el objetivo ya no elige variante: decide el uso, igual en fuerza que en resistencia', () => {
 		const fechas = new Map([
 			['ej-base', AHORA - DIA_MS],
 			['ej-dificil', AHORA - 10 * DIA_MS],
 		]);
-		const sinDificultad = new Map([['ej-base', 0], ['ej-dificil', 0]]);
-		const comparacion = compararCandidatos(exigente, base, fechas, sinDificultad, 'fuerza');
-		expect(comparacion.regla).toBe('R-SEL-05');
-		expect(comparacion.orden).toBeLessThan(0);
-		expect(compararCandidatos(base, exigente, fechas, sinDificultad, 'fuerza').regla).toBe('R-SEL-05');
+		for (const objetivo of ['fuerza', 'resistencia', 'hipertrofia'] as const) {
+			expect(compararCandidatos(exigente, base, fechas, dificultades, objetivo).regla).toBe('R-SEL-05');
+			expect(compararCandidatos(exigente, base, fechas, dificultades, objetivo).orden).toBeLessThan(0);
+			expect(compararCandidatos(base, exigente, fechas, dificultades, objetivo).regla).toBe('R-SEL-05');
+		}
 	});
 
-	it('con igual uso decide el id y la regla es R-SEL-06', () => {
-		const sinDificultad = new Map([['ej-base', 0], ['ej-dificil', 0]]);
-		expect(compararCandidatos(exigente, base, sinFechas, sinDificultad, 'hipertrofia')).toEqual({
+	it('sin fechas decide el id y la regla es R-SEL-06, sin R-SEL-03 ni R-SEL-04', () => {
+		expect(compararCandidatos(exigente, base, sinFechas, dificultades, 'fuerza')).toEqual({
 			orden: 1,
 			regla: 'R-SEL-06',
 		});
-		expect(compararCandidatos(base, exigente, sinFechas, sinDificultad, 'hipertrofia').regla).toBe('R-SEL-06');
+		expect(compararCandidatos(exigente, base, sinFechas, dificultades, 'resistencia').regla).toBe('R-SEL-06');
+		expect(compararCandidatos(base, exigente, sinFechas, dificultades, 'hipertrofia').regla).toBe('R-SEL-06');
 	});
 
 	it('el criterio decisivo sale del mismo comparador sobre los ordenados', () => {
-		expect(criterioDecisivo([base, exigente], [], 'fuerza', catalogo)).toBe('R-SEL-03');
-		expect(criterioDecisivo([base, exigente], [], 'resistencia', catalogo)).toBe('R-SEL-04');
+		expect(criterioDecisivo([exigente, base], [], 'fuerza', catalogo)).toBe('R-SEL-06');
+		expect(criterioDecisivo([exigente, base], [], 'resistencia', catalogo)).toBe('R-SEL-06');
 		expect(criterioDecisivo([exigente, base], [], 'hipertrofia', catalogo)).toBe('R-SEL-06');
 		expect(criterioDecisivo([base], [], 'fuerza', catalogo)).toBeNull();
 	});

@@ -135,6 +135,17 @@
     "parametros": []
   },
   {
+    "id": "R-ORD-01",
+    "grupo": "orden",
+    "si": "El plan ya está recortado y el objetivo fija la forma de la sesión.",
+    "entonces": "Los ejercicios de grupos distintos van en parejas: una serie de cada uno y el descanso al terminar la pareja. Con el objetivo Resistencia, los ejercicios van en circuito: una serie de cada uno y el descanso al terminar la vuelta.",
+    "parametros": [
+      "OBJ-FUERZA-TRANSICION-SEG",
+      "OBJ-HIPER-TRANSICION-SEG",
+      "OBJ-RESIS-TRANSICION-SEG"
+    ]
+  },
+  {
     "id": "R-SEL-01",
     "grupo": "seleccion",
     "si": "El lugar pide variedad y algunos candidatos, no todos, salieron en las últimas {RULE-SEL-HISTORIAL-SESIONES} sesiones.",
@@ -149,30 +160,16 @@
     "parametros": ["RULE-SEL-HISTORIAL-SESIONES"]
   },
   {
-    "id": "R-SEL-03",
-    "grupo": "seleccion",
-    "si": "El objetivo es fuerza y dos variantes tienen distinta exigencia.",
-    "entonces": "Va primero la variante más exigente.",
-    "parametros": []
-  },
-  {
-    "id": "R-SEL-04",
-    "grupo": "seleccion",
-    "si": "El objetivo es resistencia y dos variantes tienen distinta exigencia.",
-    "entonces": "Va primero la variante más accesible.",
-    "parametros": []
-  },
-  {
     "id": "R-SEL-05",
     "grupo": "seleccion",
-    "si": "El objetivo es hipertrofia, o los candidatos empatan en exigencia.",
+    "si": "Dos sustitutos por dolor tienen distinta fecha de uso.",
     "entonces": "Va primero el que hace más tiempo que no se usa, o el que nunca se usó.",
     "parametros": []
   },
   {
     "id": "R-SEL-06",
     "grupo": "seleccion",
-    "si": "Tras comparar la exigencia y el uso, dos candidatos siguen empatados.",
+    "si": "Dos sustitutos por dolor empatan en el uso.",
     "entonces": "Va primero el de identificador menor.",
     "parametros": []
   },
@@ -184,10 +181,44 @@
     "parametros": []
   },
   {
+    "id": "R-SEL-08",
+    "grupo": "seleccion",
+    "si": "El lugar pide un movimiento y la variante actual de su cadena está disponible.",
+    "entonces": "Es tu variante actual de este movimiento.",
+    "parametros": []
+  },
+  {
+    "id": "R-SEL-09",
+    "grupo": "seleccion",
+    "si": "La variante actual del movimiento no está disponible hoy.",
+    "entonces": "Tu variante actual no está disponible hoy; se usa la anterior de la misma cadena.",
+    "parametros": []
+  },
+  {
+    "id": "R-SEL-10",
+    "grupo": "seleccion",
+    "si": "Al terminar el registro, la cantidad de la prueba de una cadena no llega al piso del objetivo más la reserva y la variante por nivel es el ejercicio de la prueba o una más difícil.",
+    "entonces": "La variante inicial baja a la más exigente de la cadena que es más fácil que el ejercicio de la prueba y permitida por el equipo y el dolor declarado. Si la cantidad alcanza o la variante por nivel ya era más fácil, se mantiene.",
+    "parametros": [
+      "OBJ-FUERZA-REPS-MIN",
+      "OBJ-FUERZA-RIR",
+      "OBJ-FUERZA-SEG-MIN",
+      "OBJ-FUERZA-PASO-SEG",
+      "OBJ-HIPER-REPS-MIN",
+      "OBJ-HIPER-RIR",
+      "OBJ-HIPER-SEG-MIN",
+      "OBJ-HIPER-PASO-SEG",
+      "OBJ-RESIS-REPS-MIN",
+      "OBJ-RESIS-RIR",
+      "OBJ-RESIS-SEG-MIN",
+      "OBJ-RESIS-PASO-SEG"
+    ]
+  },
+  {
     "id": "R-CAN-01",
     "grupo": "cantidad",
-    "si": "El lugar de la plantilla tiene una prioridad de series.",
-    "entonces": "Las series, el descanso y el esfuerzo salen del objetivo y de esa prioridad.",
+    "si": "El lugar de la plantilla pide un ejercicio.",
+    "entonces": "Las series, el descanso y el esfuerzo salen del objetivo.",
     "parametros": [
       "OBJ-FUERZA-SERIES-POR-EJERCICIO",
       "OBJ-HIPER-SERIES-POR-EJERCICIO",
@@ -245,10 +276,26 @@
     ]
   },
   {
+    "id": "R-CAN-06",
+    "grupo": "cantidad",
+    "si": "El lugar de la plantilla está marcado como opcional.",
+    "entonces": "Entra al plan con las series del objetivo y se omite sin aviso si no hay ningún ejercicio posible.",
+    "parametros": []
+  },
+  {
+    "id": "R-CAN-07",
+    "grupo": "cantidad",
+    "si": "Sobra tiempo después de recortar el plan y el grupo del ejercicio está evaluado como intermedio o avanzado.",
+    "entonces": "El ejercicio suma una serie, hasta {RULE-PRESUPUESTO-MAX-SERIES-CON-EXPERIENCIA}, primero los de prioridad alta, después media y baja, mientras la sesión entre en el tiempo elegido.",
+    "parametros": [
+      "RULE-PRESUPUESTO-MAX-SERIES-CON-EXPERIENCIA"
+    ]
+  },
+  {
     "id": "R-TIE-01",
     "grupo": "tiempo",
     "si": "El tiempo estimado, con {RULE-PRESUPUESTO-SEG-POR-REPETICION} segundos por repetición más los descansos, supera el elegido.",
-    "entonces": "Bajan las series, primero las de menor prioridad, hasta {RULE-PRESUPUESTO-MIN-SERIES} por ejercicio.",
+    "entonces": "Se quitan primero los lugares opcionales, del último al primero. Si todavía no entra, bajan las series, primero las de menor prioridad, hasta {RULE-PRESUPUESTO-MIN-SERIES} por ejercicio.",
     "parametros": [
       "RULE-PRESUPUESTO-SEG-POR-REPETICION",
       "RULE-PRESUPUESTO-MIN-SERIES"
@@ -403,6 +450,20 @@
     "grupo": "progresion",
     "si": "La persona acepta una variante nueva.",
     "entonces": "La variante empieza en el piso del rango del objetivo.",
+    "parametros": [
+      "OBJ-FUERZA-REPS-MIN",
+      "OBJ-FUERZA-SEG-MIN",
+      "OBJ-HIPER-REPS-MIN",
+      "OBJ-HIPER-SEG-MIN",
+      "OBJ-RESIS-REPS-MIN",
+      "OBJ-RESIS-SEG-MIN"
+    ]
+  },
+  {
+    "id": "R-PRO-09",
+    "grupo": "progresion",
+    "si": "Al cerrar cualquier sesión, la última serie de un ejercicio quedó por debajo del piso del rango del objetivo y tiene una variante más fácil.",
+    "entonces": "Se sugiere bajar de variante sin pedir el esfuerzo, salvo que esté en reintroducción tras dolor.",
     "parametros": [
       "OBJ-FUERZA-REPS-MIN",
       "OBJ-FUERZA-SEG-MIN",

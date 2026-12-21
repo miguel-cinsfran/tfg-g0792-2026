@@ -51,7 +51,7 @@
 	<h1 id="titulo-dolor" tabindex="-1" bind:this={heading}>{M.onboarding.dolor.titulo}</h1>
 </Cabecera>
 
-<p id="explicacion-dolor" class="mt-3 text-sm text-text-secondary">
+<p id="explicacion-dolor" class="mt-2">
 	{M.onboarding.dolor.sinDolor}
 </p>
 

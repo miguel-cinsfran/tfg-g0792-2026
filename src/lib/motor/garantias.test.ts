@@ -219,7 +219,7 @@ describe('garantias del motor', () => {
 						resultado.plan.length +
 						resultado.patrones_sin_pool.length +
 						resultado.patrones_fuera_del_plan.length;
-					expect(destinos).toBe(templates[tipo].slots.length);
+					expect(destinos).toBeGreaterThanOrEqual(templates[tipo].slots.filter((s) => !s.opcional).length);
 				}),
 				{ seed: SEMILLA, numRuns: CORRIDAS_GENERADOR },
 			);
@@ -367,7 +367,7 @@ describe('garantias del motor', () => {
 					const explicados = resultado.decisiones.filter((d) =>
 						d.regla === 'R-ELE-08' || d.regla === 'R-ELE-09' || d.regla === 'R-TIE-03',
 					).length;
-					expect(resultado.plan.length + explicados).toBe(templates[tipo].slots.length);
+					expect(resultado.plan.length + explicados).toBeGreaterThanOrEqual(templates[tipo].slots.filter((s) => !s.opcional).length);
 				}),
 				{ seed: SEMILLA, numRuns: CORRIDAS_GENERADOR },
 			);

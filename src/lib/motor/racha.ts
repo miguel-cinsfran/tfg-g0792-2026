@@ -16,7 +16,7 @@ export function inicioSemana(ts: number): number {
 
 // Medianoche local del día de `ts`. Mismo constructor local: respeta DST
 // y cambios de zona horaria sin aritmética de ms.
-function claveDia(ts: number): number {
+export function inicioDia(ts: number): number {
 	const fecha = new Date(ts);
 	return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()).getTime();
 }
@@ -31,7 +31,7 @@ function sesionesPorSemanaDe(sesiones: SesionCompletada[]): Map<number, number> 
 			dias = new Set();
 			diasPorSemana.set(semana, dias);
 		}
-		dias.add(claveDia(sesion.fecha));
+		dias.add(inicioDia(sesion.fecha));
 	}
 	const porSemana = new Map<number, number>();
 	for (const [semana, dias] of diasPorSemana) {

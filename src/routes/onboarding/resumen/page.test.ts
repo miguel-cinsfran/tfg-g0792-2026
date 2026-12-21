@@ -262,7 +262,7 @@ describe('Resumen: contenido del alta', () => {
 		expect(texto()).toContain('Tirar: 10 repeticiones de remo');
 		expect(texto()).toContain('Piernas: 20 sentadillas');
 		expect(texto()).toContain('Abdomen: 45 segundos de plancha');
-		expect(texto()).toContain('3 días por semana, sesiones de 30 minutos.');
+		expect(texto()).toContain('3 días por semana, sesiones de hasta 30 minutos.');
 		expect(texto()).toContain('Primera sesión,');
 		expect(texto()).not.toContain('no tienes barra ni anclaje');
 		expect(texto()).not.toContain('deja fuera');

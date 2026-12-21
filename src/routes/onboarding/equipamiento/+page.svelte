@@ -63,7 +63,7 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.equipamiento.titulo}</h1>
 </Cabecera>
 
-<p id="explicacion-equipamiento" class="mt-2 text-sm text-text-secondary">
+<p id="explicacion-equipamiento" class="mt-2">
 	{M.onboarding.equipamiento.explicacion}
 </p>
 
@@ -78,7 +78,7 @@
 />
 
 {#if seleccion === 'no'}
-	<p class="mt-3 text-sm text-text-secondary">
+	<p class="mt-3">
 		{M.onboarding.equipamiento.sinAnclaje}
 	</p>
 {/if}

@@ -16,7 +16,7 @@ import { motivosDelSustituto } from './motivos.js';
 import { ordenarParaSeleccion } from './seleccion.js';
 import { grupoDePatron, nivelNumerico } from './evaluacion.js';
 import { calcularRepsPlanificadas } from './generador.js';
-import { crearEjecutado } from './serie.js';
+import { crearEjecutado, ejercicioDeUltimaSerie } from './serie.js';
 import { rules } from './reglas.js';
 
 export type PerfilParaSustituto = Pick<
@@ -87,11 +87,21 @@ export function buscarSustituto(
 // Deja constancia de las zonas reportadas en el EjercicioEjecutado del
 // ejercicio actual (creándolo si el dolor llegó antes de la primera
 // serie). Se invoca ANTES de sustituir o de cancelar.
-export function registrarZonasDolor(sesion: SesionEnCurso, zonas: Zona[]): SesionEnCurso {
+export function registrarZonasDolor(
+	sesion: SesionEnCurso,
+	zonas: Zona[],
+	desdeDescanso = false,
+): SesionEnCurso {
 	if (sesion.indice_ejercicio >= sesion.plan.length) {
 		throw new Error('registrarZonasDolor: no hay ejercicio en curso');
 	}
-	const id = sesion.plan[sesion.indice_ejercicio].ejercicio_id;
+	const slot = desdeDescanso
+		? ejercicioDeUltimaSerie(sesion)
+		: sesion.plan[sesion.indice_ejercicio];
+	if (slot === null) {
+		throw new Error('registrarZonasDolor: no hay serie registrada');
+	}
+	const id = slot.ejercicio_id;
 	const ejecutados = [...sesion.ejecutados];
 	let i = ejecutados.findIndex((e) => e.ejercicio_id === id);
 	if (i === -1) {
@@ -117,11 +127,18 @@ export function corregirZonasDolor(
 	sesion: SesionEnCurso,
 	zonasPreviasDelReporte: Zona[],
 	zonasConfirmadas: Zona[],
+	desdeDescanso = false,
 ): SesionEnCurso {
 	if (sesion.indice_ejercicio >= sesion.plan.length) {
 		throw new Error('corregirZonasDolor: no hay ejercicio en curso');
 	}
-	const id = sesion.plan[sesion.indice_ejercicio].ejercicio_id;
+	const slot = desdeDescanso
+		? ejercicioDeUltimaSerie(sesion)
+		: sesion.plan[sesion.indice_ejercicio];
+	if (slot === null) {
+		throw new Error('corregirZonasDolor: no hay serie registrada');
+	}
+	const id = slot.ejercicio_id;
 	const ejecutados = [...sesion.ejecutados];
 	let i = ejecutados.findIndex((e) => e.ejercicio_id === id);
 	if (i === -1) {
@@ -159,11 +176,9 @@ export function aplicarSustitucion(
 	const estado = estados.find((e) => e.ejercicio_id === sustituto.id);
 	const plan = [...sesion.plan];
 	plan[sesion.indice_ejercicio] = {
+		...slot,
 		ejercicio_id: sustituto.id,
-		series: slot.series,
 		reps_objetivo: calcularRepsPlanificadas(estado, sustituto, objetivo),
-		rir_objetivo: slot.rir_objetivo,
-		descanso_segundos: slot.descanso_segundos,
 		motivos: motivosDelSustituto(sustituto.regla, estado, sustituto, objetivo),
 	};
 	return { ...sesion, plan, indice_serie: 0 };

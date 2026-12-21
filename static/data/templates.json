@@ -12,34 +12,39 @@
       { "id": "fb-3", "patron": "SQUAT", "novedad": true, "prioridad_series": "alta" },
       { "id": "fb-4", "patron": "PUSH_V", "novedad": true, "prioridad_series": "media" },
       { "id": "fb-5", "patron": "HINGE", "novedad": true, "prioridad_series": "media" },
-      { "id": "fb-6", "patron": "CORE", "subpatron": "ANTI_EXTENSION", "novedad": false, "prioridad_series": "baja" }
+      { "id": "fb-6", "patron": "CORE", "subpatron": "ANTI_EXTENSION", "novedad": false, "prioridad_series": "baja" },
+      { "id": "fb-7", "patron": "PULL_V", "novedad": true, "prioridad_series": "baja", "opcional": true },
+      { "id": "fb-8", "patron": "UNILATERAL", "novedad": true, "prioridad_series": "baja", "opcional": true },
+      { "id": "fb-9", "patron": "CORE", "subpatron": "ANTI_ROTATION", "novedad": false, "prioridad_series": "baja", "opcional": true }
     ]
   },
 
   "UPPER": {
-    "descripcion": "Tren superior. Para 4-5 dias en intermedio o avanzado. Se ejecutan dos sesiones UPPER por semana; la variedad la garantiza el filtro de historial.",
+    "descripcion": "Tren superior. Para 4 o 5 dias en intermedio o avanzado. Alterna con el tren inferior: con 4 dias toca dos de cada uno por semana y con 5 la alternancia sigue de una semana a la otra. La variedad la garantiza el filtro de historial.",
     "slots": [
       { "id": "up-1", "patron": "PUSH_H", "novedad": true, "prioridad_series": "alta" },
       { "id": "up-2", "patron": "PULL_H", "novedad": true, "prioridad_series": "alta" },
       { "id": "up-3", "patron": "PUSH_V", "novedad": true, "prioridad_series": "media" },
       { "id": "up-4", "patron": "PULL_V", "novedad": true, "prioridad_series": "media" },
-      { "id": "up-5", "patron": "CORE", "subpatron": "ANTI_EXTENSION", "novedad": false, "prioridad_series": "baja" }
+      { "id": "up-5", "patron": "CORE", "subpatron": "ANTI_EXTENSION", "novedad": false, "prioridad_series": "baja" },
+      { "id": "up-6", "patron": "CORE", "subpatron": "ANTI_ROTATION", "novedad": false, "prioridad_series": "baja", "opcional": true }
     ]
   },
 
   "LOWER": {
-    "descripcion": "Tren inferior. Para 4-5 dias en intermedio o avanzado. Se ejecutan dos sesiones LOWER por semana.",
+    "descripcion": "Tren inferior. Para 4 o 5 dias en intermedio o avanzado. Alterna con el tren superior: con 4 dias toca dos de cada uno por semana y con 5 la alternancia sigue de una semana a la otra.",
     "slots": [
       { "id": "lo-1", "patron": "SQUAT", "novedad": true, "prioridad_series": "alta" },
       { "id": "lo-2", "patron": "HINGE", "novedad": true, "prioridad_series": "alta" },
       { "id": "lo-3", "patron": "UNILATERAL", "novedad": true, "prioridad_series": "media" },
-      { "id": "lo-4", "patron": "CORE", "subpatron": "ANTI_ROTATION", "novedad": false, "prioridad_series": "baja" }
+      { "id": "lo-4", "patron": "CORE", "subpatron": "ANTI_ROTATION", "novedad": false, "prioridad_series": "baja" },
+      { "id": "lo-5", "patron": "CORE", "subpatron": "ANTI_EXTENSION", "novedad": false, "prioridad_series": "baja", "opcional": true }
     ]
   },
 
   "_prioridad_series": {
     "alta": "series_por_ejercicio del objetivo",
-    "media": "series_por_ejercicio del objetivo menos 1, minimo 2",
-    "baja": "series_por_ejercicio del objetivo menos 1, minimo 2"
+    "media": "series_por_ejercicio del objetivo",
+    "baja": "series_por_ejercicio del objetivo"
   }
 }

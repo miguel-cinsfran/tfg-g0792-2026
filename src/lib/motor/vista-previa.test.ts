@@ -5,6 +5,9 @@ import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
 import { perfilBase } from '../../../tests/fixtures/perfil-base';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
 import { AHORA } from '../../../tests/fixtures/ahora';
+import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
+import { popularCatalogo } from '$lib/catalogo/cargar';
+import { obtenerCatalogo } from '$lib/catalogo/estado';
 
 // Integración de la composición ALG-02 + ALG-03 + ALG-04 con el motor
 // real: los unitarios de cada pieza viven en split.test.ts y
@@ -91,5 +94,24 @@ describe('obtenerVistaPrevia (composicion)', () => {
 		);
 		expect(v.decisiones).toContainEqual({ regla: 'R-DIV-03' });
 		expect(v.decisiones).toContainEqual({ regla: 'R-ELE-08', patron: 'PULL_H' });
+	});
+});
+
+describe('duración estimada de la vista previa', () => {
+	it('hipertrofia intermedia de 3 días y 45 minutos estima la duración del plan recortado', () => {
+		popularCatalogo(catalogoRaw);
+		const perfil = perfilBase({ nivel_experiencia: 'intermedio', duracion_sesion_min: 45 });
+		const v = obtenerVistaPrevia(perfil, [], [], null, [...obtenerCatalogo()], AHORA);
+		expect(v.plan).toHaveLength(9);
+		expect(v.duracionEstimadaSeg).toBe(2268);
+		expect(Math.max(5, Math.round(v.duracionEstimadaSeg / 300) * 5)).toBe(40);
+	});
+
+	it('otro plan con minutos elegidos distintos da otra estimación calculada sobre el plan', () => {
+		popularCatalogo(catalogoRaw);
+		const perfil = perfilBase({ duracion_sesion_min: 15 });
+		const v = obtenerVistaPrevia(perfil, [], [], null, [...obtenerCatalogo()], AHORA);
+		expect(v.duracionEstimadaSeg).toBeLessThan(15 * 60);
+		expect(v.duracionEstimadaSeg).toBeGreaterThan(0);
 	});
 });

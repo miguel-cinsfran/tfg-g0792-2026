@@ -52,8 +52,11 @@ const sinRegla: Record<string, string> = {
 };
 
 describe('catálogo de reglas', () => {
-	it('la lista REGLAS y los id del JSON son iguales', () => {
-		expect(catalogoReglas.map((r) => r.id)).toEqual([...REGLAS]);
+	it('la lista REGLAS y los id del JSON son iguales, salvo las retiradas', () => {
+		// R-SEL-03 y R-SEL-04 siguen en el tipo para leer sesiones y copias
+		// antiguas, pero el motor ya no las produce ni están en el JSON.
+		const vigentes = [...REGLAS].filter((id) => id !== 'R-SEL-03' && id !== 'R-SEL-04');
+		expect(catalogoReglas.map((r) => r.id)).toEqual(vigentes);
 	});
 
 	it('cada regla trae grupo, si, entonces y parametros', () => {

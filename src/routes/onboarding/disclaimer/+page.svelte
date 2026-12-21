@@ -45,7 +45,7 @@
 
 <h1 tabindex="-1" bind:this={heading}>{M.onboarding.disclaimer.titulo}</h1>
 
-<p>
+<p class="mt-2">
 	{M.onboarding.disclaimer.introduccion}
 </p>
 
@@ -65,7 +65,7 @@
 		{/each}
 	</ul>
 
-	<p>
+	<p class="mt-4">
 		{M.onboarding.disclaimer.duranteCuerpo}
 	</p>
 
@@ -92,7 +92,7 @@
 </div>
 
 {#if errorCasilla}
-	<p id="error-disclaimer" class="mt-1 text-sm text-error">{M.onboarding.disclaimer.casillaError}</p>
+	<p id="error-disclaimer" class="mt-1 text-error">{M.onboarding.disclaimer.casillaError}</p>
 {/if}
 
 <!-- Acceso discreto a recuperar una copia de seguridad. El <details>
@@ -112,6 +112,7 @@
 	<div class="mt-2">
 		<ImportarRespaldo
 			etiquetaBoton={M.onboarding.disclaimer.respaldoBoton}
+			variante="secundario"
 			onImportado={() => {
 				void goto(resolve('/'), { invalidateAll: true });
 			}}

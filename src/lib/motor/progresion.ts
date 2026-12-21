@@ -1,20 +1,43 @@
-// Progresión y regresión manual via progresion_id / regresion_id del
-// catálogo. La UI lo invoca desde el detalle del ejercicio en Biblioteca.
+// Progresión y regresión manual en la cadena de variantes. Al aceptar un
+// cambio se escribe la variante actual del perfil y, solo si no existía,
+// el estado inicial del destino. Quien tiene estado guardado conserva sus
+// repeticiones, series y fechas.
 
-import type { Ejercicio, EstadoEjercicio, Objetivo } from './schema.js';
+import type { Ejercicio, EstadoEjercicio, Objetivo, Perfil } from './schema.js';
 import { parametrosDeObjetivo } from './reglas.js';
+import { idBaseDe } from './variante-actual.js';
 
 export type ResultadoProgresion =
 	// Extremo de la cadena: la UI no cambia nada.
 	| { tipo: 'extremo' }
-	// Hay variante destino: la UI muestra su descripción y, al confirmar,
-	// la db persiste estado_nuevo. El origen queda como está (ambos en el pool).
-	| { tipo: 'cambio'; destino: Ejercicio; estado_nuevo: EstadoEjercicio };
+	// Hay variante destino: la UI persiste el estado y la variante actual.
+	| {
+			tipo: 'cambio';
+			destino: Ejercicio;
+			estado_nuevo: EstadoEjercicio;
+			variantes_actuales: Record<string, string>;
+	  };
+
+function estadoInicial(destino: Ejercicio, objetivo: Objetivo): EstadoEjercicio {
+	const params = parametrosDeObjetivo(objetivo);
+	const porTiempo = destino.medido_en === 'segundos';
+	return {
+		ejercicio_id: destino.id,
+		series_objetivo: params.series_por_ejercicio,
+		reps_objetivo: porTiempo ? params.seg_min : params.reps_min,
+		bloqueado: false,
+		razon_bloqueo: null,
+		fecha_bloqueo: null,
+		fecha_revision: null,
+		fecha_ultimo_uso: null,
+	};
+}
 
 function cambiarHacia(
 	destinoId: string | null,
 	catalogo: Ejercicio[],
 	objetivo: Objetivo,
+	estados: readonly EstadoEjercicio[],
 ): ResultadoProgresion {
 	if (destinoId === null) return { tipo: 'extremo' };
 	const destino = catalogo.find((e) => e.id === destinoId);
@@ -22,23 +45,12 @@ function cambiarHacia(
 		// Referencia colgada del catálogo semilla: de facto es el extremo.
 		return { tipo: 'extremo' };
 	}
-	const params = parametrosDeObjetivo(objetivo);
-	// La variante nueva arranca en el piso del rango del objetivo, no en
-	// sus reps_iniciales: el número viejo era de otro nivel de exigencia.
-	const porTiempo = destino.medido_en === 'segundos';
+	const guardado = estados.find((e) => e.ejercicio_id === destino.id);
 	return {
 		tipo: 'cambio',
 		destino,
-		estado_nuevo: {
-			ejercicio_id: destino.id,
-			series_objetivo: params.series_por_ejercicio,
-			reps_objetivo: porTiempo ? params.seg_min : params.reps_min,
-			bloqueado: false,
-			razon_bloqueo: null,
-			fecha_bloqueo: null,
-			fecha_revision: null,
-			fecha_ultimo_uso: null,
-		},
+		estado_nuevo: guardado ?? estadoInicial(destino, objetivo),
+		variantes_actuales: { [idBaseDe(destino, catalogo)]: destino.id },
 	};
 }
 
@@ -46,8 +58,9 @@ export function progresar(
 	ejercicio: Ejercicio,
 	catalogo: Ejercicio[],
 	objetivo: Objetivo,
+	estados: readonly EstadoEjercicio[] = [],
 ): ResultadoProgresion {
-	return cambiarHacia(ejercicio.progresion_id, catalogo, objetivo);
+	return cambiarHacia(ejercicio.progresion_id, catalogo, objetivo, estados);
 }
 
 // Espejo de progresar, siguiendo regresion_id.
@@ -55,6 +68,18 @@ export function retroceder(
 	ejercicio: Ejercicio,
 	catalogo: Ejercicio[],
 	objetivo: Objetivo,
+	estados: readonly EstadoEjercicio[] = [],
 ): ResultadoProgresion {
-	return cambiarHacia(ejercicio.regresion_id, catalogo, objetivo);
+	return cambiarHacia(ejercicio.regresion_id, catalogo, objetivo, estados);
+}
+
+// Bajar a mano desde el detalle del ejercicio: mismo efecto que aceptar
+// la sugerencia de bajar al cerrar la sesión.
+export function bajarVariante(
+	ejercicio: Ejercicio,
+	catalogo: Ejercicio[],
+	perfil: Perfil,
+	estados: readonly EstadoEjercicio[] = [],
+): ResultadoProgresion {
+	return cambiarHacia(ejercicio.regresion_id, catalogo, perfil.objetivo, estados);
 }

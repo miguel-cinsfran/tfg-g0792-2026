@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { crearEstadoInicial, cancelarSesionEnCurso, cerrarSesionEnCurso } from './cierre';
+import * as fc from 'fast-check';
+import { crearEstadoInicial, cancelarSesionEnCurso, cerrarSesionEnCurso, anotarAvance } from './cierre';
 import { aplicarSerieCompletada, pasarSiguienteEjercicio } from './serie';
 import { registrarZonasDolor } from './dolor';
-import type { EjercicioPlanificado } from './schema';
+import type { EjercicioPlanificado, SesionEnCurso } from './schema';
 import { estadoBase } from '../../../tests/fixtures/estado-base';
 import { AHORA, diasAntes } from '../../../tests/fixtures/ahora';
 
@@ -21,12 +22,78 @@ describe('crearEstadoInicial (ADR-0007)', () => {
 		expect(s).toEqual({
 			tipo: 'FULL_BODY',
 			fecha_inicio: AHORA,
+			ultimo_avance: AHORA,
 			plan: plan(),
 			indice_ejercicio: 0,
 			indice_serie: 0,
 			ejecutados: [],
 			cancelada_por_dolor: false,
 		});
+	});
+});
+
+describe('anotarAvance (duración sin interrupciones)', () => {
+	it('marca el inicio al crear la sesión', () => {
+		expect(crearEstadoInicial(plan(), 'FULL_BODY', AHORA).ultimo_avance).toBe(AHORA);
+	});
+
+	it('suma el hueco mayor a diez minutos y mueve la marca', () => {
+		const s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO);
+		const avanzada = anotarAvance(s, INICIO + 11 * 60_000);
+		expect(avanzada.ultimo_avance).toBe(INICIO + 11 * 60_000);
+		expect(avanzada.ausencia_ms).toBe(11 * 60_000);
+	});
+
+	it('un hueco de diez minutos o menos no se descuenta', () => {
+		const s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO);
+		const avanzada = anotarAvance(s, INICIO + 10 * 60_000);
+		expect(avanzada.ausencia_ms).toBe(0);
+		expect(avanzada.ultimo_avance).toBe(INICIO + 10 * 60_000);
+	});
+
+	it('un respaldo sin marca no descuenta nada', () => {
+		const s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO);
+		const viejo: SesionEnCurso = { ...s, ultimo_avance: undefined, ausencia_ms: undefined };
+		expect(anotarAvance(viejo, INICIO + 12 * 60_000)).toEqual(viejo);
+	});
+
+	it('la duración descuenta el tiempo interrumpido y deja fecha_inicio intacta', () => {
+		let s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO);
+		s = anotarAvance(s, INICIO + 5 * 60_000);
+		s = anotarAvance(s, INICIO + 17 * 60_000);
+		const { sesion } = cerrarSesionEnCurso(s, [], INICIO + 19 * 60_000);
+		expect(sesion.duracion_minutos).toBe(7);
+		expect(s.fecha_inicio).toBe(INICIO);
+	});
+
+	it('el cierre descuenta el hueco final aunque no hubiera avances posteriores', () => {
+		const s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO);
+		const { sesion } = cerrarSesionEnCurso(s, [], INICIO + 12 * 60_000);
+		expect(sesion.duracion_minutos).toBe(0);
+	});
+
+	it('con huecos al azar la duración no es negativa ni mayor que el tiempo transcurrido', () => {
+		fc.assert(
+			fc.property(
+				fc.array(fc.integer({ min: 0, max: 15 * 60_000 }), { maxLength: 8 }),
+				(huecos) => {
+					let s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO);
+					let ahora = INICIO;
+					for (const hueco of huecos) {
+						ahora += hueco;
+						s = anotarAvance(s, ahora);
+					}
+					const { sesion } = cerrarSesionEnCurso(s, [], ahora);
+					const transcurrido = Math.round((ahora - INICIO) / 60_000);
+					expect(sesion.duracion_minutos).toBeGreaterThanOrEqual(0);
+					expect(sesion.duracion_minutos).toBeLessThanOrEqual(transcurrido);
+					if (huecos.every((hueco) => hueco <= 10 * 60_000)) {
+						expect(sesion.duracion_minutos).toBe(transcurrido);
+					}
+				},
+			),
+			{ numRuns: 100 },
+		);
 	});
 });
 
@@ -45,11 +112,9 @@ describe('cerrarSesionEnCurso (ALG-10)', () => {
 		let s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO);
 		s = aplicarSerieCompletada(s, 10, 3, INICIO);
 		s = aplicarSerieCompletada(s, 9, 1, INICIO);
-		s = pasarSiguienteEjercicio(s, INICIO);
 		s = aplicarSerieCompletada(s, 8, 3, INICIO);
 		s = aplicarSerieCompletada(s, 7, 0, INICIO);
-		s = pasarSiguienteEjercicio(s, INICIO);
-		return s;
+		return { ...s, ultimo_avance: AHORA };
 	}
 
 	it('construye la SesionCompletada con id determinista y duracion redondeada', () => {

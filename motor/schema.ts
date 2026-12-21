@@ -36,6 +36,16 @@ export type SubpatronCore = (typeof SUBPATRONES_CORE)[number];
 export const TIPOS_SESION = ["FULL_BODY", "UPPER", "LOWER"] as const;
 export type TipoSesion = (typeof TIPOS_SESION)[number];
 
+// Descanso que precede a la serie que viene: corto dentro de una vuelta,
+// del objetivo al cerrarla. 'ninguno' solo precede a la primera serie.
+export type DescansoAntes = "transicion" | "vuelta" | "ninguno";
+
+// La serie recién registrada, antes de mover los índices a la que viene.
+export interface UltimaSerie {
+  indice_ejercicio: number;
+  indice_serie: number;
+}
+
 export const ZONAS = ["hombros", "codos", "muñecas", "lumbar", "rodillas", "tobillos", "cuello", "cadera"] as const;
 export type Zona = (typeof ZONAS)[number];
 
@@ -45,11 +55,12 @@ export const REGLAS = [
 	"R-NIV-01", "R-NIV-02", "R-NIV-03", "R-NIV-04",
 	"R-DIV-01", "R-DIV-02", "R-DIV-03", "R-DIV-04", "R-DIV-05",
 	"R-ELE-01", "R-ELE-02", "R-ELE-03", "R-ELE-04", "R-ELE-05", "R-ELE-06", "R-ELE-07", "R-ELE-08", "R-ELE-09",
-	"R-SEL-01", "R-SEL-02", "R-SEL-03", "R-SEL-04", "R-SEL-05", "R-SEL-06", "R-SEL-07",
-	"R-CAN-01", "R-CAN-02", "R-CAN-03", "R-CAN-04", "R-CAN-05",
+	"R-ORD-01",
+	"R-SEL-01", "R-SEL-02", "R-SEL-03", "R-SEL-04", "R-SEL-05", "R-SEL-06", "R-SEL-07", "R-SEL-08", "R-SEL-09", "R-SEL-10",
+	"R-CAN-01", "R-CAN-02", "R-CAN-03", "R-CAN-04", "R-CAN-05", "R-CAN-06", "R-CAN-07",
 	"R-TIE-01", "R-TIE-02", "R-TIE-03",
 	"R-DOL-01", "R-DOL-02", "R-DOL-03", "R-DOL-04", "R-DOL-05", "R-DOL-06",
-	"R-PRO-01", "R-PRO-02", "R-PRO-03", "R-PRO-04", "R-PRO-05", "R-PRO-06", "R-PRO-07", "R-PRO-08",
+	"R-PRO-01", "R-PRO-02", "R-PRO-03", "R-PRO-04", "R-PRO-05", "R-PRO-06", "R-PRO-07", "R-PRO-08", "R-PRO-09",
 	"R-RAC-01", "R-RAC-02", "R-RAC-03",
 ] as const;
 export type IdRegla = (typeof REGLAS)[number];
@@ -81,6 +92,10 @@ export interface Perfil {
   // Grupos cuya prueba dio 0: entrenan desde la base de cada cadena
   // (ejercicios sin regresion_id). Ausente en perfiles viejos = [].
   grupos_desde_base?: ("PUSH" | "PULL" | "LEGS" | "CORE")[];
+
+  // Variante actual de cada cadena, por id del ejercicio base. Ausente en
+  // perfiles guardados antes de que existiera: se rellena al abrir la app.
+  variantes_actuales?: Record<string, string>;
 
   // Solo se compensa el patrón más débil. Si hay más de uno débil,
   // se toma el de mayor diferencia con el nivel global.
@@ -167,6 +182,16 @@ export interface EjercicioPlanificado {
   // Reglas que eligieron el ejercicio, fijaron su cantidad y, si hubo
   // recorte, le bajaron las series. Ausente en planes guardados antes.
   motivos?: IdRegla[];
+  // Bloque al que pertenece en la sesión, desde 0 y consecutivo en el
+  // orden del plan. Ausente en planes guardados antes: se ejecuta como
+  // un bloque por ejercicio.
+  bloque?: number;
+  // Grupo de evaluación del patrón, puesto al formar los bloques. Permite
+  // decidir el descanso al cambiar de bloque sin consultar el catálogo.
+  grupo?: string;
+  // Duración del descanso corto entre los ejercicios de un bloque. Ausente
+  // en planes guardados antes: se usa el valor por defecto del objetivo.
+  transicion_segundos?: number;
 }
 
 // ============================================================
@@ -198,6 +223,15 @@ export interface SesionEnCurso {
 
   // Reglas que fijaron el tipo y explican los lugares sin plan.
   decisiones?: DecisionSesion[];
+
+  // Índices del plan que la persona omitió. El orden de la sesión los
+  // salta al buscar la serie siguiente.
+  omitidos?: number[];
+
+  // Serie recién registrada y descanso que precede a la siguiente. Los dos
+  // nacen al completar una serie; ausentes en sesiones guardadas antes.
+  ultima_serie?: UltimaSerie;
+  descanso_pendiente?: DescansoAntes;
 }
 
 // ============================================================

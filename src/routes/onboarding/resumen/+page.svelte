@@ -233,7 +233,7 @@
 </Cabecera>
 
 {#if resultado}
-	<div class="space-y-6">
+	<div class="space-y-4">
 		<Card titulo={M.onboarding.resumen.tituloNivel}>
 			<p class="mt-1 text-4xl font-bold text-acento">
 				{M.onboarding.resumen.nivel[resultado.nivel_global]}

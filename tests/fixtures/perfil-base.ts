@@ -19,6 +19,7 @@ export function perfilBase(overrides: Partial<Perfil> = {}): Perfil {
 			LEGS: 'principiante',
 			CORE: 'principiante',
 		},
+		variantes_actuales: {},
 		ajuste_desbalance_activo: null,
 		fecha_evaluacion: AHORA,
 		dias_semana: 3,

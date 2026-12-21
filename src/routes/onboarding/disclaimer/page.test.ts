@@ -169,4 +169,25 @@ describe('Pagina de disclaimer', () => {
 			texto.indexOf(M.onboarding.disclaimer.noEntrenesTitulo)
 		);
 	});
+
+	it('antes de empezar tiene un solo botón principal, el de continuar', () => {
+		instancia = mount(PaginaDisclaimer, { target: document.body });
+		flushSync();
+
+		const principales = [...document.body.querySelectorAll('button')].filter((b) =>
+			b.classList.contains('bg-accion')
+		);
+		expect(principales).toHaveLength(1);
+		expect(principales[0].textContent?.trim()).toBe('Aceptar y continuar');
+	});
+
+	it('el párrafo posterior a la lista lleva separación', () => {
+		instancia = mount(PaginaDisclaimer, { target: document.body });
+		flushSync();
+
+		const parrafo = [...document.body.querySelectorAll('p')].find(
+			(p) => p.textContent?.trim() === M.onboarding.disclaimer.duranteCuerpo
+		);
+		expect(parrafo?.classList.contains('mt-4')).toBe(true);
+	});
 });
