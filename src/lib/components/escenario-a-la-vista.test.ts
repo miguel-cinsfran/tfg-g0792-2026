@@ -203,10 +203,10 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		const casos: [EscenaKin, string][] = [
 			[escenaPerfil(), idDeGesto('lectura', 'recorrer')],
 			[escenaEjercicios(), idDeGesto('cuerda', 'saltar')],
-			[escenaDeProgreso('conRacha', memoria({ racha: 3, mejorRacha: 5, hechasSemana: 3, faltanSemana: 0 })), idDeGesto('baldosas', 'lejos')],
+			[escenaDeProgreso('conRacha', memoria({ racha: 3, mejorRacha: 5, hechasSemana: 3, faltanSemana: 0, semanaCompleta: true })), idDeGesto('baldosas', 'festejar')],
 			[escenaDeProgreso('rachaPerdida', memoria({ mejorRacha: 4, semanasDesdeCorte: 2 })), idDeGesto('perdido', 'girar')],
-			[escenaDeProgreso('sinSesiones', memoria({ sesiones: 0 })), idDeGesto('perdido', 'buscar')],
-			[escenaDeProgreso('sinRachaAun', memoria()), idDeGesto('perdido', 'buscar')],
+			[escenaDeProgreso('sinSesiones', memoria({ sesiones: 0 })), idDeGesto('semana', 'contar')],
+			[escenaDeProgreso('sinRachaAun', memoria()), idDeGesto('semana', 'contar')],
 			[escenaDeProgreso('trasDolor', memoria()), idDeGesto('pie', 'respirar')],
 		];
 		for (const [escena, esperado] of casos) {
@@ -254,7 +254,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		expect(figura()).toBe(idDeGesto('lectura', 'recorrer'));
 	});
 
-	it('todas las escenas comparten el ancho de 98 unidades, con Kin centrado en la cadera', () => {
+	it('todas las escenas encuadran Kin centrado, salvo las que llevan baldosa, que llegan a 110', () => {
 		const escenas: EscenaKin[] = [
 			escenaInicio('lista', 'ej-001-push-h-flexion-pared', 'flexión en pared'),
 			escenaInicio('descansando', KIN_REPOSO_ID, ''),
@@ -271,8 +271,8 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 			montar(escena);
 			const [x, , ancho] = document.querySelector('[style*="--figura-fondo"] svg')!
 				.getAttribute('viewBox')!.split(/\s+/).map(Number);
-			expect(ancho, `${escena.clave} ancho`).toBe(98);
-			expect(x! + ancho! / 2, `${escena.clave} centro`).toBeCloseTo(50, 1);
+			expect(escena.semana ? [x, ancho, x! + ancho!] : [ancho, x! + ancho! / 2],
+				`${escena.clave} cuadro`).toEqual(escena.semana ? [1, 109, 110] : [98, 50]);
 			unmount(instancia!);
 			instancia = undefined;
 			document.body.innerHTML = '';

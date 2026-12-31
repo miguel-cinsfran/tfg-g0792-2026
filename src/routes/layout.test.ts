@@ -587,7 +587,7 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 	it('con prefers-reduced-motion omite la transicion aunque haya soporte', () => {
 		localStorage.setItem('animaciones', 'sistema');
 		instancia = montar('/');
-		const stub = vi.fn();
+		const stub = vi.fn(() => ({ ready: Promise.resolve() }));
 		(document as { startViewTransition?: unknown }).startViewTransition = stub;
 		conMatchMedia(true);
 		expect(
@@ -599,7 +599,7 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 	it('una clave vieja no quita la transicion de la app', () => {
 		localStorage.setItem('quitar-animaciones', '1');
 		instancia = montar('/');
-		const stub = vi.fn();
+		const stub = vi.fn(() => ({ ready: Promise.resolve() }));
 		(document as { startViewTransition?: unknown }).startViewTransition = stub;
 		conMatchMedia(false);
 		const resultado = ultimoCallbackOnNavigate()({
@@ -611,7 +611,7 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 
 	it('con soporte y movimiento permitido llama a startViewTransition', () => {
 		instancia = montar('/');
-		const stub = vi.fn();
+		const stub = vi.fn(() => ({ ready: Promise.resolve() }));
 		(document as { startViewTransition?: unknown }).startViewTransition = stub;
 		conMatchMedia(false);
 		const resultado = ultimoCallbackOnNavigate()({
@@ -632,7 +632,7 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 
 	it('entre pestanas no inicia transicion ni marca sentido', () => {
 		instancia = montar('/');
-		const stub = vi.fn();
+		const stub = vi.fn(() => ({ ready: Promise.resolve() }));
 		(document as { startViewTransition?: unknown }).startViewTransition = stub;
 		conMatchMedia(false);
 		document.documentElement.removeAttribute('data-sentido-transicion');
@@ -648,7 +648,7 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 
 	it('hacia una subruta marca adelante en <html> e inicia la transicion', () => {
 		instancia = montar('/perfil');
-		const stub = vi.fn();
+		const stub = vi.fn(() => ({ ready: Promise.resolve() }));
 		(document as { startViewTransition?: unknown }).startViewTransition = stub;
 		conMatchMedia(false);
 		consumirMarcaVolver();
@@ -659,13 +659,44 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 
 	it('con la marca de volver desliza atras', () => {
 		instancia = montar('/config');
-		const stub = vi.fn();
+		const stub = vi.fn(() => ({ ready: Promise.resolve() }));
 		(document as { startViewTransition?: unknown }).startViewTransition = stub;
 		conMatchMedia(false);
 		marcarProximaComoVolver();
 		ultimoCallbackOnNavigate()(navegacionEntre('/config', '/perfil'));
 		expect(document.documentElement.dataset.sentidoTransicion).toBe('atras');
 		expect(stub).toHaveBeenCalledOnce();
+	});
+
+	it('un ready rechazado por el navegador no llega a la captura global y la navegacion sigue', async () => {
+		instancia = montar('/');
+		estadoMock.sonarMock.mockClear();
+		const rechazo = new DOMException(
+			'Transition was aborted because of invalid state. Viewport size changed',
+			'InvalidStateError'
+		);
+		(document as { startViewTransition?: unknown }).startViewTransition = vi.fn(
+			(actualizar: () => void) => {
+				actualizar();
+				return { ready: Promise.reject(rechazo) };
+			}
+		);
+		conMatchMedia(false);
+
+		const sinAtrapar: unknown[] = [];
+		const alRechazar = (motivo: unknown) => { sinAtrapar.push(motivo); };
+		process.on('unhandledRejection', alRechazar);
+		try {
+			await ultimoCallbackOnNavigate()(navegacionEntre('/perfil', '/config'));
+			await new Promise((r) => setTimeout(r, 20));
+
+			expect(sinAtrapar).toEqual([]);
+			expect(leerErrores()).toEqual([]);
+			expect(document.body.querySelector('#live-assertive')?.textContent).toBe('');
+			expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('error');
+		} finally {
+			process.off('unhandledRejection', alRechazar);
+		}
 	});
 });
 

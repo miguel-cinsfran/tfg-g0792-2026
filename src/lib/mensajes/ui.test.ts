@@ -341,7 +341,7 @@ describe('M.sesion.esfuerzoNinguna - la opción final concuerda con la unidad', 
 
 describe('datos informados con rótulo y valor', () => {
 	it('el resumen de Inicio y el cierre de la sesión no se dirigen a la persona', () => {
-		expect(M.inicio.progresoResumen(3, 1, 3)).toBe('Semana 3. Días entrenados: 1 de 3.');
+		expect(M.inicio.progresoResumen(1, 3)).toBe('Días entrenados: 1 de 3.');
 		expect(M.sesion.progresoCierre(1, 3)).toBe('Días entrenados esta semana: 1 de 3');
 		expect(M.sesion.rachaCierreSemanaCompleta(2)).toBe('Semana completa. Racha: 2 semanas');
 		expect(M.configuracion.dolor.sinBloqueados).toBe('No hay ejercicios en pausa');

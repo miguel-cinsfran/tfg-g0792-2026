@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { contarProgresoSemana } from './progreso-semanal';
+import { contarProgresoSemana, diasRestantes, estadoDeLaSemana } from './progreso-semanal';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
 
 // AHORA del proyecto: miércoles 10 jun 2026 12:00 local. Para que los
@@ -93,5 +93,99 @@ describe('contarProgresoSemana', () => {
 	it('devuelve la meta del perfil (dias_semana) tal cual', () => {
 		expect(contarProgresoSemana([], 2, AHORA).meta).toBe(2);
 		expect(contarProgresoSemana([], 5, AHORA).meta).toBe(5);
+	});
+});
+
+describe('diasRestantes', () => {
+	it('del viernes al domingo deja tres días, y dos si hoy ya se entrenó', () => {
+		const viernes = new Date(2026, 11, 25, 12).getTime();
+		expect(diasRestantes(viernes, false)).toBe(3);
+		expect(diasRestantes(viernes, true)).toBe(2);
+	});
+
+	it('el domingo deja un día, y cero si hoy ya se entrenó', () => {
+		const domingo = new Date(2026, 11, 27, 12).getTime();
+		expect(diasRestantes(domingo, false)).toBe(1);
+		expect(diasRestantes(domingo, true)).toBe(0);
+	});
+});
+
+describe('estadoDeLaSemana', () => {
+	const VIERNES = new Date(2026, 11, 25, 12).getTime();
+	const DOMINGO = new Date(2026, 11, 27, 12).getTime();
+	const martes22 = () => sesionEl(2026, 11, 22, 9);
+	const martes22Tarde = () => sesionEl(2026, 11, 22, 21);
+
+	it('dos sesiones el martes con meta 2: un día hecho, falta uno, alcanza y hubo día repetido', () => {
+		expect(estadoDeLaSemana([martes22(), martes22Tarde()], 2, VIERNES)).toEqual({
+			hechas: 1,
+			meta: 2,
+			faltan: 1,
+			estado: 'en-curso',
+			diaRepetido: true,
+		});
+	});
+
+	it('las mismas dos sesiones con meta 5: ya no alcanzan', () => {
+		expect(estadoDeLaSemana([martes22(), martes22Tarde()], 5, VIERNES)).toEqual({
+			hechas: 1,
+			meta: 5,
+			faltan: 4,
+			estado: 'perdida',
+			diaRepetido: true,
+		});
+	});
+
+	it('el domingo con dos días y meta 3 no alcanza; con meta 2 queda completa', () => {
+		const sesiones = [martes22(), sesionEl(2026, 11, 27, 10)];
+		expect(estadoDeLaSemana(sesiones, 3, DOMINGO)).toEqual({
+			hechas: 2,
+			meta: 3,
+			faltan: 1,
+			estado: 'perdida',
+			diaRepetido: false,
+		});
+		expect(estadoDeLaSemana(sesiones, 2, DOMINGO)).toEqual({
+			hechas: 2,
+			meta: 2,
+			faltan: 0,
+			estado: 'completa',
+			diaRepetido: false,
+		});
+	});
+
+	it('una sesión interrumpida por dolor no suma ni cuenta como día repetido', () => {
+		const cancelada = sesionBase({
+			id: 'martes-dolor',
+			fecha: new Date(2026, 11, 22, 18).getTime(),
+			cancelada_por_dolor: true,
+		});
+		expect(estadoDeLaSemana([martes22(), cancelada, sesionEl(2026, 11, 24, 10)], 3, VIERNES)).toEqual({
+			hechas: 2,
+			meta: 3,
+			faltan: 1,
+			estado: 'en-curso',
+			diaRepetido: false,
+		});
+		expect(estadoDeLaSemana([cancelada, sesionBase({
+			id: 'martes-dolor-2',
+			fecha: new Date(2026, 11, 22, 19).getTime(),
+			cancelada_por_dolor: true,
+		})], 1, VIERNES).diaRepetido).toBe(false);
+	});
+
+	it('con más días de los del plan faltan nunca es negativo y la semana es completa', () => {
+		const sesiones = [
+			sesionEl(2026, 11, 21),
+			sesionEl(2026, 11, 22),
+			sesionEl(2026, 11, 23),
+		];
+		expect(estadoDeLaSemana(sesiones, 2, VIERNES)).toEqual({
+			hechas: 3,
+			meta: 2,
+			faltan: 0,
+			estado: 'completa',
+			diaRepetido: false,
+		});
 	});
 });

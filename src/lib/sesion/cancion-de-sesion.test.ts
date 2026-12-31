@@ -14,6 +14,7 @@ function cancion(fase_ms?: number): Cancion {
 
 function mesaFalsa() {
 	const puestas: OpcionesCancion[] = [];
+	const cargadas: string[] = [];
 	let segundo: number | null = null;
 	const mesa: Mesa = {
 		encender: async () => {},
@@ -22,14 +23,14 @@ function mesaFalsa() {
 		despertar: () => {},
 		golpe: () => {},
 		cancelarGolpes: () => {},
-		cargarCancion: async () => true,
+		cargarCancion: async (archivo) => { cargadas.push(archivo); return true; },
 		ponerCancion: (opciones) => { puestas.push(opciones); return true; },
 		segundoDeCancion: () => segundo,
 		atenuarCancion: () => {},
 		quitarCancion: () => {}
 	};
 	return {
-		mesa, puestas,
+		mesa, puestas, cargadas,
 		fijarSegundo: (valor: number | null) => { segundo = valor; }
 	};
 }
@@ -115,5 +116,82 @@ describe('fase del primer pulso de la canción', () => {
 		sesion.antesDeBombo(null, ahora);
 		expect(falso.puestas).toHaveLength(2);
 		expect(falso.puestas[1]?.desde).toBeCloseTo(desde + 1, 6);
+	});
+});
+
+describe('preparar antes de entrar en la sesion', () => {
+	it('al entrar con musica activada suena la cancion preparada en la misma serie', async () => {
+		const falso = mesaFalsa();
+		const sesion = crearCancionDeSesion({
+			mesa: falso.mesa, canciones: [cancion(250)],
+			ahora: () => 0, azar: () => 0, momento: () => 'quieto'
+		});
+
+		sesion.preparar({ tipo: 'libre' });
+		sesion.entrar();
+		await dejarCargar();
+
+		expect(falso.cargadas).toEqual(['cancion.ogg']);
+		expect(falso.puestas).toHaveLength(1);
+		expect(falso.puestas[0]?.desde).toBeCloseTo(0.25, 6);
+	});
+
+	it('un segundo preparar antes de entrar reemplaza al primero', async () => {
+		const falso = mesaFalsa();
+		const sesion = crearCancionDeSesion({
+			mesa: falso.mesa,
+			canciones: [
+				{ ...cancion(), archivo: 'a.ogg', tempo: 120 },
+				{ ...cancion(), archivo: 'b.ogg', tempo: 150 },
+			],
+			ahora: () => 0, azar: () => 0, momento: () => 'quieto'
+		});
+
+		sesion.preparar({ tipo: 'ritmo', segPorRep: 2 });
+		sesion.preparar({ tipo: 'ritmo', segPorRep: 2.5 });
+		sesion.entrar();
+		await dejarCargar();
+
+		expect(falso.cargadas).toEqual(['b.ogg']);
+		expect(falso.puestas).toHaveLength(1);
+		expect(falso.puestas[0]?.archivo).toBe('b.ogg');
+	});
+
+	it('salir olvida el compas preparado antes de entrar', async () => {
+		const falso = mesaFalsa();
+		const sesion = crearCancionDeSesion({
+			mesa: falso.mesa, canciones: [cancion(250)],
+			ahora: () => 0, azar: () => 0, momento: () => 'quieto'
+		});
+
+		sesion.preparar({ tipo: 'libre' });
+		sesion.salir();
+		sesion.entrar();
+		await dejarCargar();
+
+		expect(falso.cargadas).toEqual([]);
+		expect(falso.puestas).toHaveLength(0);
+	});
+
+	it('con musica apagada al entrar no carga ninguna cancion, y al encenderla la pone', async () => {
+		establecerMusicaActivada(false);
+		const falso = mesaFalsa();
+		const sesion = crearCancionDeSesion({
+			mesa: falso.mesa, canciones: [cancion(250)],
+			ahora: () => 0, azar: () => 0, momento: () => 'quieto'
+		});
+
+		sesion.preparar({ tipo: 'libre' });
+		sesion.entrar();
+		await dejarCargar();
+
+		expect(falso.cargadas).toEqual([]);
+		expect(falso.puestas).toHaveLength(0);
+
+		sesion.cambiarMusica(true);
+		await dejarCargar();
+
+		expect(falso.puestas).toHaveLength(1);
+		expect(falso.puestas[0]?.desde).toBeCloseTo(0.25, 6);
 	});
 });

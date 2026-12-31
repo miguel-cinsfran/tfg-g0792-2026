@@ -83,7 +83,7 @@
 			const palma = I.uno.palma;
 			const dedo = I.uno.dedo;
 			return [
-				pieza(P(palma[0], palma[1]), P(palma[2], palma[3]), palma[4], palma[5], clase),
+				pieza(P(palma[0], 0), P(palma[1], 0), palma[2], palma[3], clase),
 				pieza(
 					P(dedo[0], dedo[1] * factor),
 					P(dedo[0] + (dedo[2] - dedo[0]) * factor, dedo[3] * factor),

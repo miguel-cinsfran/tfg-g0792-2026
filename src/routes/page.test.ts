@@ -162,7 +162,7 @@ describe('Inicio - tarjeta Progreso', () => {
 		document.body.innerHTML = '';
 		estadoMock.perfil = perfilBase({
 			dias_semana: 3,
-			fecha_primera_sesion: Date.now() - 15 * 24 * 60 * 60 * 1000,
+			fecha_primera_sesion: null,
 		});
 		estadoMock.historial = [{
 			id: 'sesion-hoy',
@@ -182,17 +182,16 @@ describe('Inicio - tarjeta Progreso', () => {
 		if (instancia) unmount(instancia);
 	});
 
-	it('la tarjeta dice la frase entera con una sola unidad de días', async () => {
+	it('la tarjeta se llama Esta semana, no dice el número y sale sin fecha de primera sesión', async () => {
 		instancia = mount(PaginaInicio, { target: document.body });
 		flushSync();
-
 		await vi.waitFor(() => {
 			const texto = document.body.textContent ?? '';
-			expect([texto.includes('Semana 3. Días entrenados: 1 de 3.'), texto.includes('días días')]).toEqual([true, false]);
+			const marcas = [...document.body.querySelectorAll('span.rounded-lg')].map((m) => m.className.includes('bg-logro'));
+			expect([texto.includes('Esta semana'), texto.includes('Días entrenados: 1 de 3.'), texto.includes('Semana 3.'), texto.includes('días días'), marcas]).toEqual([true, true, false, false, [true, false, false]]);
 		});
 	});
 });
-
 describe('Boton "Empezar entrenamiento" con sesion en curso', () => {
 	let instancia: ReturnType<typeof mount>;
 

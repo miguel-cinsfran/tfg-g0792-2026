@@ -39,6 +39,7 @@ type EstadoCancion = {
 	mesa: Mesa; canciones: readonly Cancion[]; azar: () => number; ahora: () => number;
 	momento: () => Momento;
 	musicaEncendida: boolean; encendido: Promise<void> | null;
+	entrado: boolean; compasPendiente: Compas | null;
 	pedido: Pedido | null; fallidas: string[];
 	actual: Cancion | null; sonadas: string[]; compas: Compas | null; ceroMs: number;
 	velocidad: number; inicioCancionMs: number; desdeCancion: number;
@@ -50,6 +51,7 @@ function nuevoEstado(opciones: OpcionesCancionDeSesion): EstadoCancion {
 		azar: opciones.azar ?? Math.random, ahora: opciones.ahora ?? (() => performance.now()),
 		momento: opciones.momento,
 		musicaEncendida: false, encendido: null,
+		entrado: false, compasPendiente: null,
 		pedido: null, fallidas: [],
 		actual: null, sonadas: [], compas: null, ceroMs: 0,
 		velocidad: 1, inicioCancionMs: 0, desdeCancion: 0
@@ -215,10 +217,16 @@ function entrar(estado: EstadoCancion): void {
 	estado.musicaEncendida = musicaActivada();
 	estado.fallidas = [];
 	estado.pedido = null;
+	estado.entrado = true;
+	const pendiente = estado.compasPendiente;
+	estado.compasPendiente = null;
+	if (estado.musicaEncendida && pendiente !== null) preparar(estado, pendiente);
 }
 
 function salir(estado: EstadoCancion): void {
 	estado.encendido = null;
+	estado.entrado = false;
+	estado.compasPendiente = null;
 	estado.pedido = null;
 	estado.actual = null;
 	estado.compas = null;
@@ -226,6 +234,10 @@ function salir(estado: EstadoCancion): void {
 }
 
 function preparar(estado: EstadoCancion, compas: Compas): void {
+	if (!estado.entrado) {
+		estado.compasPendiente = compas;
+		return;
+	}
 	if (!estado.musicaEncendida) return;
 	if (estado.pedido !== null && sirvePara(estado.pedido.cancion, compas)) return;
 	cargarPara(estado, compas, 'preparar');

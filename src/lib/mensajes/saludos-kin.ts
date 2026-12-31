@@ -2,6 +2,7 @@
 
 import type { SituacionKin } from '$lib/kin/situacion';
 import { conNombre } from '$lib/ui/texto';
+import { formatearDias } from './formato';
 
 export type DatosSaludoKin = {
 	nombre: string;
@@ -39,10 +40,10 @@ export const SALUDOS_KIN: Record<SituacionKin, readonly FraseSaludo[]> = {
 	],
 	entrenoHoy: [
 		(d) => `¡Listo por hoy${conNombre(d.nombre)}! Yo me siento a descansar. Pero tampoco diría que no si queremos hacer una sesión más…`,
-		(d) => `Hoy ya entrenamos. Nos ${d.faltanSemana === 1 ? 'queda una sesión' : `quedan ${d.faltanSemana} sesiones`} esta semana${conNombre(d.nombre)}.`,
+		(d) => `Hoy ya entrenamos. Para completar la semana nos ${d.faltanSemana === 1 ? 'falta un día' : `faltan ${d.faltanSemana} días`}${conNombre(d.nombre)}.`,
 	],
 	completoHoy: [
-		(d) => `¡Y con esta van ${d.hechasSemana}! Semana completa${conNombre(d.nombre)}. ¡Felicidades!`,
+		(d) => `¡Y con hoy van ${formatearDias(d.hechasSemana)}! Semana completa${conNombre(d.nombre)}. ¡Felicidades!`,
 		(d) => `¡Lo hicimos${conNombre(d.nombre)}! Ya no queda ninguna sesión esta semana.`,
 	],
 	semanaCompleta: [
@@ -72,7 +73,7 @@ export const SALUDOS_KIN: Record<SituacionKin, readonly FraseSaludo[]> = {
 			? ''
 			: `La última vez fue ${d.diaUltima === 'ayer' ? 'ayer' : `el ${d.diaUltima}`}${conNombre(d.nombre)}. ¿Hacemos otra?`,
 		() => 'Justo estaba calentando. ¿Te sumas?',
-		(d) => `Llevamos ${d.hechasSemana} de ${d.meta} sesiones esta semana. ¿Vamos por otra${conNombre(d.nombre)}?`,
+		(d) => `Esta semana llevamos ${d.hechasSemana} de ${formatearDias(d.meta)}. ¿Hacemos otro hoy${conNombre(d.nombre)}?`,
 	],
 	trasDolor: [
 		(d) => `¿Cómo te sientes${conNombre(d.nombre)}? Si todavía te duele, la sesión puede esperar.`,

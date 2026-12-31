@@ -4,31 +4,57 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
+import com.getcapacitor.WebViewListener;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.PluginMethod;
 
 public class MainActivity extends BridgeActivity {
+    private static long ultimaCaida = -10000;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(LectorDePantalla.class);
         registerPlugin(AjustesDeNotificaciones.class);
         super.onCreate(savedInstanceState);
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public boolean onRenderProcessGone(WebView vista, RenderProcessGoneDetail detalle) {
+                return volverAArmar();
+            }
+        });
         getBridge().getWebView().setOnHoverListener((vista, evento) -> {
             if (evento.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT) {
                 vista.post(() -> avisarFinDeExploracion(vista));
             }
             return false;
         });
+    }
+
+    // Sin este listener Android cierra la app sin avisar al morir el proceso de la vista web.
+    private boolean volverAArmar() {
+        // Una actividad destruida no puede decidir: su false cerraría la app.
+        if (isDestroyed() || isFinishing()) {
+            return true;
+        }
+        long ahora = SystemClock.elapsedRealtime();
+        if (ahora - ultimaCaida < 10000) {
+            return false;
+        }
+        ultimaCaida = ahora;
+        recreate();
+        return true;
     }
 
     // Android da la exploración por terminada con este evento; la vista web no

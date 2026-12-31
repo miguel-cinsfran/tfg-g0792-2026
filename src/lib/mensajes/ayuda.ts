@@ -149,7 +149,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				'Es la cantidad de semanas completas seguidas. Una semana está completa cuando entrenas los días elegidos en tu plan. Dos sesiones en el mismo día suman un solo día.',
 				'La semana en curso no interrumpe la racha hasta que termina. Las sesiones interrumpidas por dolor no suman.'
 			] },
-			{ subtitulo: 'La pestaña Progreso', parrafos: ['Incluye tu racha actual y la mejor, el historial de sesiones con las series de cada ejercicio y los reportes de dolor.'] },
+			{ subtitulo: 'La pestaña Progreso', parrafos: ['Empieza por la semana en curso: los días que entrenaste y los que faltan. Después están la racha, el historial de sesiones, agrupado por semana, y los reportes de dolor. Cada sesión se abre para ver las series de cada ejercicio.'] },
 		],
 	},
 	recordatorios,
@@ -158,7 +158,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 		partes: [
 			{ parrafos: ['Kin es el personaje de la app y hace los ejercicios en los dibujos. No ve, lee en braille y usa un bastón blanco, que deja a un lado para entrenar. Lleva vincha deportiva y lentes oscuros.'] },
 			{ subtitulo: 'En Inicio', parrafos: ['Kin y su globo son un solo botón. Cada vez que tocas a Kin dice algo distinto: primero muestra el ejercicio con el que empieza tu próxima sesión y después responde sobre su aspecto y sobre lo que entrenaron. Si ya entrenaste hoy, descansa.'] },
-			{ subtitulo: 'En las otras pestañas', parrafos: ['En Ejercicios, Kin salta la cuerda y dice en qué variante estás de cada movimiento. En Progreso se sube a una pila con una baldosa por cada semana de tu racha. En Perfil lee tu ficha en braille. Al tocar a Kin, en todas dice algo más.'] },
+			{ subtitulo: 'En las otras pestañas', parrafos: ['En Ejercicios, Kin salta la cuerda y dice en qué variante estás de cada movimiento. En Progreso arma la baldosa de la semana, con un lugar por cada día de tu plan. Cuando se llena, la suma a la pila y se sube. En Perfil lee tu ficha en braille. Al tocar a Kin, en todas dice algo más.'] },
 			{ subtitulo: 'Sus movimientos', parrafos: [
 				'Mientras espera, Kin se mueve y a veces hace un sonido. El lector de pantalla dice algunos de esos movimientos.',
 				'Cuando Kin no está a la vista, no se mueve ni suena.',

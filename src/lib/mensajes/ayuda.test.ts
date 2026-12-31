@@ -137,7 +137,7 @@ describe('ayuda del tema Kin', () => {
 			'Kin es el personaje de la app y hace los ejercicios en los dibujos. No ve, lee en braille y usa un bastón blanco, que deja a un lado para entrenar. Lleva vincha deportiva y lentes oscuros.',
 		]);
 		expect(TEMAS_AYUDA.kin.partes.find((p) => p.subtitulo === 'En las otras pestañas')?.parrafos).toEqual([
-			'En Ejercicios, Kin salta la cuerda y dice en qué variante estás de cada movimiento. En Progreso se sube a una pila con una baldosa por cada semana de tu racha. En Perfil lee tu ficha en braille. Al tocar a Kin, en todas dice algo más.',
+			'En Ejercicios, Kin salta la cuerda y dice en qué variante estás de cada movimiento. En Progreso arma la baldosa de la semana, con un lugar por cada día de tu plan. Cuando se llena, la suma a la pila y se sube. En Perfil lee tu ficha en braille. Al tocar a Kin, en todas dice algo más.',
 		]);
 		expect(textoDe('kin')).toContain('Cuando Kin no está a la vista, no se mueve ni suena.');
 	});

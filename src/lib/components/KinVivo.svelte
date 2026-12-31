@@ -51,6 +51,7 @@
 		alEntrar,
 		pila = 0,
 		fundidoEntrada = false,
+		semana,
 	}: {
 		postura: 'pie' | 'sentado';
 		gestoInicial?: string;
@@ -71,6 +72,7 @@
 		alEntrar?: string;
 		pila?: number;
 		fundidoEntrada?: boolean;
+		semana?: { hechas: number; meta: number };
 	} = $props();
 
 	let raiz = $state<HTMLDivElement>();
@@ -232,6 +234,7 @@
 		animada={gestoId !== null}
 		cuadroFijo={cuadroComun}
 		{pila}
+		{semana}
 		clase="w-full h-auto{fundido && gestoId === null ? ' figura-entra' : ''}{fundidoEntrada && gestoId === null && hayMovimiento() ? ' figura-entra sin-subida' : ''}"
 	/>
 </div>

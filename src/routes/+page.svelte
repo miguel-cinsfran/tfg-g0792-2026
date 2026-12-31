@@ -47,11 +47,8 @@
 	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
-	import Calendario from '$lib/components/iconos/Calendario.svelte';
-	import Guia from '$lib/components/Guia.svelte';
-	import type { EstadoSerie } from '$lib/sesion/recorrido';
+	import MarcasSemana from '$lib/components/MarcasSemana.svelte';
 	import type { Perfil, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
-	import { numeroSemana } from './semana';
 
 	let conKin = $state(kinSeMuestra());
 	let heading = $state<HTMLElement>();
@@ -349,22 +346,11 @@
 				</section>
 			{/if}
 		</section>
-		{#if completadas > 0 && perfil.fecha_primera_sesion !== null}
+		{#if completadas > 0}
 			{@const progreso = contarProgresoSemana(historial, perfil.dias_semana, ahora)}
 			<Card titulo={M.inicio.progresoTitulo}>
-				<div class="flex items-center gap-2 tabular-nums">
-					<Calendario />
-					<p class="m-0">{M.inicio.progresoResumen(numeroSemana(perfil.fecha_primera_sesion, ahora), progreso.hechas, progreso.meta)}</p>
-				</div>
-				{@const dias = perfil.dias_semana}
-				<Guia
-					grupos={[
-						Array.from({ length: dias }, (_, i): EstadoSerie =>
-							i < Math.min(progreso.hechas, dias) ? 'hecha' : 'falta',
-						),
-					]}
-					clase="justify-start mt-2"
-				/>
+				<MarcasSemana hechas={progreso.hechas} meta={progreso.meta} />
+				<p class="m-0 mt-3 font-bold">{M.inicio.progresoResumen(progreso.hechas, progreso.meta)}</p>
 				{#if racha > 0}
 					<div class="flex items-center gap-2 tabular-nums mt-3">
 						<TramoGuia clase="text-text-primary" />

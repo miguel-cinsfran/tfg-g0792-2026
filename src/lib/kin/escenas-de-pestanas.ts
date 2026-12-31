@@ -4,7 +4,7 @@ import {
 	GESTOS_BALDOSAS, GESTOS_CUERDA, GESTOS_LECTURA, GESTOS_PERDIDO, idDeGesto,
 } from '$lib/figuras/gestos-kin';
 import {
-	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_LECTURA_ID, KIN_PERDIDO_ID, KIN_TRISTE_ID,
+	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_LECTURA_ID, KIN_TRISTE_ID,
 } from '$lib/figuras/poses-kin';
 import { KIN_PESTANAS } from '$lib/mensajes/kin-pestanas';
 import { formatearTiempoTotal } from '$lib/mensajes/formato';
@@ -26,10 +26,12 @@ const GESTOS_CON_RACHA: readonly string[] = [
 ];
 const GESTOS_RACHA_PERDIDA: readonly string[] = GESTOS_PERDIDO
 	.filter((id) => id !== idDeGesto('perdido', 'animarse'));
-const GESTOS_SIN_RACHA: readonly string[] = [
-	idDeGesto('perdido', 'girar'),
-	idDeGesto('perdido', 'buscar'),
-	idDeGesto('perdido', 'rascar'),
+const GESTOS_DE_SEMANA: readonly string[] = [
+	idDeGesto('semana', 'contar'),
+	idDeGesto('pie', 'respirar'),
+	idDeGesto('pie', 'peso'),
+	idDeGesto('pie', 'estirar'),
+	idDeGesto('pie', 'musculos'),
 ];
 const GESTOS_TRAS_DOLOR: readonly string[] = [
 	idDeGesto('pie', 'respirar'),
@@ -193,13 +195,16 @@ function escenaConRacha(m: MemoriaKin): EscenaKin {
 		gestos: GESTOS_CON_RACHA,
 		saludo: gesto(idDeGesto('baldosas', 'festejar')),
 		respuestas: [
-			{ texto: c.lejos(formatearTiempoTotal(m.tiempoMinutos), m.nombre), movimiento: gesto(idDeGesto('baldosas', 'lejos')) },
+			m.semanaCompleta
+				? { texto: c.lejos(formatearTiempoTotal(m.tiempoMinutos), m.nombre), movimiento: gesto(idDeGesto('baldosas', 'lejos')) }
+				: { texto: c.semana(m.hechasSemana, m.meta, m.nombre), movimiento: gesto(idDeGesto('baldosas', 'abajo')) },
 			{ texto: c.tantear(m.meta), movimiento: gesto(idDeGesto('baldosas', 'tantear')) },
 			{ texto: c.festejar(m.racha, m.mejorRacha, m.nombre, m.semanaCompleta), movimiento: gesto(idDeGesto('baldosas', 'festejar')) },
 		],
 		voz: 'kin-progreso',
 		pila: Math.min(m.racha, 6),
-		alEntrar: idDeGesto('baldosas', 'lejos'),
+		alEntrar: idDeGesto('baldosas', m.semanaCompleta ? 'festejar' : 'tantear'),
+		semana: m.semanaCompleta ? undefined : { hechas: m.hechasSemana, meta: m.meta },
 	};
 }
 
@@ -226,23 +231,45 @@ function escenaRachaPerdida(m: MemoriaKin): EscenaKin {
 	};
 }
 
+function escenaRetomando(m: MemoriaKin): EscenaKin {
+	const c = KIN_PESTANAS.progreso.retomando;
+	const alcanzan = m.faltanSemana <= m.diasRestantes;
+	return {
+		clave: 'retomando',
+		texto: c.saludo(m.hechasSemana, m.meta, alcanzan, m.nombre),
+		espera: KIN_DE_PIE_ID,
+		gestos: GESTOS_DE_SEMANA,
+		saludo: gesto(idDeGesto('semana', 'contar')),
+		respuestas: [
+			{ texto: c.contar(m.mejorRacha), movimiento: gesto(idDeGesto('semana', 'contar')) },
+			{ texto: c.sesiones(m.sesiones, m.nombre), movimiento: gesto(idDeGesto('pie', 'musculos')) },
+		],
+		voz: 'kin-inicio',
+		pila: 0,
+		alEntrar: idDeGesto('semana', 'contar'),
+		semana: { hechas: m.hechasSemana, meta: m.meta },
+	};
+}
+
 function escenaSinRachaAun(m: MemoriaKin): EscenaKin {
 	const c = KIN_PESTANAS.progreso.sinRachaAun;
+	const alcanzan = m.faltanSemana <= m.diasRestantes;
 	return {
 		clave: 'sinRachaAun',
-		texto: c.saludo(m.nombre),
-		espera: KIN_PERDIDO_ID,
-		gestos: GESTOS_SIN_RACHA,
-		saludo: gesto(idDeGesto('perdido', 'buscar')),
+		texto: c.saludo(alcanzan, m.nombre),
+		espera: KIN_DE_PIE_ID,
+		gestos: GESTOS_DE_SEMANA,
+		saludo: gesto(idDeGesto('semana', 'contar')),
 		respuestas: [
-			{ texto: c.girar(m.hechasSemana, m.meta, m.nombre), movimiento: gesto(idDeGesto('perdido', 'girar')) },
+			{ texto: c.contar(m.hechasSemana, m.meta, m.nombre), movimiento: gesto(idDeGesto('semana', 'contar')) },
 			...(m.sesiones > 0
-				? [{ texto: c.rascar(formatearTiempoTotal(m.tiempoMinutos)), movimiento: gesto(idDeGesto('perdido', 'rascar')) }]
+				? [{ texto: c.rascar(formatearTiempoTotal(m.tiempoMinutos)), movimiento: gesto(idDeGesto('pie', 'musculos')) }]
 				: []),
 		],
 		voz: 'kin-inicio',
 		pila: 0,
-		alEntrar: idDeGesto('perdido', 'buscar'),
+		alEntrar: idDeGesto('semana', 'contar'),
+		semana: { hechas: m.hechasSemana, meta: m.meta },
 	};
 }
 
@@ -251,16 +278,17 @@ function escenaSinSesiones(m: MemoriaKin): EscenaKin {
 	return {
 		clave: 'sinSesiones',
 		texto: c.saludo(m.nombre),
-		espera: KIN_PERDIDO_ID,
-		gestos: GESTOS_SIN_RACHA,
-		saludo: gesto(idDeGesto('perdido', 'buscar')),
+		espera: KIN_DE_PIE_ID,
+		gestos: GESTOS_DE_SEMANA,
+		saludo: gesto(idDeGesto('semana', 'contar')),
 		respuestas: [
-			{ texto: c.buscar, movimiento: gesto(idDeGesto('perdido', 'buscar')) },
-			{ texto: c.animarse(m.nombre), movimiento: gesto(idDeGesto('perdido', 'animarse')) },
+			{ texto: c.contar(m.meta), movimiento: gesto(idDeGesto('semana', 'contar')) },
+			{ texto: c.animarse(m.nombre), movimiento: gesto(idDeGesto('pie', 'musculos')) },
 		],
 		voz: 'kin-inicio',
 		pila: 0,
-		alEntrar: idDeGesto('perdido', 'buscar'),
+		alEntrar: idDeGesto('semana', 'contar'),
+		semana: { hechas: m.hechasSemana, meta: m.meta },
 	};
 }
 
@@ -284,6 +312,7 @@ function escenaTrasDolor(m: MemoriaKin): EscenaKin {
 export function escenaDeProgreso(situacion: SituacionProgreso, m: MemoriaKin): EscenaKin {
 	switch (situacion) {
 		case 'conRacha': return escenaConRacha(m);
+		case 'retomando': return escenaRetomando(m);
 		case 'rachaPerdida': return escenaRachaPerdida(m);
 		case 'sinRachaAun': return escenaSinRachaAun(m);
 		case 'sinSesiones': return escenaSinSesiones(m);

@@ -210,13 +210,16 @@
 		if (sentido === 'ninguna') return;
 		document.documentElement.dataset.sentidoTransicion = sentido;
 		return new Promise((resolve) => {
-			document.startViewTransition(async () => {
+			const transicion = document.startViewTransition(async () => {
 				resolve();
 				// Si otra navegación la supersede (cadena de redirects del
 				// bootstrap), complete rechaza: se traga para no ensuciar la
 				// consola; la transición simplemente se corta.
 				await navigation.complete.catch(() => {});
 			});
+			// El navegador corta la animación si cambia el teclado o empieza
+			// otra transición: no es un error de la app.
+			void transicion.ready.catch(() => {});
 		});
 	});
 

@@ -80,6 +80,12 @@ export function formatearFechaCorta(fecha: number, ahora: number): string {
 	return anio === new Date(ahora).getFullYear() ? texto : `${texto} de ${anio}`;
 }
 
+/** Hora local con dos cifras y reloj de 24 horas, para las filas repetidas. */
+export function formatearHora(fecha: number): string {
+	const momento = new Date(fecha);
+	return `${String(momento.getHours()).padStart(2, '0')}:${String(momento.getMinutes()).padStart(2, '0')}`;
+}
+
 /** Fecha del historial en palabras. El año solo aparece si no es el actual. */
 export function formatearFechaHistorial(fecha: number, ahora: number): string {
 	const partes = new Intl.DateTimeFormat('es', {

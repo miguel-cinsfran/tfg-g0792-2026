@@ -53,6 +53,7 @@ export const POSICIONES_KIN: Record<string, Figura> = {
 	...figurasDe('sentado'),
 	...figurasDe('lectura'),
 	...figurasDe('baldosas'),
+	...figurasDe('semana'),
 	...figurasDe('perdido'),
 	...figurasDe('cuerda'),
 };

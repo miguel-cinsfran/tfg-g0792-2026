@@ -64,7 +64,7 @@ describe('las frases de Kin en las pestañas', () => {
 			'¡9 semanas seguidas, Ana! No entran más baldosas, y ya me da un poco de vértigo. ¡Qué bueno!',
 		);
 		expect(frase.lejos('2 horas y 5 minutos', 'Ana')).toBe('¡Hey, Ana! ¿Sabías que llevamos 2 horas y 5 minutos entre todas las sesiones?');
-		expect(frase.tantear(3)).toBe('Si una semana no llegamos a 3 sesiones, me voy a tener que bajar y empezar otra vez.');
+		expect(frase.tantear(3)).toBe('Si una semana no llegamos a 3 días, me voy a tener que bajar y empezar otra vez.');
 		expect(frase.festejar(3, 5, 'Ana', true)).toBe('¿Sabías que nuestro récord es de 5 semanas, Ana? Nos faltan 3 para pasarlo.');
 		expect(frase.festejar(3, 3, 'Ana', false)).toBe('Este es nuestro récord, Ana. ¿Lo pasamos esta semana?');
 		expect(frase.festejar(3, 3, 'Ana', true)).toBe('Este es nuestro récord, Ana. ¿Lo pasamos la semana que viene?');
@@ -79,34 +79,62 @@ describe('las frases de Kin en las pestañas', () => {
 		expect(frase.buscar(8, 'Ana')).toBe(
 			'Las 8 sesiones que hicimos siguen aquí, Ana. Esas no se borran. Eso sí, un poco de polvo sí que tienen…',
 		);
-		expect(frase.animarse(2, 3, 'Ana')).toBe('Con 2 sesiones más esta semana pongo la primera baldosa.');
-		expect(frase.animarse(1, 2, 'Ana')).toBe('Con una sesión más esta semana pongo la primera baldosa.');
+		expect(frase.animarse(2, 3, 'Ana')).toBe('Con 2 días más esta semana pongo la primera baldosa.');
+		expect(frase.animarse(1, 2, 'Ana')).toBe('Con un día más esta semana pongo la primera baldosa.');
 		expect(frase.animarse(3, 1, 'Ana')).toBe('Esta semana ya no llegamos, Ana. El lunes empezamos otra.');
 	});
 
-	it('sin racha todavía, sin sesiones y tras dolor dicen solo lo cierto', () => {
-		expect(KIN_PESTANAS.progreso.sinRachaAun.saludo('Ana')).toBe(
-			'Todavía no tengo baldosas, Ana. Pongo la primera cuando completemos una semana.',
+	it('en Progreso con racha cuenta la baldosa de la semana', () => {
+		const frase = KIN_PESTANAS.progreso.conRacha;
+		expect(frase.semana(1, 3, 'Ana')).toBe('La baldosa de esta semana lleva 1 de 3 días, Ana.');
+		expect(frase.semana(0, 3, '')).toBe('La baldosa de esta semana todavía está vacía.');
+	});
+
+	it('sin racha todavía, sin sesiones, retomando y tras dolor explican la baldosa', () => {
+		const p = KIN_PESTANAS.progreso;
+		expect(p.baldosaNoLlega('Ana')).toBe(
+			'Esta semana ya no se llena, Ana. El lunes traigo una baldosa nueva.',
 		);
-		expect(KIN_PESTANAS.progreso.sinRachaAun.girar(1, 3, 'Ana')).toBe(
-			'Esta semana llevamos 1 de 3 sesiones, Ana.',
+		expect(p.baldosaNoLlega('')).toBe(
+			'Esta semana ya no se llena. El lunes traigo una baldosa nueva.',
 		);
-		expect(KIN_PESTANAS.progreso.sinRachaAun.rascar('45 minutos')).toBe(
+		expect(p.sinRachaAun.saludo(true, 'Ana')).toBe(
+			'Esta baldosa es la de esta semana, Ana. Cuando la llenemos, me subo.',
+		);
+		expect(p.sinRachaAun.saludo(false, 'Ana')).toBe(p.baldosaNoLlega('Ana'));
+		expect(p.sinRachaAun.contar(1, 2, 'Ana')).toBe('Esta semana llevamos 1 de 2 días, Ana.');
+		expect(p.sinRachaAun.rascar('45 minutos')).toBe(
 			'Vaya, hasta ahora sumamos… hmm… ¡45 minutos de entrenamiento!',
 		);
-		expect(KIN_PESTANAS.progreso.sinSesiones.saludo('Ana')).toBe(
-			'Aquí voy a anotar cada sesión que hagamos, Ana. Por ahora no hay ninguna.',
+		expect(p.sinSesiones.saludo('Ana')).toBe(
+			'Aquí está nuestra primera baldosa, Ana. Se llena con los días que entrenemos.',
 		);
-		expect(KIN_PESTANAS.progreso.sinSesiones.buscar).toBe(
-			'Estoy buscando baldosas. Voy a poner una por cada semana que completemos.',
+		expect(p.sinSesiones.contar(3)).toBe(
+			'Tiene 3 lugares, uno por cada día de tu plan. Por ahora están vacíos.',
 		);
-		expect(KIN_PESTANAS.progreso.sinSesiones.animarse('Ana')).toBe(
+		expect(p.sinSesiones.contar(1)).toBe(
+			'Tiene un solo lugar, porque tu plan es de un día por semana. Por ahora está vacío.',
+		);
+		expect(p.sinSesiones.animarse('Ana')).toBe(
 			'¿Hacemos la primera sesión, Ana? El botón está justo después de mí.',
 		);
-		expect(KIN_PESTANAS.progreso.trasDolor.saludo('Ana')).toBe(
+		expect(p.retomando.saludo(1, 3, true, 'Ana')).toBe(
+			'Empezamos una baldosa nueva, Ana. Ya lleva 1 de 3 días.',
+		);
+		expect(p.retomando.saludo(1, 3, false, 'Ana')).toBe(p.baldosaNoLlega('Ana'));
+		expect(p.retomando.contar(4)).toBe(
+			'Cuando la llenemos, me subo. Nuestro récord es de 4 semanas seguidas.',
+		);
+		expect(p.retomando.contar(1)).toBe(
+			'Cuando la llenemos, me subo. Una vez ya completamos una semana.',
+		);
+		expect(p.retomando.sesiones(12, 'Ana')).toBe(
+			'Las 12 sesiones que hicimos siguen aquí, Ana. Esas no se borran.',
+		);
+		expect(p.trasDolor.saludo('Ana')).toBe(
 			'Las baldosas pueden esperar, Ana. Primero, que se te pase el dolor.',
 		);
-		expect(KIN_PESTANAS.progreso.trasDolor.saludar).toBe(
+		expect(p.trasDolor.saludar).toBe(
 			'Seguimos cuando puedas. Si el dolor no se va, consulta a un profesional.',
 		);
 	});

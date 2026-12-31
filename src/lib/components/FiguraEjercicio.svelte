@@ -156,6 +156,7 @@
 	import CuerpoPersonaje from './CuerpoPersonaje.svelte';
 	import EfectosGolpe from './EfectosGolpe.svelte';
 	import PilaBaldosas, { recortarAlPiso } from './PilaBaldosas.svelte';
+	import BaldosaSemana from './BaldosaSemana.svelte';
 
 	let {
 		id,
@@ -170,6 +171,7 @@
 		segundoLado = false,
 		pila = 0,
 		bastonEnPiso = false,
+		semana,
 	}: {
 		id: string;
 		tamano?: string;
@@ -183,6 +185,7 @@
 		segundoLado?: boolean;
 		pila?: number;
 		bastonEnPiso?: boolean;
+		semana?: { hechas: number; meta: number };
 	} = $props();
 
 	let figura = $derived(FIGURAS[id] ?? POSICIONES_KIN[id]);
@@ -212,7 +215,6 @@
 	let sobreTarima = getContext<boolean>(CONTEXTO_TARIMA) === true;
 	let pisoFigura = $derived(figura ? pisoDe(figura) : null);
 	let cuadro = $derived(figura ? cuadroDe([figura], panel, sobreTarima) : cuadroDe([], panel));
-
 	// Cuadro justo alrededor del cuerpo: la tarima no regala aire al dibujo.
 	let cuadroRecortado = $derived(figura ? cuadroRecortadoDe([figura]) : cuadro);
 	let cuadroVisto = $derived(encuadrar ? recortarAlPiso(cuadroFijo ?? cuadroRecortado, sobreTarima || pila > 0 ? pisoFigura : null, pila) : cuadro);
@@ -279,7 +281,6 @@
 			pasoRitmo = sinImpacto(pasoRitmo);
 		};
 	});
-
 	let centroRitmo = $derived.by<Punto>(() => esqueletoActual
 		? [
 			(esqueletoActual.cadera[0] + esqueletoActual.hombro[0]) / 2,
@@ -353,6 +354,9 @@
 				<path class={e.tipo === 'silla' || e.tipo === 'barra' || e.tipo === 'pausa' ? 'ent g' : 'ent'} d={trazoEntorno(e, z, cuerdaActual)} />
 			{/if}
 		{/each}
+		{#if semana}
+			<BaldosaSemana hechas={semana.hechas} meta={semana.meta} suelo={(pisoFigura ?? 91) + 6 * Math.min(Math.max(pila, 0), 6)} />
+		{/if}
 		{#if pila > 0}
 			<PilaBaldosas {pila} piso={pisoFigura ?? 91} />
 		{/if}

@@ -19,9 +19,15 @@
 	const DURACION_DEMOSTRACION = MITAD_DEMOSTRACION * 2;
 	const ANCHO_MINIMO = 98;
 	const CENTRO_KIN = 50;
+	const BORDE_IZQUIERDO_SEMANA = 18;
+	const BORDE_DERECHO_SEMANA = 110;
 
-	function conAnchoMinimo(cuadro: string): string {
-		const [, y, ancho, alto] = cuadro.split(/\s+/).map(Number);
+	function cuadroDe(cuadro: string, conSemana: boolean): string {
+		const [x, y, ancho, alto] = cuadro.split(/\s+/).map(Number);
+		if (conSemana) {
+			const izquierda = Math.min(x!, BORDE_IZQUIERDO_SEMANA);
+			return `${izquierda} ${y} ${BORDE_DERECHO_SEMANA - izquierda} ${alto}`;
+		}
 		return ancho! >= ANCHO_MINIMO
 			? cuadro
 			: `${CENTRO_KIN - ANCHO_MINIMO / 2} ${y} ${ANCHO_MINIMO} ${alto}`;
@@ -54,14 +60,14 @@
 		turno === 0 ? escena.saludo : escena.respuestas[turno - 1]?.movimiento ?? escena.saludo,
 	);
 	let textoVisible = $derived(turno === 0 ? texto : escena.respuestas[turno - 1]?.texto ?? texto);
-	let cuadro = $derived.by(() => conAnchoMinimo(cuadroRecortadoDe([
+	let cuadro = $derived.by(() => cuadroDe(cuadroRecortadoDe([
 		POSICIONES_KIN[escena.espera]!,
 		...escena.gestos.map((g) => POSICIONES_KIN[g]!),
 		...escena.respuestas.flatMap((r) =>
 			r.movimiento.tipo === 'demostrar' && FIGURAS[r.movimiento.id]
 				? [FIGURAS[r.movimiento.id]!]
 				: []),
-	])));
+	]), escena.semana !== undefined));
 
 	let sonidoPropio = $derived(escena.respuestas[turno - 1]?.sonido);
 	let clave = $derived(`${escena.clave}|${texto}`);
@@ -198,6 +204,7 @@
 					cuadroFijo={cuadro}
 					bastonEnPiso={escena.espera === KIN_BASTON_ID}
 					pila={escena.pila}
+					semana={escena.semana}
 					clase="w-full h-auto figura-entra"
 				/>
 			{:else}
@@ -214,6 +221,7 @@
 					vocesPropias={escena.vocesPropias}
 					alEntrar={escena.alEntrar}
 					pila={escena.pila}
+					semana={escena.semana}
 					fundidoEntrada={escena.alEntrar !== undefined}
 					decorativo
 				/>

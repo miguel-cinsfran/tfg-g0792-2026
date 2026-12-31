@@ -5,9 +5,11 @@ import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync } from 'svelte';
 import FiguraEjercicio from './FiguraEjercicio.svelte';
 import CabezaPersonaje from './CabezaPersonaje.svelte';
+import CuerpoPersonaje from './CuerpoPersonaje.svelte';
 import { partituraDeRitmo, type Golpe } from '$lib/sonido/partitura';
 import { FIGURAS } from '$lib/figuras/figuras';
 import { esqueleto } from '$lib/figuras/esqueleto';
+import { FICHAS } from '$lib/figuras/gestos-kin';
 import { POSICIONES_KIN, KIN_FESTEJO_ID } from '$lib/figuras/poses-kin';
 
 const compas = vi.hoisted(() => ({
@@ -186,6 +188,38 @@ describe('la sonrisa de Kin al celebrar', () => {
 			expect(sonrisa?.getAttribute('d')).toBe('M46.7 18.8Q50 22.5 53.3 18.8');
 			expect(sonrisa?.getAttribute('style')).toContain('stroke-width: 1.2');
 			unmount(instancia);
+		}
+	});
+});
+
+describe('todas las piezas dibujadas de Kin', () => {
+	it('ninguna lleva NaN ni undefined en el inicio, el medio y la llegada', () => {
+		const gestos = Object.values(FICHAS).flatMap((grupo) => Object.values(grupo));
+		const figuras = [...Object.values(FIGURAS), ...Object.values(POSICIONES_KIN), ...gestos];
+		expect(figuras.length).toBeGreaterThan(0);
+
+		for (const figura of figuras) {
+			for (const k of [0, 0.5, 1]) {
+				document.body.innerHTML = '';
+				const instancia = mount(CuerpoPersonaje, {
+					target: document.body,
+					props: {
+						z: esqueleto(figura, k),
+						figura,
+						movimiento: false,
+						nivel: 'mediano',
+						transform: undefined,
+						k,
+					},
+				});
+				flushSync();
+				const trazos = Array.from(document.querySelectorAll<SVGPathElement>('path.pieza'));
+				expect(trazos.length, `piezas de ${k}`).toBeGreaterThan(0);
+				for (const trazo of trazos) {
+					expect(trazo.getAttribute('d'), `trazo en ${k}`).not.toMatch(/NaN|undefined/);
+				}
+				unmount(instancia);
+			}
 		}
 	});
 });

@@ -4,7 +4,7 @@
 import { DIA_MS } from '$lib/motor/dias';
 import { calcularMejorRacha, calcularRacha, inicioDia, inicioSemana } from '$lib/motor/racha';
 import type { Perfil, SesionCompletada } from '$lib/motor/schema';
-import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
+import { contarProgresoSemana, diasRestantes } from '$lib/ui/progreso-semanal';
 
 /** Día corrido del calendario local: cambia a medianoche, sin repetir al cruzar mes. */
 export function diaCorrido(ahora: number): number {
@@ -114,7 +114,6 @@ export function memoriaDeKin({
 	const completadas = historial.filter((s) => !s.cancelada_por_dolor);
 	const { hechas, meta } = contarProgresoSemana([...historial], perfil.dias_semana, ahora);
 	const terminoHoy = completadas.some((s) => inicioDia(s.fecha) === inicioDia(ahora));
-	const diaDeLaSemana = (new Date(ahora).getDay() + 6) % 7;
 	const racha = calcularRacha([...historial], perfil.dias_semana, ahora);
 	const mejorRacha = calcularMejorRacha([...historial], perfil.dias_semana, ahora);
 	const primeraDelHistorial = completadas.length > 0
@@ -129,7 +128,7 @@ export function memoriaDeKin({
 		meta,
 		faltanSemana: Math.max(0, meta - hechas),
 		semanaCompleta: hechas >= meta,
-		diasRestantes: 7 - diaDeLaSemana - (terminoHoy ? 1 : 0),
+		diasRestantes: diasRestantes(ahora, terminoHoy),
 		ejercicioMasHecho: ejercicioMasRepetido(historial, nombreDeEjercicio),
 		fechaPrimeraSesion: perfil.fecha_primera_sesion ?? primeraDelHistorial,
 		ultimaSesion: completadas[0]?.fecha ?? null,

@@ -6,7 +6,7 @@ import {
 	GESTOS_LECTURA, GESTOS_BALDOSAS, GESTOS_PERDIDO, GESTOS_CUERDA, idDeGesto,
 } from '$lib/figuras/gestos-kin';
 import {
-	KIN_LECTURA_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_PERDIDO_ID, KIN_TRISTE_ID,
+	KIN_LECTURA_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_TRISTE_ID,
 } from '$lib/figuras/poses-kin';
 import { KIN_PESTANAS } from '$lib/mensajes/kin-pestanas';
 import { POSICIONES_KIN } from '$lib/figuras/poses-kin';
@@ -37,6 +37,11 @@ function memoria(overrides: Partial<MemoriaKin> = {}): MemoriaKin {
 		...overrides,
 	};
 }
+
+const GESTOS_DE_LA_SEMANA = [
+	idDeGesto('semana', 'contar'), idDeGesto('pie', 'respirar'),
+	idDeGesto('pie', 'peso'), idDeGesto('pie', 'estirar'), idDeGesto('pie', 'musculos'),
+];
 
 function enSemana(antes: number, dia = 0): number {
 	return new Date(new Date(LUNES).setDate(new Date(LUNES).getDate() - antes * 7 + dia))
@@ -251,23 +256,33 @@ describe('las escenas de Kin en las pestañas', () => {
 	});
 
 	it('Progreso con racha dice las baldosas, el tiempo, el meta y el récord', () => {
-		const m = memoria({ racha: 3, mejorRacha: 5, tiempoMinutos: 125, sesiones: 12, meta: 3, hechasSemana: 3, faltanSemana: 0 });
+		const m = memoria({ racha: 3, mejorRacha: 5, tiempoMinutos: 125, sesiones: 12, meta: 3, hechasSemana: 3, faltanSemana: 0, semanaCompleta: true });
 		const escena = escenaDeProgreso('conRacha', m);
 		expect(escena.clave).toBe('conRacha');
 		expect(escena.espera).toBe(KIN_DE_PIE_ID);
+		expect(escena.semana).toBeUndefined();
 		expect(escena.gestos).toEqual(GESTOS_BALDOSAS.concat([
 			idDeGesto('pie', 'musculos'), idDeGesto('pie', 'saltitos'), idDeGesto('pie', 'estirar'),
 		]));
 		expect(escena.voz).toBe('kin-progreso');
 		expect(escena.pila).toBe(3);
-		expect(escena.alEntrar).toBe(idDeGesto('baldosas', 'lejos'));
+		expect(escena.alEntrar).toBe(idDeGesto('baldosas', 'festejar'));
 		expect(escena.texto).toBe('¡Ya van 3 semanas seguidas, Ana! Tengo una baldosa por cada una.');
 		expect(escena.saludo).toEqual({ tipo: 'gesto', id: idDeGesto('baldosas', 'festejar') });
 		expect(escena.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
 			['¡Hey, Ana! ¿Sabías que llevamos 2 horas y 5 minutos entre todas las sesiones?', { tipo: 'gesto', id: idDeGesto('baldosas', 'lejos') }],
-			['Si una semana no llegamos a 3 sesiones, me voy a tener que bajar y empezar otra vez.', { tipo: 'gesto', id: idDeGesto('baldosas', 'tantear') }],
+			['Si una semana no llegamos a 3 días, me voy a tener que bajar y empezar otra vez.', { tipo: 'gesto', id: idDeGesto('baldosas', 'tantear') }],
 			['¿Sabías que nuestro récord es de 5 semanas, Ana? Nos faltan 3 para pasarlo.', { tipo: 'gesto', id: idDeGesto('baldosas', 'festejar') }],
 		]);
+		const enCurso = escenaDeProgreso('conRacha', memoria({ racha: 3, mejorRacha: 5, hechasSemana: 1, faltanSemana: 2, semanaCompleta: false }));
+		expect(enCurso.semana).toEqual({ hechas: 1, meta: 3 });
+		expect(enCurso.alEntrar).toBe(idDeGesto('baldosas', 'tantear'));
+		expect(enCurso.respuestas[0]).toEqual({
+			texto: 'La baldosa de esta semana lleva 1 de 3 días, Ana.',
+			movimiento: { tipo: 'gesto', id: idDeGesto('baldosas', 'abajo') },
+		});
+		expect(escenaDeProgreso('conRacha', memoria({ racha: 3, hechasSemana: 0, semanaCompleta: false })).respuestas[0]!.texto)
+			.toBe('La baldosa de esta semana todavía está vacía, Ana.');
 		expect(escenaDeProgreso('conRacha', memoria({ racha: 1, mejorRacha: 1 })).texto)
 			.toBe('¡Primera semana completa, Ana! Por cada una pongo una baldosa y me subo.');
 		expect(escenaDeProgreso('conRacha', memoria({ racha: 9, mejorRacha: 9, semanaCompleta: false })).texto)
@@ -295,12 +310,12 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(escena.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
 			['Ah, ya me acordé: la semana pasada no llegamos y se cortó la racha.', { tipo: 'gesto', id: idDeGesto('perdido', 'rascar') }],
 			['Las 8 sesiones que hicimos siguen aquí, Ana. Esas no se borran. Eso sí, un poco de polvo sí que tienen…', { tipo: 'gesto', id: idDeGesto('perdido', 'buscar') }],
-			['Con 2 sesiones más esta semana pongo la primera baldosa.', { tipo: 'gesto', id: idDeGesto('perdido', 'animarse') }],
+			['Con 2 días más esta semana pongo la primera baldosa.', { tipo: 'gesto', id: idDeGesto('perdido', 'animarse') }],
 		]);
 		expect(escenaDeProgreso('rachaPerdida', memoria({ semanasDesdeCorte: 5 })).respuestas[0]!.texto)
 			.toBe('Ah, ya me acordé: hace 5 semanas no llegamos y se cortó la racha.');
 		expect(escenaDeProgreso('rachaPerdida', memoria({ faltanSemana: 1, diasRestantes: 2 })).respuestas[2]!.texto)
-			.toBe('Con una sesión más esta semana pongo la primera baldosa.');
+			.toBe('Con un día más esta semana pongo la primera baldosa.');
 		const noAlcanza = escenaDeProgreso('rachaPerdida', memoria({ faltanSemana: 3, diasRestantes: 1 }));
 		expect(noAlcanza.respuestas[2]!.texto)
 			.toBe('Esta semana ya no llegamos, Ana. El lunes empezamos otra.');
@@ -308,38 +323,69 @@ describe('las escenas de Kin en las pestañas', () => {
 			.toEqual({ tipo: 'gesto', id: idDeGesto('perdido', 'suspirar') });
 	});
 
-	it('Progreso sin racha todavía, sin sesiones y tras dolor dicen solo lo cierto', () => {
+	it('Progreso sin racha todavía cuenta la baldosa de la semana', () => {
 		const sinRacha = escenaDeProgreso('sinRachaAun', memoria({
 			hechasSemana: 1, meta: 3, sesiones: 4, tiempoMinutos: 45,
+			faltanSemana: 2, diasRestantes: 3,
 		}));
-		expect(sinRacha.espera).toBe(KIN_PERDIDO_ID);
-		expect(sinRacha.texto).toBe('Todavía no tengo baldosas, Ana. Pongo la primera cuando completemos una semana.');
+		expect(sinRacha.espera).toBe(KIN_DE_PIE_ID);
+		expect(sinRacha.semana).toEqual({ hechas: 1, meta: 3 });
+		expect(sinRacha.alEntrar).toBe(idDeGesto('semana', 'contar'));
+		expect(sinRacha.saludo).toEqual({ tipo: 'gesto', id: idDeGesto('semana', 'contar') });
+		expect(sinRacha.voz).toBe('kin-inicio');
+		expect(sinRacha.pila).toBe(0);
+		expect(sinRacha.gestos).toEqual(GESTOS_DE_LA_SEMANA);
+		expect(sinRacha.texto).toBe('Esta baldosa es la de esta semana, Ana. Cuando la llenemos, me subo.');
 		expect(sinRacha.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
-			['Esta semana llevamos 1 de 3 sesiones, Ana.', { tipo: 'gesto', id: idDeGesto('perdido', 'girar') }],
-			['Vaya, hasta ahora sumamos… hmm… ¡45 minutos de entrenamiento!', { tipo: 'gesto', id: idDeGesto('perdido', 'rascar') }],
-		]);
-		expect(sinRacha.gestos).toEqual([
-			idDeGesto('perdido', 'girar'), idDeGesto('perdido', 'buscar'), idDeGesto('perdido', 'rascar'),
+			['Esta semana llevamos 1 de 3 días, Ana.', { tipo: 'gesto', id: idDeGesto('semana', 'contar') }],
+			['Vaya, hasta ahora sumamos… hmm… ¡45 minutos de entrenamiento!', { tipo: 'gesto', id: idDeGesto('pie', 'musculos') }],
 		]);
 		expect(escenaDeProgreso('sinRachaAun', memoria({ sesiones: 0 })).respuestas).toHaveLength(1);
+		expect(escenaDeProgreso('sinRachaAun', memoria({ faltanSemana: 3, diasRestantes: 1 })).texto)
+			.toBe('Esta semana ya no se llena, Ana. El lunes traigo una baldosa nueva.');
+	});
 
+	it('Progreso sin sesiones y retomando arman la baldosa sin tristeza', () => {
 		const sinSesiones = escenaDeProgreso('sinSesiones', memoria({ sesiones: 0, hechasSemana: 0 }));
-		expect(sinSesiones.espera).toBe(KIN_PERDIDO_ID);
-		expect(sinSesiones.texto).toBe('Aquí voy a anotar cada sesión que hagamos, Ana. Por ahora no hay ninguna.');
+		expect(sinSesiones.espera).toBe(KIN_DE_PIE_ID);
+		expect(sinSesiones.semana).toEqual({ hechas: 0, meta: 3 });
+		expect(sinSesiones.alEntrar).toBe(idDeGesto('semana', 'contar'));
+		expect(sinSesiones.saludo).toEqual({ tipo: 'gesto', id: idDeGesto('semana', 'contar') });
+		expect(sinSesiones.gestos).toEqual(GESTOS_DE_LA_SEMANA);
+		expect(sinSesiones.texto).toBe('Aquí está nuestra primera baldosa, Ana. Se llena con los días que entrenemos.');
 		expect(sinSesiones.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
-			['Estoy buscando baldosas. Voy a poner una por cada semana que completemos.', { tipo: 'gesto', id: idDeGesto('perdido', 'buscar') }],
-			['¿Hacemos la primera sesión, Ana? El botón está justo después de mí.', { tipo: 'gesto', id: idDeGesto('perdido', 'animarse') }],
+			['Tiene 3 lugares, uno por cada día de tu plan. Por ahora están vacíos.', { tipo: 'gesto', id: idDeGesto('semana', 'contar') }],
+			['¿Hacemos la primera sesión, Ana? El botón está justo después de mí.', { tipo: 'gesto', id: idDeGesto('pie', 'musculos') }],
 		]);
-		expect(sinRacha.gestos).toBe(sinSesiones.gestos);
-		for (const id of [...sinSesiones.gestos, ...sinSesiones.respuestas.map((r) =>
-			r.movimiento.tipo === 'gesto' ? r.movimiento.id : '')]) {
-			expect(id).not.toBe(idDeGesto('perdido', 'suspirar'));
-			expect(id).not.toBe(idDeGesto('perdido', 'patear'));
-			expect(id).not.toBe(idDeGesto('perdido', 'tambalear'));
-		}
+		expect(escenaDeProgreso('sinSesiones', memoria({ sesiones: 0, meta: 1 })).respuestas[0]!.texto)
+			.toBe('Tiene un solo lugar, porque tu plan es de un día por semana. Por ahora está vacío.');
 
+		const retomando = escenaDeProgreso('retomando', memoria({
+			hechasSemana: 1, meta: 3, sesiones: 12, mejorRacha: 4,
+			faltanSemana: 2, diasRestantes: 3,
+		}));
+		expect(retomando.espera).toBe(KIN_DE_PIE_ID);
+		expect(retomando.semana).toEqual({ hechas: 1, meta: 3 });
+		expect(retomando.alEntrar).toBe(idDeGesto('semana', 'contar'));
+		expect(retomando.saludo).toEqual({ tipo: 'gesto', id: idDeGesto('semana', 'contar') });
+		expect(retomando.gestos).toBe(sinSesiones.gestos);
+		expect(retomando.voz).toBe('kin-inicio');
+		expect(retomando.pila).toBe(0);
+		expect(retomando.texto).toBe('Empezamos una baldosa nueva, Ana. Ya lleva 1 de 3 días.');
+		expect(retomando.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
+			['Cuando la llenemos, me subo. Nuestro récord es de 4 semanas seguidas.', { tipo: 'gesto', id: idDeGesto('semana', 'contar') }],
+			['Las 12 sesiones que hicimos siguen aquí, Ana. Esas no se borran.', { tipo: 'gesto', id: idDeGesto('pie', 'musculos') }],
+		]);
+		expect(escenaDeProgreso('retomando', memoria({ mejorRacha: 1 })).respuestas[0]!.texto)
+			.toBe('Cuando la llenemos, me subo. Una vez ya completamos una semana.');
+		expect(escenaDeProgreso('retomando', memoria({ faltanSemana: 3, diasRestantes: 1 })).texto)
+			.toBe('Esta semana ya no se llena, Ana. El lunes traigo una baldosa nueva.');
+	});
+
+	it('Progreso tras dolor espera sin apurar ni dibujar baldosa a medias', () => {
 		const trasDolor = escenaDeProgreso('trasDolor', memoria());
 		expect(trasDolor.espera).toBe(KIN_DE_PIE_ID);
+		expect(trasDolor.semana).toBeUndefined();
 		expect(trasDolor.gestos).toEqual([
 			idDeGesto('pie', 'respirar'), idDeGesto('pie', 'peso'),
 			idDeGesto('pie', 'mirar'), idDeGesto('pie', 'estirar'),

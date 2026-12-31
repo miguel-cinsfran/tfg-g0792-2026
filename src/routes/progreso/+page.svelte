@@ -21,15 +21,16 @@
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { M } from '$lib/mensajes/ui';
 	import { idDeGesto } from '$lib/figuras/gestos-kin';
-	import { formatearFechaHistorial } from '$lib/mensajes/formato';
+	import { formatearFechaHistorial, formatearHora } from '$lib/mensajes/formato';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
+	import { estadoDeLaSemana, type EstadoSemana } from '$lib/ui/progreso-semanal';
+	import { semanasDelHistorial } from '$lib/ui/semanas-del-historial';
 	import Card from '$lib/components/Card.svelte';
 	import Dato from '$lib/components/Dato.svelte';
+	import MarcasSemana from '$lib/components/MarcasSemana.svelte';
 	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import Boton from '$lib/components/Boton.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
-	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
-	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
 
@@ -99,6 +100,12 @@
 		historial ? historial.filter((s) => !s.cancelada_por_dolor).length : 0,
 	);
 	let ahora = $derived(Date.now());
+	let estadoSemana = $derived(
+		perfil && historial ? estadoDeLaSemana(historial, perfil.dias_semana, ahora) : null,
+	);
+	let semanas = $derived(
+		perfil && historial ? semanasDelHistorial(historial, perfil.dias_semana) : [],
+	);
 	let racha = $derived(
 		perfil && historial ? calcularRacha(historial, perfil.dias_semana, ahora) : 0,
 	);
@@ -131,6 +138,12 @@
 		}
 	});
 
+	function textoEstado(estado: EstadoSemana, faltan: number): string {
+		return estado === 'completa' ? M.progreso.semanaCompleta
+			: estado === 'perdida' ? M.progreso.semanaPerdida
+			: M.progreso.faltanDias(faltan);
+	}
+
 	function nombreDe(ejercicio_id: string): string {
 		return obtenerEjercicio(ejercicio_id)?.nombre ?? M.progreso.ejercicioNoDisponible;
 	}
@@ -160,45 +173,60 @@
 				<p>{M.progreso.sinSesiones}</p>
 			{/if}
 			<Boton variante="primario" tamano="grande" onclick={() => goto(resolve('/sesion'))}>{M.progreso.botonIniciarPrimeraSesion}</Boton>
-		{:else}
-			<Card>
-				<div class="flex flex-wrap gap-4">
-					<div class="grow basis-40 min-w-0">
-						<Dato
-							texto={racha > 0 ? M.progreso.llevasRacha(racha) : M.progreso.sinRacha}
-							icono={TramoGuia}
-							lleno={racha > 0}
-							grande
-						/>
-					</div>
-					<div class="grow basis-40 min-w-0">
-						<Dato texto={M.progreso.completaste(totalCompletadas)} icono={CirculoCheque} grande />
-					</div>
-				</div>
+		{:else if perfil}
+			{@const semana = estadoSemana!}
+			{@const fraseRacha = M.progreso.rachaSemanas(racha)}
+			{@const [cifraRacha, ...restoRacha] = fraseRacha.split(' ')}
+			<Card titulo={M.progreso.semanaTitulo}>
+				<MarcasSemana hechas={semana.hechas} meta={semana.meta} />
+				<p class="m-0 mt-3 font-bold">{M.progreso.diasEntrenados(semana.hechas, semana.meta)}</p>
+				<p class="m-0">{textoEstado(semana.estado, semana.faltan)}</p>
+				{#if semana.diaRepetido && semana.estado !== 'completa'}
+					<p class="m-0 mt-2">{M.progreso.diaRepetido}</p>
+				{/if}
+			</Card>
+
+			<Card titulo={M.progreso.rachaTitulo}>
+				<p class="m-0">
+					<span class="sr-only">{fraseRacha}</span>
+					<span aria-hidden="true" class="flex items-baseline gap-2.5">
+						<span class="text-[2.75rem] leading-none font-extrabold tabular-nums">{cifraRacha}</span>
+						<span class="font-bold">{restoRacha.join(' ')}</span>
+					</span>
+				</p>
+				<p class="m-0 mt-2">{M.progreso.rachaExplicacion(perfil.dias_semana)}</p>
 				{#if mejorRacha > racha}
 					<div class="border-t border-border mt-3">
-						<Dato texto={M.progreso.mejorRacha(mejorRacha)} icono={TramoGuia} />
+						<Dato texto={M.progreso.mejorRacha(mejorRacha)} />
 					</div>
 				{/if}
 			</Card>
 
 			<section aria-labelledby="progreso-historial-titulo">
 				<h2 id="progreso-historial-titulo">{M.progreso.historialTitulo}</h2>
-				<ul class="list-none m-0 p-0 grupo-filas">
-					{#each historial as sesion (sesion.id)}
-						<li>
-							<FilaEnlace
-								id="fila-{sesion.id}"
-								titulo={fechaEnPalabras(sesion.fecha)}
-								etiqueta={M.progreso.resumenSesionHistorial(fechaEnPalabras(sesion.fecha), etiquetaTipoSesion(sesion.tipo).toLowerCase(), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
-								detalle={M.progreso.lineaTipoDuracion(etiquetaTipoSesion(sesion.tipo), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
-								numerico
-								destacado
-								onclick={() => abrir(sesion)}
-							/>
-						</li>
-					{/each}
-				</ul>
+				<p class="m-0">{M.progreso.completaste(totalCompletadas)}</p>
+				{#each semanas as semanaHistorial (semanaHistorial.inicio)}
+					<h3 class="text-base font-semibold mt-4 mb-2">{M.progreso.tituloSemana(M.progreso.nombreSemana(semanaHistorial.inicio, ahora), semanaHistorial.dias, perfil.dias_semana, semanaHistorial.completa)}</h3>
+					<ul class="list-none m-0 p-0 grupo-filas">
+						{#each semanaHistorial.sesiones as sesion (sesion.id)}
+							{@const fecha = fechaEnPalabras(sesion.fecha)}
+							{@const tituloFila = sesion.conHora
+								? M.progreso.tituloFilaConHora(fecha, formatearHora(sesion.fecha))
+								: fecha}
+							<li>
+								<FilaEnlace
+									id="fila-{sesion.id}"
+									titulo={tituloFila}
+									etiqueta={M.progreso.resumenSesionHistorial(tituloFila, etiquetaTipoSesion(sesion.tipo).toLowerCase(), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
+									detalle={M.progreso.lineaTipoDuracion(etiquetaTipoSesion(sesion.tipo), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
+									numerico
+									destacado
+									onclick={() => abrir(sesion)}
+								/>
+							</li>
+						{/each}
+					</ul>
+				{/each}
 			</section>
 		{/if}
 

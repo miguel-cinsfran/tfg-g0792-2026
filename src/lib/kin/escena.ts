@@ -28,6 +28,7 @@ export type EscenaKin = {
 	vocesPropias?: Readonly<Partial<Record<string, EventoVozKin>>>;
 	pila: number;
 	alEntrar?: string;
+	semana?: { hechas: number; meta: number };
 };
 
 type EstadoInicio = DatosRespuestasKin['estado'];

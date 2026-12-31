@@ -2,11 +2,13 @@
 
 import { calcularMejorRacha, calcularRacha } from '$lib/motor/racha';
 import type { SesionCompletada } from '$lib/motor/schema';
+import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
 
 export type SituacionProgreso =
 	| 'sinSesiones'
 	| 'conRacha'
 	| 'trasDolor'
+	| 'retomando'
 	| 'rachaPerdida'
 	| 'sinRachaAun';
 
@@ -22,6 +24,9 @@ export function situacionProgreso(
 	if (historial[0]?.cancelada_por_dolor === true && ahora - historial[0].fecha <= CATORCE_DIAS_MS) {
 		return 'trasDolor';
 	}
-	if (calcularMejorRacha([...historial], diasSemana, ahora) >= 1) return 'rachaPerdida';
+	if (calcularMejorRacha([...historial], diasSemana, ahora) >= 1) {
+		const { hechas } = contarProgresoSemana([...historial], diasSemana, ahora);
+		return hechas >= 1 ? 'retomando' : 'rachaPerdida';
+	}
 	return 'sinRachaAun';
 }

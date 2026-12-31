@@ -24,6 +24,7 @@ const estadoMock = vi.hoisted(() => ({
 	vibrarMock: vi.fn(),
 	callarFondoMock: vi.fn(),
 	reproducirFondoMock: vi.fn(),
+	ponerCancionMock: vi.fn(),
 	establecerMusicaActivadaMock: vi.fn(),
 	obtenerSesionEnCursoMock: vi.fn(),
 	obtenerHistorialMock: vi.fn()
@@ -62,6 +63,25 @@ vi.mock('$lib/sonido/musica', async (importOriginal) => {
 		}
 	};
 });
+
+vi.mock('$lib/sonido/mesa', () => ({
+	mesa: {
+		encender: async () => {},
+		apagar: () => {},
+		dormir: () => {},
+		despertar: () => {},
+		golpe: () => {},
+		cancelarGolpes: () => {},
+		cargarCancion: async () => true,
+		ponerCancion: (...args: unknown[]) => {
+			estadoMock.ponerCancionMock(...args);
+			return true;
+		},
+		segundoDeCancion: () => null,
+		atenuarCancion: () => {},
+		quitarCancion: () => {}
+	}
+}));
 
 vi.mock('$lib/haptica/vibrar', () => ({
 	vibrar: (...args: unknown[]) => estadoMock.vibrarMock(...args)
@@ -162,6 +182,7 @@ describe('musica en la pantalla de sesion', () => {
 			estadoMock.vibrarMock,
 			estadoMock.callarFondoMock,
 			estadoMock.reproducirFondoMock,
+			estadoMock.ponerCancionMock,
 			estadoMock.establecerMusicaActivadaMock,
 		]) {
 			mock.mockReset();
@@ -259,5 +280,14 @@ describe('musica en la pantalla de sesion', () => {
 		expect(estadoMock.establecerMusicaActivadaMock).toHaveBeenCalledWith(false);
 		expect(estadoMock.musicaActivada).toBe(false);
 		expect(localStorage.getItem('musica-activada')).toBe('0');
+	});
+
+	it('al entrar con una sesion empezada y musica activada se pide poner la cancion', async () => {
+		estadoMock.musicaActivada = true;
+		await montar('manual', 3);
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+
+		expect(estadoMock.ponerCancionMock).toHaveBeenCalled();
 	});
 });

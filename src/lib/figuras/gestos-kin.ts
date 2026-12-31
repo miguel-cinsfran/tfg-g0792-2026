@@ -2,7 +2,7 @@
 
 import { dePie, type Figura, type Postura, type Punto } from './figuras';
 
-export type PosturaKin = 'pie' | 'baston' | 'sentado' | 'lectura' | 'baldosas' | 'perdido' | 'cuerda';
+export type PosturaKin = 'pie' | 'baston' | 'sentado' | 'lectura' | 'baldosas' | 'semana' | 'perdido' | 'cuerda';
 
 const enElPiso: Postura = {
 	cadera: [52, 85.5],
@@ -148,22 +148,12 @@ export const FICHAS = {
 		saltitos: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [50, 49.4], pies: [[48, 83], [48, 83]], puntas: -35, manos: [[66, 33], [61, 41]] }, 2), animo: 'contento' },
 	},
 	sentado: {
-		anteojos: gestoDe(BASE_SENTADO, {
-			...BASE_SENTADO.inicio, manos: [[51.6, 50.7], apoyada],
-		}),
-		mirar: {
-			...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, cuello: 110 }), cara: 'arriba',
-		},
-		estirar: {
-			...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, tronco: 90, cuello: 90, manos: [[60, 32.7], [58, 32.3]] }),
-		},
+		anteojos: gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, manos: [[51.6, 50.7], apoyada] }),
+		mirar: { ...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, cuello: 110 }), cara: 'arriba' },
+		estirar: gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, tronco: 90, cuello: 90, manos: [[60, 32.7], [58, 32.3]] }),
 		respirar: gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, tronco: 106 }),
-		vincha: {
-			...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, manos: [[36, 43.4], apoyada], brazo: [0.74, 1] }), codos: [1, 1],
-		},
-		pies: gestoDe(BASE_SENTADO, {
-			...BASE_SENTADO.inicio, tronco: 42, cuello: 50, manos: [[93.5, 83], [93.5, 83]],
-		}),
+		vincha: { ...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, manos: [[36, 43.4], apoyada], brazo: [0.74, 1] }), codos: [1, 1] },
+		pies: gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, tronco: 42, cuello: 50, manos: [[93.5, 83], [93.5, 83]] }),
 		rodillas: gestoDe(BASE_SENTADO, {
 			...BASE_SENTADO.inicio, tronco: 98, cuello: 88, pies: [[70, 87], [70, 87]],
 			manos: [[69, 77], [69, 77]],
@@ -238,6 +228,19 @@ export const FICHAS = {
 			codos: [1, -1],
 			arco: 'abierto',
 			vuelve: 0.75, animo: 'contento',
+		},
+	},
+	semana: {
+		contar: {
+			...gestoDe(BASE_PIE, {
+				cadera: [43, 70.5], tronco: 33, cuello: 42,
+				manos: [[80.5, 80], [55, 71]], pies: [[55, 87], [30, 87]],
+			}),
+			medio: {
+				cadera: [43, 70.5], tronco: 41, cuello: 48,
+				manos: [[76, 78], [55, 70]], pies: [[55, 87], [30, 87]],
+			},
+			msVuelta: 2600,
 		},
 	},
 	perdido: {
@@ -343,6 +346,7 @@ export type Gesto = keyof (typeof FICHAS)['pie']
 	| keyof (typeof FICHAS)['sentado']
 	| keyof (typeof FICHAS)['lectura']
 	| keyof (typeof FICHAS)['baldosas']
+	| keyof (typeof FICHAS)['semana']
 	| keyof (typeof FICHAS)['perdido']
 	| keyof (typeof FICHAS)['cuerda'];
 
@@ -363,6 +367,7 @@ export function entradasDe(postura: 'baston'): Entrada<keyof (typeof FICHAS)['ba
 export function entradasDe(postura: 'sentado'): Entrada<keyof (typeof FICHAS)['sentado'] & string>[];
 export function entradasDe(postura: 'lectura'): Entrada<keyof (typeof FICHAS)['lectura'] & string>[];
 export function entradasDe(postura: 'baldosas'): Entrada<keyof (typeof FICHAS)['baldosas'] & string>[];
+export function entradasDe(postura: 'semana'): Entrada<keyof (typeof FICHAS)['semana'] & string>[];
 export function entradasDe(postura: 'perdido'): Entrada<keyof (typeof FICHAS)['perdido'] & string>[];
 export function entradasDe(postura: 'cuerda'): Entrada<keyof (typeof FICHAS)['cuerda'] & string>[];
 export function entradasDe(postura: PosturaKin): Entrada<Gesto>[];
@@ -379,11 +384,12 @@ export const GESTOS_BASTON = entradasDe('baston').map((entrada) => entrada.id);
 export const GESTOS_SENTADO = entradasDe('sentado').map((entrada) => entrada.id);
 export const GESTOS_LECTURA = entradasDe('lectura').map((entrada) => entrada.id);
 export const GESTOS_BALDOSAS = entradasDe('baldosas').map((entrada) => entrada.id);
+export const GESTOS_SEMANA = entradasDe('semana').map((entrada) => entrada.id);
 export const GESTOS_PERDIDO = entradasDe('perdido').map((entrada) => entrada.id);
 export const GESTOS_CUERDA = entradasDe('cuerda').map((entrada) => entrada.id);
 
 const POR_ID: Record<string, Gesto> = Object.fromEntries(
-	(['pie', 'baston', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda'] as const)
+	(['pie', 'baston', 'sentado', 'lectura', 'baldosas', 'semana', 'perdido', 'cuerda'] as const)
 		.flatMap((postura) => entradasDe(postura))
 		.map(({ id, gesto }) => [id, gesto]),
 );

@@ -29,7 +29,7 @@ const anunciarPoliteMock = vi.mocked(anunciarPolite);
 const radio = ESTILO_PERSONAJE.radioCabeza;
 
 const POSTURAS: readonly PosturaKin[] = [
-	'pie', 'baston', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda',
+	'pie', 'baston', 'sentado', 'lectura', 'baldosas', 'semana', 'perdido', 'cuerda',
 ];
 
 function normalizar(p: Punto): Punto {
@@ -294,8 +294,9 @@ describe('el ánimo de los gestos y de la espera', () => {
 		expect(escenaDeProgreso('conRacha', { ...base, racha: 3 }).espera).toBe(KIN_DE_PIE_ID);
 		expect(escenaDeProgreso('rachaPerdida', { ...base, semanasDesdeCorte: 1 }).espera)
 			.toBe(KIN_TRISTE_ID);
-		expect(escenaDeProgreso('sinRachaAun', base).espera).toBe(KIN_PERDIDO_ID);
-		expect(escenaDeProgreso('sinSesiones', base).espera).toBe(KIN_PERDIDO_ID);
+		expect(escenaDeProgreso('retomando', base).espera).toBe(KIN_DE_PIE_ID);
+		expect(escenaDeProgreso('sinRachaAun', { ...base, faltanSemana: 2, diasRestantes: 3 }).espera).toBe(KIN_DE_PIE_ID);
+		expect(escenaDeProgreso('sinSesiones', base).espera).toBe(KIN_DE_PIE_ID);
 		expect(escenaDeProgreso('trasDolor', base).espera).toBe(KIN_DE_PIE_ID);
 	});
 });
@@ -305,6 +306,7 @@ describe('lo que oye quien usa lector', () => {
 		expect(M.kin.gestos.saludar).toBe('Kin saluda con una sonrisa');
 		expect(M.kin.gestos.saltitos).toBe('Kin da dos saltitos de alegría');
 		expect(M.kin.gestos.musculos).toBe('Kin muestra los músculos con orgullo');
+		expect(M.kin.gestos.contar).toBe('Kin cuenta los días de la baldosa con los dedos');
 		expect(M.kin.gestos.animarse).toBe('Kin levanta los brazos y sonríe');
 		expect(M.kin.triste).toBe('Kin, de pie, con la cabeza baja');
 	});

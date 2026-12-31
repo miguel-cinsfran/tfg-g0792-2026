@@ -37,6 +37,7 @@ export const kin = {
 		lejos: 'Kin escucha a lo lejos',
 		tantear: 'Kin prueba las baldosas con el pie',
 		abajo: 'Kin se inclina hacia las baldosas',
+		contar: 'Kin cuenta los días de la baldosa con los dedos',
 		festejar: 'Kin festeja',
 		girar: 'Kin se da vuelta',
 		tambalear: 'Kin se tambalea',

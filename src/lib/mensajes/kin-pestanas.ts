@@ -2,7 +2,7 @@
 
 import type { Objetivo, Zona } from '$lib/motor/schema';
 import { conNombre } from '$lib/ui/texto';
-import { enlistar } from './formato';
+import { enlistar, formatearDias } from './formato';
 import { diaCorrido } from '$lib/kin/memoria';
 
 const ARTICULO_ZONA: Record<Zona, string> = {
@@ -15,6 +15,9 @@ const ARTICULO_ZONA: Record<Zona, string> = {
 	rodillas: 'las rodillas',
 	tobillos: 'los tobillos',
 };
+
+const baldosaNoLlega = (nombre: string): string =>
+	`Esta semana ya no se llena${conNombre(nombre)}. El lunes traigo una baldosa nueva.`;
 
 export const KIN_PESTANAS = {
 	perfil: {
@@ -70,16 +73,20 @@ export const KIN_PESTANAS = {
 		},
 	},
 	progreso: {
+		baldosaNoLlega,
 		conRacha: {
 			saludo: (racha: number, nombre: string): string => racha === 1
 				? `¡Primera semana completa${conNombre(nombre)}! Por cada una pongo una baldosa y me subo.`
 				: racha <= 6
 					? `¡Ya van ${racha} semanas seguidas${conNombre(nombre)}! Tengo una baldosa por cada una.`
 					: `¡${racha} semanas seguidas${conNombre(nombre)}! No entran más baldosas, y ya me da un poco de vértigo. ¡Qué bueno!`,
+			semana: (hechas: number, meta: number, nombre: string): string => hechas === 0
+				? `La baldosa de esta semana todavía está vacía${conNombre(nombre)}.`
+				: `La baldosa de esta semana lleva ${hechas} de ${formatearDias(meta)}${conNombre(nombre)}.`,
 			lejos: (tiempo: string, nombre: string): string =>
 				`¡Hey${conNombre(nombre)}! ¿Sabías que llevamos ${tiempo} entre todas las sesiones?`,
 			tantear: (meta: number): string =>
-				`Si una semana no llegamos a ${meta} sesiones, me voy a tener que bajar y empezar otra vez.`,
+				`Si una semana no llegamos a ${formatearDias(meta)}, me voy a tener que bajar y empezar otra vez.`,
 			festejar: (
 				racha: number,
 				mejorRacha: number,
@@ -101,20 +108,35 @@ export const KIN_PESTANAS = {
 			animarse: (faltan: number, diasRestantes: number, nombre: string): string =>
 				faltan > diasRestantes
 					? `Esta semana ya no llegamos${conNombre(nombre)}. El lunes empezamos otra.`
-					: `Con ${faltan === 1 ? 'una sesión' : `${faltan} sesiones`} más esta semana pongo la primera baldosa.`,
+					: `Con ${faltan === 1 ? 'un día' : `${faltan} días`} más esta semana pongo la primera baldosa.`,
+		},
+		retomando: {
+			saludo: (hechas: number, meta: number, alcanzan: boolean, nombre: string): string =>
+				alcanzan
+					? `Empezamos una baldosa nueva${conNombre(nombre)}. Ya lleva ${hechas} de ${formatearDias(meta)}.`
+					: baldosaNoLlega(nombre),
+			contar: (mejorRacha: number): string => mejorRacha === 1
+				? 'Cuando la llenemos, me subo. Una vez ya completamos una semana.'
+				: `Cuando la llenemos, me subo. Nuestro récord es de ${mejorRacha} semanas seguidas.`,
+			sesiones: (sesiones: number, nombre: string): string =>
+				`Las ${sesiones} sesiones que hicimos siguen aquí${conNombre(nombre)}. Esas no se borran.`,
 		},
 		sinRachaAun: {
-			saludo: (nombre: string): string =>
-				`Todavía no tengo baldosas${conNombre(nombre)}. Pongo la primera cuando completemos una semana.`,
-			girar: (hechas: number, meta: number, nombre: string): string =>
-				`Esta semana llevamos ${hechas} de ${meta} sesiones${conNombre(nombre)}.`,
+			saludo: (alcanzan: boolean, nombre: string): string =>
+				alcanzan
+					? `Esta baldosa es la de esta semana${conNombre(nombre)}. Cuando la llenemos, me subo.`
+					: baldosaNoLlega(nombre),
+			contar: (hechas: number, meta: number, nombre: string): string =>
+				`Esta semana llevamos ${hechas} de ${formatearDias(meta)}${conNombre(nombre)}.`,
 			rascar: (tiempo: string): string =>
 				`Vaya, hasta ahora sumamos… hmm… ¡${tiempo} de entrenamiento!`,
 		},
 		sinSesiones: {
 			saludo: (nombre: string): string =>
-				`Aquí voy a anotar cada sesión que hagamos${conNombre(nombre)}. Por ahora no hay ninguna.`,
-			buscar: 'Estoy buscando baldosas. Voy a poner una por cada semana que completemos.',
+				`Aquí está nuestra primera baldosa${conNombre(nombre)}. Se llena con los días que entrenemos.`,
+			contar: (meta: number): string => meta === 1
+				? 'Tiene un solo lugar, porque tu plan es de un día por semana. Por ahora está vacío.'
+				: `Tiene ${meta} lugares, uno por cada día de tu plan. Por ahora están vacíos.`,
 			animarse: (nombre: string): string =>
 				`¿Hacemos la primera sesión${conNombre(nombre)}? El botón está justo después de mí.`,
 		},

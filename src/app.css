@@ -40,6 +40,8 @@
 	   completa); el borde oscuro acompaña al relleno y nunca va en texto. */
 	--color-logro: #f5c044;
 	--color-logro-borde: #8a5600;
+	/* La tilde oscura sobre el logro se lee igual en los tres temas. */
+	--color-sobre-logro: #141414;
 
 	/* La ropa de Kin: terracota y azul. Son solo su aspecto, nunca
 	   un estado ni un error. */
@@ -111,6 +113,7 @@
 
 	--color-logro: #f2b84b;
 	--color-logro-borde: #f2b84b;
+	--color-sobre-logro: #141414;
 
 	--color-kin-ropa: #e3865a;
 	--color-kin-short: #8fb3c4;
@@ -154,6 +157,7 @@
 
 	--color-logro: #f2f2f2;
 	--color-logro-borde: #f2f2f2;
+	--color-sobre-logro: #141414;
 
 	--color-kin-ropa: #e07a3f;
 	--color-kin-short: #5b9bd0;

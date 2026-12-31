@@ -7,6 +7,13 @@ const config: CapacitorConfig = {
   // Fondo de ventana con el color de superficie: evita el fogonazo
   // oscuro entre el splash y el primer pintado web.
   backgroundColor: '#F7F4EE',
+  server: {
+    errorPath: 'no-se-pudo-abrir.html'
+  },
+  android: {
+    // Mínimo de WebView para lo que compilan Vite y Tailwind.
+    minWebViewVersion: 111
+  },
   plugins: {
     StatusBar: {
       // Mismo color de superficie; el tinte en runtime (ver

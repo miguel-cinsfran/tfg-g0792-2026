@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	entradasDe, FICHAS, GESTOS_BALDOSAS, GESTOS_BASTON, GESTOS_CUERDA, GESTOS_LECTURA,
-	GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SENTADO, gestoDeId,
+	GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SEMANA, GESTOS_SENTADO, gestoDeId,
 	type Gesto, type PosturaKin,
 } from './gestos-kin';
 import {
@@ -14,7 +14,7 @@ import {
 import { M } from '$lib/mensajes/ui';
 
 const POSTURAS: readonly PosturaKin[] = [
-	'pie', 'baston', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda',
+	'pie', 'baston', 'sentado', 'lectura', 'baldosas', 'semana', 'perdido', 'cuerda',
 ];
 
 const REPOSO: Record<PosturaKin, string> = {
@@ -23,6 +23,7 @@ const REPOSO: Record<PosturaKin, string> = {
 	sentado: KIN_REPOSO_ID,
 	lectura: KIN_LECTURA_ID,
 	baldosas: KIN_DE_PIE_ID,
+	semana: KIN_DE_PIE_ID,
 	perdido: KIN_PERDIDO_ID,
 	cuerda: KIN_CUERDA_ID,
 };
@@ -33,6 +34,7 @@ const LISTAS: Record<PosturaKin, readonly string[]> = {
 	sentado: GESTOS_SENTADO,
 	lectura: GESTOS_LECTURA,
 	baldosas: GESTOS_BALDOSAS,
+	semana: GESTOS_SEMANA,
 	perdido: GESTOS_PERDIDO,
 	cuerda: GESTOS_CUERDA,
 };
@@ -73,7 +75,7 @@ describe('las fichas de los gestos de Kin', () => {
 	});
 
 	it('los gestos nuevos no entran en las listas de Inicio ni del descanso', () => {
-		const nuevos = [...GESTOS_BASTON, ...GESTOS_LECTURA, ...GESTOS_BALDOSAS, ...GESTOS_PERDIDO, ...GESTOS_CUERDA];
+		const nuevos = [...GESTOS_BASTON, ...GESTOS_LECTURA, ...GESTOS_BALDOSAS, ...GESTOS_SEMANA, ...GESTOS_PERDIDO, ...GESTOS_CUERDA];
 		for (const id of nuevos) {
 			expect(GESTOS_PIE, id).not.toContain(id);
 			expect(GESTOS_SENTADO, id).not.toContain(id);

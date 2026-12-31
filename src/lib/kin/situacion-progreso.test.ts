@@ -59,4 +59,27 @@ describe('la situación de Kin en Progreso', () => {
 		expect(situacionProgreso([sesionBase({ fecha: lunes(0) })], 3, AHORA))
 			.toBe('sinRachaAun');
 	});
+
+	const semanaCompletaPasada = [0, 1, 2].map((d) =>
+		sesionBase({ fecha: new Date(new Date(lunes(3)).setDate(new Date(lunes(3)).getDate() + d)).setHours(12, 0, 0, 0) }));
+
+	it('racha cortada sin días esta semana da rachaPerdida', () => {
+		expect(situacionProgreso(semanaCompletaPasada, 3, AHORA))
+			.toBe('rachaPerdida');
+	});
+
+	it('racha cortada con un día entrenado esta semana da retomando', () => {
+		expect(situacionProgreso([
+			sesionBase({ fecha: lunes(0) }),
+			...semanaCompletaPasada,
+		], 3, AHORA)).toBe('retomando');
+	});
+
+	it('un dolor reciente manda antes que la semana en curso', () => {
+		expect(situacionProgreso([
+			sesionBase({ fecha: AHORA - DIA_MS, cancelada_por_dolor: true }),
+			sesionBase({ fecha: lunes(0) }),
+			...semanaCompletaPasada,
+		], 3, AHORA)).toBe('trasDolor');
+	});
 });

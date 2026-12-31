@@ -11,7 +11,7 @@ import { ESTILO_PERSONAJE } from './estilo-personaje';
 import { personaje } from './personaje';
 import {
 	BASE_BASTON, BASE_LECTURA, entradasDe, FICHAS, GESTOS_BALDOSAS, GESTOS_BASTON,
-	GESTOS_CUERDA, GESTOS_LECTURA, GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SENTADO,
+	GESTOS_CUERDA, GESTOS_LECTURA, GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SEMANA, GESTOS_SENTADO,
 	idDeGesto, type PosturaKin,
 } from './gestos-kin';
 import {
@@ -387,7 +387,7 @@ describe('todas las fichas de gestos de Kin', () => {
 		expect(GESTOS_BASTON).toHaveLength(11);
 		expect(GESTOS_SENTADO).toHaveLength(13);
 		expect(GESTOS_LECTURA).toHaveLength(6);
-		expect(GESTOS_BALDOSAS).toHaveLength(4);
+		expect([GESTOS_BALDOSAS.length, GESTOS_SEMANA.length]).toEqual([4, 1]);
 		expect(GESTOS_PERDIDO).toHaveLength(7);
 		expect(GESTOS_CUERDA).toHaveLength(4);
 		expect(POSICIONES_KIN[KIN_BASTON_ID]!.quieta).toBe(true);
@@ -399,7 +399,7 @@ describe('todas las fichas de gestos de Kin', () => {
 
 	it('ninguna mano ni la cabeza se pasa de los bordes laterales', () => {
 		const posturas: readonly PosturaKin[] = [
-			'pie', 'baston', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda',
+			'pie', 'baston', 'sentado', 'lectura', 'baldosas', 'semana', 'perdido', 'cuerda',
 		];
 		for (const postura of posturas) {
 			for (const { id } of entradasDe(postura)) {

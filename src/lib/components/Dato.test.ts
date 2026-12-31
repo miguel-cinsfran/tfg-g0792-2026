@@ -16,7 +16,7 @@ describe('Dato', () => {
 		document.body.innerHTML = '';
 	});
 
-	function montar(props: { texto: string; icono?: typeof Bandera; grande?: boolean }): void {
+	function montar(props: { texto: string; icono?: typeof Bandera }): void {
 		instancia = mount(Dato, { target: document.body, props });
 		flushSync();
 	}
@@ -39,27 +39,27 @@ describe('Dato', () => {
 		return nodos;
 	}
 
-	it('con número y unidad separa número, unidad y nombre en grande', () => {
-		montar({ texto: 'Racha actual: 3 semanas', icono: Bandera, grande: true });
+	it('con número y unidad separa el nombre del valor', () => {
+		montar({ texto: 'Mejor racha: 3 semanas', icono: Bandera });
 
-		expect(textoDelLector()).toBe('Racha actual: 3 semanas');
-		expect(textosVisibles()).toEqual(['3', 'semanas', 'Racha actual']);
+		expect(textoDelLector()).toBe('Mejor racha: 3 semanas');
+		expect(textosVisibles()).toEqual(['Mejor racha', '3 semanas']);
 		expect(document.body.querySelector('p > [aria-hidden="true"]')?.getAttribute('aria-hidden')).toBe('true');
 		expect(document.body.querySelector('p > [aria-hidden="true"] svg')?.getAttribute('aria-hidden')).toBe('true');
 	});
 
 	it('con número solo no inventa una unidad', () => {
-		montar({ texto: 'Sesiones completadas: 1', icono: Bandera, grande: true });
+		montar({ texto: 'Sesiones completadas: 1', icono: Bandera });
 
 		expect(textoDelLector()).toBe('Sesiones completadas: 1');
-		expect(textosVisibles()).toEqual(['1', 'Sesiones completadas']);
+		expect(textosVisibles()).toEqual(['Sesiones completadas', '1']);
 	});
 
 	it('sin número muestra ninguna con mayúscula inicial en el lugar del número', () => {
-		montar({ texto: 'Racha actual: ninguna', icono: Bandera, grande: true });
+		montar({ texto: 'Racha actual: ninguna', icono: Bandera });
 
 		expect(textoDelLector()).toBe('Racha actual: ninguna');
-		expect(textosVisibles()).toEqual(['Ninguna', 'Racha actual']);
+		expect(textosVisibles()).toEqual(['Racha actual', 'Ninguna']);
 	});
 
 	it('sin dos puntos muestra la frase entera', () => {

@@ -189,6 +189,16 @@ describe('anteojos del personaje', () => {
 	});
 });
 
+describe('tilde sobre el logro en los tres temas', () => {
+	for (const tema of TEMAS) {
+		it(`sobre-logro sobre logro >= 4.5:1 en ${tema}`, () => {
+			expect(token(tema, 'sobre-logro')).toBe('#141414');
+			expect(contraste(token(tema, 'sobre-logro'), token(tema, 'logro')))
+				.toBeGreaterThanOrEqual(4.5);
+		});
+	}
+});
+
 describe('bastón, hoja, puntos y dedo de Kin', () => {
 	for (const tema of TEMAS) {
 		it(`el bastón es blanco y se despega de la tarima en ${tema}`, () => {

@@ -15,10 +15,12 @@ import { configuracion } from './configuracion';
 import { consejos } from './consejos';
 import { kin } from './kin';
 import { conNombre } from '$lib/ui/texto';
+import { inicioSemana } from '$lib/motor/racha';
 import { motivos } from './motivos';
 import {
 	enlistar,
 	formatearCantidad,
+	formatearDias,
 	formatearDuracionSesion,
 	formatearSemanas,
 	formatearTiempo
@@ -55,6 +57,21 @@ const FORMATO_DECIMAL_ES = new Intl.NumberFormat('es', {
 function lineaTipoDuracion(tipo: string, minutos: number, canceladaPorDolor: boolean): string {
 	return `${tipo}, ${formatearDuracionSesion(minutos)}${canceladaPorDolor ? ', interrumpida por dolor' : ''}`;
 }
+
+const diasEntrenados = (hechas: number, meta: number): string => hechas > meta ? `Días entrenados: ${hechas}.` : `Días entrenados: ${hechas} de ${meta}.`;
+
+function nombreDeSemana(inicio: number, ahora: number): string {
+	const semanaActual = inicioSemana(ahora);
+	if (inicio === semanaActual) return 'Esta semana';
+	const pasada = new Date(semanaActual);
+	pasada.setDate(pasada.getDate() - 7);
+	if (inicio === pasada.getTime()) return 'Semana pasada';
+	const fecha = new Date(inicio);
+	const diaYMes = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long' }).format(fecha);
+	return `Semana del ${diaYMes}${fecha.getFullYear() === new Date(ahora).getFullYear() ? '' : ` de ${fecha.getFullYear()}`}`;
+}
+
+const tituloDeSemana = (nombre: string, dias: number, meta: number, completa: boolean): string => completa ? `${nombre}, completa` : `${nombre}, ${dias} de ${meta} ${meta === 1 ? 'día' : 'días'}`;
 
 export const M = {
 	sesion,
@@ -185,13 +202,17 @@ export const M = {
 	progreso: {
 		titulo: 'Progreso',
 		cargando: 'Cargando…',
-		// Racha, sesiones y mejor racha: el rótulo y el valor van juntos,
-		// y formatearSemanas evita que se lea "1 semanas".
-		llevasRacha: (n: number) =>
-			`Racha actual: ${formatearSemanas(n)}`,
+		semanaTitulo: 'Esta semana', diasEntrenados, semanaCompleta: 'Semana completa.',
+		faltanDias: (n: number) => `${n === 1 ? 'Falta 1 día' : `Faltan ${n} días`} para completar la semana.`,
+		semanaPerdida: 'Esta semana ya no se completa. El lunes empieza otra.',
+		rachaTitulo: 'Racha', diaRepetido: 'Dos sesiones en el mismo día cuentan como un solo día.',
+		rachaSemanas: (n: number) => n === 0 ? '0 semanas' : n === 1 ? '1 semana' : `${n} semanas seguidas`,
+		rachaExplicacion: (meta: number) => `Cada semana en la que entrenas al menos ${formatearDias(meta)} suma una. Si una semana no llegas, la racha vuelve a cero.`,
 		mejorRacha: (n: number) => `Mejor racha: ${formatearSemanas(n)}`,
 		completaste: (n: number) => `Sesiones completadas: ${n}`,
 		historialTitulo: 'Historial de sesiones',
+		nombreSemana: nombreDeSemana, tituloSemana: tituloDeSemana,
+		tituloFilaConHora: (fecha: string, hora: string) => `${fecha}, ${hora}`,
 		reportesDolorTitulo: 'Reportes de dolor',
 		botonIniciarPrimeraSesion: 'Iniciar primera sesión',
 		sinSesiones: 'Todavía no hay sesiones.',
@@ -224,8 +245,6 @@ export const M = {
 		dolorZonas: (zonas: string[]) => `Dolor: ${enlistar(zonas.map((z) => z.toLowerCase()))}.`,
 		tituloNoEncontrado: 'Sesión no encontrada',
 		textoNoEncontrado: 'Esta sesión no está en el historial.',
-		// Estado vacío del contrato de voz: el dato se da con su rótulo.
-		sinRacha: 'Racha actual: ninguna',
 	},
 
 	inicio: {
@@ -253,9 +272,8 @@ export const M = {
 		nombreBotonKin: (texto: string) => `Kin: ${texto}`,
 		patronesSinPool: (patrones: string) =>
 			`Hoy no hay ejercicios de ${patrones} compatibles con tus zonas con dolor.`,
-		progresoTitulo: 'Progreso',
-		progresoResumen: (semana: number, hechas: number, meta: number) =>
-			`Semana ${semana}. Días entrenados: ${hechas} de ${meta}.`,
+		progresoTitulo: 'Esta semana',
+		progresoResumen: diasEntrenados,
 		racha: (n: number) => `Racha: ${formatearSemanas(n)}`,
 		anuncioEjercicioHabilitado: 'Ejercicio reactivado',
 		anuncioRevisionReprogramada:
