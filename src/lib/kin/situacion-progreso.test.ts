@@ -1,0 +1,55 @@
+import { describe, it, expect } from 'vitest';
+import { situacionProgreso } from './situacion-progreso';
+import { sesionBase } from '../../../tests/fixtures/sesion-base';
+import { AHORA, DIA_MS } from '../../../tests/fixtures/ahora';
+import { inicioSemana } from '$lib/motor/racha';
+
+function lunes(antesDeSemanas: number): number {
+	return new Date(inicioSemana(AHORA)).setDate(
+		new Date(inicioSemana(AHORA)).getDate() - antesDeSemanas * 7,
+	);
+}
+
+describe('la situación de Kin en Progreso', () => {
+	it('sin sesiones es sinSesiones', () => {
+		expect(situacionProgreso([], 3, AHORA)).toBe('sinSesiones');
+	});
+
+	it('con una semana completa hay conRacha', () => {
+		expect(situacionProgreso([sesionBase({ fecha: lunes(0) })], 1, AHORA))
+			.toBe('conRacha');
+	});
+
+	it('el dolor de hace 13 días sin racha da trasDolor', () => {
+		expect(situacionProgreso(
+			[sesionBase({ fecha: AHORA - 13 * DIA_MS, cancelada_por_dolor: true })],
+			3,
+			AHORA,
+		)).toBe('trasDolor');
+	});
+
+	it('el dolor de hace 15 días sin racha ni mejor racha da sinRachaAun', () => {
+		expect(situacionProgreso(
+			[sesionBase({ fecha: AHORA - 15 * DIA_MS, cancelada_por_dolor: true })],
+			3,
+			AHORA,
+		)).toBe('sinRachaAun');
+	});
+
+	it('con racha vigente manda conRacha aunque haya dolor reciente', () => {
+		expect(situacionProgreso([
+			sesionBase({ fecha: lunes(0) }),
+			sesionBase({ fecha: AHORA - DIA_MS, cancelada_por_dolor: true }),
+		], 1, AHORA)).toBe('conRacha');
+	});
+
+	it('haber tenido una mejor racha y perderla da rachaPerdida', () => {
+		expect(situacionProgreso([sesionBase({ fecha: lunes(3) })], 1, AHORA))
+			.toBe('rachaPerdida');
+	});
+
+	it('una primera semana a medias da sinRachaAun, sin suspirar por nada perdido', () => {
+		expect(situacionProgreso([sesionBase({ fecha: lunes(0) })], 3, AHORA))
+			.toBe('sinRachaAun');
+	});
+});

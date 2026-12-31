@@ -290,4 +290,63 @@ describe('TarjetaOpcion', () => {
 		if (elegida) expect(svg?.getAttribute('aria-hidden')).toBe('true');
 		else expect(svg).toBeNull();
 	});
+
+	it('sin idError ni entrada el input no añade atributos de error', () => {
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'checkbox',
+				nombre: 'aviso',
+				valor: 'acepto',
+				etiqueta: 'He leído y entiendo el aviso médico.',
+				elegida: false,
+				alCambiar: () => {}
+			}
+		});
+		flushSync();
+		const input = document.body.querySelector('input') as HTMLInputElement;
+		expect(input.hasAttribute('aria-invalid')).toBe(false);
+		expect(input.hasAttribute('aria-describedby')).toBe(false);
+	});
+
+	it('con idError el input queda inválido y descrito por el error', () => {
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'checkbox',
+				nombre: 'aviso',
+				valor: 'acepto',
+				etiqueta: 'He leído y entiendo el aviso médico.',
+				elegida: false,
+				idError: 'error-disclaimer',
+				alCambiar: () => {}
+			}
+		});
+		flushSync();
+		const input = document.body.querySelector('input') as HTMLInputElement;
+		expect(input.getAttribute('aria-invalid')).toBe('true');
+		expect(input.getAttribute('aria-describedby')).toBe('error-disclaimer');
+		expect(nombreAccesible(input)).toBe('He leído y entiendo el aviso médico.');
+	});
+
+	it('entrada enlazada expone el input y permite darle el foco', () => {
+		let entrada: HTMLInputElement | undefined;
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'checkbox',
+				nombre: 'aviso',
+				valor: 'acepto',
+				etiqueta: 'He leído y entiendo el aviso médico.',
+				elegida: false,
+				alCambiar: () => {},
+				get entrada() { return entrada; },
+				set entrada(elemento: HTMLInputElement | undefined) { entrada = elemento; }
+			}
+		});
+		flushSync();
+		expect(entrada).toBe(document.body.querySelector('input'));
+		entrada?.focus();
+		expect(document.activeElement).toBe(entrada);
+	});
 });

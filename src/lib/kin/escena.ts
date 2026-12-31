@@ -5,6 +5,7 @@ import {
 } from '$lib/figuras/gestos-kin';
 import { KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
 import { respuestasDeKin, type TemaRespuestaKin } from '$lib/mensajes/saludos-kin';
+import type { EventoVozKin } from '$lib/sonido/voces-kin';
 
 export type MovimientoDeKin =
 	| { tipo: 'gesto'; id: string }
@@ -17,10 +18,15 @@ export type RespuestaEscenaKin = {
 
 export type EscenaKin = {
 	clave: string;
+	texto: string;
 	espera: string;
 	gestos: readonly string[];
 	saludo: MovimientoDeKin;
 	respuestas: readonly RespuestaEscenaKin[];
+	voz: EventoVozKin;
+	vocesPropias?: Readonly<Partial<Record<string, EventoVozKin>>>;
+	pila: number;
+	alEntrar?: string;
 };
 
 type EstadoInicio = 'lista' | 'en_curso' | 'descansando';
@@ -48,6 +54,7 @@ export function escenaDeInicio(
 	const gestosDelTema = sentado ? GESTO_SENTADO : GESTO_DE_PIE;
 	return {
 		clave: estado,
+		texto: '',
 		espera: sentado ? KIN_REPOSO_ID : KIN_DE_PIE_ID,
 		// Las listas son constantes compartidas: una lista distinta en cada
 		// cálculo reiniciaría la espera de Kin.
@@ -59,5 +66,7 @@ export function escenaDeInicio(
 				? { tipo: 'demostrar', id: idEjercicio }
 				: { tipo: 'gesto', id: gestosDelTema[r.tema] },
 		})),
+		voz: 'kin-inicio',
+		pila: 0,
 	};
 }

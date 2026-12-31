@@ -22,6 +22,7 @@ const estadoMock = vi.hoisted(() => ({
 	historialPromise: null as Promise<SesionCompletada[]> | null,
 	dolor: [] as RegistroDolor[],
 	gotoMock: vi.fn(),
+	anunciarPoliteMock: vi.fn(),
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -42,6 +43,11 @@ vi.mock('$lib/db/sesiones', () => ({
 
 vi.mock('$lib/db/dolor', () => ({
 	obtenerHistorialDolor: () => Promise.resolve(estadoMock.dolor),
+}));
+
+vi.mock('$lib/a11y/live-region', () => ({
+	anunciarAssertive: vi.fn(),
+	anunciarPolite: (...args: unknown[]) => estadoMock.anunciarPoliteMock(...args),
 }));
 
 function sesion(fecha: number, ejercicios: SesionCompletada['ejercicios']): SesionCompletada {
@@ -290,5 +296,92 @@ describe('Progreso - el texto de la racha según el historial', () => {
 		]);
 		expect(filaDeRacha()?.querySelector('rect')?.getAttribute('fill')).toBe('var(--color-logro)');
 		expect(tarjetaDeDatos().querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
+	});
+});
+
+describe('Progreso: Kin y su pila después del título', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		popularCatalogo(catalogoRaw);
+		estadoMock.perfil = perfilBase();
+		estadoMock.historial = [];
+		estadoMock.historialPromise = null;
+		estadoMock.dolor = [];
+		estadoMock.anunciarPoliteMock.mockClear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	function kin(): HTMLButtonElement {
+		return document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]')!;
+	}
+
+	it('sin sesiones: el botón de Kin va tras el título y antes del botón de la primera sesión', async () => {
+		instancia = mount(PaginaProgreso, { target: document.body });
+		flushSync();
+		await vi.waitFor(() => {
+			expect(kin()).not.toBeNull();
+		});
+
+		const paradas = [...document.body.querySelectorAll('h1, button')];
+		expect(paradas[0]?.tagName).toBe('H1');
+		expect(paradas[1]).toBe(kin());
+		expect(paradas[2]?.textContent?.trim()).toBe('Iniciar primera sesión');
+		expect(document.querySelectorAll('[aria-label^="Kin: "]')).toHaveLength(1);
+		expect(document.querySelector('.tarima')).not.toBeNull();
+	});
+
+	it('sin sesiones dice las tres frases en orden y vuelve a la primera', async () => {
+		instancia = mount(PaginaProgreso, { target: document.body });
+		flushSync();
+		await vi.waitFor(() => expect(kin()).not.toBeNull());
+		const frases = [
+			'Por cada semana que completemos pongo una baldosa y me subo. ¡Todavía no tengo ninguna!',
+			'¡Vamos por la primera! El botón viene justo después.',
+			'Todavía no hay sesiones. Cuando termines la primera, la anoto aquí.',
+		];
+		for (const [i, frase] of frases.entries()) {
+			kin().click();
+			flushSync();
+			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(frase);
+		}
+	});
+
+	it('con racha de 3 sube a tres baldosas y dice las frases en orden', async () => {
+		estadoMock.perfil = perfilBase({ dias_semana: 3 });
+		const lunes = new Date(inicioSemana(Date.now()));
+		const fechas: number[] = [];
+		for (let semana = 0; semana < 3; semana += 1) {
+			for (let dia = 0; dia < 3; dia += 1) {
+				const fecha = new Date(lunes);
+				fecha.setDate(fecha.getDate() - semana * 7 + dia);
+				fechas.push(fecha.getTime());
+			}
+		}
+		estadoMock.historial = fechas.map((fecha) => sesion(fecha, []));
+		instancia = mount(PaginaProgreso, { target: document.body });
+		flushSync();
+		await vi.waitFor(() => {
+			expect(kin().getAttribute('aria-label')).toContain('3 semanas seguidas');
+		});
+		expect(document.querySelectorAll('rect.baldosa')).toHaveLength(3);
+
+		const frases = [
+			'¡Desde esta altura se ve todo lo que entrenamos!',
+			'Si una semana no llegamos, la pila empieza de nuevo. ¡Por ahora aguanta bien!',
+			'¡Y esta es la pila más alta que hicimos!',
+			'¡Mira hasta dónde subimos! Son 3 semanas seguidas, con una baldosa por cada una.',
+		];
+		for (const [i, frase] of frases.entries()) {
+			kin().click();
+			flushSync();
+			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(frase);
+		}
 	});
 });

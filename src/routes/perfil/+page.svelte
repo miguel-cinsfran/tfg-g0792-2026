@@ -15,6 +15,8 @@
 	import Card from '$lib/components/Card.svelte';
 	import Dato from '$lib/components/Dato.svelte';
 	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
+	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
+	import { escenaDePerfil } from '$lib/kin/escenas-de-pestanas';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import CirculoUsuario from '$lib/components/iconos/CirculoUsuario.svelte';
 	import Bandera from '$lib/components/iconos/Bandera.svelte';
@@ -100,6 +102,9 @@
 		</button>
 	{/if}
 </header>
+{#if errorLectura === null && perfil !== undefined && perfil !== null}
+	<EscenarioKin escena={escenaDePerfil()} />
+{/if}
 {#if errorLectura !== null || perfil === undefined}
 	<EstadoLectura error={errorLectura} cargando={M.perfil.cargando} />
 {:else if perfil === null}

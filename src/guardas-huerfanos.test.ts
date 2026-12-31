@@ -15,6 +15,7 @@ const DELEGADOS: ReadonlySet<string> = new Set<string>([
 // Las pantallas importan módulos de src/lib que también eligen textos de M.
 const MODULOS_LIB_IMPORTADOS: ReadonlySet<string> = new Set<string>([
 	'src/lib/onboarding/validacion-datos.ts',
+	'src/lib/kin/escenas-de-pestanas.ts',
 ]);
 
 function* listarSvelteComponentes(raiz: string): Generator<string> {

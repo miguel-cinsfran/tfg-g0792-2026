@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { M } from '$lib/mensajes/ui';
 	import GloboKin from './GloboKin.svelte';
 	import KinVivo from './KinVivo.svelte';
 
@@ -62,9 +61,7 @@
 					>{texto}</span>
 				{/key}
 			{:else}
-				<p class="tabular-nums m-0 font-semibold text-text-primary break-words">
-					<span class="sr-only">{M.kin.prefijo}</span><span {id}>{texto}</span>
-				</p>
+				<p {id} class="tabular-nums m-0 font-semibold text-text-primary break-words">{texto}</p>
 			{/if}
 		</GloboKin>
 		{#each reserva as frase, i (i)}

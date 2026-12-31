@@ -1,0 +1,27 @@
+// Qué le pasa a Kin en Progreso según el historial, sin tocar el DOM ni el reloj.
+
+import { calcularMejorRacha, calcularRacha } from '$lib/motor/racha';
+import type { SesionCompletada } from '$lib/motor/schema';
+
+export type SituacionProgreso =
+	| 'sinSesiones'
+	| 'conRacha'
+	| 'trasDolor'
+	| 'rachaPerdida'
+	| 'sinRachaAun';
+
+const CATORCE_DIAS_MS = 14 * 24 * 60 * 60 * 1000;
+
+export function situacionProgreso(
+	historial: readonly SesionCompletada[],
+	diasSemana: number,
+	ahora: number,
+): SituacionProgreso {
+	if (historial.length === 0) return 'sinSesiones';
+	if (calcularRacha([...historial], diasSemana, ahora) >= 1) return 'conRacha';
+	if (historial.some((s) => s.cancelada_por_dolor && ahora - s.fecha <= CATORCE_DIAS_MS)) {
+		return 'trasDolor';
+	}
+	if (calcularMejorRacha([...historial], diasSemana, ahora) >= 1) return 'rachaPerdida';
+	return 'sinRachaAun';
+}

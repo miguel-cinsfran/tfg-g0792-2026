@@ -8,6 +8,7 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
+	import TarjetaOpcion from '$lib/components/TarjetaOpcion.svelte';
 
 	const RUTA = '/onboarding/disclaimer';
 
@@ -73,21 +74,20 @@
 	</p>
 </Card>
 
-<div class="mt-4 flex items-start gap-2">
-	<input
-		type="checkbox"
-		id="cb-disclaimer"
-		bind:this={casilla}
-		bind:checked={acepto}
-		onchange={() => {
+<div class="mt-4">
+	<TarjetaOpcion
+		tipo="checkbox"
+		nombre="disclaimer"
+		valor="acepto"
+		etiqueta={M.onboarding.disclaimer.casillaLabel}
+		elegida={acepto}
+		idError={errorCasilla ? 'error-disclaimer' : undefined}
+		bind:entrada={casilla}
+		alCambiar={() => {
+			acepto = !acepto;
 			if (acepto) errorCasilla = false;
 		}}
-		aria-invalid={errorCasilla ? 'true' : undefined}
-		aria-describedby={errorCasilla ? 'error-disclaimer' : undefined}
 	/>
-	<label for="cb-disclaimer">
-		{M.onboarding.disclaimer.casillaLabel}
-	</label>
 </div>
 
 {#if errorCasilla}

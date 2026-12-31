@@ -16,7 +16,7 @@
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import { gestoDeId } from '$lib/figuras/gestos-kin';
 	import { siguienteGesto } from '$lib/kin/gestos';
-	import { tocaVozAmbiente } from '$lib/sonido/voces-kin';
+	import { tocaVozAmbiente, type EventoVozKin } from '$lib/sonido/voces-kin';
 	import { sonar } from '$lib/sonido/reproducir';
 	import FiguraEjercicio from './FiguraEjercicio.svelte';
 
@@ -36,6 +36,12 @@
 		fundido = false,
 		espera,
 		gestos: gestosEscena,
+		aLaVista = true,
+		voz = 'kin-inicio',
+		vocesPropias = {},
+		alEntrar,
+		pila = 0,
+		fundidoEntrada = false,
 	}: {
 		postura: 'pie' | 'sentado';
 		gestoInicial?: string;
@@ -50,6 +56,12 @@
 		fundido?: boolean;
 		espera?: string;
 		gestos?: readonly string[];
+		aLaVista?: boolean;
+		voz?: EventoVozKin;
+		vocesPropias?: Readonly<Partial<Record<string, EventoVozKin>>>;
+		alEntrar?: string;
+		pila?: number;
+		fundidoEntrada?: boolean;
 	} = $props();
 
 	let raiz = $state<HTMLDivElement>();
@@ -58,6 +70,8 @@
 	let ultimo: string | null = null;
 	let proximo: Id | null = null;
 	let finGesto: Id | null = null;
+	let entrando: Id | null = null;
+	let ignorarAviso = false;
 	let vezProcesada = 0;
 	let idEspera = $derived(espera ?? (postura === 'pie' ? KIN_DE_PIE_ID : KIN_REPOSO_ID));
 	let cuadroComun = $derived(cuadro ?? (postura === 'pie' ? CUADRO_PIE : CUADRO_SENTADO));
@@ -71,33 +85,37 @@
 
 	$effect(() => {
 		const tipo = gestoActual;
+		if (ignorarAviso) return;
 		if (alGesto) alGesto(tipo);
 	});
 
 	function cancelarTodo(): void {
 		if (proximo !== null) cancelar(proximo);
 		if (finGesto !== null) cancelar(finGesto);
+		if (entrando !== null) cancelar(entrando);
 		proximo = null;
 		finGesto = null;
+		entrando = null;
+		ignorarAviso = false;
 	}
 
-	function sonarGesto(): void {
+	function sonarGesto(id: string): void {
 		if (!conVoz) return;
 		const dialogo = document.querySelector('[aria-modal="true"]');
 		if (dialogo !== null && (raiz === undefined || !dialogo.contains(raiz))) return;
 		if (!tocaVozAmbiente(azar)) return;
-		sonar('kin-inicio');
+		sonar(vocesPropias[id] ?? voz);
 	}
 
 	function programar(gestos: readonly string[]): void {
-		if (!hayMovimiento() || document.hidden) return;
+		if (!aLaVista || !hayMovimiento() || document.hidden) return;
 		proximo = agendar(() => {
 			proximo = null;
 			const elegido = siguienteGesto(gestos, pendientes, ultimo, azar);
 			gestoId = elegido.gesto;
 			pendientes = elegido.pendientes;
 			ultimo = gestoId;
-			sonarGesto();
+			sonarGesto(gestoId);
 			const vueltas = POSICIONES_KIN[gestoId]!.gesto ?? 1;
 			finGesto = agendar(() => {
 				finGesto = null;
@@ -109,9 +127,11 @@
 
 	$effect(() => {
 		const listaGestos = gestosEscena ?? (postura === 'pie' ? GESTOS_PIE : GESTOS_SENTADO);
+		const entrada = alEntrar;
+		const visible = aLaVista;
 		const alCambiar = () => {
 			cancelarTodo();
-			if (document.hidden) gestoId = null;
+			if (document.hidden || !visible) gestoId = null;
 			else programar(listaGestos);
 		};
 		document.addEventListener('visibilitychange', alCambiar);
@@ -119,11 +139,26 @@
 		gestoId = null;
 		pendientes = [];
 		ultimo = null;
-		if (gestoInicial && hayMovimiento() && !document.hidden) {
+		if (visible && entrada && hayMovimiento() && !document.hidden) {
+			entrando = agendar(() => {
+				entrando = null;
+				ignorarAviso = true;
+				gestoId = entrada;
+				pendientes = listaGestos.filter((id) => id !== entrada);
+				ultimo = entrada;
+				const vueltas = POSICIONES_KIN[entrada]?.gesto ?? 1;
+				finGesto = agendar(() => {
+					finGesto = null;
+					ignorarAviso = false;
+					gestoId = null;
+					programar(listaGestos);
+				}, 1400 * vueltas);
+			}, 1000);
+		} else if (gestoInicial && visible && hayMovimiento() && !document.hidden) {
 			gestoId = gestoInicial;
 			pendientes = listaGestos.filter((id) => id !== gestoInicial);
 			ultimo = gestoInicial;
-			sonarGesto();
+			sonarGesto(gestoInicial);
 			const vueltas = POSICIONES_KIN[gestoInicial]?.gesto ?? 1;
 			finGesto = agendar(() => {
 				finGesto = null;
@@ -171,6 +206,7 @@
 		encuadrar
 		animada={gestoId !== null}
 		cuadroFijo={cuadroComun}
-		clase="w-full h-auto{fundido && gestoId === null ? ' figura-entra' : ''}"
+		{pila}
+		clase="w-full h-auto{fundido && gestoId === null ? ' figura-entra' : ''}{fundidoEntrada && gestoId === null && hayMovimiento() ? ' figura-entra sin-subida' : ''}"
 	/>
 </div>

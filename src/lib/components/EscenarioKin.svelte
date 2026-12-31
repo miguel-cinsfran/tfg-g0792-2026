@@ -16,15 +16,26 @@
 
 	const MITAD_DEMOSTRACION = 2200;
 	const DURACION_DEMOSTRACION = MITAD_DEMOSTRACION * 2;
+	const ANCHO_MINIMO = 98;
+	const CENTRO_KIN = 50;
+
+	function conAnchoMinimo(cuadro: string): string {
+		const [, y, ancho, alto] = cuadro.split(/\s+/).map(Number);
+		return ancho! >= ANCHO_MINIMO
+			? cuadro
+			: `${CENTRO_KIN - ANCHO_MINIMO / 2} ${y} ${ANCHO_MINIMO} ${alto}`;
+	}
 
 	let {
 		escena,
-		texto,
+		texto = escena.texto,
 	}: {
 		escena: EscenaKin;
-		texto: string;
+		texto?: string;
 	} = $props();
 
+	let contenedor = $state<HTMLDivElement>();
+	let aLaVista = $state(true);
 	let turno = $state(0);
 	let demostrando = $state(false);
 	let idDemostracion = $state('');
@@ -41,14 +52,14 @@
 		turno === 0 ? escena.saludo : escena.respuestas[turno - 1]?.movimiento ?? escena.saludo,
 	);
 	let textoVisible = $derived(turno === 0 ? texto : escena.respuestas[turno - 1]?.texto ?? texto);
-	let cuadro = $derived.by(() => cuadroRecortadoDe([
+	let cuadro = $derived.by(() => conAnchoMinimo(cuadroRecortadoDe([
 		POSICIONES_KIN[escena.espera]!,
 		...escena.gestos.map((g) => POSICIONES_KIN[g]!),
 		...escena.respuestas.flatMap((r) =>
 			r.movimiento.tipo === 'demostrar' && FIGURAS[r.movimiento.id]
 				? [FIGURAS[r.movimiento.id]!]
 				: []),
-	]));
+	])));
 
 	let clave = $derived(`${escena.clave}|${texto}`);
 	let claveAnterior: string | null = null;
@@ -68,6 +79,28 @@
 		precargar('kin-doble-toque-2');
 	});
 
+	$effect(() => {
+		const elemento = contenedor;
+		if (!elemento || typeof IntersectionObserver === 'undefined') return;
+		const observador = new IntersectionObserver((entradas) => {
+			aLaVista = (entradas[0]?.intersectionRatio ?? 0) >= 0.5;
+		}, { threshold: 0.5 });
+		observador.observe(elemento);
+		return () => observador.disconnect();
+	});
+
+	$effect(() => {
+		if (aLaVista) return;
+		if (temporizador !== null) clearTimeout(temporizador);
+		if (segundoMovimiento !== null) clearTimeout(segundoMovimiento);
+		if (fundidoTemporizador !== null) clearTimeout(fundidoTemporizador);
+		temporizador = null;
+		segundoMovimiento = null;
+		fundidoTemporizador = null;
+		demostrando = false;
+		fundidoKin = false;
+	});
+
 	function mostrarFundidoKin(): void {
 		fundidoKin = true;
 		if (fundidoTemporizador !== null) clearTimeout(fundidoTemporizador);
@@ -81,6 +114,7 @@
 		turno = (turno + 1) % (escena.respuestas.length + 1);
 		anunciarPolite(textoVisible);
 		ultimoAnuncio = Date.now();
+		if (!aLaVista) return;
 		sonar('kin-doble-toque-1');
 		if (demostrando || gestoEnCurso !== null || !hayMovimiento()) return;
 		if (movimiento.tipo === 'demostrar') {
@@ -119,6 +153,7 @@
 	});
 </script>
 
+<div bind:this={contenedor}>
 <Tarima>
 	<KinConGlobo
 		texto={textoVisible}
@@ -136,6 +171,7 @@
 					animada
 					encuadrar
 					cuadroFijo={cuadro}
+					pila={escena.pila}
 					clase="w-full h-auto figura-entra"
 				/>
 			{:else}
@@ -147,9 +183,16 @@
 					{cuadro}
 					{pedido}
 					fundido={fundidoKin}
+					{aLaVista}
+					voz={escena.voz}
+					vocesPropias={escena.vocesPropias}
+					alEntrar={escena.alEntrar}
+					pila={escena.pila}
+					fundidoEntrada={escena.alEntrar !== undefined}
 					decorativo
 				/>
 			{/if}
 		{/snippet}
 	</KinConGlobo>
 </Tarima>
+</div>

@@ -87,7 +87,7 @@ export const CATALOGO_SONIDOS: readonly EntradaSonido[] = [
 	{ clave: 'largada', nombre: NOMBRES.largada, familia: 'entrenamiento', motivo: 'Avisa que empieza el ejercicio.', encendidaPorDefecto: true },
 	{ clave: 'repeticion', nombre: NOMBRES.repeticion, familia: 'entrenamiento', motivo: 'Marca cada repetición para seguir el ritmo sin mirar.', encendidaPorDefecto: true },
 	{ clave: 'kin-inicio', nombre: kin.sonidos.nombres.inicio, familia: 'kin', motivo: 'Acompaña los movimientos de Kin mientras espera.', encendidaPorDefecto: true },
-	{ clave: 'kin-doble-toque', nombre: kin.sonidos.nombres.dobleToque, familia: 'kin', motivo: 'Acompaña los dos movimientos al tocar a Kin en Inicio.', encendidaPorDefecto: true },
+	{ clave: 'kin-doble-toque', nombre: kin.sonidos.nombres.dobleToque, familia: 'kin', motivo: 'Acompaña los dos movimientos al tocar a Kin.', encendidaPorDefecto: true },
 	{ clave: 'kin-descanso', nombre: kin.sonidos.nombres.descanso, familia: 'kin', motivo: 'Marca la mitad del descanso.', encendidaPorDefecto: true },
 	{ clave: 'kin-celebra-serie', nombre: kin.sonidos.nombres.celebraSerie, familia: 'kin', motivo: 'Festeja cada serie al entrar al descanso.', encendidaPorDefecto: true },
 	{ clave: 'kin-celebra-sesion', nombre: kin.sonidos.nombres.celebraSesion, familia: 'kin', motivo: 'Festeja la sesión completada.', encendidaPorDefecto: true },

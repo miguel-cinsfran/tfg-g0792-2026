@@ -34,6 +34,7 @@ const TEXTOS = {
 	saltarDescanso: 'Omitir descanso',
 	corregirCantidad: 'Corregir cantidad',
 	aceptarYContinuar: 'Aceptar y continuar',
+	casillaAvisoMedico: 'He leído y entiendo el aviso médico.',
 	dolorSinMarcar: 'Si no tienes dolor, continúa sin marcar ninguna zona.',
 	empezarAContar: 'Iniciar',
 	detenerCronometro: 'Detener',
@@ -189,7 +190,7 @@ for (let i = 0; i < 20; i++) {
 	}
 	if (titulo.includes('Antes de empezar') || titulo.includes('Aviso médico')) {
 		await pausa();
-		await page.check('#cb-disclaimer');
+		await page.getByRole('checkbox', { name: TEXTOS.casillaAvisoMedico, exact: true }).first().check({ force: true });
 		await clickBoton(TEXTOS.aceptarYContinuar);
 	} else if (titulo.includes('Tus datos')) {
 		await pausa();

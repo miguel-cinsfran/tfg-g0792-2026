@@ -473,6 +473,7 @@ describe('EscenarioKin', () => {
 		const fraseDos = 'Segunda frase de otra pantalla';
 		const escena: EscenaKin = {
 			clave: 'otra-pantalla',
+			texto: TEXTO,
 			espera: KIN_FESTEJO_ID,
 			gestos,
 			saludo: { tipo: 'gesto', id: saludo },
@@ -480,6 +481,8 @@ describe('EscenarioKin', () => {
 				{ texto: fraseUno, movimiento: { tipo: 'gesto', id: idDeGesto('pie', 'estirar') } },
 				{ texto: fraseDos, movimiento: { tipo: 'gesto', id: idDeGesto('pie', 'saludar') } },
 			],
+			voz: 'kin-inicio',
+			pila: 0,
 		};
 		instancia = mount(EscenarioKin, {
 			target: document.body,

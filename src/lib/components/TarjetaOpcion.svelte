@@ -21,6 +21,8 @@
 		etiqueta,
 		descripcion,
 		elegida,
+		idError,
+		entrada = $bindable<HTMLInputElement>(),
 		alCambiar
 	}: {
 		tipo: TipoEntrada;
@@ -29,6 +31,8 @@
 		etiqueta: string;
 		descripcion?: string;
 		elegida: boolean;
+		idError?: string;
+		entrada?: HTMLInputElement;
 		alCambiar: () => void;
 	} = $props();
 
@@ -46,12 +50,15 @@
 	     opciones y que el lector añada su posición en el grupo; desmarcar
 	     las demás lo hace el estado con checked, no el navegador. -->
 	<input
+		bind:this={entrada}
 		type={tipo}
 		class="sr-only"
 		name={tipo === 'radio' ? `${nombre}-${valor}` : nombre}
 		value={valor}
 		checked={elegida}
 		aria-labelledby={descripcion ? `${idEtiqueta} ${idDescripcion}` : idEtiqueta}
+		aria-invalid={idError !== undefined ? 'true' : undefined}
+		aria-describedby={idError}
 		onchange={alCambiar}
 	/>
 	<div class="flex-1 min-w-0" aria-hidden="true">

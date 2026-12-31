@@ -38,7 +38,7 @@ vi.mock('$app/paths', () => ({ resolve: (ruta: string) => ruta }));
 
 vi.mock('$lib/a11y/live-region', () => ({ anunciarAssertive: () => {} }));
 
-vi.mock('$lib/sonido/reproducir', () => ({ sonar: () => {} }));
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: () => {}, precargar: () => {} }));
 
 vi.mock('$lib/db/perfil', () => ({
 	obtenerPerfil: () => Promise.resolve(estadoMock.perfil)

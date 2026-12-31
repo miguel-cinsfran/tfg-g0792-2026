@@ -3,7 +3,6 @@
 import type { Gesto } from '$lib/figuras/gestos-kin';
 
 export const kin = {
-	prefijo: 'Kin: ',
 	gestos: {
 		anteojos: 'Kin se acomoda los lentes',
 		mirar: 'Kin levanta la mirada',
@@ -57,7 +56,7 @@ export const kin = {
 		cuandoSeOye: 'Cuándo se oye',
 		nombres: {
 			inicio: 'Mientras se mueve',
-			dobleToque: 'Al tocar a Kin en Inicio',
+			dobleToque: 'Al tocar a Kin',
 			descanso: 'A la mitad del descanso',
 			celebraSerie: 'Al terminar una serie',
 			celebraSesion: 'Al completar la sesión',

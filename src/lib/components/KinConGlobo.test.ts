@@ -68,7 +68,7 @@ describe('KinConGlobo', () => {
 		expect(figura.getAttribute('role')).toBeNull();
 		expect(figura.getAttribute('aria-label')).toBeNull();
 		expect(document.querySelector('button')).toBeNull();
-		expect(document.querySelector('.globo')?.textContent).toContain('Kin: Todavía no hay sesiones.');
+		expect(document.querySelector('.globo')?.textContent).toContain('Todavía no hay sesiones.');
 	});
 
 	it('con snippet pone lo recibido en lugar de Kin', () => {
@@ -80,15 +80,15 @@ describe('KinConGlobo', () => {
 		expect(document.querySelector('[data-figura]')).toBeNull();
 	});
 
-	it('el párrafo empieza con «Kin: » solo para el lector y el id queda en el texto sin ese comienzo', () => {
+	it('sin botón el párrafo lleva el id y un único nodo de texto, sin prefijo ni sr-only', () => {
 		montar({ id: 'consejos-descripcion' });
 		const parrafo = document.querySelector('.globo p')!;
-		expect(parrafo.textContent).toBe('Kin: Todavía no hay sesiones.');
-		expect(parrafo.querySelector('.sr-only')?.textContent).toBe('Kin: ');
-		expect(document.querySelector('#consejos-descripcion')?.textContent).toBe(
-			'Todavía no hay sesiones.',
-		);
-		expect(document.querySelector('#consejos-descripcion')?.tagName).toBe('SPAN');
+		expect(parrafo.id).toBe('consejos-descripcion');
+		expect(parrafo.childNodes).toHaveLength(1);
+		expect(parrafo.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+		expect(parrafo.firstChild?.textContent).toBe('Todavía no hay sesiones.');
+		expect(parrafo.querySelector('.sr-only')).toBeNull();
+		expect(document.getElementById('consejos-descripcion')).toBe(parrafo);
 	});
 
 	it('en modo botón encierra a Kin y al globo en un solo control sin párrafos', () => {

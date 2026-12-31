@@ -26,7 +26,8 @@ const estadoMock = vi.hoisted(() => ({
 	perfil: null as Perfil | null,
 	historial: [] as SesionCompletada[],
 	gotoMock: vi.fn(),
-	sonarMock: vi.fn()
+	sonarMock: vi.fn(),
+	anunciarPoliteMock: vi.fn()
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -53,7 +54,13 @@ vi.mock('$lib/db/consultas', () => ({
 }));
 
 vi.mock('$lib/sonido/reproducir', () => ({
-	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args)
+	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
+	precargar: vi.fn()
+}));
+
+vi.mock('$lib/a11y/live-region', () => ({
+	anunciarAssertive: vi.fn(),
+	anunciarPolite: (...args: unknown[]) => estadoMock.anunciarPoliteMock(...args)
 }));
 
 describe('Perfil - Tu plan', () => {
@@ -254,5 +261,58 @@ describe('Perfil - Tu plan', () => {
 		expect(texto()).not.toContain(
 			'Tu plan no incluye ejercicios de tirar porque requieren una barra o un anclaje.'
 		);
+	});
+});
+
+describe('Perfil: Kin repasa la ficha', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		popularCatalogo(catalogoRaw);
+		estadoMock.perfil = perfilBase();
+		estadoMock.anunciarPoliteMock.mockClear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	function kin(): HTMLButtonElement {
+		return document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]')!;
+	}
+
+	it('el orden es título, Configuración, Kin y el plan', () => {
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+		const paradas = [...document.body.querySelectorAll('h1, button')];
+		expect(paradas[0]?.tagName).toBe('H1');
+		expect(paradas[1]?.getAttribute('aria-label')).toBe('Configuración');
+		expect(paradas[2]).toBe(kin());
+		expect(document.body.querySelector('h2')?.textContent?.trim()).toBe('Tu plan');
+	});
+
+	it('cada toque dice otra frase hasta volver a la primera', () => {
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+		const frases = [
+			'Con esta ficha armo tus sesiones, así que la leo enterita.',
+			'¿Cambió algo? Toca Configuración y lo corregimos, que yo tomo nota.',
+			'¡Bueno! Ya casi me la sé de memoria.',
+			'¡A ver, a ver! Estoy repasando tus datos, que no se me escape nada.',
+		];
+		for (const [i, frase] of frases.entries()) {
+			kin().click();
+			flushSync();
+			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(frase);
+		}
+	});
+
+	it('sin perfil no hay escenario de Kin', () => {
+		estadoMock.perfil = null;
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+		expect(document.querySelector('[aria-label^="Kin: "]')).toBeNull();
 	});
 });

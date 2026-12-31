@@ -100,13 +100,6 @@
 		return alturas.length === 0 ? null : Math.max(...alturas);
 	}
 
-	function recortarAlSuelo(cuadro: string, piso: number | null): string {
-		if (piso === null) return cuadro;
-		const [x, y, ancho, alto] = cuadro.split(/\s+/).map(Number);
-		const abajo = y! + alto!;
-		return abajo > piso ? `${x} ${y} ${ancho} ${piso - y!}` : cuadro;
-	}
-
 	function esSuelo(e: Entorno, piso: number | null): boolean {
 		return piso !== null
 			&& e.tipo === 'linea'
@@ -173,6 +166,7 @@
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import CuerpoPersonaje from './CuerpoPersonaje.svelte';
 	import EfectosGolpe from './EfectosGolpe.svelte';
+	import PilaBaldosas, { recortarAlPiso } from './PilaBaldosas.svelte';
 
 	let {
 		id,
@@ -185,6 +179,7 @@
 		encuadrar = false,
 		cuadroFijo,
 		segundoLado = false,
+		pila = 0,
 	}: {
 		id: string;
 		tamano?: string;
@@ -196,6 +191,7 @@
 		encuadrar?: boolean;
 		cuadroFijo?: string;
 		segundoLado?: boolean;
+		pila?: number;
 	} = $props();
 
 	let figura = $derived(FIGURAS[id] ?? POSICIONES_KIN[id]);
@@ -228,7 +224,7 @@
 
 	// Cuadro justo alrededor del cuerpo: la tarima no regala aire al dibujo.
 	let cuadroRecortado = $derived(figura ? cuadroRecortadoDe([figura]) : cuadro);
-	let cuadroVisto = $derived(encuadrar ? recortarAlSuelo(cuadroFijo ?? cuadroRecortado, sobreTarima ? pisoFigura : null) : cuadro);
+	let cuadroVisto = $derived(encuadrar ? recortarAlPiso(cuadroFijo ?? cuadroRecortado, sobreTarima || pila > 0 ? pisoFigura : null, pila) : cuadro);
 
 	function trazoEntorno(e: Entorno, z: Esqueleto, cuerda: number): string {
 		switch (e.tipo) {
@@ -361,6 +357,9 @@
 				/>
 			{/if}
 		{/each}
+		{#if pila > 0}
+			<PilaBaldosas {pila} piso={pisoFigura ?? 91} />
+		{/if}
 		<CuerpoPersonaje {z} {figura} {movimiento} {nivel} transform={transformCuerpo} />
 		{#if pasoRitmo}
 			<EfectosGolpe marco={pasoRitmo} centro={centroRitmo} />

@@ -226,7 +226,7 @@ export const M = {
 		proximaSesionTitulo: 'Tu próxima sesión',
 		proximaSesionResumen: (tipo: string, ejercicios: number, minutos: number) =>
 			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, unos ${formatearTiempo(minutos * 60)}`,
-		nombreBotonKin: (texto: string) => `${kin.prefijo}${texto}`,
+		nombreBotonKin: (texto: string) => `Kin: ${texto}`,
 		patronesSinPool: (patrones: string) =>
 			`Hoy no hay ejercicios de ${patrones} compatibles con tus zonas con dolor.`,
 		progresoTitulo: 'Progreso',

@@ -23,6 +23,7 @@ import {
 const estadoMock = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
 	anunciarAssertiveMock: vi.fn(),
+	anunciarPoliteMock: vi.fn(),
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -35,6 +36,7 @@ vi.mock('$app/paths', () => ({
 
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarAssertive: (...args: unknown[]) => estadoMock.anunciarAssertiveMock(...args),
+	anunciarPolite: (...args: unknown[]) => estadoMock.anunciarPoliteMock(...args),
 }));
 
 const ejercicioCatalogo = (catalogoRaw as { ejercicios: { id: string }[] }).ejercicios;
@@ -86,7 +88,7 @@ describe('Pagina de la biblioteca', () => {
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
-		const botones = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button'));
+		const botones = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[id^="ej-"]'));
 		expect(botones.length).toBe(ejercicioCatalogo.length);
 
 		const ids = botones.map((b) => b.id);
@@ -96,6 +98,17 @@ describe('Pagina de la biblioteca', () => {
 			expect(boton, `boton para ${ej.id}`).not.toBeNull();
 			expect(boton?.tagName).toBe('BUTTON');
 		}
+	});
+
+	it('la única parada añadida tras el título es el botón de Kin', () => {
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		const paradas = [...document.body.querySelectorAll('h1, button')];
+		expect(paradas[0]?.tagName).toBe('H1');
+		expect(paradas[1]?.getAttribute('aria-label')).toMatch(/^Kin: /);
+		expect(document.body.querySelectorAll('[aria-label^="Kin: "]')).toHaveLength(1);
+		expect(paradas[2]).toBe(document.getElementById(`ej-${primerEjercicio.id}`));
 	});
 
 	it('clic en una fila registra el origen y navega al detalle', () => {
@@ -391,5 +404,69 @@ describe('Biblioteca: relación del ejercicio con la persona', () => {
 		expect(fila('ej-003-push-h-flexion-rodillas').getAttribute('aria-label')).toBe(
 			'Flexión de rodillas, más adelante, nivel principiante',
 		);
+	});
+});
+
+describe('Biblioteca: las frases de Kin al tocarlo', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(async () => {
+		document.body.innerHTML = '';
+		popularCatalogo(catalogoRaw);
+		await Promise.all(db.tables.map((t) => t.clear()));
+		estadoMock.anunciarPoliteMock.mockClear();
+	});
+
+	afterEach(async () => {
+		if (instancia) unmount(instancia);
+		await Promise.all(db.tables.map((t) => t.clear()));
+	});
+
+	it('dice en qué variante está la persona en cada movimiento y vuelve a la primera', async () => {
+		await guardarPerfil(perfilBase({
+			variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
+		}));
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+		const kin = document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]')!;
+		await vi.waitFor(() => {
+			expect(document.querySelectorAll('.reserva').length).toBeGreaterThan(1);
+		});
+
+		kin.click();
+		flushSync();
+		expect(kin.getAttribute('aria-label')).toBe(
+			'Kin: Empujar hacia delante: vamos por Flexión de rodillas.',
+		);
+		expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(
+			'Empujar hacia delante: vamos por Flexión de rodillas.',
+		);
+		let vioAbdomen = false;
+		for (let i = 0; i < 7; i += 1) {
+			kin.click();
+			flushSync();
+			const frase = kin.getAttribute('aria-label') ?? '';
+			expect(frase).toMatch(/^Kin: .+: vamos por /);
+			if (frase.includes('Abdomen: vamos por Plancha abdominal y Plancha lateral de rodillas.')) {
+				vioAbdomen = true;
+			}
+		}
+		expect(vioAbdomen).toBe(true);
+		kin.click();
+		flushSync();
+		expect(kin.getAttribute('aria-label')).toBe(
+			'Kin: Yo voy calentando con la cuerda. ¡Elige un ejercicio y te muestro cómo se hace!',
+		);
+	});
+
+	it('sin perfil dice solo la primera frase', () => {
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+		const kin = document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]')!;
+		const frase = 'Yo voy calentando con la cuerda. ¡Elige un ejercicio y te muestro cómo se hace!';
+		expect(kin.getAttribute('aria-label')).toBe(`Kin: ${frase}`);
+		kin.click();
+		flushSync();
+		expect(kin.getAttribute('aria-label')).toBe(`Kin: ${frase}`);
 	});
 });

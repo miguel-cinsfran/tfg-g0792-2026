@@ -140,7 +140,7 @@ describe('Índice de ayuda', () => {
 			e.getAttribute('aria-hidden') === 'true'
 		);
 		expect(imagen).toBeTruthy();
-		const globo = [...document.body.querySelectorAll('p')].find((p) => p.textContent?.trim() === `Kin: ${M.ayuda.globo}`);
+		const globo = [...document.body.querySelectorAll('p')].find((p) => p.textContent?.trim() === M.ayuda.globo);
 		expect(globo).toBeTruthy();
 		const tarima = document.body.querySelector('header')?.nextElementSibling;
 		expect(tarima?.contains(imagen as Node)).toBe(true);

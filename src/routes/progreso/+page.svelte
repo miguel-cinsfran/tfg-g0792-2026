@@ -14,6 +14,8 @@
 		limpiarOrigenDetalle,
 	} from '$lib/a11y/origen-detalle.svelte';
 	import { calcularRacha, calcularMejorRacha } from '$lib/motor/racha';
+	import { situacionProgreso } from '$lib/kin/situacion-progreso';
+	import { escenaDeProgreso } from '$lib/kin/escenas-de-pestanas';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { M } from '$lib/mensajes/ui';
 	import { idDeGesto } from '$lib/figuras/gestos-kin';
@@ -27,8 +29,7 @@
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
-	import KinConGlobo from '$lib/components/KinConGlobo.svelte';
-	import Tarima from '$lib/components/Tarima.svelte';
+	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
 
 	// Valor de datos del evento de dolor; la etiqueta visible vive en M.
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
@@ -96,12 +97,19 @@
 	let totalCompletadas = $derived(
 		historial ? historial.filter((s) => !s.cancelada_por_dolor).length : 0,
 	);
+	let ahora = $derived(Date.now());
 	let racha = $derived(
-		perfil && historial ? calcularRacha(historial, perfil.dias_semana, Date.now()) : 0,
+		perfil && historial ? calcularRacha(historial, perfil.dias_semana, ahora) : 0,
 	);
 	let mejorRacha = $derived(
-		perfil && historial ? calcularMejorRacha(historial, perfil.dias_semana, Date.now()) : 0,
+		perfil && historial ? calcularMejorRacha(historial, perfil.dias_semana, ahora) : 0,
 	);
+	let escenaKin = $derived(perfil && historial
+		? escenaDeProgreso(
+			situacionProgreso(historial, perfil.dias_semana, ahora),
+			{ racha, mejorRacha },
+		)
+		: null);
 
 	function nombreDe(ejercicio_id: string): string {
 		return obtenerEjercicio(ejercicio_id)?.nombre ?? M.progreso.ejercicioNoDisponible;
@@ -123,11 +131,11 @@
 {#if errorLectura !== null || perfil === undefined || historial === undefined || eventosDolor === undefined}
 	<EstadoLectura error={errorLectura} cargando={M.progreso.cargando} />
 {:else}
+	{#if escenaKin}
+		<EscenarioKin escena={escenaKin} />
+	{/if}
 	<div class="space-y-4">
 		{#if historial.length === 0}
-			<Tarima>
-				<KinConGlobo texto={M.progreso.sinSesiones} />
-			</Tarima>
 			<Boton variante="primario" tamano="grande" onclick={() => goto(resolve('/sesion'))}>{M.progreso.botonIniciarPrimeraSesion}</Boton>
 		{:else}
 			<Card>

@@ -24,6 +24,8 @@
 	import type { EjercicioValidado } from '$lib/catalogo/schema';
 	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
+	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
+	import { escenaDeEjercicios } from '$lib/kin/escenas-de-pestanas';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Candado from '$lib/components/iconos/Candado.svelte';
 
@@ -120,6 +122,10 @@
 		};
 	}
 
+	let escenaKin = $derived(
+		escenaDeEjercicios(perfil, [...bloqueos.values()], [...catalogo]),
+	);
+
 	const grupos = PATRONES
 		.map((patron: Patron) => ({
 			patron,
@@ -139,6 +145,7 @@
 {#if errorLectura !== null}
 	<EstadoLectura error={errorLectura} />
 {:else}
+	<EscenarioKin escena={escenaKin} />
 {#each grupos as grupo (grupo.patron)}
 	<section aria-labelledby="patron-{grupo.patron}">
 		<div class="mt-6">

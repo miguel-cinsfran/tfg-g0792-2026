@@ -454,4 +454,27 @@ describe('el segundo lado con las animaciones encendidas', () => {
 		expect(segundo.cabeza[0]).toBeCloseTo(2 * centro - primero.cabeza[0]!, 1);
 		expect(segundo.lentes).toBeGreaterThan(0);
 	});
+
+	it('en la plancha lateral, en el segundo lado y en el golpe del ritmo el espejo se mantiene', async () => {
+		compas.visible = { ceroMs: 0, golpes: partituraDeRitmo(4, 2) };
+		instancia = mount(FiguraEjercicio, {
+			target: document.body,
+			props: {
+				id: 'ej-075-core-plancha-lateral',
+				panel: true,
+				segundoLado: true,
+				ritmo: 'ritmo',
+			},
+		});
+		flushSync();
+		await vi.advanceTimersByTimeAsync(2000);
+		flushSync();
+		const svg = document.querySelector('svg') as SVGElement;
+		expect(svg.querySelector('.ritmo-onda')).not.toBeNull();
+		const [vx, , ancho] = (svg.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
+		const espejo = `translate(${2 * vx! + ancho!} 0) scale(-1 1)`;
+		const transform = svg.querySelector(':scope > g')?.getAttribute('transform') ?? '';
+		expect(transform.startsWith(espejo)).toBe(true);
+		expect(transform.slice(espejo.length)).toMatch(/scale\(1\.0400 0\.9600\)/);
+	});
 });

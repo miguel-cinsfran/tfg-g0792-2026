@@ -70,6 +70,8 @@ describe('Pagina de disclaimer', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		estadoMock.obtenerMock.mockReset();
+		estadoMock.actualizarMock.mockReset();
+		estadoMock.gotoMock.mockReset();
 		estadoMock.anunciarAssertiveMock.mockReset();
 		estadoMock.anunciarPoliteMock.mockReset();
 		estadoMock.obtenerMock.mockReturnValue({
@@ -116,7 +118,94 @@ describe('Pagina de disclaimer', () => {
 
 		const parrafo = document.body.querySelector('#error-disclaimer');
 		expect(parrafo?.textContent).toBe('Marca la casilla para continuar.');
-		expect(document.getElementById('cb-disclaimer')).toBe(document.activeElement);
+		const casilla = document.body.querySelector('input[type="checkbox"]') as HTMLInputElement;
+		expect(casilla).toBe(document.activeElement);
+		expect(casilla.getAttribute('aria-invalid')).toBe('true');
+		expect(casilla.getAttribute('aria-describedby')).toBe('error-disclaimer');
+		expect(parrafo?.className).toContain('text-error');
+		expect(casilla.closest('label')?.className).toContain('bg-surface-alt');
+	});
+
+	it('la casilla es una tarjeta de opción con el mismo texto y una sola parada', () => {
+		instancia = mount(PaginaDisclaimer, { target: document.body });
+		flushSync();
+
+		const casillas = [...document.body.querySelectorAll('input[type="checkbox"]')];
+		expect(casillas).toHaveLength(1);
+		const casilla = casillas[0] as HTMLInputElement;
+		expect(casilla.classList.contains('sr-only')).toBe(true);
+		const tarjeta = casilla.closest('label') as HTMLLabelElement;
+		expect(tarjeta).not.toBeNull();
+		expect(tarjeta.className).toContain('min-h-12');
+		expect(tarjeta.querySelector('svg')).not.toBeNull();
+
+		const ids = casilla.getAttribute('aria-labelledby')?.split(' ');
+		expect(ids?.length).toBeGreaterThan(0);
+		expect(document.getElementById(ids![0]!)?.textContent).toBe(M.onboarding.disclaimer.casillaLabel);
+		expect(document.querySelector('fieldset')).toBeNull();
+	});
+
+	it('al marcar la casilla después del error desaparecen el texto y los atributos de invalidez', () => {
+		instancia = mount(PaginaDisclaimer, { target: document.body });
+		flushSync();
+
+		const botonAceptar = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === 'Aceptar y continuar'
+		);
+		botonAceptar?.click();
+		flushSync();
+
+		const casilla = document.body.querySelector('input[type="checkbox"]') as HTMLInputElement;
+		expect(casilla.getAttribute('aria-invalid')).toBe('true');
+		expect(document.body.querySelector('#error-disclaimer')).not.toBeNull();
+
+		casilla.click();
+		flushSync();
+
+		expect(casilla.checked).toBe(true);
+		expect(document.body.querySelector('#error-disclaimer')).toBeNull();
+		expect(casilla.hasAttribute('aria-invalid')).toBe(false);
+		expect(casilla.hasAttribute('aria-describedby')).toBe(false);
+		expect(estadoMock.actualizarMock).not.toHaveBeenCalled();
+		botonAceptar?.click();
+		flushSync();
+		expect(estadoMock.actualizarMock).toHaveBeenCalledWith({
+			disclaimer_aceptado: true,
+			fecha_aceptacion_disclaimer: expect.any(Number)
+		});
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/siguiente');
+	});
+
+	it('al marcar y desmarcar la casilla, aceptar muestra el error sin guardar ni navegar', () => {
+		instancia = mount(PaginaDisclaimer, { target: document.body });
+		flushSync();
+
+		const casilla = document.body.querySelector('input[type="checkbox"]') as HTMLInputElement;
+		const botonAceptar = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === 'Aceptar y continuar'
+		);
+		casilla.click();
+		flushSync();
+		expect(casilla.checked).toBe(true);
+
+		casilla.click();
+		flushSync();
+		expect(casilla.checked).toBe(false);
+
+		botonAceptar?.click();
+		flushSync();
+
+		expect(document.body.querySelector('#error-disclaimer')?.textContent).toBe(
+			'Marca la casilla para continuar.'
+		);
+		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
+			'Marca la casilla para continuar.'
+		);
+		expect(casilla.getAttribute('aria-invalid')).toBe('true');
+		expect(casilla.getAttribute('aria-describedby')).toBe('error-disclaimer');
+		expect(casilla.checked).toBe(false);
+		expect(estadoMock.actualizarMock).not.toHaveBeenCalled();
+		expect(estadoMock.gotoMock).not.toHaveBeenCalled();
 	});
 
 	it('muestra el aviso de técnica dentro de la tarjeta del aviso, entre avisoCuerpo y noEntrenesTitulo', () => {
@@ -211,7 +300,7 @@ describe('Pagina de disclaimer', () => {
 		instancia = mount(PaginaDisclaimer, { target: document.body });
 		flushSync();
 
-		const casilla = document.getElementById('cb-disclaimer') as HTMLInputElement;
+		const casilla = document.body.querySelector('input[type="checkbox"]') as HTMLInputElement;
 		const botonRecuperar = [...document.body.querySelectorAll('button')].find(
 			(b) => b.textContent?.trim() === 'Recuperar tu copia de seguridad'
 		);
