@@ -15,38 +15,40 @@ describe('MarcasSemana', () => {
 		document.body.innerHTML = '';
 	});
 
-	function marcas(): HTMLElement[] {
-		return [...document.body.querySelectorAll<HTMLElement>('span.rounded-lg')];
+	function barras(): HTMLElement[] {
+		return [...document.body.querySelectorAll<HTMLElement>('div[aria-hidden="true"] > span')];
 	}
 
-	it('con 1 de 2 dibuja dos lugares, uno lleno con tilde y otro sin relleno', () => {
-		instancia = mount(MarcasSemana, { target: document.body, props: { hechas: 1, meta: 2 } });
+	it('con 1 de 3 dibuja tres barras anchas, una llena y ninguna tilde', () => {
+		instancia = mount(MarcasSemana, { target: document.body, props: { hechas: 1, meta: 3 } });
 		flushSync();
 
-		const circulos = marcas();
-		expect(circulos).toHaveLength(2);
-		expect(circulos[0]!.className).toContain('bg-logro');
-		expect(circulos[0]!.className).toContain('border-logro-borde');
-		expect(circulos[0]!.querySelectorAll('svg path')).toHaveLength(1);
-		expect(circulos[1]!.className).not.toContain('bg-logro');
-		expect(circulos[1]!.className).toContain('border-border-strong');
-		expect(circulos[1]!.querySelector('svg')).toBeNull();
+		const marcas = barras();
+		expect(marcas).toHaveLength(3);
+		expect(marcas.map((m) => m.className.includes('bg-logro'))).toEqual([true, false, false]);
+		expect(marcas[0]!.className).toContain('border-logro-borde');
+		expect(marcas[0]!.className).toContain('flex-1');
+		expect(marcas[0]!.className).toContain('rounded-full');
+		expect(marcas[0]!.className).not.toContain('rounded-lg');
+		expect(marcas[1]!.className).not.toContain('bg-logro');
+		expect(marcas[1]!.className).toContain('border-border-strong');
+		expect(document.body.querySelector('svg')).toBeNull();
 	});
 
-	it('con más días hechos que los del plan llena todos y no dibuja ninguno de más', () => {
+	it('con más días hechos que los del plan llena todas y no dibuja ninguna de más', () => {
 		instancia = mount(MarcasSemana, { target: document.body, props: { hechas: 3, meta: 2 } });
 		flushSync();
 
-		const circulos = marcas();
-		expect(circulos).toHaveLength(2);
-		expect(circulos.every((c) => c.className.includes('bg-logro'))).toBe(true);
-		expect(circulos.every((c) => c.querySelector('svg path') !== null)).toBe(true);
+		const marcas = barras();
+		expect(marcas).toHaveLength(2);
+		expect(marcas.every((m) => m.className.includes('bg-logro'))).toBe(true);
+		expect(document.body.querySelector('svg')).toBeNull();
 	});
 
 	it('el conjunto es decorativo y el lector no lo recorre', () => {
 		instancia = mount(MarcasSemana, { target: document.body, props: { hechas: 1, meta: 2 } });
 		flushSync();
 
-		expect(document.body.querySelector('[aria-hidden="true"]')?.contains(marcas()[0]!)).toBe(true);
+		expect(document.body.querySelector('[aria-hidden="true"]')?.contains(barras()[0]!)).toBe(true);
 	});
 });

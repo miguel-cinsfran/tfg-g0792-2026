@@ -5,16 +5,18 @@
 
 	let {
 		punta,
+		altura = null,
 		children,
 	}: {
 		punta: Punta;
+		altura?: number | null;
 		children: Snippet;
 	} = $props();
 </script>
 
 <div class="globo" class:arriba={punta === 'arriba'} class:abajo={punta === 'abajo'}>
 	{@render children()}
-	<span class="cola" aria-hidden="true"></span>
+	<span class="cola" aria-hidden="true" style:top={altura !== null && punta === 'izquierda' ? `${altura - 7}px` : undefined}></span>
 </div>
 
 <style>

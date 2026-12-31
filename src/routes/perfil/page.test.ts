@@ -380,7 +380,8 @@ describe('Perfil: Kin repasa la ficha', () => {
 		flushSync();
 		const paradas = [...document.body.querySelectorAll('h1, button')];
 		expect(paradas[0]?.tagName).toBe('H1');
-		expect(paradas[1]?.getAttribute('aria-label')).toBe('Configuración');
+		expect(paradas[1]?.getAttribute('aria-label')).toBeNull();
+		expect(paradas[1]?.textContent?.trim()).toBe('Configuración');
 		expect(paradas[2]).toBe(kin());
 		expect(kin().getAttribute('aria-label')).toContain('Ana');
 		expect(document.querySelector('.globo')?.textContent).toContain('Ana');

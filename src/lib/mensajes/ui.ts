@@ -209,7 +209,7 @@ export const M = {
 	progreso: {
 		titulo: 'Progreso',
 		cargando: 'Cargando…',
-		semanaTitulo: 'Esta semana', diasEntrenados, semanaCompleta: 'Semana completa.',
+		semanaTitulo: 'Esta semana', diasEntrenados, semanaCompleta: 'Semana completa.', diasDeMeta: (hechas: number, meta: number) => hechas > meta ? 'días' : meta === 1 ? 'de 1 día' : `de ${meta} días`,
 		faltanDias: (n: number) => `${n === 1 ? 'Falta 1 día' : `Faltan ${n} días`} para completar la semana.`,
 		semanaPerdida: 'Esta semana ya no se completa. El lunes empieza otra.',
 		rachaTitulo: 'Racha', diaRepetido: 'Dos sesiones en el mismo día cuentan como un solo día.',
@@ -273,7 +273,7 @@ export const M = {
 		botonLoDecidoMasTarde: 'Más tarde',
 		atencionTitulo: 'Atención',
 		atencionTexto: 'Si el dolor continúa, consulta a un médico antes de volver a entrenar.',
-		proximaSesionTitulo: 'Tu próxima sesión',
+		proximaSesionTitulo: 'Tu próxima sesión', minutos: (n: number) => n === 1 ? 'minuto' : 'minutos', ejercicios: (n: number) => n === 1 ? 'ejercicio' : 'ejercicios',
 		proximaSesionResumen: (tipo: string, ejercicios: number, minutos: number) =>
 			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, unos ${formatearTiempo(minutos * 60)}`,
 		nombreBotonKin: (texto: string) => `Kin: ${texto}`,

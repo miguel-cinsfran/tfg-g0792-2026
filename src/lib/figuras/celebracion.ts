@@ -22,7 +22,7 @@ const ESTALLIDOS = [450, LLEGADA_MS, LLEGADA_MS + SALTITO_MS] as const;
 const DURACION_ESTALLIDO = 600;
 
 const ESCALA_INICIAL = 0.0078;
-const ESCALA_FINAL = 0.0233;
+const ESCALA_FINAL = 0.0198;
 const CABEZA_INICIAL = 0.415;
 const CABEZA_FINAL = 0.44;
 const SALTITO_ALTURA = 0.025;
@@ -93,7 +93,7 @@ function estallidosDe(t: number, cabeza: Punto, radioCabeza: number, base: numbe
 				anchoBorde: 10,
 				anchoRelleno: 7,
 			},
-			opacidad: 1 - paso,
+			opacidad: Math.min(1, 2 * (1 - paso)),
 		});
 	}
 	return estallidos;

@@ -146,10 +146,10 @@
 		<button
 			type="button"
 			onclick={() => goto(resolve('/config'))}
-			aria-label={M.perfil.resumen.botonConfiguracion}
-			class="min-h-12 min-w-12 flex items-center justify-center rounded-lg bg-surface-alt border border-border-strong text-text-primary transition-colors active:brightness-90 hover:text-acento active:text-acento hover:border-acento focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 focus-visible:ring-offset-surface touch-manipulation"
+			class="min-h-12 px-4 flex items-center justify-center gap-2 font-medium rounded-lg bg-surface-alt border border-border-strong text-text-primary transition-colors active:brightness-90 hover:text-acento active:text-acento hover:border-acento focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 focus-visible:ring-offset-surface touch-manipulation"
 		>
 			<Engranaje />
+			{M.perfil.resumen.botonConfiguracion}
 		</button>
 	{/if}
 </header>

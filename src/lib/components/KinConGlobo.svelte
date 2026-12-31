@@ -30,6 +30,7 @@
 	let figura = $state<HTMLDivElement>();
 	let burbuja = $state<HTMLDivElement>();
 	let apilado = $state(false);
+	let alturaCola = $state<number | null>(null);
 
 	function alGesto(tipo: Gesto | null): void {
 		if (tipo === null || preferenciaAnunciosGestos() !== 'todos') return;
@@ -43,6 +44,11 @@
 		if (!kinActual || !globoActual || typeof ResizeObserver === 'undefined') return;
 		const medir = () => {
 			apilado = globoActual.getBoundingClientRect().bottom <= kinActual.getBoundingClientRect().top + 2;
+			const cabeza = kinActual.querySelector('circle.cab')?.getBoundingClientRect();
+			const globo = globoActual.getBoundingClientRect();
+			alturaCola = cabeza
+				? Math.min(globo.height - 24, Math.max(24, cabeza.top + cabeza.height / 2 - globo.top))
+				: null;
 		};
 		const observador = new ResizeObserver(medir);
 		observador.observe(kinActual);
@@ -61,7 +67,7 @@
 		{/if}
 	</div>
 	<div class="burbuja" aria-hidden={boton ? 'true' : undefined} bind:this={burbuja}>
-		<GloboKin punta={apilado ? 'abajo' : 'izquierda'}>
+		<GloboKin punta={apilado ? 'abajo' : 'izquierda'} altura={alturaCola}>
 			{#if boton}
 				{#key textoVez}
 					<span

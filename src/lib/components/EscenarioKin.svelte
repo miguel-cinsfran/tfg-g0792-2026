@@ -53,9 +53,11 @@
 	let {
 		escena,
 		texto = escena.texto,
+		activa = false,
 	}: {
 		escena: EscenaKin;
 		texto?: string;
+		activa?: boolean;
 	} = $props();
 
 	let contenedor = $state<HTMLDivElement>();
@@ -238,7 +240,7 @@
 </script>
 
 <div bind:this={contenedor} data-toques-seguidos>
-<Tarima>
+<Tarima {activa}>
 	<KinConGlobo
 		texto={textoVisible}
 		boton

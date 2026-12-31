@@ -147,7 +147,7 @@ describe('Progreso - historial como filas', () => {
 		await vi.waitFor(() => expect(texto()).toContain('Lunes 15 de diciembre de 2025'));
 		expect([...document.body.querySelectorAll('h2')].map((h) => h.textContent?.trim()))
 			.toEqual(['Esta semana', 'Racha', 'Historial de sesiones']);
-		expect(texto()).toContain('Días entrenados: 0 de 3.');
+		expect(nodosDelLector(tarjeta(M.progreso.semanaTitulo))).toContain('Días entrenados: 0 de 3.');
 		expect(texto()).toContain('Faltan 3 días para completar la semana.');
 		expect(texto()).toContain('0 semanas');
 		expect(texto()).toContain('Sesiones completadas: 1');
@@ -197,10 +197,10 @@ describe('Progreso - la semana en curso, la racha y el historial', () => {
 			'Esta semana', 'Días entrenados: 1 de 2.', 'Falta 1 día para completar la semana.',
 			'Dos sesiones en el mismo día cuentan como un solo día.',
 		]);
-		const marcas = [...tarjeta(M.progreso.semanaTitulo).querySelectorAll('span.rounded-lg')];
+		const marcas = [...tarjeta(M.progreso.semanaTitulo).querySelectorAll<HTMLElement>('div[aria-hidden="true"] > span')];
 		expect(marcas).toHaveLength(2);
-		expect([marcas[0]!.querySelector('svg path'), marcas[1]!.querySelector('svg')].map(Boolean))
-			.toEqual([true, false]);
+		expect(marcas.map((m) => m.className.includes('bg-logro'))).toEqual([true, false]);
+		expect(tarjeta(M.progreso.semanaTitulo).querySelector('svg')).toBeNull();
 		const filas = [...document.body.querySelectorAll('ul.grupo-filas > li > button.fila-configuracion')];
 		expect(filas.map((f) => f.querySelector('span.block')?.textContent?.trim()))
 			.toEqual(['Martes 22 de diciembre, 09:00', 'Martes 22 de diciembre, 21:45']);
@@ -208,6 +208,51 @@ describe('Progreso - la semana en curso, la racha y el historial', () => {
 		expect(encabezados()).toEqual([
 			'Progreso', 'Esta semana', 'Racha', 'Historial de sesiones', 'Esta semana, 1 de 2 días',
 		]);
+	});
+
+	function cifrasDeLaSemana(): string[] {
+		const p = tarjeta(M.progreso.semanaTitulo).querySelector<HTMLElement>('p[aria-hidden="true"]');
+		return [...(p?.querySelectorAll('span') ?? [])].map((s) => s.textContent?.trim() ?? '');
+	}
+
+	it('con 1 de 3 muestra la cifra grande y la frase del lector una sola vez', async () => {
+		estadoMock.perfil = perfilBase({ dias_semana: 3 });
+		estadoMock.historial = [sesion(MARTES_22, [])];
+		await montar();
+		const frase = M.progreso.diasEntrenados(1, 3);
+		const delLector = nodosDelLector(tarjeta(M.progreso.semanaTitulo)).map((n) => n.trim());
+		expect(delLector.filter((n) => n === frase)).toHaveLength(1);
+		expect(tarjeta(M.progreso.semanaTitulo).querySelector('p[aria-hidden="true"]')?.textContent).not.toContain(frase);
+		expect(cifrasDeLaSemana()).toEqual(['1', 'de 3 días']);
+	});
+
+	it('con 0 de 1 muestra la cifra grande y dice de 1 día', async () => {
+		estadoMock.perfil = perfilBase({ dias_semana: 1 });
+		estadoMock.historial = [sesion(new Date(2026, 11, 15, 12).getTime(), [])];
+		await montar();
+		const frase = M.progreso.diasEntrenados(0, 1);
+		const delLector = nodosDelLector(tarjeta(M.progreso.semanaTitulo)).map((n) => n.trim());
+		expect(delLector.filter((n) => n === frase)).toHaveLength(1);
+		expect(cifrasDeLaSemana()).toEqual(['0', 'de 1 día']);
+	});
+
+	it('con la meta justa sigue diciendo de cuántos días', () => {
+		expect(M.progreso.diasDeMeta(3, 3)).toBe('de 3 días');
+	});
+
+	it('con 4 días y meta 3 la cifra va seguida de días sin de', async () => {
+		estadoMock.perfil = perfilBase({ dias_semana: 3 });
+		const lunes = new Date(2026, 11, 21, 12);
+		estadoMock.historial = [0, 1, 2, 3].map((n) => {
+			const fecha = new Date(lunes);
+			fecha.setDate(fecha.getDate() + n);
+			return sesion(fecha.getTime(), []);
+		});
+		await montar();
+		const frase = M.progreso.diasEntrenados(4, 3);
+		const delLector = nodosDelLector(tarjeta(M.progreso.semanaTitulo)).map((n) => n.trim());
+		expect(delLector.filter((n) => n === frase)).toHaveLength(1);
+		expect(cifrasDeLaSemana()).toEqual(['4', 'días']);
 	});
 
 	it('con meta 5 ya no alcanza; completa y domingo con meta 3 y 2', async () => {

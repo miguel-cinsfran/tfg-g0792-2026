@@ -190,9 +190,10 @@
 			{@const fraseRacha = M.progreso.rachaSemanas(racha)}
 			{@const [cifraRacha, ...restoRacha] = fraseRacha.split(' ')}
 			<Card titulo={M.progreso.semanaTitulo}>
+				<p class="sr-only">{M.progreso.diasEntrenados(semana.hechas, semana.meta)}</p>
+				<p aria-hidden="true" class="m-0 mb-3 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums leading-none">{semana.hechas}</span><span class="font-semibold">{M.progreso.diasDeMeta(semana.hechas, semana.meta)}</span></p>
 				<MarcasSemana hechas={semana.hechas} meta={semana.meta} />
-				<p class="m-0 mt-3 font-bold">{M.progreso.diasEntrenados(semana.hechas, semana.meta)}</p>
-				<p class="m-0">{textoEstado(semana.estado, semana.faltan)}</p>
+				<p class="m-0 mt-3">{textoEstado(semana.estado, semana.faltan)}</p>
 				{#if semana.diaRepetido && semana.estado !== 'completa'}
 					<p class="m-0 mt-2">{M.progreso.diaRepetido}</p>
 				{/if}

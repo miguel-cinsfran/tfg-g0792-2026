@@ -51,7 +51,8 @@ function seccionProxima(): HTMLElement {
 }
 
 function resumen(): string {
-	return seccionProxima().querySelector('p')?.textContent ?? '';
+	const parrafos = [...seccionProxima().querySelectorAll('p')];
+	return parrafos.find((p) => p.closest('[aria-hidden="true"]') === null)?.textContent ?? '';
 }
 
 function parrafoVuelta(): HTMLParagraphElement | undefined {
@@ -88,11 +89,13 @@ describe('Inicio: vuelta tras una pausa', () => {
 
 		const seccion = seccionProxima();
 		const primerParrafo = seccion.querySelector('p');
+		const bloqueCifras = primerParrafo?.nextElementSibling;
 		const lista = seccion.querySelector('ol');
 		const aviso = parrafoVuelta()!;
 		const control = boton(VUELTA.botonCompleta);
 		const contenedor = aviso.parentElement;
-		expect(primerParrafo?.nextElementSibling).toBe(contenedor);
+		expect(bloqueCifras?.getAttribute('aria-hidden')).toBe('true');
+		expect(bloqueCifras?.nextElementSibling).toBe(contenedor);
 		expect(aviso.nextElementSibling).toBe(control);
 		expect(lista?.previousElementSibling).toBe(contenedor);
 		expect(contenedor?.className).toBe('mt-2 mb-3 flex flex-col gap-3');
@@ -110,7 +113,7 @@ describe('Inicio: vuelta tras una pausa', () => {
 		const seccion = seccionProxima();
 		expect(parrafoVuelta()).toBeUndefined();
 		expect(boton(VUELTA.botonCompleta)).toBeUndefined();
-		expect(seccion.querySelectorAll('div').length).toBe(0);
+		expect(seccion.querySelector('div.mt-2.mb-3')).toBeNull();
 	});
 
 	it('elegir la completa avisa una vez, deja el foco en el botón y permite volver a la reducida', async () => {

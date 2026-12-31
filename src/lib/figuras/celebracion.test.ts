@@ -4,6 +4,9 @@ import { describe, it, expect } from 'vitest';
 import { cuadroCelebracion, completoTodo, LLEGADA_MS, CHISPAS } from './celebracion';
 import { ESTILO_PERSONAJE } from './estilo-personaje';
 import { respuesta } from './curvas';
+import { esqueleto } from './esqueleto';
+import { personaje } from './personaje';
+import { KIN_FESTEJO_ID, POSICIONES_KIN } from './poses-kin';
 import type { SesionCompletada } from '$lib/motor/schema';
 import type { EstadoSerie } from '$lib/sesion/recorrido';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
@@ -40,7 +43,7 @@ describe('el cuadro de la celebración', () => {
 
 	it('crece hasta llenar la pantalla a los 1400 ms', () => {
 		const cuadro = cuadroCelebracion(LLEGADA_MS, ANCHO, ALTO);
-		expect(cuadro.escala).toBeCloseTo(BASE * 0.0233, 6);
+		expect(cuadro.escala).toBeCloseTo(BASE * 0.0198, 6);
 		expect(cuadro.cabeza).toEqual([ANCHO / 2, ALTO * 0.44]);
 	});
 
@@ -89,6 +92,31 @@ describe('el cuadro de la celebración', () => {
 		expect(final.aros.at(-1)?.radio).toBeCloseTo(
 			ESTILO_PERSONAJE.radioCabeza * cuadroCelebracion(1050, ANCHO, ALTO).escala + 10 + BASE * 0.45, 6,
 		);
+	});
+
+	it('mantiene el color pleno de los rayos durante la primera mitad del estallido', () => {
+		for (const ms of [450, 600, 750]) {
+			const estallido = cuadroCelebracion(ms, ANCHO, ALTO).estallidos.find((e) => e.indice === 0)!;
+			expect(estallido.opacidad, `ms ${ms}`).toBe(1);
+		}
+		expect(cuadroCelebracion(900, ANCHO, ALTO).estallidos.find((e) => e.indice === 0)!.opacidad)
+			.toBeCloseTo(0.5, 6);
+	});
+
+	it('en el último cuadro de una pantalla de 360 por 640 las manos quedan dentro del ancho', () => {
+		const anchoPantalla = 360;
+		const altoPantalla = 640;
+		const cuadro = cuadroCelebracion(2400, anchoPantalla, altoPantalla);
+		const figura = POSICIONES_KIN[KIN_FESTEJO_ID]!;
+		const centroCabeza = personaje(esqueleto(figura, 1), figura).centro;
+		const z = esqueleto(figura, cuadro.k);
+		const radioMano = ESTILO_PERSONAJE.miembro.mano * cuadro.escala;
+		for (const brazo of z.brazos) {
+			const mano = brazo[2]!;
+			const x = cuadro.cabeza[0] + (mano[0] - centroCabeza[0]) * cuadro.escala;
+			expect(x - radioMano).toBeGreaterThanOrEqual(0);
+			expect(x + radioMano).toBeLessThanOrEqual(anchoPantalla);
+		}
 	});
 
 	it('las chispas salen siempre por fuera del aro de más afuera, con hueco de 0,03 de base', () => {

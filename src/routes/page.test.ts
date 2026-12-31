@@ -41,6 +41,16 @@ function datosSaludo(overrides: Partial<DatosSaludoKin> = {}): DatosSaludoKin {
 	};
 }
 
+function nodosDelLector(raiz: Element): string[] {
+	const nodos: string[] = [];
+	(function visitar(nodo: Node): void {
+		if (nodo.nodeType === Node.ELEMENT_NODE && (nodo as Element).getAttribute('aria-hidden') === 'true') return;
+		if (nodo.nodeType === Node.TEXT_NODE && (nodo.textContent ?? '').trim() !== '') nodos.push(nodo.textContent!);
+		for (const hijo of Array.from(nodo.childNodes)) visitar(hijo);
+	})(raiz);
+	return nodos;
+}
+
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as unknown,
 	historial: [] as SesionCompletada[],
@@ -187,7 +197,7 @@ describe('Inicio - tarjeta Progreso', () => {
 		flushSync();
 		await vi.waitFor(() => {
 			const texto = document.body.textContent ?? '';
-			const marcas = [...document.body.querySelectorAll('span.rounded-lg')].map((m) => m.className.includes('bg-logro'));
+			const marcas = [...document.body.querySelectorAll<HTMLElement>('div[aria-hidden="true"] > span')].map((m) => m.className.includes('bg-logro'));
 			expect([texto.includes('Esta semana'), texto.includes('Días entrenados: 1 de 3.'), texto.includes('Semana 3.'), texto.includes('días días'), marcas]).toEqual([true, true, false, false, [true, false, false]]);
 		});
 	});
@@ -399,8 +409,9 @@ describe('Inicio - el resumen dice la duración del plan', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			const texto = document.body.textContent ?? '';
-			expect([texto.includes('unos 20 minutos'), texto.includes('unos 45 minutos')]).toEqual([true, false]);
+			const frase = M.inicio.proximaSesionResumen(etiquetaTipoSesion('FULL_BODY'), 6, 20);
+			const delLector = nodosDelLector(document.body).map((n) => n.trim());
+			expect([delLector.includes(frase), delLector.some((n) => n.includes('unos 45 minutos'))]).toEqual([true, false]);
 		});
 		expect(estadoMock.segundosVistaPrevia, 'Inicio pasa los segundos para estimar').toBe(3);
 	});
@@ -411,9 +422,140 @@ describe('Inicio - el resumen dice la duración del plan', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			const texto = document.body.textContent ?? '';
-			expect([texto.includes('unos 10 minutos'), texto.includes('unos 45 minutos')]).toEqual([true, false]);
+			const frase = M.inicio.proximaSesionResumen(etiquetaTipoSesion('FULL_BODY'), 6, 10);
+			const delLector = nodosDelLector(document.body).map((n) => n.trim());
+			expect([delLector.includes(frase), delLector.some((n) => n.includes('unos 45 minutos'))]).toEqual([true, false]);
 		});
+	});
+});
+
+describe('Inicio - cifras grandes de la próxima sesión', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function slot(ejercicio_id: string): EjercicioPlanificado {
+		return {
+			ejercicio_id,
+			series: 2,
+			reps_objetivo: 10,
+			rir_objetivo: 2,
+			descanso_segundos: 60,
+		};
+	}
+
+	function seccionProxima(): HTMLElement {
+		const h2 = [...document.body.querySelectorAll('h2')]
+			.find((n) => n.textContent?.trim() === M.inicio.proximaSesionTitulo);
+		expect(h2, 'sección Próxima sesión').not.toBeUndefined();
+		return h2!.parentElement as HTMLElement;
+	}
+
+	function bloqueCifras(): HTMLElement {
+		const bloque = seccionProxima().querySelector<HTMLElement>('div[aria-hidden="true"]');
+		expect(bloque).not.toBeNull();
+		return bloque!;
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.historial = [];
+		estadoMock.estados = [];
+		estadoMock.plan = Array.from({ length: 6 }, (_, i) =>
+			slot(`ej-00${i + 1}-push-h-flexion-pared`));
+		estadoMock.duracionEstimadaSeg = 30 * 60;
+		popularCatalogo(catalogoRaw);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('muestra 30 minutos y 6 ejercicios, y el lector oye la frase una sola vez', async () => {
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		const frase = M.inicio.proximaSesionResumen(etiquetaTipoSesion('FULL_BODY'), 6, 30);
+		await vi.waitFor(() => expect(seccionProxima().querySelector('ol')).not.toBeNull());
+
+		const delLector = nodosDelLector(document.body).map((n) => n.trim());
+		expect(delLector.filter((n) => n === frase)).toHaveLength(1);
+		const ocultos = [...document.querySelectorAll('[aria-hidden="true"]')];
+		expect(ocultos.some((e) => e.textContent?.includes(frase))).toBe(false);
+		const bloque = bloqueCifras();
+		expect([...bloque.querySelectorAll('p > span')].map((s) => s.textContent?.trim())).toEqual(['30', '6']);
+		expect(bloque.textContent).toMatch(/30\s*minutos/);
+		expect(bloque.textContent).toMatch(/6\s*ejercicios/);
+	});
+
+	it('con un plan de 1 ejercicio usa el singular de ejercicio', async () => {
+		estadoMock.plan = [slot('ej-004-push-h-flexion-estandar')];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		const frase = M.inicio.proximaSesionResumen(etiquetaTipoSesion('FULL_BODY'), 1, 30);
+		await vi.waitFor(() => expect(seccionProxima().querySelector('ol')).not.toBeNull());
+
+		const delLector = nodosDelLector(document.body).map((n) => n.trim());
+		expect(delLector.filter((n) => n === frase)).toHaveLength(1);
+		const bloque = bloqueCifras();
+		expect([...bloque.querySelectorAll('p > span')].map((s) => s.textContent?.trim())).toEqual(['30', '1']);
+		expect(bloque.textContent).toMatch(/1\s*ejercicio\b/);
+		expect(bloque.textContent).not.toMatch(/1\s*ejercicios/);
+	});
+});
+
+describe('Inicio - la tarima según el estado de Kin', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function slot(ejercicio_id: string): EjercicioPlanificado {
+		return {
+			ejercicio_id,
+			series: 2,
+			reps_objetivo: 10,
+			rir_objetivo: 2,
+			descanso_segundos: 60,
+		};
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase();
+		estadoMock.estados = [];
+		estadoMock.plan = [slot('ej-001-push-h-flexion-pared')];
+		popularCatalogo(catalogoRaw);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('con la sesión pendiente, Kin espera con el bastón sobre la tarima activa', async () => {
+		estadoMock.historial = [];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => expect(document.querySelector('.tarima')).not.toBeNull());
+		expect(document.querySelector('.tarima')!.classList.contains('activa')).toBe(true);
+	});
+
+	it('con el día ya entrenado, la tarima queda la de siempre', async () => {
+		estadoMock.historial = [{
+			id: 'hoy',
+			fecha: Date.now(),
+			tipo: 'FULL_BODY',
+			ejercicios: [],
+			duracion_minutos: 20,
+			cancelada_por_dolor: false,
+		}];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => expect(document.querySelector('.tarima')).not.toBeNull());
+		expect(document.querySelector('.tarima')!.classList.contains('activa')).toBe(false);
 	});
 });
 
@@ -766,7 +908,7 @@ describe('Inicio - el tipo de la próxima sesión', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(
+			expect(nodosDelLector(document.body).map((n) => n.trim())).toContain(
 				M.inicio.proximaSesionResumen(etiquetaTipoSesion('LOWER'), 0, 20),
 			);
 		});

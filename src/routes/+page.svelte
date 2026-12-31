@@ -314,11 +314,18 @@
 			{#if vistaPrevia}
 				{@const minutos = redondearMinutos(vistaPrevia.duracionEstimadaSeg)}
 				{#if conKin}
-					<EscenarioKin escena={escenaKin} texto={frase} />
+					<EscenarioKin escena={escenaKin} texto={frase} activa={escenaKin.espera === 'kin-baston'} />
 				{/if}
 				<section>
 					<h2 class="font-semibold text-text-primary mt-0 mb-2">{M.inicio.proximaSesionTitulo}</h2>
-					<p class="m-0">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}</p>
+					<p class="sr-only">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}</p>
+					<div aria-hidden="true" class="mb-4">
+						<p class="m-0 text-lg font-semibold">{etiquetaTipoSesion(vistaPrevia.tipo)}</p>
+						<div class="mt-2 flex gap-8">
+							<p class="m-0 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums leading-none">{minutos}</span>{M.inicio.minutos(minutos)}</p>
+							<p class="m-0 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums leading-none">{vistaPrevia.plan.length}</span>{M.inicio.ejercicios(vistaPrevia.plan.length)}</p>
+						</div>
+					</div>
 					{#if !sesionEnCurso && textoVuelta !== null}
 						<div class="mt-2 mb-3 flex flex-col gap-3">
 							<p class="m-0">{textoVuelta}</p>
