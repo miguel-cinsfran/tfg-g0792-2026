@@ -130,8 +130,17 @@ async function pausa() {
 async function visible(texto) {
 	return await page.getByText(texto, { exact: false }).first().isVisible().catch(() => false);
 }
+// La app cuenta como uno dos toques en el mismo lugar en menos de medio segundo.
+let ultimoClic = 0;
 async function clickBoton(nombre, exacto = false, timeout) {
 	await pausa();
+	const falta = 550 - (Date.now() - ultimoClic);
+	if (falta > 0) await page.waitForTimeout(falta);
+	await tocarBoton(nombre, exacto, timeout);
+	ultimoClic = Date.now();
+}
+
+async function tocarBoton(nombre, exacto, timeout) {
 	const boton = page.getByRole('button', { name: nombre, exact: exacto }).first();
 	// En el teléfono, Playwright deja el botón pegado arriba, bajo la
 	// franja opaca de la barra de estado, y el clic lo recibe la franja.

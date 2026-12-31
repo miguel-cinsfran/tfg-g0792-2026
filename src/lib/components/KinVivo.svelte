@@ -87,6 +87,7 @@
 	let entrando: Id | null = null;
 	let ignorarAviso = false;
 	let vezProcesada = 0;
+	let yaEmpezoGesto = $state(false);
 	let idEspera = $derived(espera ?? (postura === 'pie' ? KIN_DE_PIE_ID : KIN_REPOSO_ID));
 	let cuadroComun = $derived(cuadro ?? (postura === 'pie' ? CUADRO_PIE : CUADRO_SENTADO));
 	let idFigura = $derived(gestoId ?? idEspera);
@@ -97,6 +98,10 @@
 				: postura === 'pie' ? M.kin.dePie : M.kin.sentado
 			: M.kin.gestos[gestoActual],
 	);
+
+	$effect(() => {
+		if (gestoId !== null) yaEmpezoGesto = true;
+	});
 
 	$effect(() => {
 		const tipo = gestoActual;
@@ -238,6 +243,6 @@
 		{pila}
 		{semana}
 		{bastonEnPiso}
-		clase="w-full h-auto{fundido && gestoId === null ? ' figura-entra' : ''}{fundidoEntrada && gestoId === null && hayMovimiento() ? ' figura-entra sin-subida' : ''}"
+		clase="w-full h-auto{fundido && gestoId === null ? ' figura-entra' : ''}{fundidoEntrada && aLaVista && !yaEmpezoGesto && gestoId === null && hayMovimiento() ? ' figura-entra sin-subida' : ''}"
 	/>
 </div>

@@ -778,6 +778,7 @@ describe('Inicio - cableado de las frases de Kin con el nombre', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['performance'] });
 		document.body.innerHTML = '';
 		estadoMock.perfil = perfilBase({ nombre: 'Ana' });
 		estadoMock.historial = [];
@@ -792,6 +793,7 @@ describe('Inicio - cableado de las frases de Kin con el nombre', () => {
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
+		vi.useRealTimers();
 	});
 
 	it('el botón de Kin dice el nombre en el saludo y al llegar a las cosquillas suena kin-feliz, no kin-doble-toque-1', async () => {
@@ -810,6 +812,7 @@ describe('Inicio - cableado de las frases de Kin con el nombre', () => {
 			flushSync();
 			await new Promise((r) => setTimeout(r, 0));
 			flushSync();
+			vi.advanceTimersByTime(500);
 		}
 		estadoMock.sonarMock.mockClear();
 		kin.click();
@@ -824,6 +827,7 @@ describe('Inicio - el historial en las respuestas de Kin', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['performance'] });
 		document.body.innerHTML = '';
 		estadoMock.perfil = perfilBase({ nombre: 'Ana' });
 		estadoMock.historial = [];
@@ -836,6 +840,7 @@ describe('Inicio - el historial en las respuestas de Kin', () => {
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
+		vi.useRealTimers();
 	});
 
 	async function kinBoton(): Promise<HTMLButtonElement> {
@@ -865,6 +870,7 @@ describe('Inicio - el historial en las respuestas de Kin', () => {
 			frases.push(kin.getAttribute('aria-label') ?? '');
 			await new Promise((r) => setTimeout(r, 0));
 			flushSync();
+			vi.advanceTimersByTime(500);
 		}
 		expect(frases.some((f) => f.includes('¿No íbamos a entrenar'))).toBe(false);
 		expect(frases).toContain('Kin: Dame un minuto, Ana, que estoy recuperando el aire.');
@@ -901,6 +907,7 @@ describe('Inicio - el historial en las respuestas de Kin', () => {
 			frases.push(kin.getAttribute('aria-label') ?? '');
 			await new Promise((r) => setTimeout(r, 0));
 			flushSync();
+			vi.advanceTimersByTime(500);
 		}
 		expect(frases).toContain(
 			`Kin: Llevamos 2 sesiones, Ana. La primera fue el ${formatearFechaCorta(primera, Date.now())}.`,

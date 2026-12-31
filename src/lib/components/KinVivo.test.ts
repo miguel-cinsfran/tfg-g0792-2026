@@ -26,6 +26,7 @@ type Opciones = {
 	cancelar?: (id: Id) => void;
 		alGesto?: (gesto: Gesto | null) => void;
 		conVoz?: boolean;
+		fundidoEntrada?: boolean;
 		pedido?: { gesto: string; vez: number } | null;
 };
 
@@ -50,6 +51,7 @@ function montar(opciones: Opciones = {}): void {
 			cancelar: opciones.cancelar ?? ((id) => clearTimeout(id)),
 			alGesto: opciones.alGesto,
 			conVoz: opciones.conVoz,
+			fundidoEntrada: opciones.fundidoEntrada,
 			pedido: opciones.pedido,
 		},
 	});
@@ -82,6 +84,37 @@ afterEach(() => {
 	descriptorHidden = undefined;
 	vi.useRealTimers();
 	vi.unstubAllGlobals();
+});
+
+describe('el fundido de entrada', () => {
+	it('con fundidoEntrada la clase está al montarse y no vuelve al terminar el primer ni el segundo gesto', async () => {
+		montar({ fundidoEntrada: true, azar: () => 0 });
+		const svg = () => document.querySelector('svg')!;
+		expect(svg().classList.contains('figura-entra')).toBe(true);
+
+		await vi.advanceTimersByTimeAsync(8000);
+		flushSync();
+		const primerGesto = figura();
+		expect(GESTOS_PIE).toContain(primerGesto);
+		expect(svg().classList.contains('figura-entra')).toBe(false);
+		await vi.advanceTimersByTimeAsync(
+			1400 * (POSICIONES_KIN[primerGesto!]!.gesto ?? 1),
+		);
+		flushSync();
+		expect(figura()).toBe(KIN_DE_PIE_ID);
+		expect(svg().classList.contains('figura-entra')).toBe(false);
+
+		await vi.advanceTimersByTimeAsync(8000);
+		flushSync();
+		const segundoGesto = figura();
+		expect(GESTOS_PIE).toContain(segundoGesto);
+		await vi.advanceTimersByTimeAsync(
+			1400 * (POSICIONES_KIN[segundoGesto!]!.gesto ?? 1),
+		);
+		flushSync();
+		expect(figura()).toBe(KIN_DE_PIE_ID);
+		expect(svg().classList.contains('figura-entra')).toBe(false);
+	});
 });
 
 describe('Kin mientras espera de pie', () => {

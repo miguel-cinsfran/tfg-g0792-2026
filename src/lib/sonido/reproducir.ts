@@ -70,6 +70,12 @@ function rutaDe(evento: EventoSonido, tema: TemaSonidos, toma?: TomaKin): string
 	return GOLPES[evento] ?? `${tema}/${evento}.mp3`;
 }
 
+// Las voces de Kin se pisan entre sí; el bastón suena por su cuenta.
+function canalDe(evento: EventoSonido, ruta: string): string {
+	if (esVoz(evento) && evento !== 'kin-baston') return 'kin';
+	return ruta;
+}
+
 async function obtenerBuffer(ctx: AudioContext, ruta: string): Promise<AudioBuffer | null> {
 	const guardado = cache.get(ruta);
 	if (guardado !== undefined) return guardado;
@@ -87,7 +93,7 @@ async function obtenerBuffer(ctx: AudioContext, ruta: string): Promise<AudioBuff
 	return buffer;
 }
 
-function reproducirBuffer(ruta: string, volumen: number): void {
+function reproducirBuffer(ruta: string, volumen: number, canal: string): void {
 	const ctx = contextoDeAudio();
 	if (ctx === null) return;
 	void obtenerBuffer(ctx, ruta).then((buffer) => {
@@ -95,10 +101,10 @@ function reproducirBuffer(ruta: string, volumen: number): void {
 		const actual = contextoDeAudio();
 		if (actual === null) return;
 		try {
-			const anterior = fuentes.get(ruta);
+			const anterior = fuentes.get(canal);
 			if (anterior !== undefined) {
 				anterior.stop();
-				fuentes.delete(ruta);
+				fuentes.delete(canal);
 			}
 			const fuente = actual.createBufferSource();
 			fuente.buffer = buffer;
@@ -107,10 +113,10 @@ function reproducirBuffer(ruta: string, volumen: number): void {
 			fuente.connect(ganancia);
 			ganancia.connect(actual.destination);
 			fuente.onended = () => {
-				if (fuentes.get(ruta) === fuente) fuentes.delete(ruta);
+				if (fuentes.get(canal) === fuente) fuentes.delete(canal);
 			};
 			fuente.start();
-			fuentes.set(ruta, fuente);
+			fuentes.set(canal, fuente);
 		} catch {
 			// contrato: nunca lanza
 		}
@@ -122,9 +128,11 @@ export function sonar(evento: EventoSonido, toma?: TomaKin): void {
 	const voz = esVoz(evento);
 	if (!(voz ? vozKinActivada() && kinSeMuestra() : sonidosActivados())) return;
 	if (!sonidoEncendido(evento)) return;
+	const ruta = rutaDe(evento, temaSonidos(), toma);
 	reproducirBuffer(
-		rutaDe(evento, temaSonidos(), toma),
-		voz ? volumenVozKin() : volumenEfectos()
+		ruta,
+		voz ? volumenVozKin() : volumenEfectos(),
+		canalDe(evento, ruta)
 	);
 }
 
@@ -132,17 +140,20 @@ export function sonar(evento: EventoSonido, toma?: TomaKin): void {
 // o la entrada estén apagados, con el volumen de cada familia.
 export function sonarMuestra(evento: EventoSonido, tema: TemaSonidos = temaSonidos()): void {
 	if (esVoz(evento)) {
-		reproducirBuffer(`kin/${evento.slice(4)}-1.ogg`, volumenVozKin());
+		const ruta = `kin/${evento.slice(4)}-1.ogg`;
+		reproducirBuffer(ruta, volumenVozKin(), canalDe(evento, ruta));
 		return;
 	}
-	reproducirBuffer(rutaDe(evento, tema), volumenEfectos());
+	const ruta = rutaDe(evento, tema);
+	reproducirBuffer(ruta, volumenEfectos(), ruta);
 }
 
 // Golpes que se oyen en la Ayuda cuando la persona pide escucharlos: van
 // por la misma ruta que en la sesión y suenan aunque los efectos estén
 // apagados, como cualquier otra muestra pedida.
 export function sonarGolpe(golpe: GolpeMuestra): void {
-	reproducirBuffer(`golpes/${golpe}.ogg`, volumenEfectos());
+	const ruta = `golpes/${golpe}.ogg`;
+	reproducirBuffer(ruta, volumenEfectos(), ruta);
 }
 
 // Decodifica sin sonar. La primera reproducción de un buffer frío en la

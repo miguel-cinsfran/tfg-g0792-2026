@@ -9,6 +9,7 @@
 	import { preferenciaAnunciosGestos, puedeAnunciarGesto } from '$lib/kin/gestos';
 	import type { EscenaKin } from '$lib/kin/escena';
 	import { M } from '$lib/mensajes/ui';
+	import { PLAZO_TOQUE_REPETIDO_MS } from '$lib/navegacion/toque-repetido';
 	import { precargar, sonar } from '$lib/sonido/reproducir';
 	import type { EventoVozKin } from '$lib/sonido/voces-kin';
 	import { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
@@ -53,7 +54,10 @@
 	let idDemostracion = $state('');
 	let pedido = $state<{ gesto: string; vez: number; voz?: EventoVozKin } | null>(null);
 	let gestoEnCurso = $state<Gesto | null>(null);
+	let yaDemostro = $state(false);
 	let vezPedido = 0;
+	let ultimoToque: number | null = null;
+	let movimientoEnEspera = false;
 	let temporizador: ReturnType<typeof setTimeout> | null = null;
 	let segundoMovimiento: ReturnType<typeof setTimeout> | null = null;
 	let inicioEjercicio: ReturnType<typeof setTimeout> | null = null;
@@ -85,6 +89,7 @@
 		if (clave !== claveAnterior) {
 			claveAnterior = clave;
 			turno = 0;
+			movimientoEnEspera = false;
 		}
 	});
 
@@ -118,27 +123,29 @@
 		inicioEjercicio = null;
 		inicioRecoger = null;
 		tramo = null;
+		movimientoEnEspera = false;
 	});
 
-	function activar() {
-		turno = (turno + 1) % (escena.respuestas.length + 1);
-		const mueve = aLaVista && tramo === null && gestoEnCurso === null && hayMovimiento();
-		const movimientoAnunciado = mueve && preferenciaAnunciosGestos() !== 'ninguno'
-			? movimiento.tipo === 'demostrar'
-				? M.kin.demuestra
-				: M.kin.gestos[gestoDeId(movimiento.id)!]
-			: null;
-		anunciarPolite(movimientoAnunciado === null
-			? textoVisible
-			: `${textoVisible} ${movimientoAnunciado}.`);
-		ultimoAnuncio = Date.now();
-		if (!aLaVista) return;
-		const tocaBaston = movimiento.tipo === 'gesto'
-			&& movimiento.id === idDeGesto('baston', 'toques')
-			&& tramo === null && gestoEnCurso === null && hayMovimiento();
-		if (!tocaBaston) sonar(sonidoPropio ?? 'kin-doble-toque-1');
-		if (tramo !== null || gestoEnCurso !== null || !hayMovimiento()) return;
+	function anunciarMovimientoPropio(texto: string): void {
+		const ahora = Date.now();
+		if (!puedeAnunciarGesto(preferenciaAnunciosGestos(), ahora, ultimoAnuncio)) return;
+		if (document.querySelector('[aria-modal="true"]') !== null) return;
+		ultimoAnuncio = ahora;
+		anunciarPolite(texto);
+	}
+
+	function alTerminarElMovimiento(): void {
+		if (!movimientoEnEspera) return;
+		movimientoEnEspera = false;
+		if (!aLaVista || !hayMovimiento() || document.hidden) return;
+		mover(true);
+	}
+
+	function mover(anunciar: boolean): void {
 		if (movimiento.tipo === 'demostrar') {
+			yaDemostro = true;
+			pedido = null;
+			if (anunciar) anunciarMovimientoPropio(M.kin.demuestra);
 			tramo = 'dejar';
 			idDemostracion = movimiento.id;
 			inicioEjercicio = setTimeout(() => {
@@ -156,29 +163,59 @@
 			temporizador = setTimeout(() => {
 				tramo = null;
 				temporizador = null;
+				alTerminarElMovimiento();
 			}, DURACION_DEMOSTRACION);
 		} else {
 			vezPedido += 1;
 			pedido = { gesto: movimiento.id, vez: vezPedido, voz: sonidoPropio };
-			gestoDelToque = gestoDeId(movimiento.id);
+			if (!anunciar) gestoDelToque = gestoDeId(movimiento.id);
 		}
+	}
+
+	function activar() {
+		const ahora = performance.now();
+		if (ultimoToque !== null && ahora - ultimoToque < PLAZO_TOQUE_REPETIDO_MS) return;
+		ultimoToque = ahora;
+		turno = (turno + 1) % (escena.respuestas.length + 1);
+		if (tramo !== null || gestoEnCurso !== null) {
+			anunciarPolite(textoVisible);
+			ultimoAnuncio = Date.now();
+			if (!aLaVista) return;
+			sonar(sonidoPropio ?? 'kin-doble-toque-1');
+			if (hayMovimiento()) movimientoEnEspera = true;
+			return;
+		}
+		const mueve = aLaVista && hayMovimiento();
+		const movimientoAnunciado = mueve && preferenciaAnunciosGestos() !== 'ninguno'
+			? movimiento.tipo === 'demostrar'
+				? M.kin.demuestra
+				: M.kin.gestos[gestoDeId(movimiento.id)!]
+			: null;
+		anunciarPolite(movimientoAnunciado === null
+			? textoVisible
+			: `${textoVisible} ${movimientoAnunciado}.`);
+		ultimoAnuncio = Date.now();
+		if (!aLaVista) return;
+		const tocaBaston = movimiento.tipo === 'gesto'
+			&& movimiento.id === idDeGesto('baston', 'toques')
+			&& hayMovimiento();
+		if (!tocaBaston) sonar(sonidoPropio ?? 'kin-doble-toque-1');
+		if (!hayMovimiento()) return;
+		mover(false);
 	}
 
 	function alGesto(tipo: Gesto | null): void {
 		gestoEnCurso = tipo;
 		if (tipo === null) {
 			gestoDelToque = null;
+			alTerminarElMovimiento();
 			return;
 		}
 		if (tipo === gestoDelToque) {
 			gestoDelToque = null;
 			return;
 		}
-		const ahora = Date.now();
-		if (!puedeAnunciarGesto(preferenciaAnunciosGestos(), ahora, ultimoAnuncio)) return;
-		if (document.querySelector('[aria-modal="true"]') !== null) return;
-		ultimoAnuncio = ahora;
-		anunciarPolite(M.kin.gestos[tipo]);
+		anunciarMovimientoPropio(M.kin.gestos[tipo]);
 	}
 
 	$effect(() => () => {
@@ -189,7 +226,7 @@
 	});
 </script>
 
-<div bind:this={contenedor}>
+<div bind:this={contenedor} data-toques-seguidos>
 <Tarima>
 	<KinConGlobo
 		texto={textoVisible}
@@ -247,11 +284,11 @@
 					{aLaVista}
 					voz={escena.voz}
 					vocesPropias={escena.vocesPropias}
-					alEntrar={escena.alEntrar}
+					alEntrar={yaDemostro ? undefined : escena.alEntrar}
 					pila={escena.pila}
 					semana={escena.semana}
 					bastonEnPiso={escena.espera === KIN_REPOSO_ID ? 'delante' : undefined}
-					fundidoEntrada={escena.alEntrar !== undefined}
+					fundidoEntrada={!yaDemostro && escena.alEntrar !== undefined}
 					decorativo
 				/>
 			{/if}

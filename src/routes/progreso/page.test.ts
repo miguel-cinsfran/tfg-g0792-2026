@@ -303,6 +303,7 @@ describe('Progreso: Kin y su pila después del título', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['performance'] });
 		document.body.innerHTML = '';
 		popularCatalogo(catalogoRaw);
 		estadoMock.perfil = perfilBase();
@@ -312,7 +313,10 @@ describe('Progreso: Kin y su pila después del título', () => {
 		estadoMock.anunciarPoliteMock.mockClear();
 	});
 
-	afterEach(() => { if (instancia) unmount(instancia); });
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		vi.useRealTimers();
+	});
 
 	function kin(): HTMLButtonElement {
 		return document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]')!;
@@ -345,6 +349,7 @@ describe('Progreso: Kin y su pila después del título', () => {
 			flushSync();
 			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
 			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin cuenta los días de la baldosa con los dedos.' : ''}`);
+			vi.advanceTimersByTime(500);
 		}
 	});
 	it('con racha de 3 sube a tres baldosas y dice las frases en orden', async () => {
@@ -370,6 +375,7 @@ describe('Progreso: Kin y su pila después del título', () => {
 			flushSync();
 			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
 			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin se lleva una mano a la oreja y escucha a lo lejos.' : ''}`);
+			vi.advanceTimersByTime(500);
 		}
 	});
 

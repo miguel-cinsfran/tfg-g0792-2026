@@ -167,7 +167,8 @@
 		{/each}
 	</ul>
 
-	{#if perfil !== undefined && perfil !== null}
+	<!-- Espera al historial, como Kin: lo que aparece con el diálogo ya abierto no queda inerte. -->
+	{#if perfil !== undefined && perfil !== null && historial !== undefined}
 		<ConsejoPrimeraVez
 			id="ejercicios"
 			titulo={M.consejos.titulo.ejercicios}

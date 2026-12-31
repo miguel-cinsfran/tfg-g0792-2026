@@ -7,6 +7,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
+import { frenarToqueRepetido } from '$lib/navegacion/toque-repetido';
 
 vi.mock('$app/navigation', () => ({
 	goto: () => {}
@@ -260,5 +261,32 @@ describe('Pagina Sesion', () => {
 				'10 segundos antes de cada ejercicio nuevo'
 			);
 		});
+	});
+
+	it('con frenarToqueRepetido en la ventana, tres toques a 100 ms en «Más tiempo» suman tres pasos', () => {
+		localStorage.setItem('modo-sesion', 'automatico');
+		localStorage.setItem('sesion-preparacion-seg', '10');
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+
+		const mas = document.querySelector('button[aria-label="Más tiempo"]') as HTMLButtonElement;
+		window.addEventListener('click', frenarToqueRepetido, true);
+		try {
+			for (let i = 0; i < 3; i += 1) {
+				const evento = new MouseEvent('click', {
+					bubbles: true,
+					cancelable: true,
+					detail: 1,
+					clientX: 20,
+					clientY: 20,
+				});
+				Object.defineProperty(evento, 'timeStamp', { value: 900_000 + i * 100 });
+				mas.dispatchEvent(evento);
+				flushSync();
+			}
+		} finally {
+			window.removeEventListener('click', frenarToqueRepetido, true);
+		}
+		expect(localStorage.getItem('sesion-preparacion-seg')).toBe('25');
 	});
 });

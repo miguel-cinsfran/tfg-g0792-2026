@@ -91,7 +91,7 @@
      grupo cede y baja de renglón con la letra agrandada; los botones
      conservan su mínimo táctil (min-w-12). Con rótulo visible, el texto
      crece a la izquierda y el control baja de línea si no caben juntos. -->
-<div class="flex w-full max-w-full flex-wrap items-center gap-3 {rotulo === undefined ? 'justify-center' : ''}" role="group" aria-label={etiquetas.grupo}>
+<div class="flex w-full max-w-full flex-wrap items-center gap-3 {rotulo === undefined ? 'justify-center' : ''}" role="group" aria-label={etiquetas.grupo} data-toques-seguidos>
 	{#if rotulo !== undefined}
 		<div class="min-w-0 flex-auto text-text-primary" aria-hidden="true">{rotulo}</div>
 	{/if}

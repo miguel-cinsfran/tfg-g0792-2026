@@ -461,3 +461,53 @@ describe('voz de Kin e independencia de los efectos', () => {
 		expect(contexto.ganancias[0].gain.value).toBeCloseTo(0.6, 5);
 	});
 });
+
+describe('una sola voz de Kin', () => {
+	it('dos voces distintas de Kin: la segunda corta a la primera', async () => {
+		const { reproducir } = await modulos();
+		reproducir.sonar('kin-inicio');
+		await cargarListo();
+		reproducir.sonar('kin-feliz');
+		await cargarListo();
+
+		expect(contexto.fuentes).toHaveLength(2);
+		expect(contexto.fuentes[0].paradas).toHaveLength(1);
+		expect(contexto.fuentes[1].paradas).toHaveLength(0);
+	});
+
+	it('el bastón no corta una voz de Kin', async () => {
+		const { reproducir } = await modulos();
+		reproducir.sonar('kin-inicio');
+		await cargarListo();
+		reproducir.sonar('kin-baston');
+		await cargarListo();
+
+		expect(contexto.fuentes).toHaveLength(2);
+		expect(contexto.fuentes.every((fuente) => fuente.inicios.length === 1)).toBe(true);
+		expect(contexto.fuentes.every((fuente) => fuente.paradas.length === 0)).toBe(true);
+	});
+
+	it('una voz de Kin no corta el bastón', async () => {
+		const { reproducir } = await modulos();
+		reproducir.sonar('kin-baston');
+		await cargarListo();
+		reproducir.sonar('kin-inicio');
+		await cargarListo();
+
+		expect(contexto.fuentes).toHaveLength(2);
+		expect(contexto.fuentes.every((fuente) => fuente.inicios.length === 1)).toBe(true);
+		expect(contexto.fuentes.every((fuente) => fuente.paradas.length === 0)).toBe(true);
+	});
+
+	it('sonarMuestra de una voz comparte el canal de las voces de Kin', async () => {
+		const { reproducir } = await modulos();
+		reproducir.sonarMuestra('kin-feliz');
+		await cargarListo();
+		reproducir.sonar('kin-inicio');
+		await cargarListo();
+
+		expect(contexto.fuentes).toHaveLength(2);
+		expect(contexto.fuentes[0].paradas).toHaveLength(1);
+		expect(contexto.fuentes[1].paradas).toHaveLength(0);
+	});
+});

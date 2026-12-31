@@ -358,6 +358,7 @@ describe('Perfil: Kin repasa la ficha', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['performance'] });
 		document.body.innerHTML = '';
 		popularCatalogo(catalogoRaw);
 		estadoMock.perfil = perfilBase({ nombre: 'Ana' });
@@ -367,6 +368,7 @@ describe('Perfil: Kin repasa la ficha', () => {
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
+		vi.useRealTimers();
 	});
 
 	function kin(): HTMLButtonElement {
@@ -402,6 +404,7 @@ describe('Perfil: Kin repasa la ficha', () => {
 			flushSync();
 			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
 			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin piensa con la mano en el mentón.' : ''}`);
+			vi.advanceTimersByTime(500);
 		}
 		kin().click();
 		flushSync();

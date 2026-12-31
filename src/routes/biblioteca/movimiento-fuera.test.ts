@@ -37,6 +37,7 @@ describe('Biblioteca: movimiento fuera por decisión de la persona', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	beforeEach(async () => {
+		vi.useFakeTimers({ toFake: ['performance'] });
 		document.body.innerHTML = '';
 		popularCatalogo(catalogoRaw);
 		await Promise.all(db.tables.map((t) => t.clear()));
@@ -45,6 +46,7 @@ describe('Biblioteca: movimiento fuera por decisión de la persona', () => {
 
 	afterEach(async () => {
 		if (instancia) unmount(instancia);
+		vi.useRealTimers();
 		await Promise.all(db.tables.map((t) => t.clear()));
 	});
 
@@ -84,6 +86,7 @@ describe('Biblioteca: movimiento fuera por decisión de la persona', () => {
 			kin.click();
 			flushSync();
 			frases.push(kin.getAttribute('aria-label') ?? '');
+			vi.advanceTimersByTime(500);
 		}
 		expect(frases.some((f) => f.includes('vamos por flexión de rodillas'))).toBe(false);
 		expect(frases.some((f) => f.includes('Empujar hacia delante'))).toBe(false);

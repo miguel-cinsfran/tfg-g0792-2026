@@ -282,7 +282,9 @@ describe('EscenarioKin', () => {
 		expect(b.getAttribute('aria-label')).toBe(`Kin: ${respuestasDeKin(datos('lista'))[1]!.texto}`);
 		await vi.advanceTimersByTimeAsync(5200);
 		flushSync();
-		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_BASTON_ID);
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(
+			idDeGesto('baston', 'vincha'),
+		);
 	});
 
 	it('el segundo sonido no suena cuando el movimiento no es la demostración', async () => {
@@ -430,6 +432,10 @@ describe('EscenarioKin', () => {
 
 		const duracion = 1400 * (POSICIONES_KIN[gestoEspera]!.gesto ?? 1);
 		await vi.advanceTimersByTimeAsync(duracion);
+		flushSync();
+		expect(document.querySelector('[data-figura]')).toBeNull();
+
+		await vi.advanceTimersByTimeAsync(6200);
 		flushSync();
 		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_BASTON_ID);
 

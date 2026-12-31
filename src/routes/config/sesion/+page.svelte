@@ -126,7 +126,7 @@
 		<h2 id="sec-sesion-preparacion" class="mt-0 mb-2 text-[1.0625rem] font-semibold text-text-primary">{M.configuracion.sesion.preparacionTitulo}</h2>
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<p class="m-0">{M.configuracion.sesion.valorPreparacion(preparacion)}</p>
-			<div class="flex items-center gap-3">
+			<div class="flex items-center gap-3" data-toques-seguidos>
 				<Boton
 					variante="secundario"
 					enLinea

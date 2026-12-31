@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import { readFileSync } from 'node:fs';
 import ContadorReps from './ContadorReps.svelte';
+import { frenarToqueRepetido } from '$lib/navegacion/toque-repetido';
 
 const codigo = readFileSync('src/lib/components/ContadorReps.svelte', 'utf-8');
 
@@ -364,7 +365,34 @@ describe('ContadorReps', () => {
 			expect(onCambiar).toHaveBeenCalledWith(55);
 		});
 
-		it('anuncia por la region global al cambiar ("N por ciento")', async () => {
+		it('con frenarToqueRepetido en la ventana, cinco toques a 100 ms en «más» suman cinco', () => {
+		instancia = mount(ContadorReps, {
+			target: document.body,
+			props: { valor: 0 },
+		});
+		flushSync();
+		const mas = document.body.querySelector('[aria-label="Agregar una repetición"]') as HTMLButtonElement;
+		window.addEventListener('click', frenarToqueRepetido, true);
+		try {
+			for (let i = 0; i < 5; i += 1) {
+				const evento = new MouseEvent('click', {
+					bubbles: true,
+					cancelable: true,
+					detail: 1,
+					clientX: 20,
+					clientY: 20,
+				});
+				Object.defineProperty(evento, 'timeStamp', { value: 500_000 + i * 100 });
+				mas.dispatchEvent(evento);
+				flushSync();
+			}
+		} finally {
+			window.removeEventListener('click', frenarToqueRepetido, true);
+		}
+		expect(valorVisible()).toBe('5');
+	});
+
+	it('anuncia por la region global al cambiar ("N por ciento")', async () => {
 			const { anunciarPolite } = await import('$lib/a11y/live-region');
 			(anunciarPolite as ReturnType<typeof vi.fn>).mockClear();
 

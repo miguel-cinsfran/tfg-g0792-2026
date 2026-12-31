@@ -262,6 +262,7 @@ describe('Biblioteca: las frases de Kin al tocarlo', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	beforeEach(async () => {
+		vi.useFakeTimers({ toFake: ['performance'] });
 		document.body.innerHTML = '';
 		popularCatalogo(catalogoRaw);
 		await Promise.all(db.tables.map((t) => t.clear()));
@@ -270,6 +271,7 @@ describe('Biblioteca: las frases de Kin al tocarlo', () => {
 
 	afterEach(async () => {
 		if (instancia) unmount(instancia);
+		vi.useRealTimers();
 		await Promise.all(db.tables.map((t) => t.clear()));
 	});
 
@@ -293,14 +295,17 @@ describe('Biblioteca: las frases de Kin al tocarlo', () => {
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(
 			'Iba por el salto cien… bueno, me perdí. Empiezo otra vez. Kin salta la cuerda.',
 		);
+		vi.advanceTimersByTime(500);
 		kin.click();
 		flushSync();
 		expect(kin.getAttribute('aria-label')).toBe('Kin: Todavía no hicimos ninguno, Ana. El primero va a ser flexión de rodillas.');
+		vi.advanceTimersByTime(500);
 		kin.click();
 		flushSync();
 		expect(kin.getAttribute('aria-label')).toBe(
 			'Kin: Para empujar hacia delante vamos por flexión de rodillas. Después sigue flexión estándar.',
 		);
+		vi.advanceTimersByTime(500);
 		let vioAbdomen = false;
 		for (let i = 0; i < 8; i += 1) {
 			kin.click();
@@ -309,6 +314,7 @@ describe('Biblioteca: las frases de Kin al tocarlo', () => {
 			if (frase.includes('En abdomen vamos por ')) {
 				vioAbdomen = true;
 			}
+			vi.advanceTimersByTime(500);
 		}
 		expect(vioAbdomen).toBe(true);
 		kin.click();
@@ -329,6 +335,7 @@ describe('Biblioteca: las frases de Kin al tocarlo', () => {
 		kin.click();
 		flushSync();
 		expect(kin.getAttribute('aria-label')).toBe('Kin: Iba por el salto cien… bueno, me perdí. Empiezo otra vez.');
+		vi.advanceTimersByTime(500);
 		kin.click();
 		flushSync();
 		expect(kin.getAttribute('aria-label')).toBe(saludo);

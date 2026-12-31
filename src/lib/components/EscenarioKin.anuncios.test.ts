@@ -132,13 +132,14 @@ describe('los anuncios de EscenarioKin', () => {
 		expect(document.activeElement).toBe(b);
 	});
 
-	it('con «Todos» un segundo toque mientras Kin demuestra dice solo la frase del turno 2', () => {
+	it('con «Todos» un segundo toque mientras Kin demuestra dice solo la frase del turno 2', async () => {
 		localStorage.setItem('kin-anunciar-gestos', 'todos');
 		montar();
 		const b = boton();
 		b.click();
 		flushSync();
 		anunciarPoliteMock.mockClear();
+		await vi.advanceTimersByTimeAsync(500);
 		b.click();
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith(fraseDelTurno(2));
@@ -236,6 +237,38 @@ describe('los anuncios de EscenarioKin', () => {
 		await vi.advanceTimersByTimeAsync(5000);
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('con «Todos» el movimiento que esperó se anuncia una vez al empezar', async () => {
+		localStorage.setItem('kin-anunciar-gestos', 'todos');
+		montar();
+		await vi.advanceTimersByTimeAsync(11_300);
+		flushSync();
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura'))
+			.toBe(idDeGesto('baston', 'toques'));
+		boton().click();
+		flushSync();
+		anunciarPoliteMock.mockClear();
+		await vi.advanceTimersByTimeAsync(1400);
+		flushSync();
+		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith(M.kin.demuestra);
+		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
+	});
+
+	it('con «Ninguno» el movimiento que esperó no se anuncia', async () => {
+		localStorage.setItem('kin-anunciar-gestos', 'ninguno');
+		montar();
+		await vi.advanceTimersByTimeAsync(11_300);
+		flushSync();
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura'))
+			.toBe(idDeGesto('baston', 'toques'));
+		boton().click();
+		flushSync();
+		anunciarPoliteMock.mockClear();
+		await vi.advanceTimersByTimeAsync(1400);
+		flushSync();
+		expect(anunciarPoliteMock).not.toHaveBeenCalled();
+		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
 	});
 
 	it('con «Todos» un toque durante la entrada no calla ese mismo gesto cuando Kin lo hace por su cuenta', async () => {

@@ -87,13 +87,16 @@ try {
 	async function habilitado(nombre) {
 		return (await boton(nombre)).isEnabled();
 	}
+	// La app cuenta como uno dos toques en el mismo lugar en menos de medio segundo.
 	async function clickBoton(nombre) {
+		await pagina.waitForTimeout(550);
 		await (await boton(nombre)).click();
 	}
 	async function clickBotonEntre(nombres) {
 		for (const nombre of nombres) {
 			const b = await boton(nombre);
 			if (await b.isVisible().catch(() => false)) {
+				await pagina.waitForTimeout(550);
 				await b.click();
 				return;
 			}

@@ -28,6 +28,7 @@ const estadoMock = vi.hoisted(() => ({
 	dolor: [] as unknown[],
 	bloqueados: [] as unknown[],
 	gotoMock: vi.fn(),
+	historialTarde: false,
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -66,7 +67,9 @@ vi.mock('$lib/db/consultas', () => ({
 		return () => {};
 	},
 	suscribirHistorial: (alRecibir: (historial: unknown) => void) => {
-		alRecibir([...estadoMock.historial]);
+		const entregar = () => alRecibir([...estadoMock.historial]);
+		if (estadoMock.historialTarde) setTimeout(entregar, 20);
+		else entregar();
 		return () => {};
 	},
 	suscribirHistorialDolor: (alRecibir: (dolor: unknown) => void) => {
@@ -144,6 +147,7 @@ describe.each(CASOS)('consejo de $id', (caso) => {
 		estadoMock.dolor = [];
 		estadoMock.bloqueados = [];
 		estadoMock.gotoMock.mockReset();
+		estadoMock.historialTarde = false;
 	});
 
 	afterEach(() => {
@@ -180,6 +184,19 @@ describe.each(CASOS)('consejo de $id', (caso) => {
 		flushSync();
 
 		expect(dialogo()).toBeNull();
+	});
+
+	it('con el consejo abierto no queda ningún botón suelto detrás, aunque el historial llegue tarde', async () => {
+		estadoMock.historialTarde = true;
+		montar();
+		await vi.waitFor(() => expect(dialogo()).not.toBeNull());
+		await new Promise((r) => setTimeout(r, 60));
+		flushSync();
+
+		const botones = [...document.querySelectorAll('button, a[href]')];
+		expect(botones.some((b) => dialogo()!.contains(b))).toBe(true);
+		const sueltos = botones.filter((b) => !dialogo()!.contains(b) && b.closest('[inert]') === null);
+		expect(sueltos.map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim())).toEqual([]);
 	});
 });
 

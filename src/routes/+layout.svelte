@@ -26,6 +26,7 @@
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { decidirAccionAtras, PLAZO_DOBLE_ATRAS_MS } from '$lib/navegacion/atras-telefono';
 	import { obtenerVolver } from '$lib/navegacion/atras-pantalla';
+	import { frenarToqueRepetido } from '$lib/navegacion/toque-repetido';
 	import { decidirTransicion, consumirMarcaVolver } from '$lib/navegacion/transicion';
 	import Boton from '$lib/components/Boton.svelte';
 	import Casa from '$lib/components/iconos/Casa.svelte';
@@ -313,6 +314,7 @@
 	});
 </script>
 
+<svelte:window onclickcapture={frenarToqueRepetido} />
 {#if data?.error}
 	<!-- Error fatal: no se montan las regiones globales; esta pantalla
 	     lleva su propia región assertive inline. -->

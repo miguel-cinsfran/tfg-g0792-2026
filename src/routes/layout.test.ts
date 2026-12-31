@@ -353,6 +353,39 @@ describe('Barra de pestanas (+layout.svelte)', () => {
 		expect(estadoMock.sonarMock).toHaveBeenCalledWith('cambio-pestania');
 	});
 
+	it('un segundo toque a 120 ms en el mismo punto sobre otra pestaña no navega', () => {
+		instancia = montar('/');
+		estadoMock.gotoMock.mockClear();
+		estadoMock.sonarMock.mockClear();
+		const botones = Array.from(
+			document.body.querySelectorAll<HTMLButtonElement>(
+				'nav[aria-label="Navegación principal"] button'
+			)
+		);
+		const progreso = botones.find((b) =>
+			(b.getAttribute('aria-label') ?? '').startsWith('Progreso')
+		)!;
+		const perfil = botones.find((b) =>
+			(b.getAttribute('aria-label') ?? '').startsWith('Perfil')
+		)!;
+		const tocar = (boton: HTMLButtonElement, tiempo: number) => {
+			const evento = new MouseEvent('click', {
+				bubbles: true,
+				cancelable: true,
+				detail: 1,
+				clientX: 30,
+				clientY: 30,
+			});
+			Object.defineProperty(evento, 'timeStamp', { value: tiempo });
+			boton.dispatchEvent(evento);
+		};
+		tocar(progreso, 100_000);
+		tocar(perfil, 100_120);
+		flushSync();
+		expect(estadoMock.gotoMock).toHaveBeenCalledExactlyOnceWith('/progreso');
+		expect(estadoMock.sonarMock).toHaveBeenCalledExactlyOnceWith('cambio-pestania');
+	});
+
 	it('en /biblioteca exacto tocar Ejercicios no navega ni suena', () => {
 		instancia = montar('/biblioteca');
 		estadoMock.gotoMock.mockClear();

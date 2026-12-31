@@ -189,7 +189,7 @@ describe('la demostración de Kin en Inicio', () => {
 		await vi.advanceTimersByTimeAsync(801);
 		flushSync();
 		expect(figura()).toBe(KIN_BASTON_ID);
-		expect(svg().classList.contains('sin-subida')).toBe(true);
+		expect(svg().classList.contains('sin-subida')).toBe(false);
 		expect(anunciarPoliteMock).toHaveBeenCalledTimes(1);
 		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
 	});
@@ -209,7 +209,7 @@ describe('la demostración de Kin en Inicio', () => {
 			await vi.advanceTimersByTimeAsync(5000);
 			flushSync();
 			expect(figura(), `corte en ${corte} ms`).toBe(KIN_BASTON_ID);
-			expect(svg().classList.contains('sin-subida')).toBe(true);
+			expect(svg().classList.contains('sin-subida')).toBe(false);
 			expect(sonarMock, `corte en ${corte} ms`).not.toHaveBeenCalledWith('kin-doble-toque-2');
 			expect(anunciarPoliteMock).toHaveBeenCalledTimes(1);
 		}
