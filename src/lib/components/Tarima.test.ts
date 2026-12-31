@@ -71,7 +71,7 @@ describe('Tarima', () => {
 		expect(tarima.querySelector('.canto')).not.toBeNull();
 		expect(tarima.getAttribute('style')).toContain('--figura-fondo: var(--color-tarima)');
 		expect(tarima.getAttribute('style')).toContain('--figura-apoyo: var(--color-surface-alt)');
-		expect(tarima.getAttribute('style')).toContain('--pista-anillo: var(--color-surface-alt)');
+		expect(tarima.getAttribute('style')).toContain('--pista-anillo: var(--color-tarima-piso)');
 	});
 
 	it('el pie va debajo del canto, fuera de la escena', () => {
@@ -109,6 +109,20 @@ describe('Tarima', () => {
 		}
 		expect(tarima.querySelector('.pared')).toBeNull();
 		expect(tarima.querySelector('.plataforma')).toBeNull();
+	});
+
+	it('activa cambia los tres colores de la tarima, y sin pedirlo queda la de siempre', () => {
+		const children = createRawSnippet(() => ({ render: () => '<span>Contenido</span>' }));
+		for (const activa of [true, false]) {
+			instancia = mount(Tarima, { target: document.body, props: { children, activa } });
+			flushSync();
+			expect(document.querySelector('.tarima')?.classList.contains('activa')).toBe(activa);
+			if (activa) unmount(instancia);
+		}
+		const regla = readFileSync('src/lib/components/Tarima.svelte', 'utf-8').match(/\.activa\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		for (const parte of ['', '-piso', '-canto']) {
+			expect(regla).toContain(`--color-tarima${parte}: var(--color-tarima-activa${parte})`);
+		}
 	});
 
 	it('no dice nada ni crea paradas para el lector', () => {

@@ -9,10 +9,12 @@
 		children,
 		pie,
 		piso = true,
+		activa = false,
 	}: {
 		children: Snippet;
 		pie?: Snippet;
 		piso?: boolean;
+		activa?: boolean;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -22,16 +24,17 @@
 <!-- El relleno lateral de main se cancela para que la franja llegue a los bordes. -->
 <div
 	class="tarima -mx-4 mb-4 px-4"
+	class:activa
 	class:bg-surface={piso}
 	class:bg-tarima={!piso}
 	class:border-y-2={!piso}
 	class:border-borde-bloque={!piso}
 	class:py-5={!piso}
-	style="--figura-fondo: var(--color-tarima); --figura-apoyo: var(--color-surface-alt); --pista-anillo: var(--color-surface-alt)"
+	style="--figura-fondo: var(--color-tarima); --figura-apoyo: var(--color-surface-alt); --pista-anillo: var(--color-tarima-piso)"
 >
 	{#if piso}
 		<div class="cuerpo">
-			<div class="pared bg-tarima" aria-hidden="true"></div>
+			<div class="pared bg-tarima" aria-hidden="true"><div class="suelo"></div></div>
 			{@render children()}
 			<div class="plataforma" aria-hidden="true">
 				<svg class="cara" viewBox="0 0 412 36" preserveAspectRatio="none">
@@ -49,30 +52,44 @@
 </div>
 
 <style>
+	.activa {
+		--color-tarima: var(--color-tarima-activa);
+		--color-tarima-piso: var(--color-tarima-activa-piso);
+		--color-tarima-canto: var(--color-tarima-activa-canto);
+	}
 	.tarima {
 		position: relative;
 	}
 	.cuerpo {
 		position: relative;
 		isolation: isolate;
+		margin-inline: -1rem;
+		padding-inline: 1rem;
+		overflow-x: clip;
 		padding-top: 1.25rem;
-		padding-bottom: 2rem;
+		padding-bottom: 2.75rem;
 	}
 	.pared {
 		position: absolute;
 		z-index: -2;
-		left: -1rem;
-		right: -1rem;
+		left: 0;
+		right: 0;
 		top: 0;
-		bottom: calc(2rem + 8px);
+		bottom: 0;
 		pointer-events: none;
+	}
+	.suelo {
+		position: absolute;
+		inset: auto 0 0 0;
+		height: 4.4rem;
+		background: color-mix(in srgb, var(--color-tarima) 70%, var(--color-tarima-canto));
 	}
 	.plataforma {
 		position: absolute;
 		z-index: -1;
-		left: -1rem;
-		right: -1rem;
-		bottom: 0;
+		left: 0;
+		right: 0;
+		bottom: 0.4rem;
 		pointer-events: none;
 	}
 	.cara {
@@ -84,7 +101,7 @@
 		stroke-width: 2;
 	}
 	.canto {
-		height: 0.75rem;
+		height: 1.1rem;
 		margin-inline: 10px;
 		box-sizing: border-box;
 		background: var(--color-tarima-canto);

@@ -225,6 +225,18 @@ describe('la ropa de Kin', () => {
 		}
 	}
 
+	for (const tema of TEMAS) {
+		it(`en la tarima activa se leen el texto y la ropa de Kin en ${tema}`, () => {
+			for (const fondo of ['tarima-activa', 'tarima-activa-piso']) {
+				expect(contraste(token(tema, 'text-primary'), token(tema, fondo)), fondo).toBeGreaterThanOrEqual(4.5);
+				for (const prenda of ['kin-ropa', 'kin-short']) {
+					expect(contraste(token(tema, prenda), token(tema, fondo)), `${prenda} en ${fondo}`)
+						.toBeGreaterThanOrEqual(fondo === 'tarima-activa' ? 3 : 2.5);
+				}
+			}
+		});
+	}
+
 	it('el short se despega del cuerpo en los tres temas', () => {
 		for (const tema of TEMAS) {
 			expect(contraste(token(tema, 'kin-short'), token(tema, 'text-primary')), tema)

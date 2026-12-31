@@ -29,6 +29,10 @@
 	--color-tarima: #cad7c5;
 	--color-tarima-piso: #e4ebe0;
 	--color-tarima-canto: #93a98b;
+	/* La tarima mientras toca entrenar: celeste con borde azul francia. */
+	--color-tarima-activa: #aed4fb;
+	--color-tarima-activa-piso: #e3effd;
+	--color-tarima-activa-canto: #2456a6;
 
 	/* Anteojos del personaje: ámbar en claro y oscuros en los otros dos temas. */
 	--color-lente: #ef8e2c;
@@ -108,6 +112,9 @@
 	--color-tarima: #2f3b2b;
 	--color-tarima-piso: #46563f;
 	--color-tarima-canto: #33422c;
+	--color-tarima-activa: #1d3a5f;
+	--color-tarima-activa-piso: #33557f;
+	--color-tarima-activa-canto: #16304f;
 	--color-lente: #141414;
 	--color-baston: #ffffff;
 
@@ -152,6 +159,9 @@
 	--color-tarima: #1a1a1a;
 	--color-tarima-piso: #2b2b2b;
 	--color-tarima-canto: #000000;
+	--color-tarima-activa: #1a1a1a;
+	--color-tarima-activa-piso: #2b2b2b;
+	--color-tarima-activa-canto: #000000;
 	--color-lente: #000000;
 	--color-baston: #ffffff;
 
