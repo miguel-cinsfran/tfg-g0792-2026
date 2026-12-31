@@ -736,6 +736,14 @@ describe('Inicio - días desde que se reportó el dolor', () => {
 		expect(texto).not.toContain('Hace 1 días');
 	});
 
+	it('la pregunta por el dolor no compite con iniciar: hay un solo botón principal', async () => {
+		await montarCon(Date.now() - 28 * dia);
+		const principales = [...document.body.querySelectorAll('button')]
+			.filter((b) => b.classList.contains('bg-accion'))
+			.map((b) => b.textContent?.trim());
+		expect(principales).toEqual([M.inicio.botonEmpezarEntrenamiento]);
+	});
+
 	it('sin fecha de bloqueo no dice un número de días', async () => {
 		const texto = await montarCon(null);
 		expect(texto).toContain('Reportaste dolor en muñecas con Flexión en pared.');

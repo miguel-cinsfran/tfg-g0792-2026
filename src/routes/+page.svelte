@@ -292,7 +292,7 @@
 			<Card titulo={M.inicio.ejercicioEnPausaTitulo}>
 				<p>{M.inicio.enPausa(bloqueado.razon_bloqueo?.replace(PREFIJO_RAZON_DOLOR, '') ?? M.inicio.zonaSinDetalle, ejercicio?.nombre ?? bloqueado.ejercicio_id, dias)}</p>
 				<div class="flex flex-col gap-2 mt-2">
-					<Boton variante="primario" onclick={() => manejarResolver(bloqueado.ejercicio_id)} deshabilitado={cargando} silencioso>{M.inicio.botonSinDolor}</Boton>
+					<Boton variante="secundario" onclick={() => manejarResolver(bloqueado.ejercicio_id)} deshabilitado={cargando} silencioso>{M.inicio.botonSinDolor}</Boton>
 					<Boton variante="secundario" onclick={() => manejarReprogramar(bloqueado.ejercicio_id)} deshabilitado={cargando}>{M.inicio.botonSigueMolestando}</Boton>
 					<Boton variante="secundario" onclick={manejarPosponer} deshabilitado={cargando}>{M.inicio.botonLoDecidoMasTarde}</Boton>
 				</div>
