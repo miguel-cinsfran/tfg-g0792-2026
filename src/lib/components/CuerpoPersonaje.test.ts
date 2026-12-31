@@ -185,7 +185,7 @@ describe('la boca de Kin al celebrar', () => {
 			const boca = document.querySelector<SVGPathElement>('path.boca');
 			expect(boca, nivel).not.toBeNull();
 			expect(boca?.getAttribute('d')).toBe('M46.7 18.8Q50 22.5 53.3 18.8');
-			expect(boca?.getAttribute('style')).toContain('stroke-width: 1.2');
+			expect(boca?.getAttribute('style')).toContain('stroke-width: 0.9');
 			unmount(instancia);
 		}
 	});

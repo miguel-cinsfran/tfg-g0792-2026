@@ -174,14 +174,14 @@ describe('mancha de los iconos en dos capas', () => {
 });
 
 describe('anteojos del personaje', () => {
-	it('el lente es oscuro en los tres temas', () => {
-		expect(token('claro', 'lente')).toBe('#141414');
+	it('el lente es ámbar en claro y oscuro en oscuro y contraste', () => {
+		expect(token('claro', 'lente')).toBe('#ef8e2c');
 		expect(token('oscuro', 'lente')).toBe('#141414');
 		expect(token('contraste', 'lente')).toBe('#000000');
 	});
 
-	it('el lente se despega de la tarima en claro y de la cabeza en oscuro y contraste', () => {
-		expect(contraste(token('claro', 'lente'), token('claro', 'tarima'))).toBeGreaterThanOrEqual(3);
+	it('el lente se despega de la cabeza en los tres temas', () => {
+		expect(contraste(token('claro', 'lente'), token('claro', 'text-primary'))).toBeGreaterThanOrEqual(3);
 		expect(contraste(token('oscuro', 'lente'), token('oscuro', 'text-primary')))
 			.toBeGreaterThanOrEqual(3);
 		expect(contraste(token('contraste', 'lente'), token('contraste', 'text-primary')))

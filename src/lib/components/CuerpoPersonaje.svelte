@@ -5,18 +5,20 @@
 	import { direccionBaston } from '$lib/figuras/objetos-kin';
 	import { personaje, type NivelDetalle } from '$lib/figuras/personaje';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
+	import { esqueletoGirado, lejania, vueltaDe } from '$lib/figuras/giro';
 	import CabezaPersonaje from './CabezaPersonaje.svelte';
 
 	type Esqueleto = ReturnType<typeof esqueleto>;
-	type Pieza = { d: string; clase: string };
+	type Pieza = { d: string; clase: string; relleno?: string };
 
 	let {
-		z,
+		z: perfil,
 		figura,
 		movimiento,
 		nivel,
 		transform,
 		k = 1,
+		giro = null,
 	}: {
 		z: Esqueleto;
 		figura: Figura;
@@ -24,15 +26,18 @@
 		nivel: NivelDetalle;
 		transform: string | undefined;
 		k?: number;
+		giro?: number | null;
 	} = $props();
 
 	const M = ESTILO_PERSONAJE.miembro;
 	const I = ESTILO_PERSONAJE.indice;
 
-	let p = $derived(personaje(z, figura));
+	let vuelta = $derived(giro === null ? null : vueltaDe(giro));
+	let z = $derived(vuelta ? esqueletoGirado(perfil, vuelta) : perfil);
+	let p = $derived(personaje(perfil, figura));
 	let encima = $derived(
-		(z.brazos[0]![2]![0] - z.hombro[0]) * p.arriba[0]
-			+ (z.brazos[0]![2]![1] - z.hombro[1]) * p.arriba[1] > 4,
+		(perfil.brazos[0]![2]![0] - perfil.hombro[0]) * p.arriba[0]
+			+ (perfil.brazos[0]![2]![1] - perfil.hombro[1]) * p.arriba[1] > 4,
 	);
 
 	function pieza(a: Punto, b: Punto, r1: number, r2: number, clase: string): Pieza {
@@ -49,15 +54,21 @@
 		};
 	}
 
-	function pierna(puntos: Punto[], cerca: boolean): Pieza[] {
+	// El borde del color del fondo se afina hasta desaparecer cuando el miembro
+	// cambia de lado: si no, aparece de golpe en el otro.
+	function borde(radio: number, dentro: number, filo: number): number {
+		return dentro + (radio - dentro) * filo;
+	}
+
+	function pierna(puntos: Punto[], cerca: boolean, filo = 1): Pieza[] {
 		const [cadera, rodilla, tobillo, punta] = puntos;
-		const pleno = cerca || figura.frente;
+		const pleno = cerca || figura.frente || vuelta !== null;
 		const cuerpo = pleno ? 'piel' : 'lejano';
 		const short = pleno ? 'short' : 'short-lejos';
 		const salida: Pieza[] = [];
 		if (cerca && !figura.frente) {
-			salida.push(pieza(cadera, rodilla, M.filetePierna[0], M.filetePierna[1], 'filete'));
-			salida.push(pieza(rodilla, tobillo, M.filetePierna[2], M.filetePierna[3], 'filete'));
+			salida.push(pieza(cadera, rodilla, borde(M.filetePierna[0], M.pierna[0], filo), borde(M.filetePierna[1], M.pierna[1], filo), 'filete'));
+			salida.push(pieza(rodilla, tobillo, borde(M.filetePierna[2], M.pierna[2], filo), borde(M.filetePierna[3], M.pierna[3], filo), 'filete'));
 		}
 		salida.push(pieza(cadera, rodilla, M.pierna[0], M.pierna[1], cuerpo));
 		salida.push(pieza(rodilla, tobillo, M.pierna[2], M.pierna[3], cuerpo));
@@ -101,15 +112,15 @@
 		];
 	}
 
-	function brazo(puntos: Punto[], cerca: boolean, filete: boolean): Pieza[] {
+	function brazo(puntos: Punto[], cerca: boolean, filete: boolean, filo = 1): Pieza[] {
 		const [hombro, codo, mano] = puntos;
 		const pleno = cerca || figura.lateral || figura.frente;
 		const cuerpo = pleno ? 'piel' : 'lejano';
 		const manga = pleno ? 'ropa' : 'ropa-lejos';
 		const salida: Pieza[] = [];
 		if (cerca && filete) {
-			salida.push(pieza(hombro, codo, M.fileteBrazo[0], M.fileteBrazo[1], 'filete'));
-			salida.push(pieza(codo, mano, M.fileteBrazo[2], M.fileteBrazo[3], 'filete'));
+			salida.push(pieza(hombro, codo, borde(M.fileteBrazo[0], M.brazo[0], filo), borde(M.fileteBrazo[1], M.brazo[1], filo), 'filete'));
+			salida.push(pieza(codo, mano, borde(M.fileteBrazo[2], M.brazo[2], filo), borde(M.fileteBrazo[3], M.brazo[3], filo), 'filete'));
 		}
 		salida.push(pieza(hombro, codo, M.brazo[0], M.brazo[1], cuerpo));
 		salida.push(pieza(codo, mano, M.brazo[2], M.brazo[3], cuerpo));
@@ -124,6 +135,44 @@
 		salida.push(pieza(hombro, mezcla(hombro, codo, 0.38), M.manga[0], M.manga[1], manga));
 		return salida;
 	}
+
+	// Al girar, el miembro que se va hacia atrás se apaga de a poco y el que
+	// viene hacia adelante recupera su color, sin cambiar de golpe.
+	const LEJOS = { piel: ESTILO_PERSONAJE.colores.lejano, ropa: ESTILO_PERSONAJE.colores.ropaLejana, short: ESTILO_PERSONAJE.colores.shortLejano };
+	const CERCA = { piel: ESTILO_PERSONAJE.colores.cuerpo, ropa: ESTILO_PERSONAJE.colores.ropa, short: ESTILO_PERSONAJE.colores.short };
+	function apagar(piezas: Pieza[], cuanto: number): Pieza[] {
+		return piezas.map((q) => {
+			const papel = q.clase.replace('pieza ', '') as keyof typeof LEJOS;
+			if (cuanto === 0 || !(papel in LEJOS)) return q;
+			return { ...q, relleno: `color-mix(in srgb, ${LEJOS[papel]} ${(cuanto * 100).toFixed(0)}%, ${CERCA[papel]})` };
+		});
+	}
+	let miembros = $derived.by(() => {
+		if (!vuelta) return null;
+		const orden = vuelta.cos >= 0 ? [1, 0] : [0, 1];
+		const filo = Math.abs(vuelta.cos);
+		return orden.map((i, j) => ({
+			pierna: apagar(pierna(z.piernas[i]!, j === 1, filo), lejania(vuelta, i)),
+			brazo: apagar(brazo(z.brazos[i]!, true, j === 1, filo), lejania(vuelta, i)),
+		}));
+	});
+	let torsoGirado = $derived.by<Pieza[]>(() => {
+		if (!vuelta) return [];
+		const G = ESTILO_PERSONAJE.giro;
+		const s = vuelta.sen;
+		const r = (perfilado: number, deEspaldas: number) => perfilado + (deEspaldas - perfilado) * s;
+		const en = (q: Punto, costado: number): Punto => [q[0] + costado * s, q[1]];
+		const talle = mezcla(z.cadera, z.hombro, 0.14);
+		return [
+			...[1, -1].map((lado) => pieza(en(z.cadera, lado * G.cadera), en(z.hombro, lado * G.hombros),
+				r(M.tronco[0], G.torso), r(M.tronco[1], G.torso), 'ropa')),
+			pieza(en(z.hombro, G.hombros * 0.5), en(z.hombro, -G.hombros * 0.5), r(M.tronco[1], G.torso), r(M.tronco[1], G.torso), 'ropa'),
+			pieza(z.cadera, z.hombro, r(M.tronco[0], G.torso + 1.6), r(M.tronco[1], G.torso + 1.6), 'ropa'),
+			...[1, -1].map((lado) => pieza(en(z.cadera, lado * G.cadera), en(talle, lado * G.cadera),
+				r(M.shortTronco[0], M.cinturon), r(M.shortTronco[1], M.cinturon), 'short')),
+			pieza(en(z.cadera, G.cadera), en(z.cadera, -G.cadera), r(M.shortTronco[0], M.cinturon), r(M.shortTronco[0], M.cinturon), 'short'),
+		];
+	});
 
 	let piernaLejana = $derived(pierna(z.piernas[1]!, false));
 	let piernaCercana = $derived(pierna(z.piernas[0]!, true));
@@ -142,8 +191,21 @@
 		.map((q) => `${+q[0].toFixed(1)},${+q[1].toFixed(1)}`).join(' '));
 </script>
 
+{#snippet dibujo(piezas: Pieza[])}
+	{#each piezas as q, i (i)}
+		<path class={q.clase} d={q.d} style:fill={q.relleno} />
+	{/each}
+{/snippet}
+
 <g transform={transform}>
-	{#if figura.frente}
+	{#if vuelta && miembros}
+		{@render dibujo(miembros[0]!.pierna)}
+		{@render dibujo(miembros[0]!.brazo)}
+		{@render dibujo(torsoGirado)}
+		{@render dibujo(miembros[1]!.pierna)}
+		{@render dibujo(miembros[1]!.brazo)}
+		<CabezaPersonaje z={perfil} f={figura} {movimiento} {nivel} {vuelta} />
+	{:else if figura.frente}
 		{#each piernaLejana as pie, i (i)}
 			<path class={pie.clase} d={pie.d} />
 		{/each}

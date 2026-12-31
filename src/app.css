@@ -30,8 +30,8 @@
 	--color-tarima-piso: #e4ebe0;
 	--color-tarima-canto: #93a98b;
 
-	/* Anteojos del personaje: oscuros en los tres temas. */
-	--color-lente: #141414;
+	/* Anteojos del personaje: ámbar en claro y oscuros en los otros dos temas. */
+	--color-lente: #ef8e2c;
 
 	/* Bastón blanco de Kin, sin franjas de color en ningún tema. */
 	--color-baston: #ffffff;

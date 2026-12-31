@@ -128,12 +128,21 @@ describe('la figura sobre la tarima', () => {
 		}
 	});
 
-	it('las demás líneas del entorno siguen dibujadas dentro de la tarima', () => {
-		const svg = dibujar('ej-001-push-h-flexion-pared', true);
-		const pared = [...svg.querySelectorAll('path.ent')]
-			.map((p) => p.getAttribute('d') ?? '')
-			.find((d) => d.includes('79 8'));
-		expect(pared).toBeDefined();
+	it('la pared es un bloque ancho sobre la tarima y angosto en la lista', () => {
+		const id = 'ej-001-push-h-flexion-pared';
+		const sobreTarima = dibujar(id, true);
+		const [vx, , ancho] = (sobreTarima.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
+		const bloque = sobreTarima.querySelector('rect.muro');
+		expect(bloque).not.toBeNull();
+		const x = Number(bloque!.getAttribute('x'));
+		const borde = x + Number(bloque!.getAttribute('width'));
+		expect(x).toBe(79);
+		expect(borde).toBeGreaterThan(vx! + ancho!);
+
+		const enLista = dibujar(id, false).querySelector('rect.muro');
+		expect(enLista).not.toBeNull();
+		expect(Number(enLista!.getAttribute('x'))).toBe(79);
+		expect(Number(enLista!.getAttribute('width'))).toBe(14);
 	});
 
 	it('la guía de la serie va debajo de la tarima, fuera de la escena', () => {

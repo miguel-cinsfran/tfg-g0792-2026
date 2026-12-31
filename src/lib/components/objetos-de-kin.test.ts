@@ -81,17 +81,48 @@ function bezier(p: Punto[], t: number): Punto {
 		+ 3 * u * t ** 2 * p[2]![i]! + t ** 3 * p[3]![i]!) as Punto;
 }
 
-function factorDe(svg: SVGElement): number {
-	const escala = (svg.querySelector(':scope > g')?.getAttribute('transform') ?? '')
-		.match(/scale\((-?\d+(?:\.\d+)?)\s+1\)/);
-	return escala ? Number(escala[1]) : 1;
+type Matriz = [number, number, number, number, number, number];
+const IDENTIDAD: Matriz = [1, 0, 0, 1, 0, 0];
+
+function multiplicar(m: Matriz, n: Matriz): Matriz {
+	return [
+		m[0] * n[0] + m[2] * n[1],
+		m[1] * n[0] + m[3] * n[1],
+		m[0] * n[2] + m[2] * n[3],
+		m[1] * n[2] + m[3] * n[3],
+		m[0] * n[4] + m[2] * n[5] + m[4],
+		m[1] * n[4] + m[3] * n[5] + m[5],
+	];
 }
 
-function anclaDe(z: ReturnType<typeof esqueleto>): number { return z.piernas[0]![2]![0]; }
+function matrizDe(texto: string): Matriz {
+	let matriz = IDENTIDAD;
+	for (const [, nombre, argumentos] of texto.matchAll(/(\w+)\(([^)]*)\)/g)) {
+		const n = argumentos!.trim().split(/[\s,]+/).map(Number);
+		let paso: Matriz = IDENTIDAD;
+		if (nombre === 'translate') paso = [1, 0, 0, 1, n[0] ?? 0, n[1] ?? 0];
+		else if (nombre === 'scale') paso = [n[0] ?? 1, 0, 0, n[1] ?? n[0] ?? 1, 0, 0];
+		else if (nombre === 'rotate') {
+			const r = ((n[0] ?? 0) * Math.PI) / 180;
+			const c = Math.cos(r), s = Math.sin(r);
+			paso = [c, s, -s, c, 0, 0];
+		}
+		matriz = multiplicar(matriz, paso);
+	}
+	return matriz;
+}
 
-function centroLenteDe(svg: SVGElement): number {
-	const g = svg.querySelector('rect.lente')!.parentElement!;
-	return Number((g.getAttribute('transform') ?? '').match(/translate\((-?\d+(?:\.\d+)?)/)![1]);
+function puntoTransformado(elemento: Element, p: Punto): Punto {
+	const cadena: Element[] = [];
+	for (let e: Element | null = elemento; e && e.tagName.toLowerCase() !== 'svg'; e = e.parentElement) {
+		cadena.unshift(e);
+	}
+	let matriz = IDENTIDAD;
+	for (const e of cadena) {
+		const transform = e.getAttribute('transform');
+		if (transform) matriz = multiplicar(matriz, matrizDe(transform));
+	}
+	return [matriz[0] * p[0] + matriz[2] * p[1] + matriz[4], matriz[1] * p[0] + matriz[3] * p[1] + matriz[5]];
 }
 
 function redondear(p: Punto): Punto { return [+p[0].toFixed(1), +p[1].toFixed(1)]; }
@@ -308,28 +339,89 @@ describe('la cuerda de Kin en Ejercicios', () => {
 });
 
 describe('el giro de Kin sin rumbo', () => {
-	it('en la llegada la cara apunta al otro lado y el ancho nunca baja del 45 por ciento', async () => {
-		const id = idDeGesto('perdido', 'girar');
-		const f = POSICIONES_KIN[id]!;
-		const inicio = await dibujarEnPaso(id, 0);
-		const llegada = await dibujarEnPaso(id, 700);
-		const factorInicio = factorDe(inicio.svg);
-		const factorLlegada = factorDe(llegada.svg);
-		expect(factorInicio).toBeCloseTo(1, 3);
-		expect(factorLlegada).toBeLessThan(-0.9);
+	const id = idDeGesto('perdido', 'girar');
 
-		const ancla = anclaDe(esqueleto(f, 1));
-		const conEscala = (svg: SVGElement, x: number, factor: number) => ancla + (x - ancla) * factor;
-		const ojoInicio = conEscala(inicio.svg, centroLenteDe(inicio.svg), factorInicio);
-		const cabezaInicio = conEscala(inicio.svg, Number(inicio.svg.querySelector('circle.cab')!.getAttribute('cx')), factorInicio);
-		const ojoLlegada = conEscala(llegada.svg, centroLenteDe(llegada.svg), factorLlegada);
-		const cabezaLlegada = conEscala(llegada.svg, Number(llegada.svg.querySelector('circle.cab')!.getAttribute('cx')), factorLlegada);
-		expect(ojoInicio).toBeGreaterThan(cabezaInicio);
-		expect(ojoLlegada).toBeLessThan(cabezaLlegada);
-
+	it('en todo el giro el cuerpo no se escala y la cabeza conserva su radio', async () => {
 		for (const ms of [0, 50, 100, 150, 200, 250, 300, 340, 349, 350, 351, 360, 400, 450, 500, 550, 600, 650, 700]) {
 			const { svg } = await dibujarEnPaso(id, ms);
-			expect(Math.abs(factorDe(svg)), `giro en ${ms} ms`).toBeGreaterThanOrEqual(0.45 - 1e-4);
+			const grupo = svg.querySelector(':scope > g');
+			expect(grupo?.getAttribute('transform') ?? '', `giro en ${ms} ms`).not.toContain('scale(');
+			const cabeza = svg.querySelector('circle.cab');
+			expect(Number(cabeza?.getAttribute('r')), `radio en ${ms} ms`)
+				.toBeCloseTo(ESTILO_PERSONAJE.radioCabeza, 5);
+		}
+	});
+
+	it('a mitad del giro está de espaldas, sin cara y con el nudo y sus dos cintas', async () => {
+		const { svg } = await dibujarEnPaso(id, 350);
+		expect(svg.querySelector('rect.lente')).toBeNull();
+		expect(svg.querySelector('path.boca')).toBeNull();
+		expect(svg.querySelector('.nudo-centro')).not.toBeNull();
+		expect(svg.querySelectorAll('.nudo .cinta')).toHaveLength(2);
+	});
+
+	it('al empezar y al terminar se ve la cara y no el nudo', async () => {
+		for (const ms of [0, 700]) {
+			const { svg } = await dibujarEnPaso(id, ms);
+			expect(svg.querySelector('rect.lente'), `lentes en ${ms} ms`).not.toBeNull();
+			expect(svg.querySelector('path.boca'), `boca en ${ms} ms`).not.toBeNull();
+			expect(svg.querySelector('.nudo-centro'), `nudo en ${ms} ms`).toBeNull();
+		}
+	});
+
+	it('al empezar mira a la derecha y al terminar a la izquierda, con todos los transform aplicados', async () => {
+		const ladoDelLente = (svg: SVGElement): number => {
+			const lente = svg.querySelector('rect.lente')!;
+			const centroLente: Punto = [
+				Number(lente.getAttribute('x')) + Number(lente.getAttribute('width')) / 2,
+				Number(lente.getAttribute('y')) + Number(lente.getAttribute('height')) / 2,
+			];
+			const cabeza = svg.querySelector('circle.cab')!;
+			const centroCabeza: Punto = [Number(cabeza.getAttribute('cx')), Number(cabeza.getAttribute('cy'))];
+			return puntoTransformado(lente, centroLente)[0] - puntoTransformado(cabeza, centroCabeza)[0];
+		};
+		const inicio = await dibujarEnPaso(id, 0);
+		const llegada = await dibujarEnPaso(id, 700);
+		expect(ladoDelLente(inicio.svg)).toBeGreaterThan(0);
+		expect(ladoDelLente(llegada.svg)).toBeLessThan(0);
+	});
+
+	it('los pies apuntan a la derecha al empezar y a la izquierda al terminar', async () => {
+		const centroDeLosPies = (svg: SVGElement): number => {
+			const xs = [...svg.querySelectorAll('path.pieza')]
+				.flatMap((p) => puntosDe((p.getAttribute('d') ?? '').replace(/A[^A-Z]*? (?=-?[\d.]+ -?[\d.]+(?:[A-Z]|$))/g, 'L')))
+				.filter(([, y]) => y > 86).map(([x]) => x);
+			expect(xs.length).toBeGreaterThan(0);
+			return (Math.max(...xs) + Math.min(...xs)) / 2;
+		};
+		const tobillo = esqueleto(POSICIONES_KIN[id]!, 0).piernas[0]![2]![0];
+		const inicio = await dibujarEnPaso(id, 0);
+		const llegada = await dibujarEnPaso(id, 700);
+		expect(centroDeLosPies(inicio.svg)).toBeGreaterThan(tobillo + 1);
+		expect(centroDeLosPies(llegada.svg)).toBeLessThan(tobillo - 1);
+	});
+
+	it('dos figuras girando en la misma página usan recortes con id distinto y cada una el suyo', () => {
+		document.body.innerHTML = '';
+		const primera = mount(FiguraEjercicio, { target: document.body, props: { id, panel: true } });
+		const segunda = mount(FiguraEjercicio, { target: document.body, props: { id, panel: true } });
+		try {
+			flushSync();
+			const svgs = [...document.querySelectorAll('svg')] as SVGElement[];
+			expect(svgs).toHaveLength(2);
+			const ids = svgs.map((svg) => svg.querySelector('clipPath')?.getAttribute('id') ?? '');
+			expect(ids[0]).not.toBe('');
+			expect(ids[1]).not.toBe('');
+			expect(ids[0]).not.toBe(ids[1]);
+			for (const [i, svg] of svgs.entries()) {
+				const usos = [...svg.querySelectorAll('[clip-path]')].map((e) => e.getAttribute('clip-path'));
+				expect(usos.length).toBeGreaterThan(0);
+				for (const uso of usos) expect(uso).toBe(`url(#${ids[i]})`);
+			}
+		} finally {
+			unmount(primera);
+			unmount(segunda);
+			document.body.innerHTML = '';
 		}
 	});
 });

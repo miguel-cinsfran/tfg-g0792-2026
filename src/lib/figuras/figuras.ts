@@ -8,6 +8,7 @@ export type Punto = [number, number];
 export type Entorno =
 	| { tipo: 'linea'; d: Punto[] }
 	| { tipo: 'caja'; x: number; y: number; w: number; h: number }
+	| { tipo: 'pared'; x: number }
 	| { tipo: 'silla'; x: number; y: number; w: number }
 	| { tipo: 'barra'; y: number }
 	| { tipo: 'tubo'; x: number; y: number }
@@ -126,7 +127,7 @@ export const FIGURAS: Record<string, Figura> = {
 	'ej-001-push-h-flexion-pared': {
 		cara: 'adelante',
 		pivote: [27, 87],
-		entorno: [suelo, { tipo: 'linea', d: [[79, 8], [79, 91]] }],
+		entorno: [suelo, { tipo: 'pared', x: 79 }],
 		inicio: cuerpoRecto([27, 87], 71, [74.4, 34]),
 		llegada: cuerpoRecto([27, 87], 58, [74.4, 34], { cuello: 66 }),
 		codos: 1,

@@ -3,6 +3,7 @@
 	import type { Figura, Punto } from '$lib/figuras/figuras';
 	import { esqueleto, mezcla } from '$lib/figuras/esqueleto';
 	import { acercar, personaje, type LentePerfil, type NivelDetalle } from '$lib/figuras/personaje';
+	import { esqueletoGirado, personajeGirado, type CabezaGirada, type Vuelta } from '$lib/figuras/giro';
 	import { capsula } from '$lib/figuras/capsula';
 	import { cadaCuadro } from '$lib/figuras/cuadros';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
@@ -18,12 +19,16 @@
 		f,
 		movimiento,
 		nivel,
+		vuelta = null,
 	}: {
 		z: Esqueleto;
 		f: Figura;
 		movimiento: boolean;
 		nivel: NivelDetalle;
+		vuelta?: Vuelta | null;
 	} = $props();
+
+	const uid = $props.id();
 
 	let colas = $state<ColaCinta[]>([]);
 	let ultimaCinta: number | null = null;
@@ -40,7 +45,10 @@
 		return a[0] * b[1] - a[1] * b[0];
 	}
 
-	let personajeActual = $derived(personaje(z, f));
+	let dePerfil = $derived(personaje(z, f));
+	let girada = $derived<CabezaGirada | null>(vuelta ? personajeGirado(dePerfil, z, vuelta) : null);
+	let personajeActual = $derived(girada ?? dePerfil);
+	let hombro = $derived(vuelta ? esqueletoGirado(z, vuelta).hombro : z.hombro);
 	let banderas = $derived(ESTILO_PERSONAJE.detalle[nivel]);
 	let cintasVisibles = $derived(personajeActual.cintas.slice(0, banderas.cintas));
 	let cintasDibujo = $derived(cintasVisibles.map((c, i) =>
@@ -65,8 +73,8 @@
 			+ `L${par(q[3]!)}A${radio} ${radio} 0 0 ${arco(q[3]!, q[0]!)} ${par(q[0]!)}Z`;
 	});
 	let dCuello = $derived(capsula(
-		mezcla(z.hombro, personajeActual.centro, 0.2),
-		mezcla(z.hombro, personajeActual.centro, 0.6),
+		mezcla(hombro, personajeActual.centro, 0.2),
+		mezcla(hombro, personajeActual.centro, 0.6),
 		ESTILO_PERSONAJE.miembro.cuello[0], ESTILO_PERSONAJE.miembro.cuello[1],
 	));
 	let lentePerfil = $derived<LentePerfil | null>(personajeActual.lente.tipo === 'perfil'
@@ -83,13 +91,25 @@
 	let dBoca = $derived.by(() => {
 		if (!banderas.boca) return '';
 		const [inicio, control, fin] = ESTILO_PERSONAJE.boca[f.animo ?? 'tranquila'][lentePerfil ? 'perfil' : 'frente'];
-		const p = personajeActual;
+		const p = dePerfil;
 		const radio = ESTILO_PERSONAJE.radioCabeza;
 		const punto = (frag: readonly [number, number]): Punto => [
 			p.centro[0] + (frag[0] * p.adelante[0] + frag[1] * p.arriba[0]) * radio,
 			p.centro[1] + (frag[0] * p.adelante[1] + frag[1] * p.arriba[1]) * radio,
 		];
 		return `M${par(punto(inicio))}Q${par(punto(control))} ${par(punto(fin))}`;
+	});
+
+	// La cara es siempre la de perfil: al girar se corre hacia el borde de la
+	// cabeza, que la recorta, y vuelve por el otro lado en espejo.
+	let transformCara = $derived.by(() => {
+		if (!girada || girada.cara === null || !vuelta) return undefined;
+		const p = dePerfil;
+		const sentido = vuelta.cos < 0 ? -1 : 1;
+		const inclinado = Math.atan2(girada.arriba[0] * sentido, -girada.arriba[1]) - Math.atan2(p.arriba[0], -p.arriba[1]);
+		const corre = girada.cara * ESTILO_PERSONAJE.radioCabeza;
+		return `translate(${par(girada.centro)}) scale(${sentido} 1) rotate(${(inclinado * 180 / Math.PI).toFixed(1)})`
+			+ ` translate(${par([p.adelante[0] * corre - p.centro[0], p.adelante[1] * corre - p.centro[1]])})`;
 	});
 
 	function transformacion(centro: Punto, angulo: number, espejo: number): string {
@@ -147,17 +167,7 @@
 	});
 </script>
 
-<g class="cabeza">
-	<path class="pieza cuello" d={dCuello} />
-	{#each cintasDibujo as d, i (i)}
-		<path class="cinta" d={d} />
-	{/each}
-	<circle
-		class="cab"
-		cx={personajeActual.centro[0].toFixed(1)}
-		cy={personajeActual.centro[1].toFixed(1)}
-		r={ESTILO_PERSONAJE.radioCabeza}
-	/>
+{#snippet rasgosBajos()}
 	{#if dBoca}
 		<path class="boca" d={dBoca} style:stroke-width={ESTILO_PERSONAJE.boca.grosor} />
 	{/if}
@@ -168,11 +178,9 @@
 			style:stroke-width={ESTILO_PERSONAJE.lentePerfil.grosorPatilla}
 		/>
 	{/if}
-	<path
-		class="vincha"
-		d={dVincha}
-		style:stroke-width={ESTILO_PERSONAJE.vincha.filete}
-	/>
+{/snippet}
+
+{#snippet lentes()}
 	{#if lentePerfil}
 		<g transform={transformacion(
 			lentePerfil.centro, lentePerfil.angulo, lentePerfil.espejo,
@@ -223,6 +231,47 @@
 			</g>
 		{/each}
 	{/if}
+{/snippet}
+
+<g class="cabeza">
+	<path class="pieza cuello" d={dCuello} />
+	{#if !girada?.nudo}
+		{#each cintasDibujo as d, i (i)}
+			<path class="cinta" d={d} />
+		{/each}
+	{/if}
+	<circle
+		class="cab"
+		cx={personajeActual.centro[0].toFixed(1)}
+		cy={personajeActual.centro[1].toFixed(1)}
+		r={ESTILO_PERSONAJE.radioCabeza}
+	/>
+	{#if !girada}
+		{@render rasgosBajos()}
+	{:else if transformCara}
+		<clipPath id={`cara-${uid}`}>
+			<circle cx={girada.centro[0]} cy={girada.centro[1]} r={ESTILO_PERSONAJE.radioCabeza} />
+		</clipPath>
+		<g clip-path={`url(#cara-${uid})`}><g transform={transformCara}>{@render rasgosBajos()}</g></g>
+	{/if}
+	<path
+		class="vincha"
+		d={dVincha}
+		style:stroke-width={ESTILO_PERSONAJE.vincha.filete}
+	/>
+	{#if !girada}
+		{@render lentes()}
+	{:else if transformCara}
+		<g clip-path={`url(#cara-${uid})`}><g transform={transformCara}>{@render lentes()}</g></g>
+	{/if}
+	{#if girada?.nudo}
+		<g class="nudo">
+			{#each cintasDibujo as d, i (i)}
+				<path class="cinta" {d} />
+			{/each}
+			<circle class="nudo-centro" cx={girada.nudo[0].toFixed(1)} cy={girada.nudo[1].toFixed(1)} r={ESTILO_PERSONAJE.giro.radioNudo} />
+		</g>
+	{/if}
 </g>
 
 <style>
@@ -254,6 +303,11 @@
 	.vincha {
 		fill: var(--color-kin-ropa);
 		stroke: var(--personaje-color-fondo);
+	}
+	.nudo-centro {
+		fill: var(--color-kin-ropa);
+		stroke: var(--personaje-color-fondo);
+		stroke-width: 0.8;
 	}
 	.patilla {
 		fill: none;

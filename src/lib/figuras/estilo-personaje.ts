@@ -80,7 +80,7 @@ export const ESTILO_PERSONAJE = {
 		centro: [0.64, -0.05],
 		ancho: 0.58,
 		alto: 0.42,
-		borde: 1.8,
+		borde: 0.9,
 		reflejo: [
 			[-1.1, -0.7],
 			[0.7, -0.7],
@@ -100,7 +100,7 @@ export const ESTILO_PERSONAJE = {
 		altura: -0.05,
 		ancho: 0.46,
 		alto: 0.42,
-		borde: 1.8,
+		borde: 0.9,
 		puente: [
 			[-0.14, 0.02],
 			[0.14, 0.02],
@@ -129,7 +129,7 @@ export const ESTILO_PERSONAJE = {
 			frente: [[-0.18, -0.6], [0, -0.6], [0.18, -0.6]],
 			perfil: [[0.42, -0.60], [0.57, -0.61], [0.72, -0.59]],
 		},
-		grosor: 1.2,
+		grosor: 0.9,
 	},
 
 	// Índice de Kin: medidas de la mano del boceto, en unidades del esqueleto.
@@ -144,6 +144,22 @@ export const ESTILO_PERSONAJE = {
 			base: [-0.9, 0.9, 3.3, 3.1, 2.6, 2.4] as readonly number[],
 			dedo: [1, 6, 1.8, 1.6, 1.1, 0.9] as readonly number[],
 		},
+	},
+
+	// La vuelta sobre su eje. Lo que cada parte se aparta del centro cuando
+	// Kin queda de espaldas, y hasta dónde del giro se ve la cara (en senos).
+	giro: {
+		hombros: 5,
+		cadera: 3.4,
+		brazo: [7.4, 9, 9.2] as readonly number[],
+		pierna: 3.8,
+		torso: 3.2,
+		paso: 2.4,
+		abreCinta: 3,
+		caraHasta: 0.86,
+		corrimientoCara: 0.95,
+		nudoDesde: 0.2,
+		radioNudo: 1.9,
 	},
 
 	// Mirada.

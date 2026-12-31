@@ -27,10 +27,6 @@
 		const { inicio, llegada, paso } = tramoDe(f, k);
 		return mezcla(inicio[campo] ?? 0, llegada[campo] ?? 0, paso);
 	}
-	const factorDeGiro = (f: Figura, k: number): number => {
-		const cos = Math.cos((valorDe(f, k, 'giro') * Math.PI) / 180);
-		return (cos < 0 ? -1 : 1) * (0.45 + 0.55 * Math.abs(cos));
-	};
 
 	function puntosEntorno(e: Entorno, z: Esqueleto, cuerda: number, piso: number | null): Punto[] {
 		switch (e.tipo) {
@@ -38,6 +34,7 @@
 			case 'caja': return [
 				[e.x, e.y], [e.x + e.w, e.y], [e.x, e.y + e.h], [e.x + e.w, e.y + e.h],
 			];
+			case 'pared': return [[e.x, 8], [e.x + 14, 91]];
 			case 'silla': return [[e.x, e.y - 26], [e.x, 90], [e.x + e.w, e.y], [e.x + e.w, 90]];
 			case 'barra': return [[16, e.y], [84, e.y]];
 			case 'tubo': return [[e.x - 4, e.y - 4], [e.x + 4, e.y + 4]];
@@ -218,11 +215,12 @@
 	// Cuadro justo alrededor del cuerpo: la tarima no regala aire al dibujo.
 	let cuadroRecortado = $derived(figura ? cuadroRecortadoDe([figura]) : cuadro);
 	let cuadroVisto = $derived(encuadrar ? recortarAlPiso(cuadroFijo ?? cuadroRecortado, sobreTarima || pila > 0 ? pisoFigura : null, pila) : cuadro);
+	let techo = $derived(Number(cuadroVisto.split(' ')[1]) - 5);
 
 	function trazoEntorno(e: Entorno, z: Esqueleto, cuerda: number): string {
 		switch (e.tipo) {
 			case 'linea': return pts(e.d);
-			case 'caja': return '';
+			case 'caja': case 'pared': return '';
 			case 'silla': return `M${e.x} ${e.y - 26}V90M${e.x} ${e.y}H${e.x + e.w}V90`;
 			case 'barra': return `M16 ${e.y}H84`;
 			case 'tubo': return '';
@@ -290,23 +288,17 @@
 	let baseCuerpo = $derived(esqueletoActual
 		? Math.max(...esqueletoActual.piernas.flat().map((p) => p[1]))
 		: 0);
-	let factorGiro = $derived(figura ? factorDeGiro(figura, k) : 1);
+	let giro = $derived(figura && (figura.inicio.giro ?? figura.llegada.giro) !== undefined ? valorDe(figura, k, 'giro') : null);
 	let cuerdaActual = $derived(figura ? valorDe(figura, k, 'cuerda') : 0);
 	let transformCuerpo = $derived.by(() => {
 		if (!esqueletoActual) return undefined;
 		const aplastado = pasoRitmo?.aplastado ?? 0;
 		const espejo = espejoLateral(figura, segundoLado, cuadroVisto);
-		if (aplastado <= 0 && factorGiro === 1) return espejo;
+		if (aplastado <= 0) return espejo;
 		const partes: string[] = [];
 		if (espejo) partes.push(espejo);
-		if (factorGiro !== 1) {
-			const x = esqueletoActual.piernas[0]![2]![0];
-			partes.push(`translate(${x.toFixed(2)} 0) scale(${factorGiro.toFixed(4)} 1) translate(${(-x).toFixed(2)} 0)`);
-		}
-		if (aplastado > 0) {
-			const x = esqueletoActual.cadera[0];
-			partes.push(`translate(${x} ${baseCuerpo}) scale(${(1 + 0.04 * aplastado).toFixed(4)} ${(1 - 0.04 * aplastado).toFixed(4)}) translate(${-x} ${-baseCuerpo})`);
-		}
+		const x = esqueletoActual.cadera[0];
+		partes.push(`translate(${x} ${baseCuerpo}) scale(${(1 + 0.04 * aplastado).toFixed(4)} ${(1 - 0.04 * aplastado).toFixed(4)}) translate(${-x} ${-baseCuerpo})`);
 		return partes.join(' ');
 	});
 </script>
@@ -330,6 +322,8 @@
 		{#each entorno as e, i (i)}
 			{#if e.tipo === 'caja'}
 				<rect class="sol" x={e.x} y={e.y} width={e.w} height={e.h} rx="2" />
+			{:else if e.tipo === 'pared'}
+				<rect class="sol muro" x={e.x} y={sobreTarima ? techo : 4} width={sobreTarima ? 200 : 14} height={sobreTarima ? 91 - techo : 87} />
 			{:else if e.tipo === 'tubo'}
 				<circle class="tub" cx={e.x} cy={e.y} r="4" />
 			{:else if e.tipo === 'hoja'}
@@ -348,7 +342,7 @@
 		{#if semana || pila > 0}
 			<Escalones {pila} {semana} piso={pisoFigura ?? 91} />
 		{/if}
-		<CuerpoPersonaje {z} {figura} {movimiento} {nivel} transform={transformCuerpo} {k} />
+		<CuerpoPersonaje {z} {figura} {movimiento} {nivel} transform={transformCuerpo} {k} {giro} />
 		{#if bastonEnPiso === 'delante'}
 			<BastonKin palo={bastonAcostado(pisoFigura ?? 91, 'delante')} />
 		{/if}
@@ -381,6 +375,7 @@
 		stroke: var(--color-border-strong);
 		stroke-width: 2;
 	}
+	.muro { fill: var(--color-tarima-canto); }
 	.punto { fill: var(--color-text-primary); }
 	.tub {
 		fill: var(--color-border-strong);
