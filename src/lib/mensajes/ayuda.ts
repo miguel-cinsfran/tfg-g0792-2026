@@ -105,6 +105,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			{ subtitulo: 'La técnica', parrafos: ['La app no usa la cámara ni sensores de movimiento, así que no comprueba la técnica. Cambiar de variante y reactivar un ejercicio en pausa también dependen de ti.'] },
 			{ subtitulo: 'El calentamiento', parrafos: ['Las sesiones no incluyen calentamiento. Si quieres hacerlo, hazlo antes de tocar «Iniciar entrenamiento».'] },
 			{ subtitulo: 'La consulta médica', parrafos: ['La app no la reemplaza. Si tienes una condición de salud o dudas sobre un ejercicio, consulta a un profesional.'] },
+			{ subtitulo: 'Si hoy no puedes con un ejercicio', parrafos: ['Toca «Cambiar u omitir». Puedes hacer una variante más fácil o pasar al siguiente. Es solo por hoy.'] },
 		],
 	},
 	plan: {

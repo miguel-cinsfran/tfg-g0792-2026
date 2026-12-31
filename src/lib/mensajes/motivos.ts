@@ -13,6 +13,7 @@ export const frases: Partial<Record<IdRegla, string>> = {
 	'R-SEL-07': 'Es el único de este grupo disponible ahora.',
 	'R-SEL-08': 'Es tu variante actual de este movimiento.',
 	'R-SEL-09': 'Tu variante actual no está disponible hoy; se usa la anterior de la misma cadena.',
+	'R-ELE-11': 'Lo elegiste hoy en lugar de tu variante actual.',
 	'R-CAN-02': 'La cantidad se calcula a partir de la inicial de este ejercicio.',
 	'R-CAN-03': 'La cantidad se calcula a partir de la que hacías en este ejercicio.',
 	'R-CAN-04': 'La cantidad se ajustó al rango de tu objetivo.',

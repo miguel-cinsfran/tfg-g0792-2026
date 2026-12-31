@@ -14,6 +14,7 @@ import { precargar, sonar } from '$lib/sonido/reproducir';
 import { perfilBase } from '../../../tests/fixtures/perfil-base';
 import catalogoRaw from '../../../static/data/catalogo.json' with { type: 'json' };
 import type { EjercicioValidado } from '$lib/catalogo/schema';
+import { cuadrosEspaciados } from '../../../tests/fixtures/cuadros-espaciados';
 
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: vi.fn(),
@@ -145,6 +146,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		sonarMock.mockClear(); precargarMock.mockClear();
 		vi.spyOn(Math, 'random').mockReturnValue(0);
 		vi.useFakeTimers();
+		cuadrosEspaciados();
 		vi.stubGlobal('matchMedia', vi.fn(() => ({
 			matches: false, media: '', onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
 			addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),

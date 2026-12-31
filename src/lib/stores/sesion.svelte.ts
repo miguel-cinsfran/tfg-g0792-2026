@@ -6,6 +6,7 @@ import { crearEstadoInicial, cancelarSesionEnCurso, cerrarSesionEnCurso, anotarA
 import { aplicarSerieCompletada, pasarSiguienteEjercicio, omitirEjercicio as omitirEjercicioMotor, corregirUltimaSerie as corregirUltimaSerieMotor } from '$lib/motor/serie';
 import { registrarZonasDolor, corregirZonasDolor, aplicarSustitucion } from '$lib/motor/dolor';
 import type { Sustituto } from '$lib/motor/dolor';
+import { cambiarPorHoy as cambiarPorHoyMotor } from '$lib/motor/cambio-de-hoy';
 import { cerrarSesion } from '$lib/db/sesiones';
 import { guardarSesionEnCurso, borrarSesionEnCurso } from '$lib/db/sesion-en-curso';
 import { obtenerEstadosTodos } from '$lib/db/estado';
@@ -104,6 +105,17 @@ export function sustituir(
 ): void {
 	if (estado === null) throw new Error(SIN_SESION);
 	estado = aplicarSustitucion(estado, sustituto, estados, objetivo, ahora);
+	respaldar(ahora);
+}
+
+export function cambiarPorHoy(
+	sustituto: Sustituto,
+	estados: EstadoEjercicio[],
+	objetivo: Objetivo,
+	ahora: number,
+): void {
+	if (estado === null) throw new Error(SIN_SESION);
+	estado = cambiarPorHoyMotor(estado, sustituto, estados, objetivo, ahora);
 	respaldar(ahora);
 }
 

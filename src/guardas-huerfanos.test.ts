@@ -17,6 +17,7 @@ const MODULOS_LIB_IMPORTADOS: ReadonlySet<string> = new Set<string>([
 	'src/lib/onboarding/validacion-datos.ts',
 	'src/lib/kin/escenas-de-pestanas.ts',
 	'src/lib/recordatorios/planificar.ts',
+	'src/lib/recordatorios/texto-del-aviso.ts',
 	'src/lib/recordatorios/avisos-android.ts',
 ]);
 

@@ -119,7 +119,7 @@ function registrarChequeo(
 	criterio: CriterioChequeo,
 ): void {
 	const ej = ejercicios.find((e) => e.ejercicio_id === ejercicio_id);
-	if (!ej) return;
+	if (!ej || ej.motivos?.includes('R-ELE-11')) return;
 	const entrada = ultimaSerieDe(ej);
 	if (entrada.rir_declarado !== null) {
 		actuales.push({ fecha, cumple: criterio(entrada) });
@@ -292,7 +292,7 @@ function recolectarSugerencias(
 		const ejercicio = catalogo.find((e) => e.id === ejecutado.ejercicio_id);
 		if (!ejercicio) continue;
 		if (idsEnReintroduccion.has(ejercicio.id)) continue; // volumen reducido
-		if (ejecutado.motivos?.includes('R-CAN-08')) continue;
+		if (ejecutado.motivos?.includes('R-CAN-08') || ejecutado.motivos?.includes('R-ELE-11')) continue;
 		candidatos.push(
 			...sugerenciasDeEjercicio(ejercicio, historial, sesionActual, regla, objetivo),
 		);
@@ -319,7 +319,7 @@ function sugerenciasPorPiso(
 	const sugerencias: SugerenciaProgresion[] = [];
 	for (const ejecutado of sesionActual.ejercicios) {
 		if (yaSugeridos.has(ejecutado.ejercicio_id) || idsEnReintroduccion.has(ejecutado.ejercicio_id)) continue;
-		if (ejecutado.motivos?.includes('R-CAN-08')) continue;
+		if (ejecutado.motivos?.includes('R-CAN-08') || ejecutado.motivos?.includes('R-ELE-11')) continue;
 		const ejercicio = catalogo.find((e) => e.id === ejecutado.ejercicio_id);
 		if (!ejercicio || ejercicio.regresion_id === null) continue;
 		const piso = ejercicio.medido_en === 'segundos' ? params.seg_min : params.reps_min;

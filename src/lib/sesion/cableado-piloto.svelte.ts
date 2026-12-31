@@ -291,7 +291,8 @@ function detener(): void {
 function alSalir(subvista: Subvista, evento: Evento, resultado: Resultado): Subvista {
 	if (resultado.tipo !== 'ir-a') return subvista;
 	const proxima = resultado.subvista;
-	if (evento.tipo === 'omitirPatron' || evento.tipo === 'continuarSustituto') {
+	if (evento.tipo === 'omitirPatron' || evento.tipo === 'continuarSustituto'
+		|| evento.tipo === 'cambiarPorHoy' || evento.tipo === 'omitirHoy') {
 		soltarPiloto();
 	} else if (evento.tipo === 'cerrarSerie') {
 		if (!evento.esFinDeSesion) marcarSerieCerrada(performance.now());
@@ -299,7 +300,7 @@ function alSalir(subvista: Subvista, evento: Evento, resultado: Resultado): Subv
 		ritmoTerminadoSolo = false;
 		detener();
 		acompanante.cerrar(evento.esFinDeSesion, espera);
-	} else if (evento.tipo === 'abrirDolor') {
+	} else if (evento.tipo === 'abrirDolor' || evento.tipo === 'abrirCambio') {
 		if (fase === 'DESCANSO' && estado === null) pausarPorVentana(); else pausar(false);
 	} else if (subvista === 'EJERCICIO' && proxima !== 'EJERCICIO' && proxima !== 'DOLOR_ZONAS') {
 		detener();

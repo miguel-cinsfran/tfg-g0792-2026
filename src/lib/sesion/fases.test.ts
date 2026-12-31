@@ -226,6 +226,52 @@ describe('siguienteSubvista', () => {
 		});
 	});
 
+	describe('CAMBIO', () => {
+		it('EJERCICIO + abrirCambio -> CAMBIO', () => {
+			expect(siguienteSubvista('EJERCICIO', { tipo: 'abrirCambio' })).toEqual({
+				tipo: 'ir-a',
+				subvista: 'CAMBIO',
+			});
+		});
+
+		it('CAMBIO + cancelarCambio -> EJERCICIO', () => {
+			expect(siguienteSubvista('CAMBIO', { tipo: 'cancelarCambio' })).toEqual({
+				tipo: 'ir-a',
+				subvista: 'EJERCICIO',
+			});
+		});
+
+		it('CAMBIO + cambiarPorHoy -> EJERCICIO', () => {
+			expect(siguienteSubvista('CAMBIO', { tipo: 'cambiarPorHoy' })).toEqual({
+				tipo: 'ir-a',
+				subvista: 'EJERCICIO',
+			});
+		});
+
+		it('CAMBIO + omitirHoy -> EJERCICIO o CIERRE', () => {
+			expect(siguienteSubvista('CAMBIO', { tipo: 'omitirHoy', esFinDeSesion: false })).toEqual({
+				tipo: 'ir-a',
+				subvista: 'EJERCICIO',
+			});
+			expect(siguienteSubvista('CAMBIO', { tipo: 'omitirHoy', esFinDeSesion: true })).toEqual({
+				tipo: 'ir-a',
+				subvista: 'CIERRE',
+			});
+		});
+
+		it('CAMBIO + salir -> CIERRE y eventos invalidos -> error', () => {
+			expect(siguienteSubvista('CAMBIO', { tipo: 'salir' })).toEqual({
+				tipo: 'ir-a',
+				subvista: 'CIERRE',
+			});
+			expect(siguienteSubvista('CAMBIO', { tipo: 'abrirDolor', desde: 'EJERCICIO' })).toEqual({
+				tipo: 'error',
+				evento: 'abrirDolor',
+				subvista: 'CAMBIO',
+			});
+		});
+	});
+
 	describe('salir', () => {
 		it('EJERCICIO + salir -> CIERRE', () => {
 			expect(siguienteSubvista('EJERCICIO', { tipo: 'salir' })).toEqual({

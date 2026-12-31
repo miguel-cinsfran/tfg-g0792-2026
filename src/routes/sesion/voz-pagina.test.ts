@@ -16,6 +16,7 @@ import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
 import { aplicarSerieCompletada } from '$lib/motor/serie';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import type { SesionEnCurso } from '$lib/motor/schema';
+import { cuadrosEspaciados } from '../../../tests/fixtures/cuadros-espaciados';
 
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as unknown,
@@ -154,6 +155,7 @@ describe('avisos por el plugin del lector en /sesion', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		vi.useFakeTimers();
+		cuadrosEspaciados();
 		localStorage.clear();
 		estadoMock.perfil = perfilBase();
 		estadoMock.sesionActual = null;
@@ -187,6 +189,7 @@ describe('avisos por el plugin del lector en /sesion', () => {
 		estadoMock.sesionActual = null;
 		establecerCatalogo([]);
 		localStorage.clear();
+		vi.unstubAllGlobals();
 		vi.useRealTimers();
 	});
 

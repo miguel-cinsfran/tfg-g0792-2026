@@ -14,6 +14,7 @@ export const SUBVISTAS = [
 	'DOLOR_ZONAS',
 	'DOLOR_SUSTITUTO',
 	'DOLOR_POOL',
+	'CAMBIO',
 	'CIERRE',
 ] as const;
 
@@ -38,6 +39,10 @@ export type Evento =
 	| { tipo: 'continuarSustituto' }
 	| { tipo: 'interrumpirPorDolor' }
 	| { tipo: 'omitirPatron'; esFinDeSesion: boolean }
+	| { tipo: 'abrirCambio' }
+	| { tipo: 'cancelarCambio' }
+	| { tipo: 'cambiarPorHoy' }
+	| { tipo: 'omitirHoy'; esFinDeSesion: boolean }
 	| { tipo: 'revisarZonas' }
 	| { tipo: 'cancelarPostSerie' }
 	| { tipo: 'salir' };
@@ -95,6 +100,8 @@ export function siguienteSubvista(
 			return resolverDolorSustituto(evento);
 		case 'DOLOR_POOL':
 			return resolverDolorPool(evento);
+		case 'CAMBIO':
+			return resolverCambio(evento);
 		case 'CIERRE': {
 			return eventoInvalido(evento, subvista);
 		}
@@ -120,6 +127,9 @@ function resolverEjercicio(evento: Evento): Resultado {
 	// la propia subvista.
 	if (evento.tipo === 'abrirDolor') {
 		return { tipo: 'ir-a', subvista: 'DOLOR_ZONAS' };
+	}
+	if (evento.tipo === 'abrirCambio') {
+		return { tipo: 'ir-a', subvista: 'CAMBIO' };
 	}
 	if (evento.tipo === 'salir') {
 		return { tipo: 'ir-a', subvista: 'CIERRE' };
@@ -203,6 +213,21 @@ function resolverDolorPool(evento: Evento): Resultado {
 		return { tipo: 'ir-a', subvista: 'CIERRE' };
 	}
 	return eventoInvalido(evento, 'DOLOR_POOL');
+}
+
+function resolverCambio(evento: Evento): Resultado {
+	if (evento.tipo === 'cancelarCambio' || evento.tipo === 'cambiarPorHoy') {
+		return { tipo: 'ir-a', subvista: 'EJERCICIO' };
+	}
+	if (evento.tipo === 'omitirHoy') {
+		return evento.esFinDeSesion
+			? { tipo: 'ir-a', subvista: 'CIERRE' }
+			: { tipo: 'ir-a', subvista: 'EJERCICIO' };
+	}
+	if (evento.tipo === 'salir') {
+		return { tipo: 'ir-a', subvista: 'CIERRE' };
+	}
+	return eventoInvalido(evento, 'CAMBIO');
 }
 
 function eventoInvalido(evento: Evento, subvista: Subvista): Resultado {

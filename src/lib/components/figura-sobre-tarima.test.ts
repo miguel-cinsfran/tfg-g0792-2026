@@ -153,6 +153,7 @@ describe('la figura sobre la tarima', () => {
 			target: document.body,
 			props: {
 				sesion,
+				onAbrirCambio: () => {},
 				onReportarDolor: () => {},
 				onTerminarSesion: () => {},
 				onSerieTerminada: () => {},

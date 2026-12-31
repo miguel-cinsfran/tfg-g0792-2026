@@ -441,6 +441,7 @@ describe('la figura en la pantalla de la serie', () => {
 			target: document.body,
 			props: {
 				sesion: sesion(),
+				onAbrirCambio: () => {},
 				onReportarDolor: () => {},
 				onTerminarSesion: () => {},
 				onSerieTerminada: () => {},

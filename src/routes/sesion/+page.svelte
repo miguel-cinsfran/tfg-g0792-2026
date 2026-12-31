@@ -3,58 +3,37 @@
 	import { resolve } from '$app/paths';
 	import { suscribirPerfil, suscribirEstados, suscribirHistorial } from '$lib/db/consultas';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
-	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
+	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { M } from '$lib/mensajes/ui';
 	import { esSesionDeChequeo } from '$lib/motor/chequeo';
-	import {
-		ejercicioDeUltimaSerie,
-		duracionDescansoPendiente,
-		esDescansoEntreEjercicios,
-		seriesHechas,
-	} from '$lib/motor/serie';
+	import { ejercicioDeUltimaSerie, duracionDescansoPendiente,
+		esDescansoEntreEjercicios, seriesHechas } from '$lib/motor/serie';
 	import { datosSiguientesDe, textoEnSerie, textoEnSerieSinNombre } from '$lib/sesion/anuncios-de-serie';
-	import { avisarSesion, limpiarAvisoSesion,
-		DEMORA_EN_TURNO, DEMORA_TRAS_FOCO } from '$lib/sesion/aviso-de-sesion';
+	import { avisarSesion, limpiarAvisoSesion, DEMORA_EN_TURNO, DEMORA_TRAS_FOCO } from '$lib/sesion/aviso-de-sesion';
 	import { avisoDeInicio, vueltaVigente } from '$lib/sesion/vuelta-elegida';
 	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { vibrar } from '$lib/haptica/vibrar';
 	import { sonar } from '$lib/sonido/reproducir';
-	import {
-		obtenerSesion,
-		comenzar,
-		restaurar,
-		completarSerie,
-		descartar,
-	} from '$lib/stores/sesion.svelte';
+	import { obtenerSesion, comenzar, restaurar, completarSerie } from '$lib/stores/sesion.svelte';
 	import { obtenerSesionEnCurso } from '$lib/db/sesion-en-curso';
 	import { crearDolorEnCurso } from '$lib/sesion/dolor-en-curso.svelte';
+	import { crearCambioEnCurso, descartarSinSeries } from '$lib/sesion/cambio-en-curso.svelte';
 	import { crearCierre } from '$lib/sesion/cierre-en-curso.svelte';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import Modal from '$lib/components/Modal.svelte';
+	import CambioSesion from '$lib/components/CambioSesion.svelte';
 	import CierreSesion from '$lib/components/CierreSesion.svelte';
 	import DescansoSesion from '$lib/components/DescansoSesion.svelte';
 	import DolorSesion from '$lib/components/DolorSesion.svelte';
 	import EjercicioSesion from '$lib/components/EjercicioSesion.svelte';
 	import PostSerieSesion from '$lib/components/PostSerieSesion.svelte';
-	import type {
-		SesionEnCurso,
-		EjercicioPlanificado,
-		Perfil,
-		EstadoEjercicio,
-		SesionCompletada,
-	} from '$lib/motor/schema';
-	import {
-		siguienteSubvista,
-		saleDelFlujoDolor,
-		armarEventoCerrarSerie,
-		type Evento,
-		type Subvista as SubvistaMaquina,
-		type Contexto,
-		type OrigenDolor,
-	} from '$lib/sesion/fases';
+	import type { SesionEnCurso, EjercicioPlanificado, Perfil, EstadoEjercicio,
+		SesionCompletada } from '$lib/motor/schema';
+	import { siguienteSubvista, saleDelFlujoDolor, armarEventoCerrarSerie,
+		type Evento, type Subvista as SubvistaMaquina, type Contexto, type OrigenDolor } from '$lib/sesion/fases';
 	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
 	import { leerSegundosDePreparacion, segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { accionDePantalla, type AccionFoco } from '$lib/sesion/foco-sesion';
@@ -97,6 +76,14 @@
 		origen: () => origenDolor,
 		transicionar,
 		cerrar: manejarCerrar,
+	});
+	const cambio = crearCambioEnCurso({
+		sesion: () => sesion,
+		perfil: () => perfil,
+		estados: () => estados ?? [],
+		transicionar,
+		cerrar: manejarCerrar,
+		volverAlInicio,
 	});
 
 	$effect(() => {
@@ -245,6 +232,7 @@
 		if (accionFoco === 'titulo' && subvista === 'EJERCICIO') enfocarPrincipal(refFase);
 		else if ((accionFoco === 'titulo' || accionFoco === 'corregir') && subvista === 'DESCANSO') enfocarPrincipal(refFase);
 		else if (subvista === 'DOLOR_ZONAS') enfocarPrincipal(refFase);
+		else if (subvista === 'CAMBIO') enfocarPrincipal(refFase);
 		else if (accionFoco === 'pausar' && reenfocar) document.getElementById('piloto-pausa')?.focus();
 		else if (accionFoco === 'serie' && reenfocar) document.getElementById('sesion-finalizar-serie')?.focus();
 	});
@@ -261,7 +249,7 @@
 
 	let dolorAnterior = false;
 	$effect(() => {
-		const enDolor = subvista === 'DOLOR_ZONAS' || subvista === 'DOLOR_SUSTITUTO' || subvista === 'DOLOR_POOL';
+		const enDolor = subvista === 'DOLOR_ZONAS' || subvista === 'DOLOR_SUSTITUTO' || subvista === 'DOLOR_POOL' || subvista === 'CAMBIO';
 		if (dolorAnterior && !enDolor) piloto.devolverFocoReanudar();
 		dolorAnterior = enDolor;
 	});
@@ -279,6 +267,9 @@
 			} else if (subvista === 'DOLOR_SUSTITUTO' || subvista === 'DOLOR_POOL') {
 				ev.preventDefault();
 				transicionar({ tipo: 'revisarZonas' });
+			} else if (subvista === 'CAMBIO') {
+				ev.preventDefault();
+				transicionar({ tipo: 'cancelarCambio' });
 			} else if (subvista === 'POST_SERIE') {
 				ev.preventDefault();
 				transicionar({ tipo: 'cancelarPostSerie' });
@@ -321,6 +312,7 @@
 			return modoAjusteDescanso ? M.sesion.corregirTitulo : M.sesion.descansoTitulo;
 		}
 		if (subvista === 'DOLOR_ZONAS') return M.sesion.botonReportarDolor;
+		if (subvista === 'CAMBIO') return M.sesion.botonCambiarUOmitir;
 		return M.sesion.titulo;
 	});
 
@@ -446,10 +438,8 @@
 			transicionar({ tipo: 'salir' });
 			await manejarCerrar();
 		} else {
-			descartar();
 			confirmandoTerminar = false;
-			anunciarPolite(M.sesion.anuncioSesionDescartada);
-			goto(resolve('/'));
+			descartarSinSeries(() => goto(resolve('/')));
 		}
 	}
 
@@ -548,6 +538,7 @@
 {:else if subvista === 'EJERCICIO'}
 	<EjercicioSesion
 		sesion={sesion}
+		onAbrirCambio={cambio.abrir}
 		onReportarDolor={dolor.abrir}
 		onTerminarSesion={() => confirmandoTerminar = true}
 		onSerieTerminada={manejarSerieTerminada}
@@ -572,6 +563,13 @@
 		onFinDescanso={manejarFinDescanso}
 		onAbrirReporteDolor={dolor.abrir}
 		onTerminarSesion={pedirTerminarDesdeDescanso}
+	/>
+{:else if subvista === 'CAMBIO'}
+	<CambioSesion
+		variante={cambio.variante}
+		onCambiar={cambio.cambiar}
+		onOmitir={cambio.omitir}
+		onVolver={cambio.volver}
 	/>
 {:else if subvista === 'DOLOR_ZONAS' || subvista === 'DOLOR_SUSTITUTO' || subvista === 'DOLOR_POOL'}
 	<DolorSesion

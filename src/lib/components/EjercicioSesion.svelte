@@ -11,6 +11,7 @@
 	import MotivosEjercicio from '$lib/components/MotivosEjercicio.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
+	import FlechaDerecha from '$lib/components/iconos/FlechaDerecha.svelte';
 	import Bandera from '$lib/components/iconos/Bandera.svelte';
 	import Informacion from '$lib/components/iconos/Informacion.svelte';
 	import Alerta from '$lib/components/iconos/Alerta.svelte';
@@ -27,12 +28,14 @@
 
 	let {
 		sesion,
+		onAbrirCambio,
 		onReportarDolor,
 		onTerminarSesion,
 		onSerieTerminada,
 		onCronometroParado,
 	}: {
 		sesion: SesionEnCurso;
+		onAbrirCambio: () => void;
 		onReportarDolor: () => void;
 		onTerminarSesion: () => void;
 		onSerieTerminada: () => void;
@@ -113,6 +116,12 @@
 		modalAbierto = true;
 	}
 
+	function pausarYPedirCambio(): void {
+		piloto.pausar(false);
+		limpiarAvisoSesion();
+		onAbrirCambio();
+	}
+
 	function pausarYPedirDolor(): void {
 		piloto.pausar(false);
 		limpiarAvisoSesion();
@@ -153,6 +162,12 @@
 				</span>
 			</Boton>
 		{/if}
+		<Boton variante="secundario" onclick={pausarYPedirCambio}>
+			<span class="inline-flex items-center gap-2">
+				<FlechaDerecha tamano="1.25em" />
+				{M.sesion.botonCambiarUOmitir}
+			</span>
+		</Boton>
 		<Boton variante="secundario" onclick={pausarYPedirDolor}>
 			<span class="inline-flex items-center gap-2">
 				<Alerta tamano="1.25em" />

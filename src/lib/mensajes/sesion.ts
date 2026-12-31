@@ -177,6 +177,11 @@ export const sesion = {
 	botonVolverDescanso: 'Volver al descanso',
 	botonVolverAlEjercicio: 'Volver al ejercicio',
 	botonOmitirPatron: 'Omitir este ejercicio hoy',
+	botonCambiarUOmitir: 'Cambiar u omitir',
+	botonCambiarPor: (nombre: string) => `Cambiar por ${nombre}`,
+	textoCambio: 'El cambio es solo por hoy: tu plan sigue igual.',
+	sinVarianteHoy: 'Hoy no hay una variante más fácil disponible.',
+	fraseDolorAlFinal: 'Si algo te duele, vuelve y toca «Reportar dolor».',
 	// Polite, no assertive: el foco ya aterriza en el ejercicio
 	// siguiente y el lector lo lee; este anuncio llega después.
 	botonRevisarZonas: 'Revisar tus zonas con dolor',

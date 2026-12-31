@@ -126,7 +126,7 @@
 						aria-describedby={'ayuda-nombre' + (errorNombre !== null ? ' error-nombre' : '')}
 						required
 					/>
-					<p id="ayuda-nombre" class="mt-1 text-text-secondary">{M.onboarding.datos.ayudaNombre}</p>
+					<p id="ayuda-nombre" aria-hidden="true" class="mt-1 text-text-secondary">{M.onboarding.datos.ayudaNombre}</p>
 					{#if errorNombre}
 						<p id="error-nombre" class="mt-1 text-error">
 							{errorNombre}

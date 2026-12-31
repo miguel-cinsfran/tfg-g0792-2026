@@ -206,6 +206,7 @@ describe('el dibujo del segundo lado en la sesión', () => {
 			target: document.body,
 			props: {
 				sesion: sesionDe(id),
+				onAbrirCambio: () => {},
 				onReportarDolor: () => {},
 				onTerminarSesion: () => {},
 				onSerieTerminada: () => {},
@@ -394,6 +395,7 @@ describe('el segundo lado con las animaciones encendidas', () => {
 			target: document.body,
 			props: {
 				sesion: sesionDe(id),
+				onAbrirCambio: () => {},
 				onReportarDolor: () => {},
 				onTerminarSesion: () => {},
 				onSerieTerminada: () => {},

@@ -12,11 +12,11 @@
 	import { instalarCapturaGlobal } from '$lib/errores/captura-global';
 	import { M } from '$lib/mensajes/ui';
 	import { sonar } from '$lib/sonido/reproducir';
-	import { reproducirFondo, pausar as pausarMusica, reanudar as reanudarMusica } from '$lib/sonido/musica';
-	import { mesa } from '$lib/sonido/mesa';
+	import { reproducirFondo } from '$lib/sonido/musica';
 	import { aplicarAlEntrarSesion, aplicarAlSalirSesion, transicionSesion } from '$lib/pantalla/despierta';
 	import { aplicarPreferenciaAspecto, iniciarEscuchaSistema } from '$lib/aspecto/aspecto';
-	import { iniciarRecordatorios, ponerAlDia, quitarEntregadas } from '$lib/recordatorios/poner-al-dia';
+	import { alCambiarDePlano } from '$lib/ciclo/segundo-plano';
+	import { iniciarRecordatorios, ponerAlDia } from '$lib/recordatorios/poner-al-dia';
 	import { aplicarMovimiento, hayMovimiento, iniciarEscuchaMovimiento } from '$lib/aspecto/movimiento';
 	import {
 		RAICES_PESTANAS,
@@ -144,26 +144,12 @@
 		});
 	}
 
-	// Al pasar a segundo plano calla la música y duerme la mesa; al volver
-	// las dos despiertan. Los cambios hechos en la app se recalculan al
-	// pasar a segundo plano, y al volver se limpian las notificaciones
-	// entregadas y se recalcula de nuevo.
 	async function registrarPausaMusica() {
 		if (!Capacitor.isNativePlatform()) return;
 		const { App } = await import('@capacitor/app');
 		if (desmontado) return;
 		const handle = await App.addListener('appStateChange', ({ isActive }) => {
-			const enSesion = page.url.pathname === '/sesion';
-			if (isActive) {
-				reanudarMusica();
-				mesa.despertar();
-				void quitarEntregadas();
-				void ponerAlDia(enSesion);
-			} else {
-				pausarMusica();
-				mesa.dormir();
-				void ponerAlDia(enSesion);
-			}
+			alCambiarDePlano(isActive, page.url.pathname === '/sesion');
 		});
 		if (desmontado) void handle.remove();
 		else appStateListener = handle;

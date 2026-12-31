@@ -19,6 +19,7 @@ import { esqueleto } from '$lib/figuras/esqueleto';
 import { FIGURAS } from '$lib/figuras/figuras';
 import type { SesionEnCurso } from '$lib/motor/schema';
 import type { SesionEnCursoGuardada } from '$lib/db/db';
+import { cuadrosEspaciados } from '../../../tests/fixtures/cuadros-espaciados';
 
 const ID = 'ej-001-push-h-flexion-pared';
 const ID_DOS = 'ej-002-push-h-flexion-inclinada';
@@ -239,6 +240,7 @@ describe('los caminos de Kin durante la serie', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		vi.useFakeTimers();
+		cuadrosEspaciados();
 		localStorage.clear();
 		localStorage.setItem('modo-sesion', 'automatico');
 		localStorage.setItem('sesion-seg-por-rep', '3');

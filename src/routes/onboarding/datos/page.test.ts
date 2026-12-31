@@ -109,6 +109,7 @@ describe('Pagina de datos', () => {
 		const nombre = document.getElementById('nombre') as HTMLInputElement;
 		expect(nombre.getAttribute('autocomplete')).toBe('given-name');
 		expect(nombre.getAttribute('aria-describedby')).toBe('ayuda-nombre');
+		expect(document.getElementById('ayuda-nombre')?.getAttribute('aria-hidden')).toBe('true');
 		expect(document.getElementById('ayuda-nombre')?.textContent).toBe('Kin te llamará así.');
 		expect(document.getElementById('ayuda-nombre')?.compareDocumentPosition(nombre))
 			.toBe(Node.DOCUMENT_POSITION_PRECEDING);

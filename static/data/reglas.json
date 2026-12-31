@@ -144,6 +144,13 @@
     ]
   },
   {
+    "id": "R-ELE-11",
+    "grupo": "elegibilidad",
+    "si": "La persona cambia un ejercicio durante la sesión.",
+    "entonces": "Lo reemplaza ese día la variante anterior disponible, con las series que faltan. Su plan no cambia.",
+    "parametros": []
+  },
+  {
     "id": "R-ORD-01",
     "grupo": "orden",
     "si": "El plan ya está recortado y el objetivo fija la forma de la sesión.",

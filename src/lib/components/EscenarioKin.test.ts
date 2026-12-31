@@ -12,16 +12,11 @@ import { FIGURAS } from '$lib/figuras/figuras';
 import { anunciarAssertive, anunciarPolite } from '$lib/a11y/live-region';
 import { precargar, sonar } from '$lib/sonido/reproducir';
 import { respuestasDeKin, type DatosRespuestasKin } from '$lib/mensajes/saludos-kin';
+import { cuadrosEspaciados } from '../../../tests/fixtures/cuadros-espaciados';
 
-vi.mock('$lib/a11y/live-region', () => ({
-	anunciarPolite: vi.fn(),
-	anunciarAssertive: vi.fn(),
-}));
+vi.mock('$lib/a11y/live-region', () => ({ anunciarPolite: vi.fn(), anunciarAssertive: vi.fn() }));
 
-vi.mock('$lib/sonido/reproducir', () => ({
-	sonar: vi.fn(),
-	precargar: vi.fn(),
-}));
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: vi.fn(), precargar: vi.fn() }));
 
 const anunciarPoliteMock = vi.mocked(anunciarPolite);
 const anunciarAssertiveMock = vi.mocked(anunciarAssertive);
@@ -83,6 +78,7 @@ describe('EscenarioKin', () => {
 		precargarMock.mockClear();
 		vi.spyOn(Math, 'random').mockReturnValue(0);
 		vi.useFakeTimers();
+		cuadrosEspaciados();
 		vi.stubGlobal('matchMedia', vi.fn((consulta: string) => respuestaMedia(false, consulta)));
 	});
 

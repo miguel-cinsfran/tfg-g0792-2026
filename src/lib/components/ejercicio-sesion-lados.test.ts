@@ -68,6 +68,7 @@ function montar(sesion: SesionEnCurso, onSerieTerminada = vi.fn()) {
 		target: document.body,
 		props: {
 			sesion,
+			onAbrirCambio: vi.fn(),
 			onReportarDolor: vi.fn(),
 			onTerminarSesion: vi.fn(),
 			onSerieTerminada,

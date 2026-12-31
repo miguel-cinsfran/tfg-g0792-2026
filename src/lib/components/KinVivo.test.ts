@@ -10,13 +10,12 @@ import { guardarAnimaciones } from '$lib/aspecto/movimiento';
 import { M } from '$lib/mensajes/ui';
 import { GESTOS_PIE, GESTOS_SENTADO, idDeGesto, type Gesto } from '$lib/figuras/gestos-kin';
 import { KIN_DE_PIE_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+import { cuadrosEspaciados } from '../../../tests/fixtures/cuadros-espaciados';
 
 vi.mock('$lib/a11y/live-region', () => ({ anunciarPolite: vi.fn() }));
 
 const sonarMock = vi.hoisted(() => vi.fn());
-vi.mock('$lib/sonido/reproducir', () => ({
-	sonar: (...args: unknown[]) => sonarMock(...args)
-}));
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: (...args: unknown[]) => sonarMock(...args) }));
 
 type Id = ReturnType<typeof setTimeout>;
 type Opciones = {
@@ -71,6 +70,7 @@ beforeEach(() => {
 	anunciarPoliteMock.mockClear();
 	sonarMock.mockClear();
 	vi.useFakeTimers();
+	cuadrosEspaciados();
 	visible(true);
 });
 

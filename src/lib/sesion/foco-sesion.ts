@@ -31,7 +31,7 @@ export function mostrarPausa(entrada: EntradaFoco): boolean {
 // cierre): la regla no las toca.
 export function accionPrincipal(entrada: EntradaFoco): AccionFoco | null {
 	if (entrada.corrigiendo) return 'corregir';
-	if (entrada.subvista === 'DOLOR_ZONAS') return 'titulo';
+	if (entrada.subvista === 'DOLOR_ZONAS' || entrada.subvista === 'CAMBIO') return 'titulo';
 	if (entrada.modo === 'manual') {
 		if (entrada.subvista === 'EJERCICIO' && (entrada.indiceSerie ?? 0) > 0) return 'serie';
 		return entrada.subvista === 'EJERCICIO' || entrada.subvista === 'DESCANSO' ? 'titulo' : null;

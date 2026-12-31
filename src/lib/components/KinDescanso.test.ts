@@ -9,6 +9,7 @@ import { guardarAnimaciones } from '$lib/aspecto/movimiento';
 import { GESTOS_SENTADO } from '$lib/figuras/gestos-kin';
 import { KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 import { FIGURAS } from '$lib/figuras/figuras';
+import { cuadrosEspaciados } from '../../../tests/fixtures/cuadros-espaciados';
 
 const señales = vi.hoisted(() => ({
 	sonar: vi.fn(),
@@ -81,6 +82,7 @@ afterEach(() => {
 	descriptorHidden = undefined;
 	vi.useRealTimers();
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 });
 
 describe('Kin durante el descanso', () => {
@@ -96,6 +98,7 @@ describe('Kin durante el descanso', () => {
 
 	it('con movimiento hace gestos sentados mientras descansa', async () => {
 		vi.useFakeTimers();
+		cuadrosEspaciados();
 		visible();
 		vi.spyOn(Math, 'random').mockReturnValue(0.99);
 		const datos = entrantes(31);
@@ -117,6 +120,7 @@ describe('Kin durante el descanso', () => {
 
 	it('sin movimiento no hace gestos', async () => {
 		vi.useFakeTimers();
+		cuadrosEspaciados();
 		visible();
 		guardarAnimaciones('desactivadas');
 		const datos = entrantes(31);
@@ -130,6 +134,7 @@ describe('Kin durante el descanso', () => {
 
 	it('a los 5 restantes pasa al ejercicio que viene sin gestos', async () => {
 		vi.useFakeTimers();
+		cuadrosEspaciados();
 		visible();
 		const datos = entrantes(10);
 		montar(datos);
@@ -144,6 +149,7 @@ describe('Kin durante el descanso', () => {
 
 	it('sentado en el descanso hace gestos sin sonidos de ambiente', async () => {
 		vi.useFakeTimers();
+		cuadrosEspaciados();
 		visible();
 		vi.spyOn(Math, 'random').mockReturnValue(0);
 		señales.sonar.mockClear();
@@ -196,6 +202,7 @@ describe('Kin durante el descanso', () => {
 
 	it('los gestos sentados no llevan el fundido de entrada', async () => {
 		vi.useFakeTimers();
+		cuadrosEspaciados();
 		visible();
 		vi.spyOn(Math, 'random').mockReturnValue(0.99);
 		montar(entrantes(31));
