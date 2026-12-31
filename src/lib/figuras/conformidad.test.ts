@@ -82,37 +82,37 @@ function distanciaASegmento(p: Punto, a: Punto, b: Punto): number {
 }
 
 function pecho(z: Esqueleto): Punto {
-	return [(z.c[0] + z.hombro[0]) / 2, (z.c[1] + z.hombro[1]) / 2];
+	return [(z.cadera[0] + z.hombro[0]) / 2, (z.cadera[1] + z.hombro[1]) / 2];
 }
 
 const linea4 = medida(
 	'línea recta cabeza, hombro, cadera, rodilla y talón',
-	(z) => angulosDeLinea([z.cabeza, z.hombro, z.c, z.piernas[0][1], z.piernas[0][2]]),
+	(z) => angulosDeLinea([z.cabeza, z.hombro, z.cadera, z.piernas[0][1], z.piernas[0][2]]),
 	165, 195,
 );
 const linea3 = medida(
 	'línea recta cabeza, hombro, cadera y rodilla',
-	(z) => angulosDeLinea([z.cabeza, z.hombro, z.c, z.piernas[0][1]]),
+	(z) => angulosDeLinea([z.cabeza, z.hombro, z.cadera, z.piernas[0][1]]),
 	165, 195,
 );
 const linea2 = medida(
 	'línea recta hombro, cadera y rodilla',
-	(z) => angulo(z.hombro, z.c, z.piernas[0][1]),
+	(z) => angulo(z.hombro, z.cadera, z.piernas[0][1]),
 	165, 195,
 );
 const linea2Apoyada = medida(
 	'línea recta hombros, cadera y rodilla apoyada',
-	(z) => angulo(z.hombro, z.c, z.piernas[0][1]),
+	(z) => angulo(z.hombro, z.cadera, z.piernas[0][1]),
 	165, 195,
 );
 const piernaRecta = medida(
 	'pierna recta cadera, rodilla y tobillo',
-	(z) => angulo(z.c, z.piernas[0][1], z.piernas[0][2]),
+	(z) => angulo(z.cadera, z.piernas[0][1], z.piernas[0][2]),
 	165, 195,
 );
 const piernaCasiRecta = medida(
 	'pierna casi recta cadera, rodilla y tobillo',
-	(z) => angulo(z.c, z.piernas[0][1], z.piernas[0][2]),
+	(z) => angulo(z.cadera, z.piernas[0][1], z.piernas[0][2]),
 	160, 195,
 );
 const brazosEstirados = medida(
@@ -123,8 +123,8 @@ const brazosEstirados = medida(
 const rodillaRecta = medida(
 	'ángulo recto de las rodillas',
 	(z) => Math.min(
-		angulo(z.c, z.piernas[0][1], z.piernas[0][2]),
-		angulo(z.c, z.piernas[1][1], z.piernas[1][2]),
+		angulo(z.cadera, z.piernas[0][1], z.piernas[0][2]),
+		angulo(z.cadera, z.piernas[1][1], z.piernas[1][2]),
 	),
 	75, 105,
 );
@@ -135,7 +135,7 @@ const rodillaSobreTobillo = medida(
 );
 const cuerpoDerecho = medida(
 	'alineación de hombros y caderas',
-	(z) => Math.abs(z.c[0] - z.hombro[0]),
+	(z) => Math.abs(z.cadera[0] - z.hombro[0]),
 	0, 4,
 );
 const manosAnchoHombros = medida(
@@ -212,7 +212,7 @@ const talonesAlSuelo = medida(
 );
 const espaldaAlSuelo = medida(
 	'altura de la zona baja de la espalda sobre el suelo',
-	(z) => SUELO - z.c[1],
+	(z) => SUELO - z.cadera[1],
 	2, 7,
 );
 const miembrosEnElAire = medida(
@@ -226,17 +226,17 @@ const miembrosEnElAire = medida(
 );
 const caderasArriba = medida(
 	'caderas por encima de hombros y rodillas',
-	(z) => Math.max(z.hombro[1], z.piernas[0][1][1]) - z.c[1],
+	(z) => Math.max(z.hombro[1], z.piernas[0][1][1]) - z.cadera[1],
 	4, 100,
 );
 const caderasCercaHombros = medida(
 	'distancia horizontal entre caderas y hombros',
-	(z) => Math.abs(z.c[0] - z.hombro[0]),
+	(z) => Math.abs(z.cadera[0] - z.hombro[0]),
 	0, 4,
 );
 const cuerpoCasiVertical = medida(
 	'inclinación del tronco respecto a la vertical',
-	(z) => Math.abs(inclinacion(z.c, z.hombro) - 90),
+	(z) => Math.abs(inclinacion(z.cadera, z.hombro) - 90),
 	0, 15,
 );
 const cuerpoHorizontal = medida(
@@ -246,17 +246,17 @@ const cuerpoHorizontal = medida(
 );
 const musloHorizontal = medida(
 	'inclinación del muslo',
-	(z) => inclinacion(z.c, z.piernas[0][1]),
+	(z) => inclinacion(z.cadera, z.piernas[0][1]),
 	0, 15,
 );
 const hombrosHorizontales = medida(
 	'inclinación de la línea de caderas a hombros',
-	(z) => inclinacion(z.c, z.hombro),
+	(z) => inclinacion(z.cadera, z.hombro),
 	0, 15,
 );
 const gluteosAlAsiento = medida(
 	'distancia de las caderas al asiento',
-	(z) => Math.abs(z.c[1] - 78),
+	(z) => Math.abs(z.cadera[1] - 78),
 	0, 7,
 );
 const pieAlEscalon = medida(
@@ -268,14 +268,14 @@ const brazoPiernaLinea = medida(
 	'línea de la mano, el hombro, la cadera y el talón',
 	(z) => Math.min(
 		angulo(z.brazos[0][2], z.brazos[0][1], z.hombro),
-		angulo(z.hombro, z.c, z.piernas[1][1]),
-		angulo(z.c, z.piernas[1][1], z.piernas[1][2]),
+		angulo(z.hombro, z.cadera, z.piernas[1][1]),
+		angulo(z.cadera, z.piernas[1][1], z.piernas[1][2]),
 	),
 	165, 195,
 );
 const manoNoMasAlta = medida(
 	'mano no por encima de la espalda',
-	(z) => z.brazos[0][2][1] - z.hombro[1] - (z.brazos[0][2][0] - z.hombro[0]) * (z.hombro[1] - z.c[1]) / (z.hombro[0] - z.c[0]),
+	(z) => z.brazos[0][2][1] - z.hombro[1] - (z.brazos[0][2][0] - z.hombro[0]) * (z.hombro[1] - z.cadera[1]) / (z.hombro[0] - z.cadera[0]),
 	-4, 100,
 );
 const manosArriba = medida(
@@ -285,7 +285,7 @@ const manosArriba = medida(
 );
 const caderaQueSube = medida(
 	'subida de la cadera de la postura a a la b',
-	(_z, figura) => esqueleto(figura, 0).c[1] - esqueleto(figura, 1).c[1],
+	(_z, figura) => esqueleto(figura, 0).cadera[1] - esqueleto(figura, 1).cadera[1],
 	2, 4.5,
 );
 

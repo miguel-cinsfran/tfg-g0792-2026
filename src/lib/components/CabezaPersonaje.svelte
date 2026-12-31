@@ -4,10 +4,14 @@
 	import { esqueleto, mezcla } from '$lib/figuras/esqueleto';
 	import { acercar, personaje, type LentePerfil, type NivelDetalle } from '$lib/figuras/personaje';
 	import { capsula } from '$lib/figuras/capsula';
+	import { cadaCuadro } from '$lib/figuras/cuadros';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
+	import { hayMovimiento } from '$lib/aspecto/movimiento';
 
 	type Esqueleto = ReturnType<typeof esqueleto>;
 	type ColaCinta = { control: Punto; fin: Punto };
+
+	const UMBRAL_REPOSO = 0.05;
 
 	let {
 		z,
@@ -112,11 +116,33 @@
 		colas = [];
 	}
 
-	$effect(() => {
-		if (!movimiento) {
+	function enReposo(): boolean {
+		const reposo = untrack(() => cintasVisibles);
+		return reposo.every((c, i) => {
+			const cola = untrack(() => colas[i]);
+			return !cola
+				|| (Math.hypot(cola.control[0] - c.control[0], cola.control[1] - c.control[1]) < UMBRAL_REPOSO
+					&& Math.hypot(cola.fin[0] - c.fin[0], cola.fin[1] - c.fin[1]) < UMBRAL_REPOSO);
+		});
+	}
+
+	function caerCintas(): () => void {
+		if (!hayMovimiento() || enReposo()) {
 			pararCintas();
-			return;
+			return () => {};
 		}
+		ultimaCinta = performance.now();
+		return cadaCuadro((ahora) => {
+			moverCintas(ahora);
+			if (enReposo()) {
+				pararCintas();
+				return false;
+			}
+		});
+	}
+
+	$effect(() => {
+		if (!movimiento) return caerCintas();
 		moverCintas(performance.now());
 	});
 </script>

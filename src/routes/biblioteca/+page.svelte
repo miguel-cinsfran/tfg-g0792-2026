@@ -11,7 +11,6 @@
 	import type { RelacionVariante } from '$lib/motor/variante-actual';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { suscribirBloqueados, suscribirPerfil } from '$lib/db/consultas';
-	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import {
 		registrarOrigenDetalle,
@@ -23,6 +22,7 @@
 	import { etiquetaPatron, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { capitalizar } from '$lib/ui/texto';
 	import type { EjercicioValidado } from '$lib/catalogo/schema';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Candado from '$lib/components/iconos/Candado.svelte';
@@ -47,20 +47,21 @@
 	const catalogo = obtenerCatalogo();
 	const PAGINAS_CONSEJO = M.consejos.paginas.ejercicios.map((texto) => ({ texto }));
 
+	let errorLectura = $state<string | null>(null);
 	let bloqueos = $state<Map<string, EstadoEjercicio>>(new Map());
 	$effect(() => {
 		return suscribirBloqueados(
 			(lista) => { bloqueos = new Map(lista.map((b) => [b.ejercicio_id, b])); },
-			(mensaje) => { anunciarAssertive(mensaje); },
+			(m) => { errorLectura = m; },
 		);
 	});
 
-	// null = sin perfil o lectura fallida: sin marcas de fuera del plan.
+	// null = sin perfil: sin marcas de fuera del plan.
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	$effect(() => {
 		return suscribirPerfil(
 			(v) => { perfil = v; },
-			() => { perfil = null; },
+			(m) => { errorLectura = m; },
 		);
 	});
 
@@ -135,6 +136,9 @@
 <svelte:head><title>{M.biblioteca.titulo}</title></svelte:head>
 <h1 bind:this={heading} tabindex="-1">{M.biblioteca.titulo}</h1>
 
+{#if errorLectura !== null}
+	<EstadoLectura error={errorLectura} />
+{:else}
 {#each grupos as grupo (grupo.patron)}
 	<section aria-labelledby="patron-{grupo.patron}">
 		<div class="mt-6">
@@ -187,4 +191,5 @@
 		textoFinal={M.consejos.entendido}
 		hayPerfil={perfil !== null}
 	/>
+{/if}
 {/if}

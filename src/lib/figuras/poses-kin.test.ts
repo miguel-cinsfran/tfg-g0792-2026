@@ -39,10 +39,10 @@ function puntosDelLente(p: ReturnType<typeof personaje>): Punto[] {
 
 function todosLosPuntos(esqueletoActual: Esqueleto): Punto[] {
 	return [
-		esqueletoActual.c,
+		esqueletoActual.cadera,
 		esqueletoActual.hombro,
 		esqueletoActual.cabeza,
-		...esqueletoActual.s,
+		...esqueletoActual.hombros,
 		...esqueletoActual.brazos.flat(),
 		...esqueletoActual.piernas.flat(),
 	];
@@ -85,11 +85,11 @@ describe('la pose de reposo de Kin', () => {
 	});
 
 	it('nada del personaje sale del cuadro de la tarima', () => {
-		const alturas = [z.c[1], z.hombro[1], z.cabeza[1]];
-		for (const p of z.s) alturas.push(p[1]);
+		const alturas = [z.cadera[1], z.hombro[1], z.cabeza[1]];
+		for (const p of z.hombros) alturas.push(p[1]);
 		for (const brazo of z.brazos) for (const p of brazo) alturas.push(p[1]);
 		for (const pierna of z.piernas) for (const p of pierna) alturas.push(p[1]);
-		for (const e of f.e) if (e.tipo === 'linea') alturas.push(...e.d.map((p) => p[1]));
+		for (const e of f.entorno) if (e.tipo === 'linea') alturas.push(...e.d.map((p) => p[1]));
 		const arriba = Math.max(Math.min(...alturas) - 10, 0);
 		for (const p of todosLosPuntos(z)) {
 			expect(p[0]).toBeGreaterThanOrEqual(0);
@@ -100,28 +100,28 @@ describe('la pose de reposo de Kin', () => {
 	});
 
 	it('está sentado con el tronco a 70 grados del piso y la cabeza erguida', () => {
-		const tronco = Math.abs((Math.atan2(z.hombro[1] - z.c[1], z.hombro[0] - z.c[0]) * 180) / Math.PI);
+		const tronco = Math.abs((Math.atan2(z.hombro[1] - z.cadera[1], z.hombro[0] - z.cadera[0]) * 180) / Math.PI);
 		expect(Math.min(tronco, 180 - tronco)).toBeCloseTo(70, 0);
-		expect(z.hombro[0]).toBeLessThan(z.c[0]);
+		expect(z.hombro[0]).toBeLessThan(z.cadera[0]);
 		expect(z.cabeza[0]).toBeCloseTo(z.hombro[0], 1);
 		expect(z.cabeza[1]).toBeLessThan(z.hombro[1]);
 	});
 
 	it('está sentado: caderas y manos en el piso, piernas estiradas al frente', () => {
-		expect(z.c[1]).toBeGreaterThanOrEqual(85);
+		expect(z.cadera[1]).toBeGreaterThanOrEqual(85);
 		expect(z.piernas[0]![2]![1]).toBeGreaterThanOrEqual(87 - 0.1);
 		expect(z.brazos[0]![2]![1]).toBeGreaterThanOrEqual(87);
-		expect(z.brazos[0]![2]![0]).toBeLessThan(z.c[0]);
-		expect(z.piernas[0]![2]![0]).toBeGreaterThan(z.c[0]);
-		expect(z.hombro[0]).toBeLessThan(z.c[0]);
+		expect(z.brazos[0]![2]![0]).toBeLessThan(z.cadera[0]);
+		expect(z.piernas[0]![2]![0]).toBeGreaterThan(z.cadera[0]);
+		expect(z.hombro[0]).toBeLessThan(z.cadera[0]);
 	});
 });
 
 describe('la postura de espera de pie de Kin', () => {
 	it('es la postura de pie del catálogo, sin gesto y con las dos posturas iguales', () => {
 		const figura = POSICIONES_KIN[KIN_DE_PIE_ID]!;
-		expect(figura.a).toEqual(dePie(50));
-		expect(figura.b).toBe(figura.a);
+		expect(figura.inicio).toEqual(dePie(50));
+		expect(figura.llegada).toBe(figura.inicio);
 		expect(figura.quieta).toBe(true);
 		expect(figura.gesto).toBeUndefined();
 	});
@@ -169,15 +169,15 @@ describe('los gestos de pie de Kin', () => {
 
 	it('al respirar hondo, el tronco se endereza unos grados y las manos no se mueven', () => {
 		const figura = POSICIONES_KIN[idDeGesto('pie', 'respirar')]!;
-		expect(figura.b.t).toBeGreaterThan(figura.a.t);
-		expect(figura.b.t - figura.a.t).toBeLessThanOrEqual(8);
-		expect(figura.b.m).toEqual(figura.a.m);
+		expect(figura.llegada.tronco).toBeGreaterThan(figura.inicio.tronco);
+		expect(figura.llegada.tronco - figura.inicio.tronco).toBeLessThanOrEqual(8);
+		expect(figura.llegada.manos).toEqual(figura.inicio.manos);
 	});
 
 	it('al cambiar el peso de pierna, la cadera se corre hacia un pie', () => {
 		const figura = POSICIONES_KIN[idDeGesto('pie', 'peso')]!;
-		expect(figura.b.c[0]).toBeGreaterThan(figura.a.c[0] + 1);
-		expect(figura.b.p).toEqual(figura.a.p);
+		expect(figura.llegada.cadera[0]).toBeGreaterThan(figura.inicio.cadera[0] + 1);
+		expect(figura.llegada.pies).toEqual(figura.inicio.pies);
 	});
 
 	it('al saludar, una mano sube por encima del hombro y lejos de la cabeza', () => {
@@ -254,9 +254,9 @@ describe('los gestos sentados de Kin', () => {
 
 	it('al respirar hondo, el tronco se endereza unos grados y las manos no se mueven', () => {
 		const figura = POSICIONES_KIN[idDeGesto('sentado', 'respirar')]!;
-		expect(figura.a.t - figura.b.t).toBeGreaterThan(0);
-		expect(figura.a.t - figura.b.t).toBeLessThanOrEqual(8);
-		expect(figura.b.m).toEqual(figura.a.m);
+		expect(figura.inicio.tronco - figura.llegada.tronco).toBeGreaterThan(0);
+		expect(figura.inicio.tronco - figura.llegada.tronco).toBeLessThanOrEqual(8);
+		expect(figura.llegada.manos).toEqual(figura.inicio.manos);
 	});
 });
 
@@ -293,16 +293,16 @@ describe('la postura de festejo de Kin', () => {
 	it('es de frente, con los brazos arriba y contento, fuera de los gestos de espera', () => {
 		const figura = POSICIONES_KIN[KIN_FESTEJO_ID]!;
 		expect(figura.frente).toBe(true);
-		expect(figura.cm).toBe(-1);
-		expect(figura.e).toEqual([]);
+		expect(figura.codos).toBe(-1);
+		expect(figura.entorno).toEqual([]);
 		expect(figura.animo).toBe('contento');
 		expect(GESTOS_PIE).not.toContain(KIN_FESTEJO_ID);
 		expect(GESTOS_SENTADO).not.toContain(KIN_FESTEJO_ID);
-		expect(figura.a).toEqual({
-			c: [50, 54], t: 90, m: [[63, 55.4], [37, 55.4]], p: [[55, 88], [45, 88]],
+		expect(figura.inicio).toEqual({
+			cadera: [50, 54], tronco: 90, manos: [[63, 55.4], [37, 55.4]], pies: [[55, 88], [45, 88]],
 		});
-		expect(figura.b).toEqual({
-			c: [50, 54], t: 90, m: [[70, 3.2], [30, 3.2]], p: [[56.5, 88], [43.5, 88]],
+		expect(figura.llegada).toEqual({
+			cadera: [50, 54], tronco: 90, manos: [[70, 3.2], [30, 3.2]], pies: [[56.5, 88], [43.5, 88]],
 		});
 	});
 

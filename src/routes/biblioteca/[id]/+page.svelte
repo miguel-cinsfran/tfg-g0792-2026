@@ -32,6 +32,7 @@
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import DemostracionEjercicio from '$lib/components/DemostracionEjercicio.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 
@@ -44,34 +45,41 @@
 
 	let ejercicio = $derived(obtenerEjercicio(page.params.id ?? ''));
 
-	let estados = $state<EstadoEjercicio[]>([]);
+	let errorLectura = $state<string | null>(null);
+	let confirmandoReactivacion = $state(false);
+	let reactivando = $state(false);
+	let propuesta = $state<Extract<ReturnType<typeof bajarVariante>, { tipo: 'cambio' }> | null>(null);
+	let guardandoBajar = $state(false);
+	let estados = $state<EstadoEjercicio[] | null>(null);
 	$effect(() => {
 		return suscribirBloqueados(
 			(lista) => { estados = lista; },
-			(mensaje) => { anunciarAssertive(mensaje); },
+			(m) => {
+				errorLectura = m;
+				confirmandoReactivacion = false;
+				propuesta = null;
+			},
 		);
 	});
 	let bloqueo = $derived(
-		estados.find((e) => e.ejercicio_id === page.params.id && e.bloqueado) ?? null,
+		estados?.find((e) => e.ejercicio_id === page.params.id && e.bloqueado) ?? null,
 	);
 
-	let confirmandoReactivacion = $state(false);
-	let reactivando = $state(false);
-
 	// La variante actual vive en el perfil y afecta la PRÓXIMA sesión.
-	let perfil = $state<Perfil | null>(null);
+	let perfil = $state<Perfil | null | undefined>(undefined);
 	$effect(() => {
 		obtenerPerfil().then(
 			(p) => { perfil = p ?? null; },
-			(e) => { anunciarAssertive(textoDeError(e, 'ERR-DB-READ')); },
+			(e) => {
+				errorLectura = textoDeError(e, 'ERR-DB-READ');
+				confirmandoReactivacion = false;
+				propuesta = null;
+			},
 		);
 	});
 
-	let propuesta = $state<Extract<ReturnType<typeof bajarVariante>, { tipo: 'cambio' }> | null>(null);
-	let guardandoBajar = $state(false);
-
 	let relacion = $derived(
-		ejercicio && perfil ? relacionConPersona(ejercicio, perfil, estados, catalogo) : null,
+		ejercicio && perfil && estados ? relacionConPersona(ejercicio, perfil, estados, catalogo) : null,
 	);
 	let cadena = $derived(ejercicio ? cadenaDe(ejercicio, catalogo) : []);
 	let indice = $derived(ejercicio ? cadena.findIndex((e) => e.id === ejercicio.id) : -1);
@@ -127,8 +135,8 @@
 	// fuera del plan.
 	function segundaLineaCadena(variante: Ejercicio): string {
 		if (variante.id === ejercicio?.id) return M.biblioteca.esteEjercicio;
-		const p = perfil;
-		if (!p) return M.biblioteca.nivelDeEjercicio(variante.nivel_requerido, false);
+		const p = errorLectura === null ? perfil : null;
+		if (!p || estados === null) return M.biblioteca.nivelDeEjercicio(variante.nivel_requerido, false);
 		const r = relacionConPersona(variante, p, estados, catalogo);
 		switch (r) {
 			case 'actual':
@@ -166,7 +174,7 @@
 	}
 
 	function abrirBajar(): void {
-		if (!ejercicio || !perfil || !anterior) return;
+		if (!ejercicio || !perfil || !anterior || estados === null) return;
 		const resultado = bajarVariante(ejercicio, catalogo, perfil, estados);
 		if (resultado.tipo === 'cambio') propuesta = resultado;
 	}
@@ -239,9 +247,13 @@
 	<p class="text-text-secondary">{M.biblioteca.lineaNivel(capitalizar(etiquetaPatron(ejercicio.patron)), ejercicio.nivel_requerido)}</p>
 	<DemostracionEjercicio id={ejercicio.id} />
 
-	<p bind:this={parrafoRelacion} tabindex="-1" class="mt-4">{textoRelacion()}</p>
+	{#if errorLectura !== null}
+		<div class="mt-4"><EstadoLectura error={errorLectura} /></div>
+	{:else}
+		<p bind:this={parrafoRelacion} tabindex="-1" class="mt-4">{textoRelacion()}</p>
+	{/if}
 
-	{#if bloqueo}
+	{#if bloqueo && errorLectura === null}
 		<Boton variante="secundario" onclick={() => { confirmandoReactivacion = true; }}>{M.biblioteca.botonReactivar}</Boton>
 		{#if confirmandoReactivacion}
 			<Modal abierto={true} titulo={M.biblioteca.tituloReactivar} alCerrar={() => { confirmandoReactivacion = false; }}>
@@ -254,7 +266,7 @@
 		{/if}
 	{/if}
 
-	{#if relacion === 'actual' && anterior}
+	{#if relacion === 'actual' && anterior && errorLectura === null}
 		<Boton variante="secundario" onclick={abrirBajar}>{M.biblioteca.botonBajar(anterior.nombre)}</Boton>
 		{#if propuesta?.tipo === 'cambio'}
 			{@const destino = propuesta.destino}

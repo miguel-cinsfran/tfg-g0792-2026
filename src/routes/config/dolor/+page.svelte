@@ -11,6 +11,7 @@
 	import { ZONAS, type Zona, type EstadoEjercicio, type Perfil } from '$lib/motor/schema';
 	import { etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import GrupoSeleccionMultiple from '$lib/components/GrupoSeleccionMultiple.svelte';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
@@ -84,10 +85,8 @@
 </script>
 
 <PantallaConfig titulo={M.configuracion.dolor.titulo} volverA="/config">
-{#if errorLectura !== null}
-	<p>{errorLectura}</p>
-{:else if perfil === undefined}
-	<p>{M.configuracion.dolor.cargando}</p>
+{#if errorLectura !== null || perfil === undefined}
+	<EstadoLectura error={errorLectura} cargando={M.configuracion.dolor.cargando} />
 {:else}
 	<section aria-labelledby="sec-dolor-zonas" class="mt-4">
 		<h2 id="sec-dolor-zonas">{M.configuracion.dolor.zonasPermanentes}</h2>
@@ -107,7 +106,7 @@
 	<section aria-labelledby="sec-dolor-bloqueados" class="mt-8">
 		<h2 id="sec-dolor-bloqueados">{M.configuracion.dolor.bloqueadosTitulo}</h2>
 		{#if bloqueados === undefined}
-			<p>{M.configuracion.dolor.cargando}</p>
+			<EstadoLectura error={null} cargando={M.configuracion.dolor.cargando} />
 		{:else if bloqueados.length === 0}
 			<p>{M.configuracion.dolor.sinBloqueados}</p>
 		{:else}

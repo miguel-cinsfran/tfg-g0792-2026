@@ -7,6 +7,7 @@
 	import { textoDeError } from '$lib/errores/texto';
 	import type { Perfil } from '$lib/motor/schema';
 	import { M } from '$lib/mensajes/ui';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 
@@ -60,10 +61,8 @@
 </script>
 
 <PantallaConfig titulo={M.onboarding.equipamiento.titulo} volverA="/config/plan">
-{#if errorLectura !== null}
-	<p>{errorLectura}</p>
-{:else if perfil === undefined || eleccion === null}
-	<p>{M.configuracion.equipamiento.cargando}</p>
+{#if errorLectura !== null || perfil === undefined || eleccion === null}
+	<EstadoLectura error={errorLectura} cargando={M.configuracion.equipamiento.cargando} />
 {:else}
 	<p id="explicacion-equipamiento-config" class="mt-2">
 		{M.onboarding.equipamiento.explicacion}

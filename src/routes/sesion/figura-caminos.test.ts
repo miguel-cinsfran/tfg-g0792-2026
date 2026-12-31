@@ -158,7 +158,7 @@ describe('los caminos de Kin durante la serie', () => {
 	}
 
 	function dibujo(): string {
-		return Array.from(figura().querySelectorAll('path'))
+		return Array.from(figura().querySelectorAll('path:not(.cinta)'))
 			.map((p) => p.getAttribute('d') ?? '')
 			.join('|');
 	}
@@ -193,7 +193,7 @@ describe('los caminos de Kin durante la serie', () => {
 	async function medirCiclo(id: string, ms: number): Promise<number> {
 		const svg = figura();
 		const f = FIGURAS[id]!;
-		const mitad = (esqueleto(f, 0).c[1] + esqueleto(f, 1).c[1]) / 2;
+		const mitad = (esqueleto(f, 0).cadera[1] + esqueleto(f, 1).cadera[1]) / 2;
 		const altura = (): number => {
 			const d = svg.querySelector('path.tro')?.getAttribute('d') ?? '';
 			return Number((d.match(/-?\d+(?:\.\d+)?/g) ?? [])[1] ?? NaN);
@@ -310,6 +310,12 @@ describe('los caminos de Kin durante la serie', () => {
 		boton(M.sesion.botonPausar)!.click();
 		flushSync();
 		expect(await cambiaAlAvanzar(1000), `pausa: ${diagnostico()}`).toBe(false);
+		const dibujoTodo = (): string => Array.from(figura().querySelectorAll('path'))
+			.map((p) => p.getAttribute('d') ?? '')
+			.join('|');
+		const antes = dibujoTodo();
+		await avanzar(500);
+		expect(dibujoTodo(), `cintas al reposo: ${diagnostico()}`).toBe(antes);
 		boton(M.sesion.botonReanudarPiloto)!.click();
 		flushSync();
 		await avanzar(1000);

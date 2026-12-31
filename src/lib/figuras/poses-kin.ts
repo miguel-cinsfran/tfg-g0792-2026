@@ -19,17 +19,17 @@ export const POSICIONES_KIN: Record<string, Figura> = {
 	[KIN_DE_PIE_ID]: BASE_PIE,
 	[KIN_FESTEJO_ID]: {
 		frente: true,
-		e: [],
-		cm: -1,
+		entorno: [],
+		codos: -1,
 		arco: 'abierto',
 		animo: 'contento',
-		a: {
-			c: [50, 54], t: 90,
-			m: [[63, 55.4], [37, 55.4]], p: [[55, 88], [45, 88]],
+		inicio: {
+			cadera: [50, 54], tronco: 90,
+			manos: [[63, 55.4], [37, 55.4]], pies: [[55, 88], [45, 88]],
 		},
-		b: {
-			c: [50, 54], t: 90,
-			m: [[70, 3.2], [30, 3.2]], p: [[56.5, 88], [43.5, 88]],
+		llegada: {
+			cadera: [50, 54], tronco: 90,
+			manos: [[70, 3.2], [30, 3.2]], pies: [[56.5, 88], [43.5, 88]],
 		},
 	},
 	...figurasDe('pie'),

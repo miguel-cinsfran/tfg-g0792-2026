@@ -6,6 +6,7 @@
 	import { etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
@@ -63,10 +64,8 @@
 </script>
 
 <PantallaConfig titulo={M.configuracion.indice.titulo} volverA="/perfil">
-{#if errorLectura !== null}
-	<p>{errorLectura}</p>
-{:else if perfil === undefined}
-	<p>{M.configuracion.indice.cargando}</p>
+{#if errorLectura !== null || perfil === undefined}
+	<EstadoLectura error={errorLectura} cargando={M.configuracion.indice.cargando} />
 {:else}
 	{#if perfil === null}
 		<div class="mt-4">

@@ -8,6 +8,7 @@
 	import { OBJETIVOS, type Objetivo, type Perfil } from '$lib/motor/schema';
 	import { etiquetaObjetivo, descripcionObjetivo } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 
@@ -60,10 +61,8 @@
 	volverA="/config/plan"
 	{idTitulo}
 >
-{#if errorLectura !== null}
-	<p>{errorLectura}</p>
-{:else if perfil === undefined || objetivoElegido === null}
-	<p>{M.configuracion.objetivo.cargando}</p>
+{#if errorLectura !== null || perfil === undefined || objetivoElegido === null}
+	<EstadoLectura error={errorLectura} cargando={M.configuracion.objetivo.cargando} />
 {:else}
 	<GrupoSeleccion
 		primero

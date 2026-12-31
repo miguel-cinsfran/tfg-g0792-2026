@@ -20,6 +20,7 @@
 	import { formatearFechaHistorial } from '$lib/mensajes/formato';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import Card from '$lib/components/Card.svelte';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import Boton from '$lib/components/Boton.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
@@ -118,10 +119,8 @@
 <svelte:head><title>{M.progreso.titulo}</title></svelte:head>
 <h1 tabindex="-1" bind:this={heading}>{M.progreso.titulo}</h1>
 
-{#if errorLectura !== null}
-	<p>{errorLectura}</p>
-{:else if perfil === undefined || historial === undefined || eventosDolor === undefined}
-	<p>{M.progreso.cargando}</p>
+{#if errorLectura !== null || perfil === undefined || historial === undefined || eventosDolor === undefined}
+	<EstadoLectura error={errorLectura} cargando={M.progreso.cargando} />
 {:else}
 	<div class="space-y-4">
 		{#if historial.length === 0}

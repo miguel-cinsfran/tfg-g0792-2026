@@ -13,13 +13,14 @@
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import Engranaje from '$lib/components/iconos/Engranaje.svelte';
 
 	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
-	// null = sin cargar o lectura fallida (sin frases, sin ruido).
+	// null = sin cargar (sin frases, sin ruido).
 	let estados = $state<EstadoEjercicio[] | null>(null);
 	let historial = $state<SesionCompletada[] | null>(null);
 	const PAGINAS_CONSEJO = M.consejos.paginas.perfil.map((texto) => ({ texto }));
@@ -38,14 +39,14 @@
 	$effect(() => {
 		return suscribirEstados(
 			(v) => { estados = v; },
-			() => { estados = []; },
+			(m) => { errorLectura = m; },
 		);
 	});
 
 	$effect(() => {
 		return suscribirHistorial(
 			(v) => { historial = v; },
-			() => { historial = []; },
+			(m) => { errorLectura = m; },
 		);
 	});
 
@@ -78,18 +79,9 @@
 
 <svelte:head><title>{M.perfil.titulo}</title></svelte:head>
 
-{#if errorLectura !== null}
-	<h1 tabindex="-1" bind:this={heading}>{M.perfil.titulo}</h1>
-	<p>{errorLectura}</p>
-{:else if perfil === undefined}
-	<h1 tabindex="-1" bind:this={heading}>{M.perfil.titulo}</h1>
-	<p>{M.perfil.cargando}</p>
-{:else if perfil === null}
-	<h1 tabindex="-1" bind:this={heading}>{M.perfil.titulo}</h1>
-	<Boton variante="primario" onclick={() => goto(resolve('/onboarding'))}>{M.perfil.sinPerfil}</Boton>
- {:else}
-	<header class="flex items-center justify-between gap-3 mb-4">
-		<h1 class="m-0" tabindex="-1" bind:this={heading}>{M.perfil.titulo}</h1>
+<header class="flex items-center justify-between gap-3 mb-4">
+	<h1 class="m-0" tabindex="-1" bind:this={heading}>{M.perfil.titulo}</h1>
+	{#if errorLectura === null && perfil !== undefined && perfil !== null}
 		<button
 			type="button"
 			onclick={() => goto(resolve('/config'))}
@@ -98,7 +90,13 @@
 		>
 			<Engranaje />
 		</button>
-	</header>
+	{/if}
+</header>
+{#if errorLectura !== null || perfil === undefined}
+	<EstadoLectura error={errorLectura} cargando={M.perfil.cargando} />
+{:else if perfil === null}
+	<Boton variante="primario" onclick={() => goto(resolve('/onboarding'))}>{M.perfil.sinPerfil}</Boton>
+{:else}
 	<div class="flex flex-col gap-4">
 		<Card titulo={M.perfil.resumen.tuPlan}>
 			<p class="m-0">{M.perfil.resumen.nombre} {perfil.nombre || '—'}</p>

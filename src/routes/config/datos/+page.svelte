@@ -17,6 +17,7 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import Card from '$lib/components/Card.svelte';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 
 	const anioActual = new Date().getFullYear();
@@ -106,10 +107,8 @@
 </script>
 
 <PantallaConfig titulo={M.configuracion.datos.titulo} volverA="/config/plan">
-{#if errorLectura !== null}
-	<p>{errorLectura}</p>
-{:else if perfil === undefined}
-	<p>{M.configuracion.datos.cargando}</p>
+{#if errorLectura !== null || perfil === undefined}
+	<EstadoLectura error={errorLectura} cargando={M.configuracion.datos.cargando} />
 {:else}
 	<p class="mt-2">{M.configuracion.datos.introduccion}</p>
 	<form id="form-datos-personales" onsubmit={(e) => { e.preventDefault(); void guardar(); }} novalidate>

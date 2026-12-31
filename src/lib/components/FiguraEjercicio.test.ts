@@ -280,14 +280,14 @@ describe('la figura sigue el compás de la serie', () => {
 		flushSync();
 
 		const z = esqueleto(FIGURAS[ID]!, 0);
-		const medio = [(z.c[0] + z.hombro[0]) / 2, (z.c[1] + z.hombro[1]) / 2];
+		const medio = [(z.cadera[0] + z.hombro[0]) / 2, (z.cadera[1] + z.hombro[1]) / 2];
 		const onda = svg.querySelector('circle.ritmo-onda') as SVGCircleElement;
 		const aro = svg.querySelector('circle.ritmo-aro') as SVGCircleElement;
 		const chispa = svg.querySelector('line.ritmo-chispa') as SVGLineElement;
 		expect(onda).not.toBeNull();
 		expect(aro).not.toBeNull();
 		expect(chispa).not.toBeNull();
-		expect(Number(onda.getAttribute('cx')), 'onda en la cadera').not.toBeCloseTo(z.c[0], 1);
+		expect(Number(onda.getAttribute('cx')), 'onda en la cadera').not.toBeCloseTo(z.cadera[0], 1);
 		expect(Number(onda.getAttribute('cx'))).toBeCloseTo(medio[0], 3);
 		expect(Number(onda.getAttribute('cy'))).toBeCloseTo(medio[1], 3);
 		expect(Number(aro.getAttribute('cx'))).toBeCloseTo(medio[0], 3);
@@ -601,7 +601,7 @@ describe('el personaje de la figura', () => {
 		flushSync();
 		const enMovimiento = vertice(svg.querySelectorAll('path.cinta')[1]!, 2);
 		expect(enMovimiento).not.toEqual(reposo(ID, 1, 1));
-		await vi.advanceTimersByTimeAsync(4000);
+		await vi.advanceTimersByTimeAsync(5000);
 		flushSync();
 		expect(vertice(svg.querySelectorAll('path.cinta')[1]!, 2)).toEqual(reposo(ID, 1, 1));
 	});
@@ -708,7 +708,7 @@ describe('el dibujo de cada figura queda fijo', () => {
 			for (const k of [0, 1]) {
 				const f = FIGURAS[id]!;
 				const icono = f.icono;
-				f.icono = k === 0 ? 'a' : undefined;
+				f.icono = k === 0 ? 'inicio' : undefined;
 				try {
 					document.body.innerHTML = '';
 					const instancia = mount(FiguraEjercicio, {

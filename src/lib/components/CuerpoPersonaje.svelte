@@ -85,14 +85,14 @@
 	let brazoCercano = $derived(brazo(z.brazos[0]!, true, true));
 	let torso = $derived(figura.frente
 		? []
-		: [pieza(z.c, z.hombro, M.tronco[0], M.tronco[1], 'ropa tro'),
-			pieza(z.c, mezcla(z.c, z.hombro, 0.14), M.shortTronco[0], M.shortTronco[1], 'short')]);
+		: [pieza(z.cadera, z.hombro, M.tronco[0], M.tronco[1], 'ropa tro'),
+			pieza(z.cadera, mezcla(z.cadera, z.hombro, 0.14), M.shortTronco[0], M.shortTronco[1], 'short')]);
 	let hombros = $derived.by<[Punto, Punto]>(() => {
-		const c = z.c;
-		return [[c[0] - M.hombrosFrente, c[1] - 1], [c[0] + M.hombrosFrente, c[1] - 1]] as [Punto, Punto];
+		const cadera = z.cadera;
+		return [[cadera[0] - M.hombrosFrente, cadera[1] - 1], [cadera[0] + M.hombrosFrente, cadera[1] - 1]] as [Punto, Punto];
 	});
 	let cinturon = $derived(pieza(hombros[0], hombros[1], M.cinturon, M.cinturon, 'short'));
-	let poligono = $derived([z.s[0]!, z.s[1]!, hombros[0], hombros[1]]
+	let poligono = $derived([z.hombros[0]!, z.hombros[1]!, hombros[0], hombros[1]]
 		.map((q) => `${+q[0].toFixed(1)},${+q[1].toFixed(1)}`).join(' '));
 </script>
 

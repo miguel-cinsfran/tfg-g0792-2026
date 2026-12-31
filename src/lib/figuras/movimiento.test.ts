@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { FIGURAS, LARGO, type Figura, type Postura, type Punto } from './figuras';
-import { esqueleto, mezcla, recta } from './esqueleto';
+import { FIGURAS, type Figura, type Postura, type Punto } from './figuras';
+import { esqueleto, LARGO, mezcla, recta } from './esqueleto';
 import { ESTILO_PERSONAJE } from './estilo-personaje';
 import { personaje } from './personaje';
 import { idDeGesto } from './gestos-kin';
@@ -62,7 +62,7 @@ function puntosDelCuerpo(z: Esqueleto, f: Figura): { punto: Punto; radio: number
 		{ punto: [p.centro[0] + radio, p.centro[1]], radio: 0 },
 		{ punto: [p.centro[0], p.centro[1] - radio], radio: 0 },
 		{ punto: [p.centro[0], p.centro[1] + radio], radio: 0 },
-		...z.s.map((q) => ({ punto: q, radio: 0 })),
+		...z.hombros.map((q) => ({ punto: q, radio: 0 })),
 		...z.brazos.flatMap((b) => [
 			{ punto: b[0]!, radio: 0 },
 			{ punto: b[1]!, radio: M.brazo[1]! },
@@ -95,8 +95,8 @@ describe('los recorridos de Kin', () => {
 		for (const [id, f] of Object.entries(TODAS)) {
 			if (f.lateral) continue;
 			for (const k of [0, 0.25, 0.5, 0.75, 1]) {
-				const a = f.medio && k > 0.5 ? f.medio : f.a;
-				const b = f.medio && k <= 0.5 ? f.medio : f.b;
+				const a = f.medio && k > 0.5 ? f.medio : f.inicio;
+				const b = f.medio && k <= 0.5 ? f.medio : f.llegada;
 				const paso = f.medio ? (k <= 0.5 ? k * 2 : (k - 0.5) * 2) : k;
 				const z = esqueleto(f, k);
 				for (const i of [0, 1]) {
@@ -116,7 +116,7 @@ describe('los recorridos de Kin', () => {
 			const z = esqueleto(f, k);
 			for (const lado of [0, 1]) {
 				const brazo = z.brazos[lado]!;
-				const hombro = z.s[lado]!;
+				const hombro = z.hombros[lado]!;
 				expect(brazo[1]![0], `codo ${lado} k=${k}`)
 					.toBe(lado === 0 ? Math.max(brazo[1]![0], hombro[0]) : Math.min(brazo[1]![0], hombro[0]));
 				expect(brazo[2]![0], `mano ${lado} k=${k}`)
@@ -129,20 +129,20 @@ describe('los recorridos de Kin', () => {
 		for (const [id, f] of Object.entries(TODAS)) {
 			if (!f.arco) continue;
 			for (const [inicio, fin] of tramos(f)) {
-				const a = inicio === 0 ? f.a : f.medio!;
-				const b = fin === 1 ? f.b : f.medio!;
+				const a = inicio === 0 ? f.inicio : f.medio!;
+				const b = fin === 1 ? f.llegada : f.medio!;
 				const za = esqueleto(f, inicio);
 				const zb = esqueleto(f, fin);
 				for (let i = 0; i < 2; i++) {
-					if (iguales(a.m[i]!, b.m[i]!)) continue;
-					const radioA = distancia(za.brazos[i]![2]!, za.s[i]!);
-					const radioB = distancia(zb.brazos[i]![2]!, zb.s[i]!);
+					if (iguales(a.manos[i]!, b.manos[i]!)) continue;
+					const radioA = distancia(za.brazos[i]![2]!, za.hombros[i]!);
+					const radioB = distancia(zb.brazos[i]![2]!, zb.hombros[i]!);
 					const minimo = Math.min(radioA, radioB) - 0.05;
 					const maximo = Math.max(radioA, radioB) + 0.05;
 					for (const paso of PASOS) {
 						const k = inicio + (fin - inicio) * paso;
 						const z = esqueleto(f, k);
-						const radio = distancia(z.brazos[i]![2]!, z.s[i]!);
+						const radio = distancia(z.brazos[i]![2]!, z.hombros[i]!);
 						expect(radio, `${id} mano ${i} k=${k.toFixed(2)}`).toBeGreaterThanOrEqual(minimo);
 						expect(radio, `${id} mano ${i} k=${k.toFixed(2)}`).toBeLessThanOrEqual(maximo);
 					}
@@ -155,30 +155,30 @@ describe('los recorridos de Kin', () => {
 		for (const [id, f] of Object.entries(TODAS)) {
 			if (!f.arco) continue;
 			const hombrosDe = (p: Postura): Punto[] => {
-				const h = recta(p.c, p.t, LARGO.tronco);
+				const h = recta(p.cadera, p.tronco, LARGO.tronco);
 				return f.frente
-					? [[h[0] + 7, h[1] - (p.h ?? 0)], [h[0] - 7, h[1] - (p.h ?? 0)]]
+					? [[h[0] + 7, h[1] - (p.hombros ?? 0)], [h[0] - 7, h[1] - (p.hombros ?? 0)]]
 					: [h, h];
 			};
 			for (const [inicio, fin] of tramos(f)) {
-				const a = inicio === 0 ? f.a : f.medio!;
-				const b = fin === 1 ? f.b : f.medio!;
+				const a = inicio === 0 ? f.inicio : f.medio!;
+				const b = fin === 1 ? f.llegada : f.medio!;
 				const sa = hombrosDe(a);
 				const sb = hombrosDe(b);
 				for (let i = 0; i < 2; i++) {
 					const lado = f.arco === 'abierto' && i === 1 ? -1 : 1;
 					const angA = Math.atan2(
-						sa[i]![1] - a.m[i]![1], (a.m[i]![0] - sa[i]![0]) * lado,
+						sa[i]![1] - a.manos[i]![1], (a.manos[i]![0] - sa[i]![0]) * lado,
 					);
 					const angB = Math.atan2(
-						sb[i]![1] - b.m[i]![1], (b.m[i]![0] - sb[i]![0]) * lado,
+						sb[i]![1] - b.manos[i]![1], (b.manos[i]![0] - sb[i]![0]) * lado,
 					);
 					if (Math.abs(angB - angA) <= Math.PI) continue;
 					for (const paso of PASOS) {
 						const k = inicio + (fin - inicio) * paso;
 						const z = esqueleto(f, k);
 						expect(
-							(z.brazos[i]![2]![0] - z.s[i]![0]) * lado,
+							(z.brazos[i]![2]![0] - z.hombros[i]![0]) * lado,
 							`${id} mano ${i} k=${k.toFixed(2)}`,
 						).toBeGreaterThanOrEqual(-10);
 					}
@@ -229,8 +229,8 @@ describe('los recorridos de Kin', () => {
 	it('en toda figura con alterna los dos lados coinciden en la postura a', () => {
 		for (const [id, f] of Object.entries(TODAS)) {
 			if (!f.alterna) continue;
-			expect(iguales(f.a.m[0]!, f.a.m[1]!), `${id} manos`).toBe(true);
-			expect(iguales(f.a.p[0]!, f.a.p[1]!), `${id} pies`).toBe(true);
+			expect(iguales(f.inicio.manos[0]!, f.inicio.manos[1]!), `${id} manos`).toBe(true);
+			expect(iguales(f.inicio.pies[0]!, f.inicio.pies[1]!), `${id} pies`).toBe(true);
 		}
 	});
 
@@ -252,8 +252,8 @@ describe('los recorridos de Kin', () => {
 		for (const [id, f] of Object.entries(FIGURAS)) {
 			if (f.medio) continue;
 			for (const i of [0, 1]) {
-				if (f.a.p[i]![1] !== f.b.p[i]![1]) continue;
-				expect(distancia(f.a.p[i]!, f.b.p[i]!), `${id} pie ${i}`).toBeLessThan(0.01);
+				if (f.inicio.pies[i]![1] !== f.llegada.pies[i]![1]) continue;
+				expect(distancia(f.inicio.pies[i]!, f.llegada.pies[i]!), `${id} pie ${i}`).toBeLessThan(0.01);
 			}
 		}
 	});
@@ -270,14 +270,14 @@ describe('los recorridos de Kin', () => {
 
 	it('en la dominada negativa los pies llegan a la tapa y arriba el mentón supera la barra', () => {
 		const f = FIGURAS['ej-032-pull-v-dominada-negativa']!;
-		const tapa = f.e.find((e) => e.tipo === 'caja');
+		const tapa = f.entorno.find((e) => e.tipo === 'caja');
 		expect(tapa?.tipo).toBe('caja');
 		const colgado = esqueleto(f, 1);
 		for (const pierna of colgado.piernas) {
 			expect(Math.abs(pierna[3]![1] - tapa!.y)).toBeLessThan(3);
 		}
 		const arriba = esqueleto(f, 0);
-		const barra = f.e.find((e) => e.tipo === 'barra');
+		const barra = f.entorno.find((e) => e.tipo === 'barra');
 		expect(personaje(arriba, f).centro[1] + ESTILO_PERSONAJE.radioCabeza)
 			.toBeLessThan(barra!.y);
 	});

@@ -1,8 +1,17 @@
 // Cálculo puro de las articulaciones de una figura. Los huesos conservan su
 // largo: la articulación intermedia se resuelve con dos circunferencias.
 
-import { LARGO } from './figuras';
 import type { Figura, Postura, Punto } from './figuras';
+
+export const LARGO = {
+	tronco: 26,
+	brazo: 14,
+	antebrazo: 14,
+	muslo: 17,
+	pierna: 17,
+	cabeza: 13.8,
+	pie: 6,
+} as const;
 
 const r = (grados: number): number => (grados * Math.PI) / 180;
 
@@ -42,43 +51,43 @@ const hombrosDe = (f: Figura, cadera: Punto, angulo: number, sube: number): Punt
 		: [h, h];
 };
 
-function caderaDe(f: Figura, a: Postura, b: Postura, paso: number): Punto {
-	let c = mezcla(a.c, b.c, paso);
+function caderaDe(f: Figura, inicio: Postura, llegada: Postura, paso: number): Punto {
+	let cadera = mezcla(inicio.cadera, llegada.cadera, paso);
 	if (f.pivote && paso > 0 && paso < 1) {
-		const angA = Math.atan2(f.pivote[1] - a.c[1], a.c[0] - f.pivote[0]);
-		const angB = Math.atan2(f.pivote[1] - b.c[1], b.c[0] - f.pivote[0]);
+		const angA = Math.atan2(f.pivote[1] - inicio.cadera[1], inicio.cadera[0] - f.pivote[0]);
+		const angB = Math.atan2(f.pivote[1] - llegada.cadera[1], llegada.cadera[0] - f.pivote[0]);
 		const giro = ((angB - angA + Math.PI) % (2 * Math.PI) + 2 * Math.PI)
 			% (2 * Math.PI) - Math.PI;
 		const radio = mezcla(
-			Math.hypot(a.c[0] - f.pivote[0], a.c[1] - f.pivote[1]),
-			Math.hypot(b.c[0] - f.pivote[0], b.c[1] - f.pivote[1]),
+			Math.hypot(inicio.cadera[0] - f.pivote[0], inicio.cadera[1] - f.pivote[1]),
+			Math.hypot(llegada.cadera[0] - f.pivote[0], llegada.cadera[1] - f.pivote[1]),
 			paso,
 		);
 		const ang = angA + giro * paso;
-		c = [f.pivote[0] + radio * Math.cos(ang), f.pivote[1] - radio * Math.sin(ang)];
+		cadera = [f.pivote[0] + radio * Math.cos(ang), f.pivote[1] - radio * Math.sin(ang)];
 	}
-	return c;
+	return cadera;
 }
 
 function manosDe(
-	f: Figura, a: Postura, b: Postura, paso: number,
-	s: Punto[], sa: Punto[], sb: Punto[],
+	f: Figura, inicio: Postura, llegada: Postura, paso: number,
+	hombros: Punto[], hombrosInicio: Punto[], hombrosLlegada: Punto[],
 ): Punto[] {
-	return a.m.map((ma, i) => {
-		const mb = b.m[i]!;
+	return inicio.manos.map((ma, i) => {
+		const mb = llegada.manos[i]!;
 		if (!f.arco || (ma[0] === mb[0] && ma[1] === mb[1]) || paso === 0 || paso === 1) {
 			return mezcla(ma, mb, paso);
 		}
 		const lado = f.arco === 'abierto' && i === 1 ? -1 : 1;
-		const angA = Math.atan2(sa[i]![1] - ma[1], (ma[0] - sa[i]![0]) * lado);
-		const angB = Math.atan2(sb[i]![1] - mb[1], (mb[0] - sb[i]![0]) * lado);
+		const angA = Math.atan2(hombrosInicio[i]![1] - ma[1], (ma[0] - hombrosInicio[i]![0]) * lado);
+		const angB = Math.atan2(hombrosLlegada[i]![1] - mb[1], (mb[0] - hombrosLlegada[i]![0]) * lado);
 		const ang = angA + (angB - angA) * paso;
 		const radio = mezcla(
-			Math.hypot(ma[0] - sa[i]![0], ma[1] - sa[i]![1]),
-			Math.hypot(mb[0] - sb[i]![0], mb[1] - sb[i]![1]),
+			Math.hypot(ma[0] - hombrosInicio[i]![0], ma[1] - hombrosInicio[i]![1]),
+			Math.hypot(mb[0] - hombrosLlegada[i]![0], mb[1] - hombrosLlegada[i]![1]),
 			paso,
 		);
-		return [s[i]![0] + lado * radio * Math.cos(ang), s[i]![1] - radio * Math.sin(ang)];
+		return [hombros[i]![0] + lado * radio * Math.cos(ang), hombros[i]![1] - radio * Math.sin(ang)];
 	});
 }
 
@@ -86,46 +95,46 @@ const acortamiento = (p: Postura, i: number): number => par(p.brazo ?? 1)[i]!;
 
 export function esqueleto(f: Figura, k: number, otroLado = false) {
 	const L = LARGO;
-	const a = f.medio && k > 0.5 ? f.medio : f.a;
-	const b = f.medio && k <= 0.5 ? f.medio : f.b;
+	const inicio = f.medio && k > 0.5 ? f.medio : f.inicio;
+	const llegada = f.medio && k <= 0.5 ? f.medio : f.llegada;
 	const paso = f.medio ? (k <= 0.5 ? k * 2 : (k - 0.5) * 2) : k;
-	const c = caderaDe(f, a, b, paso);
-	const t = mezcla(a.t, b.t, paso);
-	const n = mezcla(a.n ?? a.t, b.n ?? b.t, paso);
-	const dp = mezcla(par(a.dp), par(b.dp), paso);
-	const p = mezcla(a.p, b.p, paso);
-	const sube = mezcla(a.h ?? 0, b.h ?? 0, paso);
-	const s = hombrosDe(f, c, t, sube);
-	const sa = hombrosDe(f, a.c, a.t, a.h ?? 0);
-	const sb = hombrosDe(f, b.c, b.t, b.h ?? 0);
-	const m = manosDe(f, a, b, paso, s, sa, sb);
-	const hombro = recta(c, t, L.tronco), cabeza = recta(hombro, n, L.cabeza);
-	const g: Punto[] = f.frente
-		? [[c[0] + 4, c[1]], [c[0] - 4, c[1]]]
-		: [c, c];
-	const cp = f.frente ? [1, -1] : [f.cp ?? -1, f.cp ?? -1];
-	const cm = f.frente ? [1, -1] : Array.isArray(f.cm) ? f.cm : [f.cm, f.cm];
+	const cadera = caderaDe(f, inicio, llegada, paso);
+	const tronco = mezcla(inicio.tronco, llegada.tronco, paso);
+	const cuello = mezcla(inicio.cuello ?? inicio.tronco, llegada.cuello ?? llegada.tronco, paso);
+	const puntas = mezcla(par(inicio.puntas), par(llegada.puntas), paso);
+	const pies = mezcla(inicio.pies, llegada.pies, paso);
+	const sube = mezcla(inicio.hombros ?? 0, llegada.hombros ?? 0, paso);
+	const hombros = hombrosDe(f, cadera, tronco, sube);
+	const hombrosInicio = hombrosDe(f, inicio.cadera, inicio.tronco, inicio.hombros ?? 0);
+	const hombrosLlegada = hombrosDe(f, llegada.cadera, llegada.tronco, llegada.hombros ?? 0);
+	const manos = manosDe(f, inicio, llegada, paso, hombros, hombrosInicio, hombrosLlegada);
+	const hombro = recta(cadera, tronco, L.tronco), cabeza = recta(hombro, cuello, L.cabeza);
+	const caderas: Punto[] = f.frente
+		? [[cadera[0] + 4, cadera[1]], [cadera[0] - 4, cadera[1]]]
+		: [cadera, cadera];
+	const rodillas = f.frente ? [1, -1] : [f.rodillas ?? -1, f.rodillas ?? -1];
+	const codos = f.frente ? [1, -1] : Array.isArray(f.codos) ? f.codos : [f.codos, f.codos];
 	const antebrazo = L.antebrazo * (f.escorzo?.antebrazo ?? 1);
-	const brazos = s.map((h, i) => {
-		const factor = mezcla(acortamiento(a, i), acortamiento(b, i), paso);
-		const z = doblez(h, m[i]!, L.brazo * factor, antebrazo * factor, cm[i]!);
+	const brazos = hombros.map((h, i) => {
+		const factor = mezcla(acortamiento(inicio, i), acortamiento(llegada, i), paso);
+		const z = doblez(h, manos[i]!, L.brazo * factor, antebrazo * factor, codos[i]!);
 		return [h, z.medio, z.fin];
 	});
 	if (f.lateral) {
-		const mano = mezcla(hombro, c, 0.6);
+		const mano = mezcla(hombro, cadera, 0.6);
 		const z = doblez(hombro, mano, L.brazo, L.antebrazo, 1);
 		brazos[0] = [hombro, z.medio, z.fin];
 	}
 	const pierna = L.pierna * (f.escorzo?.pierna ?? 1);
-	const piernas = g.map((h, i) => {
-		const z = doblez(h, p[i]!, L.muslo, pierna, cp[i]!);
+	const piernas = caderas.map((h, i) => {
+		const z = doblez(h, pies[i]!, L.muslo, pierna, rodillas[i]!);
 		return [
 			h, z.medio, z.fin,
-			f.frente ? ([z.fin[0], z.fin[1] + 2] as Punto) : recta(z.fin, dp[i]!, L.pie),
+			f.frente ? ([z.fin[0], z.fin[1] + 2] as Punto) : recta(z.fin, puntas[i]!, L.pie),
 		];
 	});
 	return {
-		c, hombro, cabeza, s,
+		cadera, hombro, cabeza, hombros,
 		brazos: otroLado ? [brazos[1]!, brazos[0]!] : brazos,
 		piernas: otroLado ? [piernas[1]!, piernas[0]!] : piernas,
 	};

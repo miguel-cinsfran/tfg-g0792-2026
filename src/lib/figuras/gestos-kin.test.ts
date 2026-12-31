@@ -20,8 +20,8 @@ describe('las fichas de los gestos de Kin', () => {
 			for (const { gesto, id, figura } of entradasDe(postura)) {
 				expect(POSICIONES_KIN[id], id).toBe(figura);
 				expect(gestoDeId(id), id).toBe(gesto);
-				expect(figura.a, id).toEqual(POSICIONES_KIN[REPOSO[postura]]!.a);
-				expect(figura.b, id).not.toEqual(figura.a);
+				expect(figura.inicio, id).toEqual(POSICIONES_KIN[REPOSO[postura]]!.inicio);
+				expect(figura.llegada, id).not.toEqual(figura.inicio);
 			}
 		}
 	});

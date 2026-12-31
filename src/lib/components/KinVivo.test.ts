@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { SvelteMap } from 'svelte/reactivity';
 import { mount, unmount, flushSync } from 'svelte';
 import KinVivo from './KinVivo.svelte';
+import FiguraEjercicio from './FiguraEjercicio.svelte';
 import { anunciarPolite } from '$lib/a11y/live-region';
 import { guardarAnimaciones } from '$lib/aspecto/movimiento';
 import { M } from '$lib/mensajes/ui';
@@ -25,6 +27,7 @@ type Opciones = {
 	cancelar?: (id: Id) => void;
 		alGesto?: (gesto: Gesto | null) => void;
 		conVoz?: boolean;
+		pedido?: { gesto: string; vez: number } | null;
 };
 
 const anunciarPoliteMock = vi.mocked(anunciarPolite);
@@ -48,6 +51,7 @@ function montar(opciones: Opciones = {}): void {
 			cancelar: opciones.cancelar ?? ((id) => clearTimeout(id)),
 			alGesto: opciones.alGesto,
 			conVoz: opciones.conVoz,
+			pedido: opciones.pedido,
 		},
 	});
 	flushSync();
@@ -467,5 +471,74 @@ describe('la voz de Kin mientras espera', () => {
 		for (let i = 0; i < 5; i += 1) cola.shift()!();
 		flushSync();
 		expect(sonarMock).not.toHaveBeenCalledWith('kin-inicio');
+	});
+});
+
+describe('Kin conserva la misma figura entre gestos y espera', () => {
+	it('de pie, el nodo svg es el mismo antes, durante y después del gesto', async () => {
+		montar({ gestoInicial: idDeGesto('pie', 'saludar'), azar: () => 0 });
+		const svg = document.querySelector('svg');
+		expect(svg).not.toBeNull();
+		const duracion = 1400 * (POSICIONES_KIN[idDeGesto('pie', 'saludar')]!.gesto ?? 1);
+		await vi.advanceTimersByTimeAsync(duracion);
+		flushSync();
+		expect(figura()).toBe(KIN_DE_PIE_ID);
+		expect(document.querySelector('svg')).toBe(svg);
+		await vi.advanceTimersByTimeAsync(8000);
+		flushSync();
+		expect(GESTOS_PIE).toContain(figura());
+		expect(document.querySelector('svg')).toBe(svg);
+	});
+
+	it('sentado, el nodo svg es el mismo antes, durante y después del gesto', async () => {
+		montar({ postura: 'sentado', azar: () => 0 });
+		const svg = document.querySelector('svg');
+		expect(figura()).toBe(KIN_REPOSO_ID);
+		await vi.advanceTimersByTimeAsync(8000);
+		flushSync();
+		expect(GESTOS_SENTADO).toContain(figura());
+		await vi.advanceTimersByTimeAsync(1400);
+		flushSync();
+		expect(figura()).toBe(KIN_REPOSO_ID);
+		expect(document.querySelector('svg')).toBe(svg);
+	});
+
+	it('un gesto pedido a mitad de otro arranca en su postura inicial', async () => {
+		const anterior = idDeGesto('pie', 'saludar');
+		const nuevo = idDeGesto('pie', 'vincha');
+		const valores = new SvelteMap<string, { gesto: string; vez: number } | null>([
+			['pedido', null],
+		]);
+		instancia = mount(KinVivo, {
+			target: document.body,
+			props: {
+				postura: 'pie',
+				gestoInicial: anterior,
+				azar: () => 0,
+				get pedido() { return valores.get('pedido'); },
+			},
+		});
+		flushSync();
+		await vi.advanceTimersByTimeAsync(300);
+		flushSync();
+		const svg = document.querySelector('svg')!;
+		const cuadroFijo = svg.getAttribute('viewBox')!;
+		const referencia = mount(FiguraEjercicio, {
+			target: document.body,
+			props: { id: nuevo, panel: true, encuadrar: true, cuadroFijo },
+		});
+		flushSync();
+		const inicial = [...document.querySelectorAll('svg')[1]!.querySelectorAll('path.pieza')]
+			.map((pieza) => pieza.getAttribute('d'));
+		unmount(referencia);
+		flushSync();
+
+		valores.set('pedido', { gesto: nuevo, vez: 1 });
+		flushSync();
+		expect(figura()).toBe(nuevo);
+		expect(document.querySelector('svg')).toBe(svg);
+		const dibujado = [...svg.querySelectorAll('path.pieza')]
+			.map((pieza) => pieza.getAttribute('d'));
+		expect(dibujado).toEqual(inicial);
 	});
 });

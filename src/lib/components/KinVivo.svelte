@@ -161,14 +161,12 @@
 	aria-label={decorativo ? undefined : descripcion}
 	bind:this={raiz}
 >
-	{#key idFigura}
-		<FiguraEjercicio
-			id={idFigura}
-			panel
-			encuadrar
-			animada={gestoId !== null}
-			cuadroFijo={cuadroComun}
-			clase="w-full h-auto{fundido && gestoId === null ? ' figura-entra' : ''}"
-		/>
-	{/key}
+	<FiguraEjercicio
+		id={idFigura}
+		panel
+		encuadrar
+		animada={gestoId !== null}
+		cuadroFijo={cuadroComun}
+		clase="w-full h-auto{fundido && gestoId === null ? ' figura-entra' : ''}"
+	/>
 </div>

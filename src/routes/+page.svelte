@@ -13,6 +13,7 @@
 	import { KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
 	import { sonar } from '$lib/sonido/reproducir';
 	import { anunciarError } from '$lib/errores/anunciar';
+	import { textoDeError } from '$lib/errores/texto';
 	import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
 	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { bloqueosVencidos } from '$lib/motor/dolor';
@@ -28,6 +29,7 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import Card from '$lib/components/Card.svelte';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
@@ -44,6 +46,7 @@
 	let pospuestoLocal = $state<boolean>(false);
 	let recomendacionMedica = $state<boolean>(false);
 	let cargando = $state(false);
+	let errorLectura = $state<string | null>(null);
 	// Aviso de sesión sin terminar: se consulta UNA vez al entrar, como
 	// el respaldo de /sesion. La marca de tiempo es la misma Date.now()
 	// que usa el resto de la pantalla.
@@ -51,7 +54,7 @@
 	$effect(() => {
 		obtenerSesionEnCurso(Date.now()).then(
 			(r) => { sesionGuardada = r; },
-			() => { sesionGuardada = null; },
+			(e) => { errorLectura = textoDeError(e, 'ERR-DB-READ'); },
 		);
 	});
 	let sesionEnCurso = $derived(sesionGuardada != null);
@@ -72,21 +75,21 @@
 	$effect(() => {
 		return suscribirPerfil(
 			(v) => { perfil = v; },
-			(_mensaje, error) => { anunciarError('ERR-DB-READ', error); },
+			(m) => { errorLectura = m; },
 		);
 	});
 
 	$effect(() => {
 		return suscribirEstados(
 			(v) => { estados = v; },
-			(_mensaje, error) => { anunciarError('ERR-DB-READ', error); },
+			(m) => { errorLectura = m; },
 		);
 	});
 
 	$effect(() => {
 		return suscribirHistorial(
 			(v) => { historial = v; },
-			(_mensaje, error) => { anunciarError('ERR-DB-READ', error); },
+			(m) => { errorLectura = m; },
 		);
 	});
 
@@ -189,8 +192,8 @@
 
 <h1 tabindex="-1" bind:this={heading}>{M.inicio.titulo(sufijoTitulo)}</h1>
 
-{#if perfil === undefined || estados === undefined || historial === undefined}
-	<p>{M.inicio.cargando}</p>
+{#if errorLectura !== null || perfil === undefined || estados === undefined || historial === undefined}
+	<EstadoLectura error={errorLectura} cargando={M.inicio.cargando} />
 {:else if perfil === null}
 	<Boton variante="primario" onclick={() => goto(resolve('/onboarding'))}>{M.inicio.botonCompletarRegistro}</Boton>
 {:else}

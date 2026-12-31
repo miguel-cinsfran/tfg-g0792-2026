@@ -25,8 +25,8 @@ function producto(a: Punto, b: Punto): number {
 
 function girar(z: Esqueleto): Esqueleto {
 	const g = (p: Punto): Punto => [
-		z.c[0] + (p[0] - z.c[0]) * Math.cos(GIRO) - (p[1] - z.c[1]) * Math.sin(GIRO),
-		z.c[1] + (p[0] - z.c[0]) * Math.sin(GIRO) + (p[1] - z.c[1]) * Math.cos(GIRO),
+		z.cadera[0] + (p[0] - z.cadera[0]) * Math.cos(GIRO) - (p[1] - z.cadera[1]) * Math.sin(GIRO),
+		z.cadera[1] + (p[0] - z.cadera[0]) * Math.sin(GIRO) + (p[1] - z.cadera[1]) * Math.cos(GIRO),
 	];
 	return {
 		...z,
@@ -34,7 +34,7 @@ function girar(z: Esqueleto): Esqueleto {
 		cabeza: g(z.cabeza),
 		brazos: z.brazos.map((brazo) => brazo.map(g)),
 		piernas: z.piernas.map((pierna) => pierna.map(g)),
-		s: z.s.map(g),
+		hombros: z.hombros.map(g),
 	};
 }
 
@@ -264,7 +264,7 @@ describe('el personaje de las figuras', () => {
 	it('la cabeza no pasa el suelo en ninguna figura ni postura', () => {
 		for (const { id, f, k } of posturas()) {
 			const p = personaje(esqueleto(f, k), f);
-			const suelos = f.e
+			const suelos = f.entorno
 				.filter((e) => e.tipo === 'linea' && e.d[0]?.[1] === e.d[1]?.[1])
 				.map((e) => (e.tipo === 'linea' ? e.d[0]![1] : 0));
 			if (suelos.length === 0) continue;
@@ -277,7 +277,7 @@ describe('el personaje de las figuras', () => {
 		for (const { id, f, k } of posturas()) {
 			const z = esqueleto(f, k);
 			const p = personaje(z, f);
-			const suelos = f.e
+			const suelos = f.entorno
 				.filter((e) => e.tipo === 'linea' && e.d[0]?.[1] === e.d[1]?.[1])
 				.map((e) => (e.tipo === 'linea' ? e.d[0]![1] : 0));
 			const tope = suelos.length === 0

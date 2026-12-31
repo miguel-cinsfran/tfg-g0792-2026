@@ -21,6 +21,7 @@
 	import { etiquetaObjetivo } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
@@ -106,14 +107,14 @@
 	$effect(() => {
 		return suscribirEstados(
 			(v) => { estados = v; },
-			() => { estados = []; },
+			(m) => { errorLectura = m; },
 		);
 	});
 
 	$effect(() => {
 		return suscribirHistorial(
 			(v) => { historial = v; },
-			() => { historial = []; },
+			(m) => { errorLectura = m; },
 		);
 	});
 
@@ -151,12 +152,8 @@
 </script>
 
 <PantallaConfig titulo={M.configuracion.indice.plan.titulo} volverA="/config">
-{#if errorLectura !== null}
-	<p>{errorLectura}</p>
-{:else if perfil === undefined}
-	<p>{M.configuracion.indice.cargando}</p>
-{:else if perfil === null}
-	<p>{M.configuracion.indice.cargando}</p>
+{#if errorLectura !== null || perfil === undefined || perfil === null || estados === null || historial === null}
+	<EstadoLectura error={errorLectura} cargando={M.configuracion.indice.cargando} />
 {:else}
 	<div class="mt-4 grupo-filas">
 		<FilaEnlace

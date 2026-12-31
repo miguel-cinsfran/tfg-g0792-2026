@@ -29,7 +29,7 @@
 		const radio = ESTILO_PERSONAJE.radioCabeza;
 		const lente = p.lente;
 		return [
-			...z.s,
+			...z.hombros,
 			...z.brazos.flat(),
 			...z.piernas.flat(),
 			[p.centro[0] - radio, p.centro[1]],
@@ -41,7 +41,7 @@
 			...(lente.tipo === 'perfil'
 				? [...lente.contorno, ...lente.reflejo, ...lente.patilla]
 				: [...lente.contorno.flat(), ...lente.reflejos.flat(), ...lente.puente]),
-			...f.e.flatMap((e) => puntosEntorno(e, z)),
+			...f.entorno.flatMap((e) => puntosEntorno(e, z)),
 		];
 	}
 
@@ -56,7 +56,7 @@
 		const puntos = panel
 			? puntosDeTodas(figuras)
 			: puntosDe(figuras[0]!, esqueleto(
-				figuras[0]!, figuras[0]!.icono === 'a' ? 0 : 1));
+				figuras[0]!, figuras[0]!.icono === 'inicio' ? 0 : 1));
 		const xs = puntos.map((p) => p[0]);
 		const alturas = puntos.map((p) => p[1]);
 		const izquierda = Math.min(vx, ...xs);
@@ -128,7 +128,7 @@
 	let pasoAnimado = $state<number | null>(null);
 	let ladoAnimado = $state(false);
 	let pasoRitmo = $state<CuadroRitmo | null>(null);
-	let k = $derived(pasoRitmo ? pasoRitmo.k : pasoAnimado ?? (figura?.icono === 'a' ? 0 : 1));
+	let k = $derived(pasoRitmo ? pasoRitmo.k : pasoAnimado ?? (figura?.icono === 'inicio' ? 0 : 1));
 	let otroLado = $derived(pasoRitmo ? pasoRitmo.otroLado : ladoAnimado);
 	let esqueletoActual = $derived(figura ? esqueleto(figura, k, otroLado) : null);
 	let movimiento = $derived(hayMovimiento()
@@ -182,12 +182,17 @@
 		const f = figura;
 		if (!f || !animada || !hayMovimiento()) return;
 		const inicio = performance.now();
-		return cadaCuadro((ahora) => {
+		const cancelar = cadaCuadro((ahora) => {
 			const postura = posturaDemostracion(ahora - inicio, f);
 			pasoAnimado = postura;
 			ladoAnimado = ladoDemostracion(ahora - inicio, f);
 			return postura !== null;
 		});
+		return () => {
+			cancelar();
+			pasoAnimado = null;
+			ladoAnimado = false;
+		};
 	});
 
 	// Sin golpes el ciclo nace al entrar; la pausa lo corta al soltar la prop.
@@ -195,7 +200,7 @@
 		const tipo = ritmo;
 		const f = figura;
 		if (!tipo || !f || !hayMovimiento()) return;
-		const identifica = f.icono === 'a' ? 0 : 1;
+		const identifica = f.icono === 'inicio' ? 0 : 1;
 		const inicioLibre = performance.now();
 		let memoria = nuevaMemoriaReloj();
 		const cancelar = cadaCuadro((ahora) => {
@@ -215,8 +220,8 @@
 
 	let centroRitmo = $derived.by<Punto>(() => esqueletoActual
 		? [
-			(esqueletoActual.c[0] + esqueletoActual.hombro[0]) / 2,
-			(esqueletoActual.c[1] + esqueletoActual.hombro[1]) / 2,
+			(esqueletoActual.cadera[0] + esqueletoActual.hombro[0]) / 2,
+			(esqueletoActual.cadera[1] + esqueletoActual.hombro[1]) / 2,
 		]
 		: [0, 0]);
 	let baseCuerpo = $derived(esqueletoActual
@@ -225,7 +230,7 @@
 	let transformCuerpo = $derived.by(() => {
 		const aplastado = pasoRitmo?.aplastado ?? 0;
 		if (!esqueletoActual || aplastado <= 0) return undefined;
-		const x = esqueletoActual.c[0];
+		const x = esqueletoActual.cadera[0];
 		const ancho = (1 + 0.04 * aplastado).toFixed(4);
 		const alto = (1 - 0.04 * aplastado).toFixed(4);
 		return `translate(${x} ${baseCuerpo}) scale(${ancho} ${alto}) translate(${-x} ${-baseCuerpo})`;
@@ -247,7 +252,7 @@
 		style:--personaje-grosor-cinta={ESTILO_PERSONAJE.cintas.grosor}
 		style:--personaje-color-fondo={ESTILO_PERSONAJE.colores.fondo}
 	>
-		{#each figura.e as e, i (i)}
+		{#each figura.entorno as e, i (i)}
 			{#if e.tipo === 'caja'}
 				<rect class="sol" x={e.x} y={e.y} width={e.w} height={e.h} rx="2" />
 			{:else if e.tipo === 'tubo'}

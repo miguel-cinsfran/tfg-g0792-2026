@@ -13,7 +13,7 @@ const TOLERANCIA = 0.8;
 
 function pisoDe(f: Figura): number | null {
 	const alturas: number[] = [];
-	for (const e of f.e) {
+	for (const e of f.entorno) {
 		if (e.tipo === 'linea' && e.d.length >= 2 && e.d[0]![1] === e.d[1]![1]) {
 			alturas.push(e.d[0]![1]);
 		}
@@ -52,7 +52,7 @@ describe('los apoyos de las figuras a lo largo del movimiento', () => {
 					partes.push([`codo ${i}`, brazo[1]![1] + 2.4]);
 					partes.push([`mano ${i}`, brazo[2]![1] + 2.3]);
 				}
-				partes.push(['cadera', z.c[1] + 4.6]);
+				partes.push(['cadera', z.cadera[1] + 4.6]);
 				partes.push(['hombro', z.hombro[1] + 5.4]);
 				for (const [parte, y] of partes) {
 					if (y > piso + TOLERANCIA) {
@@ -76,16 +76,16 @@ describe('los apoyos de las figuras a lo largo del movimiento', () => {
 			for (const k of PASOS) {
 				const z = esqueleto(f, k);
 				for (let i = 0; i < 2; i++) {
-					const pie = f.a.p[i];
-					if (iguales(pie, f.b.p[i]) && iguales(pie, f.medio?.p[i])) {
+					const pie = f.inicio.pies[i];
+					if (iguales(pie, f.llegada.pies[i]) && iguales(pie, f.medio?.pies[i])) {
 						const d = Math.hypot(
 							z.piernas[i]![2]![0] - pie![0], z.piernas[i]![2]![1] - pie![1],
 						);
 						if (d > 0.3) fallos.push(`${id} pie ${i} k=${k}: ${d.toFixed(2)}`);
 					}
 					if (f.lateral && i === 0) continue;
-					const mano = f.a.m[i];
-					if (iguales(mano, f.b.m[i]) && iguales(mano, f.medio?.m[i])) {
+					const mano = f.inicio.manos[i];
+					if (iguales(mano, f.llegada.manos[i]) && iguales(mano, f.medio?.manos[i])) {
 						const d = Math.hypot(
 							z.brazos[i]![2]![0] - mano![0], z.brazos[i]![2]![1] - mano![1],
 						);
@@ -104,7 +104,7 @@ describe('los apoyos de las figuras a lo largo del movimiento', () => {
 			const [id, f] = entrada;
 			for (const k of PASOS) {
 				const z = esqueleto(f, k);
-				const anguloMenor = Math.min(...z.piernas.map((p) => angulo(z.hombro, z.c, p[1]!)));
+				const anguloMenor = Math.min(...z.piernas.map((p) => angulo(z.hombro, z.cadera, p[1]!)));
 				if (anguloMenor < 172) {
 					fallos.push(`${id} cuerpo k=${k}: ${anguloMenor.toFixed(1)}`);
 				}

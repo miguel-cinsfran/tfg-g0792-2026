@@ -87,7 +87,7 @@ function miradaDe(z: Esqueleto): 1 | -1 {
 	const pierna = z.piernas[0]!;
 	const pie = pierna[3][0] - pierna[2][0];
 	if (Math.abs(pie) >= ESTILO_PERSONAJE.umbralPie) return signo(pie);
-	const cabeza = z.cabeza[0] - z.c[0];
+	const cabeza = z.cabeza[0] - z.cadera[0];
 	if (Math.abs(cabeza) >= ESTILO_PERSONAJE.umbralCabeza) return signo(cabeza);
 	return 1;
 }
@@ -113,7 +113,7 @@ function marcoDe(
 
 function pisoDe(f: Figura): number {
 	const alturas: number[] = [];
-	for (const e of f.e) {
+	for (const e of f.entorno) {
 		if (e.tipo === 'linea' && e.d.length >= 2 && e.d[0]![1] === e.d[1]![1]) {
 			alturas.push(e.d[0]![1]);
 		}
@@ -133,11 +133,11 @@ function enMarco(
 function enLente(
 	centro: Punto, local: readonly [number, number], angulo: number, espejo: number,
 ): Punto {
-	const c = Math.cos(angulo);
-	const s = Math.sin(angulo);
+	const cos = Math.cos(angulo);
+	const sin = Math.sin(angulo);
 	const x = local[0];
 	const y = local[1] * espejo;
-	return [centro[0] + x * c - y * s, centro[1] + x * s + y * c];
+	return [centro[0] + x * cos - y * sin, centro[1] + x * sin + y * cos];
 }
 
 function esquinas(
@@ -214,10 +214,10 @@ function lenteFrenteDe(punto: PuntoEnMarco): LenteFrente {
 		ancho,
 		alto,
 		angulo,
-		contorno: centros.map((c) => esquinas(c, ancho, alto, angulo, 1)),
-		reflejos: centros.map((c) => [
-			[c[0] + frente.reflejo[0][0], c[1] + frente.reflejo[0][1]] as Punto,
-			[c[0] + frente.reflejo[1][0], c[1] + frente.reflejo[1][1]] as Punto,
+		contorno: centros.map((centro) => esquinas(centro, ancho, alto, angulo, 1)),
+		reflejos: centros.map((centro) => [
+			[centro[0] + frente.reflejo[0][0], centro[1] + frente.reflejo[0][1]] as Punto,
+			[centro[0] + frente.reflejo[1][0], centro[1] + frente.reflejo[1][1]] as Punto,
 		]),
 		puente: [
 			punto(frente.puente[0][0], frente.puente[0][1]),

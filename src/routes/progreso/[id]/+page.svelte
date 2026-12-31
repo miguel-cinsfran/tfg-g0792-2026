@@ -18,6 +18,7 @@
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import type { EjercicioEjecutado, SesionCompletada } from '$lib/motor/schema';
 	import Cabecera from '$lib/components/Cabecera.svelte';
+	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 
 	// undefined = leyendo; null = el identificador no está en el historial.
 	let sesion = $state<SesionCompletada | null | undefined>(undefined);
@@ -76,11 +77,13 @@
 
 <svelte:head><title>{sesion ? formatearFechaHistorial(sesion.fecha, Date.now()) : M.progreso.titulo}</title></svelte:head>
 
-{#if errorLectura !== null}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.progreso.titulo}</h1>
-	</Cabecera>
-	<p>{errorLectura}</p>
+{#if errorLectura !== null || sesion === undefined}
+	{#if errorLectura !== null}
+		<Cabecera onclick={volver}>
+			<h1 tabindex="-1" bind:this={heading}>{M.progreso.titulo}</h1>
+		</Cabecera>
+	{/if}
+	<EstadoLectura error={errorLectura} cargando={M.progreso.cargando} />
 {:else if sesion === null}
 	<Cabecera onclick={volver}>
 		<h1 tabindex="-1" bind:this={heading}>{M.progreso.tituloNoEncontrado}</h1>
@@ -106,6 +109,4 @@
 			</ul>
 		</section>
 	{/each}
-{:else}
-	<p>{M.progreso.cargando}</p>
 {/if}
