@@ -14,6 +14,7 @@
 	let {
 		primaria,
 		secundaria,
+		alFinal = false,
 	}: {
 		// Acción primaria del flujo: un <Botón> ya construido por la página.
 		primaria: Snippet;
@@ -21,6 +22,9 @@
 		// "Empezar de nuevo" en reanudar, "No" en sugerencias. Si no se
 		// provee, no se reserva espacio.
 		secundaria?: Snippet;
+		// Al final del contenido en vez de fija: para lo que se acepta
+		// después de leer y de marcar algo que la barra taparía.
+		alFinal?: boolean;
 	} = $props();
 
 	// Altura real de la barra, medida en vivo. La barra es fixed y no
@@ -33,7 +37,7 @@
 	// Con la letra agrandada la barra fija tapa el título y el texto. En el
 	// flujo se quita el relleno lateral interior, que <main> ya aplica: así
 	// el ancho útil y la altura miden igual en las dos formas y no alterna.
-	let enFlujo = $derived(altoBarra > altoVentana * 0.4);
+	let enFlujo = $derived(alFinal || altoBarra > altoVentana * 0.4);
 	// true cuando queda página sin mostrar debajo: el borde superior
 	// lleva el color fuerte como indicio de que sigue.
 	let conContenidoDebajo = $state(false);
@@ -77,7 +81,7 @@
 
 <div
 	bind:clientHeight={altoBarra}
-	class="{enFlujo ? 'static' : 'fixed bottom-0 left-0 right-0 z-10'} bg-surface border-t {conContenidoDebajo ? 'border-t-border-strong' : 'border-border'} pb-[env(safe-area-inset-bottom)] [@media(max-height:640px)]:static [@media(max-height:640px)]:mt-4"
+	class="{enFlujo ? 'static' : 'fixed bottom-0 left-0 right-0 z-10'} bg-surface border-t {conContenidoDebajo ? 'border-t-border-strong' : 'border-border'} {alFinal ? 'mt-4' : ''} pb-[env(safe-area-inset-bottom)] [@media(max-height:640px)]:static [@media(max-height:640px)]:mt-4"
 	role="region"
 	aria-label={M.componentes.barraAccion.accionesPantalla}
 >

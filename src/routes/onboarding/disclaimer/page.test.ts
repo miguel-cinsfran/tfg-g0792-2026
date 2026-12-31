@@ -263,6 +263,16 @@ describe('Pagina de disclaimer', () => {
 		expect(principales[0].textContent?.trim()).toBe('Aceptar y continuar');
 	});
 
+	it('el botón de continuar queda después de la casilla y no fijo encima de ella', () => {
+		instancia = mount(PaginaDisclaimer, { target: document.body });
+		flushSync();
+
+		const barra = document.body.querySelector('[role="region"]') as HTMLElement;
+		expect(barra.textContent?.trim()).toBe('Aceptar y continuar');
+		expect(barra.classList.contains('fixed')).toBe(false);
+		expect(barra.classList.contains('static')).toBe(true);
+	});
+
 	it('la introducción tranquiliza y la frase de seguridad abre la tarjeta', () => {
 		instancia = mount(PaginaDisclaimer, { target: document.body });
 		flushSync();

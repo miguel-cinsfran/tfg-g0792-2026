@@ -100,7 +100,7 @@
 	</Boton>
 </div>
 
-<BarraAccion>
+<BarraAccion alFinal>
 	{#snippet primaria()}
 		<Boton variante="primario" tamano="grande" onclick={aceptar} avance>{M.onboarding.disclaimer.botonContinuar}</Boton>
 	{/snippet}
