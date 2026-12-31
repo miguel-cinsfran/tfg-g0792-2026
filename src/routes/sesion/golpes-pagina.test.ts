@@ -99,7 +99,6 @@ vi.mock('$lib/motor/progresion-sugerida', () => ({
 }));
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: (...args: unknown[]) => estadoMock.obtenerHistorialMock(...args),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 vi.mock('$lib/db/sesion-en-curso', () => ({
 	obtenerSesionEnCurso: (...args: unknown[]) => estadoMock.obtenerSesionEnCursoMock(...args),
@@ -476,7 +475,7 @@ describe('los golpes en la pantalla de sesión', () => {
 		buscarBoton(M.sesion.botonConfirmarTerminar)?.click();
 		flushSync();
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionTerminada);
 		});
 		expect(termina).toHaveBeenCalledTimes(1);
 	});
@@ -497,7 +496,7 @@ describe('los golpes en la pantalla de sesión', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionTerminada);
 		});
 		expect(termina).toHaveBeenCalledTimes(1);
 	});
@@ -552,7 +551,7 @@ describe('los golpes en la pantalla de sesión', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionTerminada);
 		});
 		expect(termina).toHaveBeenCalledTimes(1);
 	});

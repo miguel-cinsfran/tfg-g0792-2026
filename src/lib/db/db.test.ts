@@ -5,7 +5,7 @@ import type { Perfil, EstadoEjercicio, Zona, SesionCompletada, RegistroDolor } f
 import { db, generarId } from './db';
 import { obtenerPerfil, guardarPerfil, actualizarPerfil, borrarPerfil, restablecerBase } from './perfil';
 import { obtenerEstadosTodos, obtenerEstado, obtenerEstadosBloqueados, bloquearEjercicio, ampliarBloqueo, marcarResuelto, reprogramarRevision, guardarEstado } from './estado';
-import { obtenerHistorial, obtenerUltimaSesion, cerrarSesion } from './sesiones';
+import { obtenerHistorial, cerrarSesion } from './sesiones';
 import { obtenerHistorialDolor } from './dolor';
 
 // Se usa el singleton db en vez de instanciar CalisteniaDB para que
@@ -493,23 +493,6 @@ describe('obtenerHistorial', () => {
 		expect(resultado[0].id).toBe('s3');
 		expect(resultado[1].id).toBe('s2');
 		expect(resultado[2].id).toBe('s1');
-	});
-});
-
-describe('obtenerUltimaSesion', () => {
-	it('sin sesiones devuelve undefined', async () => {
-		const resultado = await obtenerUltimaSesion();
-		expect(resultado).toBeUndefined();
-	});
-
-	it('con varias sesiones devuelve la ultima', async () => {
-		await db.sesiones.bulkAdd([
-			sesionEjemplo(1000, 's1'),
-			sesionEjemplo(3000, 's3'),
-			sesionEjemplo(2000, 's2'),
-		]);
-		const resultado = await obtenerUltimaSesion();
-		expect(resultado?.id).toBe('s3');
 	});
 });
 

@@ -173,7 +173,7 @@ describe('el estallido al cerrar una serie', () => {
 	});
 
 	it('no dibuja nada sin movimiento', () => {
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		marcarSerieCerrada(performance.now());
 		instancia = mount(EstallidoSerie, { target: contenedorConKin(), props: { cerrada: true } });
 		flushSync();

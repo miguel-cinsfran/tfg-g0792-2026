@@ -6,18 +6,20 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaPlan from './+page.svelte';
-import type { Perfil } from '$lib/motor/schema';
+import type { Perfil, SesionCompletada } from '$lib/motor/schema';
+import { sesionBase } from '$lib/../../tests/fixtures/sesion-base';
 import { M } from '$lib/mensajes/ui';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import { obtenerCatalogo } from '$lib/catalogo/estado';
 import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
-import { AHORA } from '../../../../tests/fixtures/ahora';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 
 const estadoMock = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
 	actualizarPerfilMock: vi.fn(),
 	alRecibirPerfil: null as null | ((p: Perfil | null) => void),
+	historial: [] as SesionCompletada[],
+	argumentosVistaPrevia: [] as Parameters<typeof import('$lib/motor/vista-previa').obtenerVistaPrevia>[],
 	perfil: {
 		id: 1,
 		nombre: 'Ada',
@@ -52,10 +54,29 @@ vi.mock('$app/paths', () => ({
 	resolve: (ruta: string) => ruta
 }));
 
+vi.mock('$lib/motor/vista-previa', async (importOriginal) => {
+	const mod = await importOriginal<typeof import('$lib/motor/vista-previa')>();
+	return {
+		...mod,
+		obtenerVistaPrevia: (...args: Parameters<typeof mod.obtenerVistaPrevia>) => {
+			estadoMock.argumentosVistaPrevia.push(args);
+			return mod.obtenerVistaPrevia(...args);
+		},
+	};
+});
+
 vi.mock('$lib/db/consultas', () => ({
 	suscribirPerfil: (alRecibir: (perfil: Perfil | null) => void) => {
 		estadoMock.alRecibirPerfil = alRecibir;
 		alRecibir({ ...estadoMock.perfil });
+		return () => {};
+	},
+	suscribirEstados: (alRecibir: (estados: unknown) => void) => {
+		alRecibir([]);
+		return () => {};
+	},
+	suscribirHistorial: (alRecibir: (historial: unknown) => void) => {
+		alRecibir([...estadoMock.historial]);
 		return () => {};
 	}
 }));
@@ -88,6 +109,8 @@ describe('Pagina Tu plan', () => {
 		popularCatalogo(catalogoRaw);
 		estadoMock.gotoMock.mockReset();
 		estadoMock.actualizarPerfilMock.mockReset();
+		estadoMock.historial = [];
+		estadoMock.argumentosVistaPrevia = [];
 		estadoMock.perfil.dias_semana = 3;
 		estadoMock.perfil.duracion_sesion_min = 30;
 		estadoMock.perfil.nivel_experiencia = 'principiante';
@@ -240,7 +263,7 @@ describe('Pagina Tu plan', () => {
 			for (const minutos of [20, 30, 45]) {
 				const vista = obtenerVistaPrevia(
 					{ ...estadoMock.perfil, duracion_sesion_min: minutos },
-					[], [], null, [...obtenerCatalogo()], AHORA,
+					[], null, [...obtenerCatalogo()],
 				);
 				const esperado = M.configuracion.disponibilidad.descripcionDuracion(
 					redondearMinutos(vista.duracionEstimadaSeg),
@@ -259,5 +282,78 @@ describe('Pagina Tu plan', () => {
 		expect(ids).toHaveLength(2);
 		expect(document.getElementById(ids[0])?.textContent).toContain('45 minutos por sesión');
 		expect(document.getElementById(ids[1])?.textContent?.trim()).toBe(descripcionDe('45'));
+	});
+
+	it('las repeticiones lentas cambian la descripción en automático, no en manual', async () => {
+		Object.assign(estadoMock.perfil, {
+			dias_semana: 5,
+			duracion_sesion_min: 45,
+			nivel_experiencia: 'principiante',
+			tiene_anclaje: true,
+			evaluacion_por_patron: {
+				PUSH: 'principiante', PULL: 'principiante',
+				LEGS: 'principiante', CORE: 'principiante',
+			},
+		});
+
+		async function descripcionesCon(segundos: string, modo: string): Promise<string[]> {
+			localStorage.setItem('sesion-seg-por-rep', segundos);
+			localStorage.setItem('modo-sesion', modo);
+			const montada = mount(PaginaPlan, { target: document.body });
+			flushSync();
+			filaDuracion().click();
+			flushSync();
+			await vi.waitFor(() => {
+				expect(descripcionDe('20'), 'la descripción cargó').not.toBe('');
+			});
+			const resultado = [20, 30, 45].map((m) => descripcionDe(String(m)));
+			unmount(montada);
+			document.body.innerHTML = '';
+			return resultado;
+		}
+
+		const normal = await descripcionesCon('3', 'automatico');
+		const lenta = await descripcionesCon('4', 'automatico');
+		const manual = await descripcionesCon('4', 'manual');
+
+		expect(lenta, 'en automático la velocidad cambia la duración anunciada').not.toEqual(normal);
+		expect(manual, 'en manual manda la regla, no la velocidad guardada').toEqual(normal);
+	});
+
+	it('la vista previa recibe la sesión más reciente del historial', async () => {
+		Object.assign(estadoMock.perfil, {
+			dias_semana: 4,
+			nivel_experiencia: 'intermedio',
+			tiene_anclaje: false,
+			evaluacion_por_patron: {
+				PUSH: 'intermedio', PULL: 'intermedio',
+				LEGS: 'intermedio', CORE: 'intermedio',
+			},
+		});
+		estadoMock.historial = [
+			sesionBase({ id: 'reciente', fecha: 3000, tipo: 'UPPER' }),
+			sesionBase({ id: 'antigua', fecha: 1000, tipo: 'LOWER' }),
+		];
+		instancia = mount(PaginaPlan, { target: document.body });
+		flushSync();
+		filaDuracion().click();
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(estadoMock.argumentosVistaPrevia.length).toBeGreaterThan(0);
+		});
+		expect(estadoMock.argumentosVistaPrevia.every(
+			(args) => args[2]?.id === estadoMock.historial[0].id,
+		)).toBe(true);
+
+		const esperada = obtenerVistaPrevia(
+			{ ...estadoMock.perfil, duracion_sesion_min: 20 },
+			[], estadoMock.historial[0], [...obtenerCatalogo()],
+		);
+		expect(descripcionDe('20')).toBe(
+			M.configuracion.disponibilidad.descripcionDuracion(
+				redondearMinutos(esperada.duracionEstimadaSeg),
+			),
+		);
 	});
 });

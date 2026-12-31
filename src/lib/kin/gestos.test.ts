@@ -6,9 +6,9 @@ import {
 	establecerAnunciosDeGestos, gestoDeId, puedeAnunciarGesto, siguienteGesto,
 } from './gestos';
 import {
-	CALI_DE_PIE_ID, CALI_PIE_SALUDAR_ID, CALI_PIE_VINCHA_ID,
-	CALI_SENTADO_ESTIRAR_ID, GESTOS_PIE, GESTOS_SENTADO,
-} from '$lib/figuras/poses-cali';
+	KIN_DE_PIE_ID, KIN_PIE_SALUDAR_ID, KIN_PIE_VINCHA_ID,
+	KIN_SENTADO_ESTIRAR_ID, GESTOS_PIE, GESTOS_SENTADO,
+} from '$lib/figuras/poses-kin';
 
 beforeEach(() => {
 	localStorage.clear();
@@ -40,16 +40,16 @@ describe('el tiempo entre anuncios', () => {
 
 describe('cómo se reconoce cada gesto', () => {
 	it('reconoce el gesto de cada pose, sentado inclusive, y no el reposo', () => {
-		expect(gestoDeId(CALI_PIE_SALUDAR_ID)).toBe('saludar');
-		expect(gestoDeId(CALI_SENTADO_ESTIRAR_ID)).toBe('estirar');
-		expect(gestoDeId(CALI_DE_PIE_ID)).toBeNull();
+		expect(gestoDeId(KIN_PIE_SALUDAR_ID)).toBe('saludar');
+		expect(gestoDeId(KIN_SENTADO_ESTIRAR_ID)).toBe('estirar');
+		expect(gestoDeId(KIN_DE_PIE_ID)).toBeNull();
 	});
 
 	it('reconoce los gestos nuevos de las dos posturas', () => {
-		expect(gestoDeId(CALI_PIE_VINCHA_ID)).toBe('vincha');
-		expect(gestoDeId('cali-pie-golpe')).toBe('golpe');
-		expect(gestoDeId('cali-sentado-mover-pies')).toBe('moverPies');
-		expect(gestoDeId('cali-sentado-atras')).toBe('atras');
+		expect(gestoDeId(KIN_PIE_VINCHA_ID)).toBe('vincha');
+		expect(gestoDeId('kin-pie-golpe')).toBe('golpe');
+		expect(gestoDeId('kin-sentado-mover-pies')).toBe('moverPies');
+		expect(gestoDeId('kin-sentado-atras')).toBe('atras');
 	});
 });
 
@@ -92,8 +92,8 @@ describe('la elección de gestos sin repetir', () => {
 	});
 
 	it('un gesto inicial cuenta como hecho y no vuelve a salir en esa ciclo', () => {
-		let pendientes: string[] = GESTOS_PIE.filter((id) => id !== CALI_PIE_VINCHA_ID);
-		let ultimo: string | null = CALI_PIE_VINCHA_ID;
+		let pendientes: string[] = GESTOS_PIE.filter((id) => id !== KIN_PIE_VINCHA_ID);
+		let ultimo: string | null = KIN_PIE_VINCHA_ID;
 		const elegidos: string[] = [];
 		for (let i = 0; i < GESTOS_PIE.length - 1; i++) {
 			const resultado = siguienteGesto(GESTOS_PIE, pendientes, ultimo, () => 0);
@@ -101,7 +101,7 @@ describe('la elección de gestos sin repetir', () => {
 			pendientes = resultado.pendientes;
 			ultimo = resultado.gesto;
 		}
-		expect(elegidos).not.toContain(CALI_PIE_VINCHA_ID);
+		expect(elegidos).not.toContain(KIN_PIE_VINCHA_ID);
 		expect(new Set(elegidos).size).toBe(GESTOS_PIE.length - 1);
 		expect(siguienteGesto(GESTOS_PIE, pendientes, ultimo, () => 0).gesto)
 			.not.toBe(ultimo);

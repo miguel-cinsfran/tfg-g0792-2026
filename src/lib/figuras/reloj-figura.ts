@@ -7,6 +7,7 @@ import {
 	cuadroRitmo, cuadroSinImpacto, sinImpacto,
 	type CuadroRitmo, type TipoRitmoFigura,
 } from './ritmo-figura';
+import { avance, suave } from './curvas';
 
 export type CompasFigura = { ceroMs: number; golpes: readonly Golpe[] };
 
@@ -27,16 +28,16 @@ export function posturaDemostracion(
 	if (gesto !== undefined) {
 		const t = transcurrido / (1400 * gesto);
 		if (t >= 1) return null;
-		return 0.5 - 0.5 * Math.cos(2 * Math.PI * gesto * t);
+		return suave(2 * gesto * t);
 	}
 	const quieta = figura?.quieta;
 	const t = transcurrido / (quieta ? 1000 : 4400);
 	if (t >= 1) return null;
-	if (quieta) return 0.5 - 0.5 * Math.cos(Math.PI * t);
+	if (quieta) return suave(t);
 	const tramo = Math.min(Math.floor(t * 4), 3);
 	const u = t * 4 - tramo;
-	const suave = 0.5 - 0.5 * Math.cos(Math.PI * u);
-	return tramo % 2 === 0 ? suave : 1 - suave;
+	const curva = suave(u);
+	return tramo % 2 === 0 ? curva : 1 - curva;
 }
 
 export type EntradaCuadroSerie = {
@@ -49,10 +50,6 @@ export type EntradaCuadroSerie = {
 	anterior: CuadroRitmo | null;
 	memoria: MemoriaReloj;
 };
-
-function suave(u: number): number {
-	return 0.5 - 0.5 * Math.cos(Math.PI * u);
-}
 
 export function cuadroDeSerie(entrada: EntradaCuadroSerie): {
 	cuadro: CuadroRitmo | null;
@@ -82,7 +79,7 @@ export function cuadroDeSerie(entrada: EntradaCuadroSerie): {
 	}
 	if (memoriaNueva.transicion === null) return { cuadro, memoria: memoriaNueva };
 	const { inicio, desde, hasta } = memoriaNueva.transicion;
-	const u = Math.min((ahora - inicio) / 200, 1);
+	const u = avance(ahora, inicio, inicio + 200);
 	return {
 		cuadro: {
 			...sinImpacto(cuadro)!,

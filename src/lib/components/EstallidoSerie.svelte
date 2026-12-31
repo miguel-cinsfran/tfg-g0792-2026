@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
-	import { respuesta } from '$lib/figuras/ritmo-figura';
+	import { avance, respuesta } from '$lib/figuras/curvas';
+	import { CHISPAS, corona } from '$lib/figuras/corona';
+	import { cadaCuadro } from '$lib/figuras/cuadros';
 
 	const DURACION = 700;
-	const CHISPAS = 12;
 	const INICIAL = 0;
 
 	type Arco = { desde: number; hasta: number; inicio: number; fin: number; ancho: number; largo: number };
@@ -17,28 +18,13 @@
 		{ desde: 90, hasta: 210, inicio: 120, fin: 700, ancho: 7, largo: 20 },
 	];
 
-	function avance(t: number, arco: Arco): number {
-		return Math.min(1, Math.max(0, (t - arco.inicio) / (arco.fin - arco.inicio)));
-	}
-
 	function medida(t: number, arco: Arco): number {
-		return arco.desde + (arco.hasta - arco.desde) * respuesta(avance(t, arco));
+		return arco.desde + (arco.hasta - arco.desde)
+			* respuesta(avance(t, arco.inicio, arco.fin));
 	}
 
 	function opacidad(t: number, arco: Arco): number {
-		return t < arco.inicio ? 0 : 1 - avance(t, arco);
-	}
-
-	function chispas(t: number, arco: Arco, cx: number, cy: number, desfase: number): string {
-		const distancia = medida(t, arco);
-		let trazo = '';
-		for (let i = 0; i < CHISPAS; i += 1) {
-			const angulo = (i * 2 * Math.PI) / CHISPAS + desfase;
-			const cos = Math.cos(angulo);
-			const sin = Math.sin(angulo);
-			trazo += `M${cx + distancia * cos} ${cy + distancia * sin}L${cx + (distancia + arco.largo) * cos} ${cy + (distancia + arco.largo) * sin}`;
-		}
-		return trazo;
+		return t < arco.inicio ? 0 : 1 - avance(t, arco.inicio, arco.fin);
 	}
 
 	let { cerrada }: { cerrada: boolean } = $props();
@@ -69,9 +55,8 @@
 		const aros = Array.from(svg?.querySelectorAll<SVGCircleElement>('circle.estallido-aro') ?? []);
 		const coronas = Array.from(svg?.querySelectorAll<SVGPathElement>('path.estallido-chispa') ?? []);
 		const comienzo = performance.now();
-		let cuadro = 0;
 
-		const paso = (ahora: number): void => {
+		return cadaCuadro((ahora) => {
 			const t = Math.min(DURACION, ahora - comienzo);
 			for (const [i, arco] of AROS.entries()) {
 				const r = String(medida(t, arco));
@@ -82,18 +67,19 @@
 				}
 			}
 			for (const [i, arco] of CORONAS.entries()) {
-				const d = chispas(t, arco, cx, cy, i === 0 ? 0 : Math.PI / CHISPAS);
+				const distancia = medida(t, arco);
+				const d = corona([cx, cy], distancia, distancia + arco.largo,
+					CHISPAS, i === 0 ? 0 : Math.PI / CHISPAS);
 				const brillo = String(opacidad(t, arco));
-				for (const corona of coronas.slice(i * 2, i * 2 + 2)) {
-					corona.setAttribute('d', d);
-					corona.setAttribute('opacity', brillo);
+				for (const trazo of coronas.slice(i * 2, i * 2 + 2)) {
+					trazo.setAttribute('d', d);
+					trazo.setAttribute('opacity', brillo);
 				}
 			}
-			if (t < DURACION) cuadro = requestAnimationFrame(paso);
-			else activo = false;
-		};
-		cuadro = requestAnimationFrame(paso);
-		return () => cancelAnimationFrame(cuadro);
+			if (t < DURACION) return true;
+			activo = false;
+			return false;
+		});
 	});
 </script>
 
@@ -112,7 +98,9 @@
 				<circle class="estallido-aro" data-capa="relleno" data-indice={indice + 1} {cx} {cy} r={radio} stroke-width={arco.ancho} opacity={brillo} />
 			{/each}
 			{#each CORONAS as arco, indice (indice)}
-				{@const d = chispas(INICIAL, arco, cx, cy, indice === 0 ? 0 : Math.PI / CHISPAS)}
+				{@const radio = medida(INICIAL, arco)}
+				{@const d = corona([cx, cy], radio, radio + arco.largo,
+					CHISPAS, indice === 0 ? 0 : Math.PI / CHISPAS)}
 				{@const brillo = opacidad(INICIAL, arco)}
 				<path class="estallido-chispa" data-corona={indice + 1} data-capa="borde" {d} stroke-width={arco.ancho + 3} opacity={brillo} />
 				<path class="estallido-chispa" data-corona={indice + 1} data-capa="relleno" {d} stroke-width={arco.ancho} opacity={brillo} />

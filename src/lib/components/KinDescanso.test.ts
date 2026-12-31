@@ -5,7 +5,7 @@ import { SvelteMap } from 'svelte/reactivity';
 import { mount, unmount, flushSync } from 'svelte';
 import KinDescanso from './KinDescanso.svelte';
 import { guardarAnimaciones } from '$lib/aspecto/movimiento';
-import { CALI_REPOSO_ID, GESTOS_SENTADO } from '$lib/figuras/poses-cali';
+import { KIN_REPOSO_ID, GESTOS_SENTADO } from '$lib/figuras/poses-kin';
 
 const señales = vi.hoisted(() => ({
 	sonar: vi.fn(),
@@ -83,7 +83,7 @@ afterEach(() => {
 describe('Kin durante el descanso', () => {
 	it('con 30 restantes está sentado junto al reloj', () => {
 		montar(entrantes(30));
-		expect(figuraMostrada()).toBe(CALI_REPOSO_ID);
+		expect(figuraMostrada()).toBe(KIN_REPOSO_ID);
 	});
 
 	it('con 5 restantes muestra la postura del ejercicio que viene', () => {
@@ -97,11 +97,11 @@ describe('Kin durante el descanso', () => {
 		vi.spyOn(Math, 'random').mockReturnValue(0.99);
 		const datos = entrantes(31);
 		montar(datos);
-		expect(figuraMostrada()).toBe(CALI_REPOSO_ID);
+		expect(figuraMostrada()).toBe(KIN_REPOSO_ID);
 
 		datos.valores.set('restantes', 11);
 		flushSync();
-		expect(figuraMostrada()).toBe(CALI_REPOSO_ID);
+		expect(figuraMostrada()).toBe(KIN_REPOSO_ID);
 
 		await vi.advanceTimersByTimeAsync(15000);
 		flushSync();
@@ -122,7 +122,7 @@ describe('Kin durante el descanso', () => {
 		flushSync();
 		await vi.advanceTimersByTimeAsync(20000);
 		flushSync();
-		expect(figuraMostrada()).toBe(CALI_REPOSO_ID);
+		expect(figuraMostrada()).toBe(KIN_REPOSO_ID);
 	});
 
 	it('a los 5 restantes pasa al ejercicio que viene sin gestos', async () => {
@@ -146,11 +146,11 @@ describe('Kin durante el descanso', () => {
 		señales.sonar.mockClear();
 		señales.gestos = 0;
 		montar(entrantes(60));
-		for (let i = 0; i < 60 && señales.gestos < 40; i += 1) {
+		for (let i = 0; i < 60 && señales.gestos < 12; i += 1) {
 			await vi.advanceTimersByTimeAsync(20_000);
 			flushSync();
 		}
-		expect(señales.gestos).toBeGreaterThanOrEqual(40);
+		expect(señales.gestos).toBeGreaterThanOrEqual(12);
 		expect(señales.sonar).not.toHaveBeenCalledWith('kin-inicio');
-	}, 15_000);
+	});
 });

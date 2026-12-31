@@ -9,7 +9,7 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
-	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Calendario from '$lib/components/iconos/Calendario.svelte';
 	import Cronometro from '$lib/components/iconos/Cronometro.svelte';
 	import Botiquin from '$lib/components/iconos/Botiquin.svelte';
@@ -96,127 +96,72 @@
 	{/if}
 
 	<div class="mt-4 grupo-filas">
-		<button
-			type="button"
+		<FilaEnlace
+			icono={Calendario}
+			titulo={M.configuracion.indice.plan.titulo}
+			etiqueta={`${M.configuracion.indice.plan.titulo}: ${M.configuracion.indice.categorias.tuPlan}`}
+			detalle={M.configuracion.indice.categorias.tuPlan}
 			onclick={() => goto(resolve('/config/plan'))}
-			aria-label={`${M.configuracion.indice.plan.titulo}: ${M.configuracion.indice.categorias.tuPlan}`}
-			class="fila-configuracion"
-		>
-			<Calendario clase="shrink-0" />
-			<span class="flex-1 min-w-0 text-left">
-				<span class="block">{M.configuracion.indice.plan.titulo}</span>
-				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.tuPlan}</span>
-			</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</button>
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			icono={Cronometro}
+			titulo={M.configuracion.indice.sesion.titulo}
+			etiqueta={`${M.configuracion.indice.sesion.titulo}: ${M.configuracion.indice.categorias.sesion}`}
+			detalle={M.configuracion.indice.categorias.sesion}
 			onclick={() => goto(resolve('/config/sesion'))}
-			aria-label={`${M.configuracion.indice.sesion.titulo}: ${M.configuracion.indice.categorias.sesion}`}
-			class="fila-configuracion"
-		>
-			<Cronometro clase="shrink-0" />
-			<span class="flex-1 min-w-0 text-left">
-				<span class="block">{M.configuracion.indice.sesion.titulo}</span>
-				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.sesion}</span>
-			</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</button>
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			icono={Botiquin}
+			titulo={M.configuracion.indice.dolor.titulo}
+			etiqueta={etiquetaDolor()}
+			detalle={resumenDolor()}
 			onclick={() => goto(resolve('/config/dolor'))}
-			aria-label={etiquetaDolor()}
-			class="fila-configuracion"
-		>
-			<Botiquin clase="shrink-0" />
-			<span class="flex-1 min-w-0 text-left">
-				<span class="block">{M.configuracion.indice.dolor.titulo}</span>
-				<span class="block text-sm text-text-secondary">{resumenDolor()}</span>
-			</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</button>
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			icono={Altavoz}
+			titulo={M.configuracion.indice.sonidoYMusica.titulo}
+			etiqueta={`${M.configuracion.indice.sonidoYMusica.titulo}: ${M.configuracion.indice.categorias.sonido}`}
+			detalle={M.configuracion.indice.categorias.sonido}
 			onclick={() => goto(resolve('/config/audio'))}
-			aria-label={`${M.configuracion.indice.sonidoYMusica.titulo}: ${M.configuracion.indice.categorias.sonido}`}
-			class="fila-configuracion"
-		>
-			<Altavoz clase="shrink-0" />
-			<span class="flex-1 min-w-0 text-left">
-				<span class="block">{M.configuracion.indice.sonidoYMusica.titulo}</span>
-				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.sonido}</span>
-			</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</button>
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			icono={Sol}
+			titulo={M.configuracion.indice.pantalla.titulo}
+			etiqueta={`${M.configuracion.indice.pantalla.titulo}: ${M.configuracion.indice.categorias.pantalla}`}
+			detalle={M.configuracion.indice.categorias.pantalla}
 			onclick={() => goto(resolve('/config/pantalla'))}
-			aria-label={`${M.configuracion.indice.pantalla.titulo}: ${M.configuracion.indice.categorias.pantalla}`}
-			class="fila-configuracion"
-		>
-			<Sol clase="shrink-0" />
-			<span class="flex-1 min-w-0 text-left">
-				<span class="block">{M.configuracion.indice.pantalla.titulo}</span>
-				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.pantalla}</span>
-			</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</button>
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			icono={BaseDatos}
+			titulo={M.configuracion.indice.tusDatos.titulo}
+			etiqueta={`${M.configuracion.indice.tusDatos.titulo}: ${M.configuracion.indice.categorias.tusDatos}`}
+			detalle={M.configuracion.indice.categorias.tusDatos}
 			onclick={() => goto(resolve('/config/tus-datos'))}
-			aria-label={`${M.configuracion.indice.tusDatos.titulo}: ${M.configuracion.indice.categorias.tusDatos}`}
-			class="fila-configuracion"
-		>
-			<BaseDatos clase="shrink-0" />
-			<span class="flex-1 min-w-0 text-left">
-				<span class="block">{M.configuracion.indice.tusDatos.titulo}</span>
-				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.tusDatos}</span>
-			</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</button>
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			icono={Insecto}
+			titulo={M.configuracion.indice.servicios.reportar.titulo}
+			etiqueta={`${M.configuracion.indice.servicios.reportar.titulo}: ${M.configuracion.indice.servicios.reportar.segundaLinea}`}
+			detalle={M.configuracion.indice.servicios.reportar.segundaLinea}
 			onclick={() => goto(resolve('/config/reportar'))}
-			aria-label={`${M.configuracion.indice.servicios.reportar.titulo}: ${M.configuracion.indice.servicios.reportar.segundaLinea}`}
-			class="fila-configuracion"
-		>
-			<Insecto clase="shrink-0" />
-			<span class="flex-1 min-w-0 text-left">
-				<span class="block">{M.configuracion.indice.servicios.reportar.titulo}</span>
-				<span class="block text-sm text-text-secondary">{M.configuracion.indice.servicios.reportar.segundaLinea}</span>
-			</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</button>
-		<!-- eslint-disable svelte/no-navigation-without-resolve -- enlace externo, no es una ruta de la app -->
-		<a
+		/>
+		<FilaEnlace
+			icono={Descargar}
+			titulo={M.configuracion.indice.servicios.actualizar.titulo}
+			etiqueta={M.configuracion.indice.servicios.actualizar.nombreEnlace(versionApp)}
+			detalle={M.configuracion.indice.servicios.actualizar.segundaLinea(versionApp)}
 			href={URL_ACTUALIZAR + versionApp}
-			aria-label={M.configuracion.indice.servicios.actualizar.nombreEnlace(versionApp)}
-			class="fila-configuracion"
-		>
-			<Descargar clase="shrink-0" />
-			<span class="flex-1 min-w-0 text-left">
-				<span class="block">{M.configuracion.indice.servicios.actualizar.titulo}</span>
-				<span class="block text-sm text-text-secondary">{M.configuracion.indice.servicios.actualizar.segundaLinea(versionApp)}</span>
-			</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</a>
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			icono={Pregunta}
+			titulo={M.ayuda.titulo}
+			etiqueta={`${M.ayuda.titulo}: ${M.configuracion.indice.categorias.ayuda}`}
+			detalle={M.configuracion.indice.categorias.ayuda}
 			onclick={() => {
 				// eslint-disable-next-line svelte/no-navigation-without-resolve -- ruta interna resuelta, solo se agrega el origen
 				goto(`${resolve('/ayuda')}?de=config`);
 			}}
-			aria-label={`${M.ayuda.titulo}: ${M.configuracion.indice.categorias.ayuda}`}
-			class="fila-configuracion"
-		>
-			<Pregunta clase="shrink-0" />
-			<span class="flex-1 min-w-0 text-left">
-				<span class="block">{M.ayuda.titulo}</span>
-				<span class="block text-sm text-text-secondary">{M.configuracion.indice.categorias.ayuda}</span>
-			</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</button>
+		/>
 	</div>
 	<ConsejoPrimeraVez
 		id="configuracion"

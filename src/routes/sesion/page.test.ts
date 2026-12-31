@@ -18,6 +18,7 @@ import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { mensajePara } from '$lib/errores/mensajes';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
+import { sesionBase } from '$lib/../../tests/fixtures/sesion-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import { aplicarSerieCompletada, omitirEjercicio as omitirEjercicioMotor } from '$lib/motor/serie';
@@ -123,7 +124,6 @@ vi.mock('$lib/motor/progresion-sugerida', () => ({
 
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: (...args: unknown[]) => estadoMock.obtenerHistorialMock(...args),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 
 vi.mock('$lib/db/sesion-en-curso', () => ({
@@ -483,8 +483,8 @@ describe('Segunda confirmacion de zonas de dolor', () => {
 	it('tras revisar y quitar una zona, la segunda confirmacion llama a corregirDolor con previas y confirmadas', async () => {
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
-		// Deja que el liveQuery de obtenerPerfil entregue el perfil antes
-		// de interactuar: manejarConfirmarZonas corta sin el.
+		// Deja que la suscripción entregue el perfil antes de interactuar:
+		// manejarConfirmarZonas corta sin el.
 		await new Promise((r) => setTimeout(r, 0));
 		flushSync();
 
@@ -619,7 +619,7 @@ describe('Omitir patron desde DOLOR_POOL', () => {
 		localStorage.setItem('modo-sesion', 'manual');
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
-		// Deja que los liveQuery entreguen el perfil antes de interactuar.
+		// Deja que las suscripciones entreguen el perfil antes de interactuar.
 		await new Promise((r) => setTimeout(r, 0));
 		flushSync();
 
@@ -913,7 +913,7 @@ describe('Terminar la sesion', () => {
 		buscarBoton(SI_TERMINAR)?.click();
 		flushSync();
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionTerminada);
 		});
 		expect(estadoMock.cerrarMock).toHaveBeenCalledTimes(1);
 		expect(estadoMock.cancelarMock).not.toHaveBeenCalled();
@@ -955,7 +955,7 @@ describe('Terminar la sesion', () => {
 		buscarBoton(SI_TERMINAR)?.click();
 		flushSync();
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionTerminada);
 		});
 		expect(estadoMock.restaurarMock).toHaveBeenCalledTimes(1);
 		expect(estadoMock.cerrarMock).toHaveBeenCalledTimes(1);
@@ -1568,7 +1568,7 @@ describe('Cableado con los componentes de ejercicio y post-serie', () => {
 
 	// Sesión de chequeo (pregunta de esfuerzo en la última serie de cada
 	// ejercicio): el historial trae una sesión real de la semana pasada.
-	// El liveQuery entrega el historial en diferido: sin la espera, la
+	// La suscripción entrega el historial en diferido: sin la espera, la
 	// serie cierra sin pregunta y no se llega a POST_SERIE.
 	async function montarEnChequeo(plan: SesionEnCurso['plan']): Promise<void> {
 		const ahora = Date.now();
@@ -1633,7 +1633,7 @@ describe('Cableado con los componentes de ejercicio y post-serie', () => {
 		await vi.waitFor(() => {
 			expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
 		});
-	}, 12_000);
+	});
 
 	it('corregir la cantidad y continuar registra la cantidad corregida', async () => {
 		await montarEnChequeo([
@@ -1917,5 +1917,49 @@ describe('Vibración al empezar la sesión', () => {
 		expect(estadoMock.restaurarMock).toHaveBeenCalledTimes(1);
 		expect(inicios()).toHaveLength(1);
 		expect(estadoMock.comenzarMock).not.toHaveBeenCalled();
+	});
+});
+
+describe('Tipo de la sesión generada en /sesion', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4 });
+		estadoMock.sesionActual = null;
+		estadoMock.comenzarMock.mockReset();
+		estadoMock.generarSesionMock.mockReset();
+		estadoMock.generarSesionMock.mockReturnValue({
+			plan: [
+				{ ejercicio_id: 'ej-tipo', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 },
+			],
+			patrones_sin_pool: [],
+			patrones_fuera_del_plan: [],
+			decisiones: [],
+		});
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		estadoMock.obtenerHistorialMock.mockReset();
+		estadoMock.obtenerHistorialMock.mockResolvedValue([
+			sesionBase({ id: 'reciente', fecha: 3000, tipo: 'UPPER' }),
+			sesionBase({ id: 'antigua', fecha: 1000, tipo: 'LOWER' }),
+		]);
+		establecerCatalogo([ejercicioBase({ id: 'ej-tipo', nombre: 'Sentadilla de prueba' })]);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		estadoMock.sesionActual = null;
+		establecerCatalogo([]);
+	});
+
+	it('sigue a la sesión más reciente del historial', async () => {
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(estadoMock.comenzarMock).toHaveBeenCalled();
+		});
+		expect(estadoMock.comenzarMock.mock.calls[0]![1]).toBe('LOWER');
 	});
 });

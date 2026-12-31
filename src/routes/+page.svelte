@@ -3,21 +3,21 @@
 </script>
 
 <script lang="ts">
-	import { liveQuery } from 'dexie';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { obtenerPerfil } from '$lib/db/perfil';
-	import { obtenerEstadosTodos, marcarResuelto, reprogramarRevision, PREFIJO_RAZON_DOLOR } from '$lib/db/estado';
-	import { obtenerHistorial, obtenerUltimaSesion } from '$lib/db/sesiones';
+	import { suscribirPerfil, suscribirEstados, suscribirHistorial } from '$lib/db/consultas';
+	import { marcarResuelto, reprogramarRevision, PREFIJO_RAZON_DOLOR } from '$lib/db/estado';
 	import { obtenerSesionEnCurso } from '$lib/db/sesion-en-curso';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite } from '$lib/a11y/live-region';
-	import { CALI_REPOSO_ID } from '$lib/figuras/poses-cali';
+	import { KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
 	import { sonar } from '$lib/sonido/reproducir';
 	import { anunciarError } from '$lib/errores/anunciar';
 	import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
+	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { bloqueosVencidos } from '$lib/motor/dolor';
 	import { calcularRacha } from '$lib/motor/racha';
+	import { DIA_MS } from '$lib/motor/dias';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { etiquetaTipoSesion, etiquetaPatron } from '$lib/catalogo/etiquetas';
@@ -28,24 +28,19 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import Card from '$lib/components/Card.svelte';
-	import EscenarioCali from '$lib/components/EscenarioCali.svelte';
+	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
 	import Calendario from '$lib/components/iconos/Calendario.svelte';
 	import Guia from '$lib/components/Guia.svelte';
 	import type { EstadoSerie } from '$lib/sesion/recorrido';
+	import type { Perfil, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
 	import { numeroSemana } from './semana';
 
-	const DIA_MS = 86_400_000;
-
 	let heading = $state<HTMLElement>();
-	let perfil = $state<Awaited<ReturnType<typeof obtenerPerfil>> | null | undefined>(undefined);
-	let estados = $state<Awaited<ReturnType<typeof obtenerEstadosTodos>> | undefined>(undefined);
-	let historial = $state<Awaited<ReturnType<typeof obtenerHistorial>> | undefined>(undefined);
-	// null = 'sin sesiones' (convención de obtenerVistaPrevia); undefined = cargando.
-	// Sin el mapeo v ?? null, un usuario nuevo (tabla vacía) queda en
-	// 'Cargando...' para siempre: la query emite undefined, igual al inicial.
-	let ultimaSesion = $state<Awaited<ReturnType<typeof obtenerUltimaSesion>> | null | undefined>(undefined);
+	let perfil = $state<Perfil | null | undefined>(undefined);
+	let estados = $state<EstadoEjercicio[] | undefined>(undefined);
+	let historial = $state<SesionCompletada[] | undefined>(undefined);
 	let pospuestoLocal = $state<boolean>(false);
 	let recomendacionMedica = $state<boolean>(false);
 	let cargando = $state(false);
@@ -75,35 +70,24 @@
 	});
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerPerfil()).subscribe({
-			next: (v) => { perfil = v ?? null; },
-			error: (e) => { anunciarError('ERR-DB-READ', e); },
-		});
-		return () => sub.unsubscribe();
+		return suscribirPerfil(
+			(v) => { perfil = v; },
+			(_mensaje, error) => { anunciarError('ERR-DB-READ', error); },
+		);
 	});
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerEstadosTodos()).subscribe({
-			next: (v) => { estados = v; },
-			error: (e) => { anunciarError('ERR-DB-READ', e); },
-		});
-		return () => sub.unsubscribe();
+		return suscribirEstados(
+			(v) => { estados = v; },
+			(_mensaje, error) => { anunciarError('ERR-DB-READ', error); },
+		);
 	});
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerHistorial()).subscribe({
-			next: (v) => { historial = v; },
-			error: (e) => { anunciarError('ERR-DB-READ', e); },
-		});
-		return () => sub.unsubscribe();
-	});
-
-	$effect(() => {
-		const sub = liveQuery(() => obtenerUltimaSesion()).subscribe({
-			next: (v) => { ultimaSesion = v ?? null; },
-			error: (e) => { anunciarError('ERR-DB-READ', e); },
-		});
-		return () => sub.unsubscribe();
+		return suscribirHistorial(
+			(v) => { historial = v; },
+			(_mensaje, error) => { anunciarError('ERR-DB-READ', error); },
+		);
 	});
 
 	$effect(() => {
@@ -111,18 +95,18 @@
 	});
 
 	let vistaPrevia = $derived(
-		perfil && estados && historial && ultimaSesion !== undefined
-			? obtenerVistaPrevia(perfil, estados, historial, ultimaSesion, [...obtenerCatalogo()], Date.now())
+		perfil && estados && historial
+			? obtenerVistaPrevia(perfil, estados, historial[0] ?? null, [...obtenerCatalogo()], segundosParaEstimar())
 			: undefined,
 	);
 	let vencidos = $derived(estados ? bloqueosVencidos(estados, Date.now()) : []);
-	let estadoCali = $derived.by<'lista' | 'en_curso' | 'descansando'>(() => {
+	let estadoKin = $derived.by<'lista' | 'en_curso' | 'descansando'>(() => {
 		if (sesionEnCurso) return 'en_curso';
 		return entrenoHoy(historial ?? [], Date.now()) ? 'descansando' : 'lista';
 	});
-	let idCali = $derived.by(() => {
-		if (estadoCali === 'descansando') return CALI_REPOSO_ID;
-		if (estadoCali === 'en_curso' && sesionGuardada) {
+	let idKin = $derived.by(() => {
+		if (estadoKin === 'descansando') return KIN_REPOSO_ID;
+		if (estadoKin === 'en_curso' && sesionGuardada) {
 			const actual = sesionGuardada.sesion.plan[sesionGuardada.sesion.indice_ejercicio];
 			if (actual) return actual.ejercicio_id;
 		}
@@ -205,7 +189,7 @@
 
 <h1 tabindex="-1" bind:this={heading}>{M.inicio.titulo(sufijoTitulo)}</h1>
 
-{#if perfil === undefined || estados === undefined || historial === undefined || ultimaSesion === undefined}
+{#if perfil === undefined || estados === undefined || historial === undefined}
 	<p>{M.inicio.cargando}</p>
 {:else if perfil === null}
 	<Boton variante="primario" onclick={() => goto(resolve('/onboarding'))}>{M.inicio.botonCompletarRegistro}</Boton>
@@ -241,10 +225,10 @@
 			</Boton>
 			{#if vistaPrevia}
 				{@const minutos = redondearMinutos(vistaPrevia.duracionEstimadaSeg)}
-				<EscenarioCali
-					estado={estadoCali}
-					id={idCali}
-					nombreEjercicio={obtenerEjercicio(idCali)?.nombre}
+				<EscenarioKin
+					estado={estadoKin}
+					id={idKin}
+					nombreEjercicio={obtenerEjercicio(idKin)?.nombre}
 					texto={frase}
 				/>
 				<section>

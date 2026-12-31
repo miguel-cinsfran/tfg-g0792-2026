@@ -5,7 +5,7 @@ import type { GrupoEvaluable } from '$lib/motor/evaluacion';
 import { obtenerCatalogo } from '$lib/catalogo/estado';
 
 // Estado del flujo de onboarding F-01. Módulo plano sin runes ni store.
-// El alta tiene diez pasos y el sistema puede matar la WebView en
+// El alta recorre varios pasos y el sistema puede matar la WebView en
 // segundo plano; por eso el estado se persiste en localStorage tras
 // cada cambio y se lee al inicializar. Lectura sincrona: las guardas de
 // ruta deciden con el estado en el primer tick.
@@ -56,7 +56,7 @@ function esEstadoValido(v: unknown): v is EstadoOnboarding {
 	if (typeof v !== 'object' || v === null) return false;
 	const e = v as Record<string, unknown>;
 	return (
-		(typeof e.bienvenida_vista === 'boolean' || e.bienvenida_vista === undefined) &&
+		typeof e.bienvenida_vista === 'boolean' &&
 		typeof e.disclaimer_aceptado === 'boolean' &&
 		(e.fecha_aceptacion_disclaimer === null || typeof e.fecha_aceptacion_disclaimer === 'number') &&
 		(e.nombre === null || typeof e.nombre === 'string') &&
@@ -82,17 +82,7 @@ function leerPersistido(): EstadoOnboarding {
 		if (crudo === null) return { ...ESTADO_INICIAL };
 		const parseado: unknown = JSON.parse(crudo);
 		if (!esEstadoValido(parseado)) return { ...ESTADO_INICIAL };
-		// El objetivo `perdida_peso` ya no existe: un registro a medias
-		// con ese valor se lee como `resistencia`, sin error y sin
-		// pedirle nada a la persona.
-		const objetivoGuardado: string | null = parseado.objetivo;
-		const objetivo = objetivoGuardado === 'perdida_peso' ? 'resistencia' : parseado.objetivo;
-		// Sin el campo, el aviso aceptado marca la bienvenida como vista.
-		const bienvenidaVista =
-			typeof parseado.bienvenida_vista === 'boolean'
-				? parseado.bienvenida_vista
-				: parseado.disclaimer_aceptado;
-		return { ...parseado, objetivo, bienvenida_vista: bienvenidaVista };
+		return { ...parseado };
 	} catch {
 		return { ...ESTADO_INICIAL };
 	}

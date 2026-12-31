@@ -22,7 +22,7 @@ import type {
 	Zona,
 } from './schema';
 import { OBJETIVOS, TIPOS_SESION, ZONAS } from './schema';
-import type { ItemPlanConPrioridad } from './generador';
+import type { ItemPlanConPrioridad } from './presupuesto';
 import { AHORA, diasAntes } from '../../../tests/fixtures/ahora';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 

@@ -7,13 +7,24 @@
 // - El temporizador limpia el aviso al expirar (fake timers).
 // - Un aviso nuevo reemplaza al anterior y reinicia el temporizador.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync } from 'svelte';
 import AvisoVisible from './AvisoVisible.svelte';
+import { anunciarPolite } from './live-region';
 import {
 	avisar,
 	limpiarAvisoVisible,
 	resetearAvisoVisible
 } from './avisar.svelte';
+
+const fuente = readFileSync('src/lib/a11y/AvisoVisible.svelte', 'utf-8');
+
+function fotogramas(nombre: string): string {
+	const inicio = fuente.indexOf(`@keyframes ${nombre} {`);
+	if (inicio === -1) return '';
+	const fin = fuente.indexOf('\n\t}', inicio);
+	return fuente.slice(inicio, fin === -1 ? undefined : fin);
+}
 
 vi.mock('./live-region', () => ({
 	anunciarPolite: vi.fn(),
@@ -32,6 +43,7 @@ describe('AvisoVisible', () => {
 	afterEach(() => {
 		if (instancia) unmount(instancia);
 		instancia = undefined;
+		document.documentElement.removeAttribute('data-movimiento');
 		vi.useRealTimers();
 	});
 
@@ -163,5 +175,41 @@ describe('AvisoVisible', () => {
 		const aviso = document.body.querySelector('.aviso-visible') as HTMLElement;
 		expect(aviso.className).not.toMatch(/top-\[/);
 		expect(aviso.getAttribute('style') ?? '').toContain('bottom');
+	});
+
+	it('el centrado lo hace solo la clase, sin translateX en los fotogramas', () => {
+		const entrada = fotogramas('aviso-entrar');
+		const salida = fotogramas('aviso-salir');
+		expect(fuente).not.toContain('translateX');
+		expect(entrada).toContain('opacity: 0;');
+		expect(entrada).toContain('transform: translateY(8px);');
+		expect(entrada).toContain('opacity: 1;');
+		expect(entrada).toContain('transform: translateY(0);');
+		expect(salida).toContain('opacity: 1;');
+		expect(salida).toContain('opacity: 0;');
+		expect(salida).not.toContain('transform');
+		expect(fuente).toContain('animation: aviso-entrar var(--duracion-corta) var(--curva-respuesta) both;');
+		expect(fuente).toContain('animation: aviso-salir 150ms linear both;');
+	});
+
+	it('el contenedor conserva el centrado de clase y el contrato del lector', () => {
+		document.documentElement.setAttribute('data-movimiento', 'activo');
+		instancia = mount(AvisoVisible, { target: document.body });
+		flushSync();
+		const focoPrevio = document.activeElement;
+		avisar('Cambios guardados', 'exito');
+		flushSync();
+		const aviso = document.body.querySelector('.aviso-visible');
+		expect(aviso?.classList.contains('left-1/2')).toBe(true);
+		expect(aviso?.classList.contains('-translate-x-1/2')).toBe(true);
+		expect(aviso?.getAttribute('aria-hidden')).toBe('true');
+		expect(anunciarPolite).toHaveBeenCalledWith('Cambios guardados');
+		expect(document.activeElement).toBe(focoPrevio);
+
+		vi.advanceTimersByTime(4_000);
+		flushSync();
+		const alSalir = document.body.querySelector('.aviso-visible--salida');
+		expect(alSalir?.classList.contains('left-1/2')).toBe(true);
+		expect(alSalir?.classList.contains('-translate-x-1/2')).toBe(true);
 	});
 });

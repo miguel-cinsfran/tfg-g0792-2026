@@ -36,11 +36,6 @@ export function reaplicarFocoPendiente(): boolean {
 	return document.activeElement === pendiente;
 }
 
-/** Lee si el próximo anuncio de ruta debe suprimirse. */
-export function obtenerSupresionAnuncioDeRuta(): boolean {
-	return suprimirProximoAnuncioDeRuta;
-}
-
 /** Consume la bandera: retorna true si debe suprimirse y la resetea. */
 export function consumirSupresionAnuncioDeRuta(): boolean {
 	if (suprimirProximoAnuncioDeRuta) {

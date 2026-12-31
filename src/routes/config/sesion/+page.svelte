@@ -22,7 +22,7 @@
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Boton from '$lib/components/Boton.svelte';
-	import Interruptor from '$lib/components/Interruptor.svelte';
+	import FilaInterruptor from '$lib/components/FilaInterruptor.svelte';
 
 	const MODOS: ModoSesion[] = ['manual', 'automatico'];
 	const VELOCIDADES: Velocidad[] = ['rapido', 'normal', 'lento'];
@@ -167,16 +167,11 @@
 {/if}
 
 <div class="mt-8 flex flex-col gap-2">
-	<button
-		type="button"
+	<FilaInterruptor
+		nombre={M.configuracion.indice.general.mantenerPantallaEncendida}
+		etiqueta={pantallaEncendida ? M.configuracion.indice.pantallaEncendida.activado : M.configuracion.indice.pantallaEncendida.desactivado}
+		estado={pantallaEncendida ? M.configuracion.indice.estado.activado : M.configuracion.indice.estado.desactivado}
+		activado={pantallaEncendida}
 		onclick={alternarPantalla}
-		aria-label={pantallaEncendida ? M.configuracion.indice.pantallaEncendida.activado : M.configuracion.indice.pantallaEncendida.desactivado}
-		class="fila-configuracion"
-	>
-		<span>{M.configuracion.indice.general.mantenerPantallaEncendida}</span>
-		<span class="flex flex-wrap items-center justify-end gap-2 min-w-0">
-			<span class="text-text-secondary break-normal">{pantallaEncendida ? M.configuracion.indice.estado.activado : M.configuracion.indice.estado.desactivado}</span>
-			<Interruptor activado={pantallaEncendida} />
-		</span>
-	</button>
+	/>
 </div>

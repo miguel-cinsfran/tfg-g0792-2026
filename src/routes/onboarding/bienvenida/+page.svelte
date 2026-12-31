@@ -4,12 +4,12 @@
 	import { actualizar, pasoPendiente, puedeVisitar } from '$lib/onboarding/estado';
 	import { M } from '$lib/mensajes/ui';
 	import { sonar } from '$lib/sonido/reproducir';
-	import { CALI_PIE_SALUDAR_ID } from '$lib/figuras/poses-cali';
+	import { KIN_PIE_SALUDAR_ID } from '$lib/figuras/poses-kin';
 	import DialogoKin from '$lib/components/DialogoKin.svelte';
 
 	const RUTA = '/onboarding/bienvenida';
 	const PAGINAS = [
-		{ texto: M.kin.dialogo.bienvenida.pagina1, gesto: CALI_PIE_SALUDAR_ID },
+		{ texto: M.kin.dialogo.bienvenida.pagina1, gesto: KIN_PIE_SALUDAR_ID },
 		{ texto: M.kin.dialogo.bienvenida.pagina2 },
 	];
 

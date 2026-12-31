@@ -1,5 +1,5 @@
 // Las comprobaciones geométricas del personaje aplicadas a la pose de
-// reposo de Cali, más el dibujo de FiguraEjercicio a partir de su id.
+// reposo de Kin, más el dibujo de FiguraEjercicio a partir de su id.
 
 // @vitest-environment jsdom
 
@@ -10,24 +10,24 @@ import { esqueleto } from './esqueleto';
 import { ESTILO_PERSONAJE } from './estilo-personaje';
 import { personaje } from './personaje';
 import {
-	CALI_DE_PIE_ID, CALI_REPOSO_ID, CALI_PIE_ANTEOJOS_ID, CALI_PIE_MIRAR_ID,
-	CALI_PIE_ESTIRAR_ID, CALI_PIE_RESPIRAR_ID, CALI_PIE_PESO_ID, CALI_PIE_SALUDAR_ID,
-	CALI_PIE_MUSCULOS_ID, CALI_PIE_VINCHA_ID, CALI_PIE_RODILLA_ID, CALI_PIE_PUNTAS_ID,
-	CALI_PIE_SENTADILLA_ID, CALI_PIE_RITMO_ID, CALI_PIE_CINTURA_ID, CALI_PIE_GOLPE_ID,
-	CALI_PIE_SALTITOS_ID, CALI_PIE_OREJA_ID, CALI_PIE_MARCHA_ID,
-	CALI_FESTEJO_ID,
-	CALI_SENTADO_ANTEOJOS_ID, CALI_SENTADO_MIRAR_ID, CALI_SENTADO_ESTIRAR_ID,
-	CALI_SENTADO_RESPIRAR_ID, CALI_SENTADO_VINCHA_ID, CALI_SENTADO_PIES_ID,
-	CALI_SENTADO_RODILLAS_ID, CALI_SENTADO_RITMO_ID, CALI_SENTADO_FRENTE_ID,
-	CALI_SENTADO_DOBLA_ID, CALI_SENTADO_MOVER_PIES_ID, CALI_SENTADO_SALUDAR_ID,
-	CALI_SENTADO_ATRAS_ID, GESTOS_PIE, GESTOS_SENTADO, POSICIONES_CALI,
-} from './poses-cali';
+	KIN_DE_PIE_ID, KIN_REPOSO_ID, KIN_PIE_ANTEOJOS_ID, KIN_PIE_MIRAR_ID,
+	KIN_PIE_ESTIRAR_ID, KIN_PIE_RESPIRAR_ID, KIN_PIE_PESO_ID, KIN_PIE_SALUDAR_ID,
+	KIN_PIE_MUSCULOS_ID, KIN_PIE_VINCHA_ID, KIN_PIE_RODILLA_ID, KIN_PIE_PUNTAS_ID,
+	KIN_PIE_SENTADILLA_ID, KIN_PIE_RITMO_ID, KIN_PIE_CINTURA_ID, KIN_PIE_GOLPE_ID,
+	KIN_PIE_SALTITOS_ID, KIN_PIE_OREJA_ID, KIN_PIE_MARCHA_ID,
+	KIN_FESTEJO_ID,
+	KIN_SENTADO_ANTEOJOS_ID, KIN_SENTADO_MIRAR_ID, KIN_SENTADO_ESTIRAR_ID,
+	KIN_SENTADO_RESPIRAR_ID, KIN_SENTADO_VINCHA_ID, KIN_SENTADO_PIES_ID,
+	KIN_SENTADO_RODILLAS_ID, KIN_SENTADO_RITMO_ID, KIN_SENTADO_FRENTE_ID,
+	KIN_SENTADO_DOBLA_ID, KIN_SENTADO_MOVER_PIES_ID, KIN_SENTADO_SALUDAR_ID,
+	KIN_SENTADO_ATRAS_ID, GESTOS_PIE, GESTOS_SENTADO, POSICIONES_KIN,
+} from './poses-kin';
 import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 
 type Esqueleto = ReturnType<typeof esqueleto>;
 
-const f = POSICIONES_CALI[CALI_REPOSO_ID]!;
+const f = POSICIONES_KIN[KIN_REPOSO_ID]!;
 const z = esqueleto(f, 1);
 
 function producto(a: Punto, b: Punto): number {
@@ -59,12 +59,12 @@ function todosLosPuntos(esqueletoActual: Esqueleto): Punto[] {
 	];
 }
 
-describe('la pose de reposo de Cali', () => {
+describe('la pose de reposo de Kin', () => {
 	it('no entra en FIGURAS: el catálogo sigue teniendo una entrada por ejercicio', () => {
 		const catalogo = catalogoRaw as { ejercicios: { id: string }[] };
 		expect(Object.keys(FIGURAS)).toHaveLength(catalogo.ejercicios.length);
-		expect(FIGURAS[CALI_REPOSO_ID]).toBeUndefined();
-		expect(POSICIONES_CALI[CALI_REPOSO_ID]).toBe(f);
+		expect(FIGURAS[KIN_REPOSO_ID]).toBeUndefined();
+		expect(POSICIONES_KIN[KIN_REPOSO_ID]).toBe(f);
 	});
 
 	it('la mirada vale 1 y la cara mira hacia donde miran las piernas', () => {
@@ -130,7 +130,7 @@ describe('la pose de reposo de Cali', () => {
 
 describe('la postura de espera de pie de Kin', () => {
 	it('es la postura de pie del catálogo, sin gesto y con las dos posturas iguales', () => {
-		const figura = POSICIONES_CALI[CALI_DE_PIE_ID]!;
+		const figura = POSICIONES_KIN[KIN_DE_PIE_ID]!;
 		expect(figura.a).toEqual(dePie(50));
 		expect(figura.b).toBe(figura.a);
 		expect(figura.quieta).toBe(true);
@@ -141,17 +141,17 @@ describe('la postura de espera de pie de Kin', () => {
 describe('los gestos de pie de Kin', () => {
 	it('todos arrancan en la postura de espera y vuelven una vez, salvo los gestos de dos vueltas', () => {
 		const dosVueltas = [
-			CALI_PIE_SALUDAR_ID, CALI_PIE_MUSCULOS_ID, CALI_PIE_RITMO_ID,
-			CALI_PIE_GOLPE_ID, CALI_PIE_SALTITOS_ID, CALI_PIE_MARCHA_ID,
+			KIN_PIE_SALUDAR_ID, KIN_PIE_MUSCULOS_ID, KIN_PIE_RITMO_ID,
+			KIN_PIE_GOLPE_ID, KIN_PIE_SALTITOS_ID, KIN_PIE_MARCHA_ID,
 		];
 		for (const id of GESTOS_PIE) {
-			expect(POSICIONES_CALI[id]!.a).toEqual(dePie(50));
-			expect(POSICIONES_CALI[id]!.gesto).toBe(dosVueltas.includes(id) ? 2 : 1);
+			expect(POSICIONES_KIN[id]!.a).toEqual(dePie(50));
+			expect(POSICIONES_KIN[id]!.gesto).toBe(dosVueltas.includes(id) ? 2 : 1);
 		}
 	});
 
 	it('al acomodarse los anteojos, una mano queda a la altura de la cabeza y cerca de ella', () => {
-		const z = esqueleto(POSICIONES_CALI[CALI_PIE_ANTEOJOS_ID]!, 1);
+		const z = esqueleto(POSICIONES_KIN[KIN_PIE_ANTEOJOS_ID]!, 1);
 		const manos = z.brazos.map((brazo) => brazo[2]!);
 		expect(manos.some((mano) =>
 			Math.abs(mano[1] - z.cabeza[1]) <= 5
@@ -160,7 +160,7 @@ describe('los gestos de pie de Kin', () => {
 	});
 
 	it('al mirar arriba, la cara mira arriba y el cuello se inclina hacia atrás', () => {
-		const figura = POSICIONES_CALI[CALI_PIE_MIRAR_ID]!;
+		const figura = POSICIONES_KIN[KIN_PIE_MIRAR_ID]!;
 		expect(figura.cara).toBe('arriba');
 		const espera = esqueleto(figura, 0);
 		const gesto = esqueleto(figura, 1);
@@ -168,7 +168,7 @@ describe('los gestos de pie de Kin', () => {
 	});
 
 	it('al estirarse, las dos manos quedan fuera de la cabeza y por encima del hombro', () => {
-		const z = esqueleto(POSICIONES_CALI[CALI_PIE_ESTIRAR_ID]!, 1);
+		const z = esqueleto(POSICIONES_KIN[KIN_PIE_ESTIRAR_ID]!, 1);
 		for (const brazo of z.brazos) {
 			const mano = brazo[2]!;
 			expect(Math.hypot(
@@ -179,20 +179,20 @@ describe('los gestos de pie de Kin', () => {
 	});
 
 	it('al respirar hondo, el tronco se endereza unos grados y las manos no se mueven', () => {
-		const figura = POSICIONES_CALI[CALI_PIE_RESPIRAR_ID]!;
+		const figura = POSICIONES_KIN[KIN_PIE_RESPIRAR_ID]!;
 		expect(figura.b.t).toBeGreaterThan(figura.a.t);
 		expect(figura.b.t - figura.a.t).toBeLessThanOrEqual(8);
 		expect(figura.b.m).toEqual(figura.a.m);
 	});
 
 	it('al cambiar el peso de pierna, la cadera se corre hacia un pie', () => {
-		const figura = POSICIONES_CALI[CALI_PIE_PESO_ID]!;
+		const figura = POSICIONES_KIN[KIN_PIE_PESO_ID]!;
 		expect(figura.b.c[0]).toBeGreaterThan(figura.a.c[0] + 1);
 		expect(figura.b.p).toEqual(figura.a.p);
 	});
 
 	it('al saludar, una mano sube por encima del hombro y lejos de la cabeza', () => {
-		const figura = POSICIONES_CALI[CALI_PIE_SALUDAR_ID]!;
+		const figura = POSICIONES_KIN[KIN_PIE_SALUDAR_ID]!;
 		expect(figura.gesto).toBe(2);
 		const z = esqueleto(figura, 1);
 		const mano = z.brazos.map((brazo) => brazo[2]!).find((p) => p[1] < z.hombro[1]);
@@ -202,8 +202,8 @@ describe('los gestos de pie de Kin', () => {
 	});
 
 	it('al mostrar los músculos, los dos codos quedan a la altura de los hombros y las manos por encima', () => {
-		expect(GESTOS_PIE).toContain(CALI_PIE_MUSCULOS_ID);
-		const figura = POSICIONES_CALI[CALI_PIE_MUSCULOS_ID]!;
+		expect(GESTOS_PIE).toContain(KIN_PIE_MUSCULOS_ID);
+		const figura = POSICIONES_KIN[KIN_PIE_MUSCULOS_ID]!;
 		expect(figura.gesto).toBe(2);
 		const z = esqueleto(figura, 1);
 		for (const brazo of z.brazos) {
@@ -216,16 +216,16 @@ describe('los gestos de pie de Kin', () => {
 describe('los gestos sentados de Kin', () => {
 	it('todos arrancan en la postura de reposo y solo tres vuelven dos veces', () => {
 		const dosVueltas = [
-			CALI_SENTADO_RITMO_ID, CALI_SENTADO_MOVER_PIES_ID, CALI_SENTADO_SALUDAR_ID,
+			KIN_SENTADO_RITMO_ID, KIN_SENTADO_MOVER_PIES_ID, KIN_SENTADO_SALUDAR_ID,
 		];
 		for (const id of GESTOS_SENTADO) {
-			expect(POSICIONES_CALI[id]!.a).toBe(POSICIONES_CALI[CALI_REPOSO_ID]!.a);
-			expect(POSICIONES_CALI[id]!.gesto).toBe(dosVueltas.includes(id) ? 2 : 1);
+			expect(POSICIONES_KIN[id]!.a).toBe(POSICIONES_KIN[KIN_REPOSO_ID]!.a);
+			expect(POSICIONES_KIN[id]!.gesto).toBe(dosVueltas.includes(id) ? 2 : 1);
 		}
 	});
 
 	it('al acomodarse los anteojos, una mano queda a la altura de la cabeza y cerca de ella', () => {
-		const z = esqueleto(POSICIONES_CALI[CALI_SENTADO_ANTEOJOS_ID]!, 1);
+		const z = esqueleto(POSICIONES_KIN[KIN_SENTADO_ANTEOJOS_ID]!, 1);
 		const manos = z.brazos.map((brazo) => brazo[2]!);
 		expect(manos.some((mano) =>
 			Math.abs(mano[1] - z.cabeza[1]) <= 5
@@ -234,7 +234,7 @@ describe('los gestos sentados de Kin', () => {
 	});
 
 	it('al mirar arriba, la cara mira arriba y el cuello se inclina hacia atrás', () => {
-		const figura = POSICIONES_CALI[CALI_SENTADO_MIRAR_ID]!;
+		const figura = POSICIONES_KIN[KIN_SENTADO_MIRAR_ID]!;
 		expect(figura.cara).toBe('arriba');
 		const espera = esqueleto(figura, 0);
 		const gesto = esqueleto(figura, 1);
@@ -242,7 +242,7 @@ describe('los gestos sentados de Kin', () => {
 	});
 
 	it('al estirarse, las dos manos quedan fuera de la cabeza y por encima del hombro', () => {
-		const z = esqueleto(POSICIONES_CALI[CALI_SENTADO_ESTIRAR_ID]!, 1);
+		const z = esqueleto(POSICIONES_KIN[KIN_SENTADO_ESTIRAR_ID]!, 1);
 		for (const brazo of z.brazos) {
 			const mano = brazo[2]!;
 			expect(Math.hypot(
@@ -253,7 +253,7 @@ describe('los gestos sentados de Kin', () => {
 	});
 
 	it('al respirar hondo, el tronco se endereza unos grados y las manos no se mueven', () => {
-		const figura = POSICIONES_CALI[CALI_SENTADO_RESPIRAR_ID]!;
+		const figura = POSICIONES_KIN[KIN_SENTADO_RESPIRAR_ID]!;
 		expect(figura.a.t - figura.b.t).toBeGreaterThan(0);
 		expect(figura.a.t - figura.b.t).toBeLessThanOrEqual(8);
 		expect(figura.b.m).toEqual(figura.a.m);
@@ -262,16 +262,16 @@ describe('los gestos sentados de Kin', () => {
 
 describe('los gestos nuevos de Kin', () => {
 	const nuevosDePie = [
-		CALI_PIE_VINCHA_ID, CALI_PIE_RODILLA_ID, CALI_PIE_PUNTAS_ID,
-		CALI_PIE_SENTADILLA_ID, CALI_PIE_RITMO_ID, CALI_PIE_CINTURA_ID,
-		CALI_PIE_GOLPE_ID, CALI_PIE_SALTITOS_ID, CALI_PIE_OREJA_ID,
-		CALI_PIE_MARCHA_ID,
+		KIN_PIE_VINCHA_ID, KIN_PIE_RODILLA_ID, KIN_PIE_PUNTAS_ID,
+		KIN_PIE_SENTADILLA_ID, KIN_PIE_RITMO_ID, KIN_PIE_CINTURA_ID,
+		KIN_PIE_GOLPE_ID, KIN_PIE_SALTITOS_ID, KIN_PIE_OREJA_ID,
+		KIN_PIE_MARCHA_ID,
 	];
 	const nuevosSentados = [
-		CALI_SENTADO_VINCHA_ID, CALI_SENTADO_PIES_ID, CALI_SENTADO_RODILLAS_ID,
-		CALI_SENTADO_RITMO_ID, CALI_SENTADO_FRENTE_ID, CALI_SENTADO_DOBLA_ID,
-		CALI_SENTADO_MOVER_PIES_ID, CALI_SENTADO_SALUDAR_ID,
-		CALI_SENTADO_ATRAS_ID,
+		KIN_SENTADO_VINCHA_ID, KIN_SENTADO_PIES_ID, KIN_SENTADO_RODILLAS_ID,
+		KIN_SENTADO_RITMO_ID, KIN_SENTADO_FRENTE_ID, KIN_SENTADO_DOBLA_ID,
+		KIN_SENTADO_MOVER_PIES_ID, KIN_SENTADO_SALUDAR_ID,
+		KIN_SENTADO_ATRAS_ID,
 	];
 
 	it('de pie suma diez gestos y sentado nueve', () => {
@@ -283,7 +283,7 @@ describe('los gestos nuevos de Kin', () => {
 
 	it('ninguna mano ni la cabeza se pasa de los bordes laterales', () => {
 		for (const id of [...nuevosDePie, ...nuevosSentados]) {
-			const figura = POSICIONES_CALI[id]!;
+			const figura = POSICIONES_KIN[id]!;
 			for (const paso of [0, 1]) {
 				const actual = esqueleto(figura, paso);
 				const cabeza = personaje(actual, figura).centro;
@@ -304,13 +304,13 @@ describe('los gestos nuevos de Kin', () => {
 
 describe('la postura de festejo de Kin', () => {
 	it('es de frente, con los brazos arriba y contento, fuera de los gestos de espera', () => {
-		const figura = POSICIONES_CALI[CALI_FESTEJO_ID]!;
+		const figura = POSICIONES_KIN[KIN_FESTEJO_ID]!;
 		expect(figura.frente).toBe(true);
 		expect(figura.cm).toBe(-1);
 		expect(figura.e).toEqual([]);
 		expect(figura.animo).toBe('contento');
-		expect(GESTOS_PIE).not.toContain(CALI_FESTEJO_ID);
-		expect(GESTOS_SENTADO).not.toContain(CALI_FESTEJO_ID);
+		expect(GESTOS_PIE).not.toContain(KIN_FESTEJO_ID);
+		expect(GESTOS_SENTADO).not.toContain(KIN_FESTEJO_ID);
 		expect(figura.a).toEqual({
 			c: [50, 54], t: 90, m: [[60, 51], [40, 51]], p: [[55, 88], [45, 88]],
 		});
@@ -320,7 +320,7 @@ describe('la postura de festejo de Kin', () => {
 	});
 
 	it('con los brazos abajo las manos quedan junto al cuerpo y arriba por encima de la cabeza', () => {
-		const figura = POSICIONES_CALI[CALI_FESTEJO_ID]!;
+		const figura = POSICIONES_KIN[KIN_FESTEJO_ID]!;
 		const abajo = esqueleto(figura, 0);
 		const arriba = esqueleto(figura, 1);
 		for (const mano of abajo.brazos.map((brazo) => brazo[2]!)) {
@@ -336,7 +336,7 @@ describe('FiguraEjercicio dibuja la pose de reposo por su id', () => {
 	it('dibuja la cabeza en la altura del esqueleto de reposo', () => {
 		const instancia = mount(FiguraEjercicio, {
 			target: document.body,
-			props: { id: CALI_REPOSO_ID, panel: true, tamano: '10rem' },
+			props: { id: KIN_REPOSO_ID, panel: true, tamano: '10rem' },
 		});
 		flushSync();
 		const svg = document.querySelector('svg')!;

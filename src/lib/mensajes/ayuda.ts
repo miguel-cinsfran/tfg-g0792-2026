@@ -1,245 +1,186 @@
 // Textos de la ayuda: temas y grupos del manual de uso.
 import { TEMAS_APP } from './ayuda-app';
 
-export const TOTAL_TEMAS = 15;
+export const TOTAL_TEMAS = 16;
 
-export type BloqueAyuda = { texto: string };
-export type TemaAyuda = { titulo: string; bloques: readonly BloqueAyuda[] };
+export type ParteAyuda = {
+	subtitulo?: string;
+	parrafos: readonly string[];
+	destacado?: boolean;
+	muestra?: 'caja' | 'bombo';
+};
+export type TemaAyuda = { titulo: string; partes: readonly ParteAyuda[] };
 export type GrupoAyuda = { id: string; titulo: string; temas: readonly string[] };
 
-// Ayuda: cada tema tiene título y bloques. Cada bloque es un
-// párrafo. La plantilla distingue por la clave `texto`, que es corta a
-// propósito: la prueba de literales prohíbe las cadenas largas en
-// las rutas.
+// Una dirección de un tema que se fusionó sigue abriendo el tema que lo
+// reemplazó.
+export const REDIRECCIONES_TEMAS: Record<string, string> = {
+	zonas: 'dolor',
+	cambiar: 'plan',
+};
 
 // Manual de uso: cada cosa se explica en un solo tema, y los temas van
 // en el orden en que hacen falta.
 export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 	sesion: {
 		titulo: 'Hacer una sesión',
-		bloques: [
-			{
-				texto: 'En Inicio, «Iniciar entrenamiento» abre la sesión del día. Cada ejercicio indica el nombre, la serie y la cantidad.',
-			},
-			{
-				texto: 'En el modo manual, haces la serie y tocas «Finalizar serie». En los ejercicios por tiempo, tocas «Iniciar»: después de una cuenta regresiva de 5 segundos, la app mide el tiempo.',
-			},
-			{
-				texto: 'En el modo automático no es necesario tocar la pantalla. La app da un tiempo de preparación, dice el número de cada repetición e inicia el descanso y la serie siguiente.',
-			},
-			{ texto: '«Pausar» detiene la sesión. Al reanudar, hay 5 segundos de preparación.' },
-			{
-				texto: 'El descanso termina automáticamente. «+30 segundos» lo extiende y «Omitir descanso» lo finaliza.',
-			},
-			{
-				texto: 'La app registra la cantidad indicada. Si hiciste otra, toca «Corregir cantidad» durante el descanso.',
-			},
-			{
-				texto: 'El modo, la velocidad de las repeticiones y el tiempo de preparación se cambian en Configuración, Sesión.',
-			},
+		partes: [
+			{ parrafos: ['En Inicio, toca «Iniciar entrenamiento». Cada ejercicio muestra su nombre, la serie en la que estás y cuántas repeticiones o segundos son.'] },
+			{ subtitulo: 'Modo automático', parrafos: ['Es el modo predeterminado: la sesión avanza, valga la redundancia, de forma automática y no necesitas tocar la pantalla. Antes de cada ejercicio nuevo tienes un tiempo para ponerte en posición. Después una voz dice el número de cada repetición, y al terminar la serie empieza el descanso.'] },
+			{ subtitulo: 'Modo manual', parrafos: ['Haces la serie a tu ritmo y al terminar tocas «Finalizar serie». En los ejercicios por tiempo tocas «Iniciar», y después de una cuenta regresiva de 5 segundos la app mide el tiempo.'] },
+			{ subtitulo: 'Pausa y descanso', parrafos: [
+				'«Pausar» detiene la sesión. Al reanudar tienes 5 segundos para volver a la posición.',
+				'El descanso termina automáticamente. Con «+30 segundos» lo haces más largo, y con «Omitir descanso» pasas a lo que sigue.'
+			] },
+			{ subtitulo: 'Si hiciste otra cantidad', parrafos: ['La app registra la cantidad indicada. Si hiciste más o menos, toca «Corregir cantidad» durante el descanso.'] },
+			{ subtitulo: 'Cambiar estos ajustes', parrafos: ['El modo, la velocidad de las repeticiones y el tiempo de preparación están en Configuración, Sesión.'] },
+		],
+	},
+	ritmo: {
+		titulo: 'El ritmo de las repeticiones',
+		partes: [
+			{ parrafos: ['En el modo automático, cada repetición sigue el ritmo de la música con dos golpes: la caja y el bombo.'] },
+			{ subtitulo: 'La caja', parrafos: ['Marca la mitad de la repetición, cuando cambias de dirección.'], muestra: 'caja' },
+			{ subtitulo: 'El bombo', parrafos: ['Marca el final, cuando la repetición suma.'], muestra: 'bombo' },
+			{ subtitulo: 'Ejercicios por tiempo', parrafos: ['La caja marca los segundos, y el bombo, los últimos cinco.'] },
+			{ subtitulo: 'Velocidad', parrafos: ['Cada repetición dura 2 segundos en rápido, 3 en normal y 4 en lento. Se cambia en Configuración, Sesión.'] },
 		],
 	},
 	'como-se-hace': {
-		titulo: 'Descripción de los ejercicios',
-		bloques: [
-			{
-				texto: 'Durante la sesión, «Cómo se hace» abre la descripción: posición inicial, ejecución, referencias para comprobar la postura y errores comunes. La cuenta se detiene mientras la descripción está abierta.',
-			},
-			{
-				texto: 'La descripción toma como referencia el cuerpo y el contacto con el suelo o la pared. No depende de la vista.',
-			},
-			{
-				texto: 'Al final se indica por qué se eligió el ejercicio y cómo se calculó la cantidad.',
-			},
-			{
-				texto: 'La pestaña Ejercicios incluye la descripción de todos. Si uno no está en tu plan, se indica el motivo.',
-			},
+		titulo: 'Cómo se hace cada ejercicio',
+		partes: [
+			{ parrafos: ['Durante la sesión, «Cómo se hace» abre la descripción del ejercicio. Mientras está abierta, la cuenta se detiene.'] },
+			{ subtitulo: 'Qué incluye', parrafos: [
+				'La posición inicial, la ejecución, cómo comprobar tu postura y los errores comunes. Todo se explica con el cuerpo y con el contacto con el suelo o la pared, sin depender de la vista.',
+				'Al final se indica por qué se eligió el ejercicio y cómo se calculó la cantidad. Con «Ver el movimiento», Kin lo hace en la pantalla.'
+			] },
+			{ subtitulo: 'Todos los ejercicios', parrafos: ['En la pestaña Ejercicios están todos. Si uno no está en tu plan, se indica el motivo.'] },
 		],
 	},
 	salir: {
 		titulo: 'Salir, reanudar o finalizar',
-		bloques: [
-			{
-				texto: '«Volver al inicio» sale de la sesión sin finalizarla. En Inicio, el botón cambia a «Reanudar sesión», y la serie en curso se inicia de nuevo.',
-			},
-			{
-				texto: 'La sesión se guarda automáticamente. Si Android cierra la app, puedes reanudarla durante 12 horas.',
-			},
-			{
-				texto: '«Finalizar sesión» la cierra y guarda las series completadas. Si no completaste ninguna, la sesión no se guarda.',
-			},
+		partes: [
+			{ subtitulo: 'Salir y volver después', parrafos: [
+				'«Volver al inicio» sale de la sesión sin finalizarla. En Inicio, el botón cambia a «Reanudar sesión», y la serie en curso se inicia de nuevo.',
+				'La sesión se guarda automáticamente. Aunque Android cierre la app, puedes reanudarla durante 12 horas.'
+			] },
+			{ subtitulo: 'Finalizar antes de tiempo', parrafos: ['«Finalizar sesión» la cierra y guarda las series que completaste. Si no completaste ninguna, la sesión no se guarda.'] },
 		],
 	},
 	dolor: {
-		titulo: 'Dolor durante la sesión',
-		bloques: [
-			{ texto: 'Detente ante un dolor agudo.' },
-			{
-				texto: '«Reportar dolor» está disponible en cada ejercicio y en el descanso. Marca las zonas con dolor y confirma.',
-			},
-			{ texto: 'El ejercicio se pone en pausa durante 28 días.' },
-			{
-				texto: 'Si otro ejercicio del mismo grupo no involucra esas zonas, la app lo propone. Si no hay ninguno, puedes omitir el ejercicio, revisar tus zonas con dolor o interrumpir la sesión.',
-			},
-		],
-	},
-	zonas: {
-		titulo: 'Zonas con dolor y ejercicios en pausa',
-		bloques: [
-			{
-				texto: 'En Configuración, Dolor, marca las zonas con dolor. Los ejercicios que las involucran no se incluyen en tu plan.',
-			},
-			{
-				texto: 'Los ejercicios en pausa son los que reportaste con dolor. A los 28 días, Inicio pregunta si el dolor continúa.',
-			},
-			{
-				texto: '«Sin dolor» reactiva el ejercicio, con una cantidad menor en las dos primeras sesiones. «El dolor continúa» extiende la pausa 28 días. «Más tarde» pospone la pregunta.',
-			},
-			{
-				texto: 'Para reactivarlo antes, abre el ejercicio en la pestaña Ejercicios y toca «Reactivar ahora».',
-			},
+		titulo: 'Dolor y ejercicios en pausa',
+		partes: [
+			{ parrafos: ['Detente ante un dolor agudo.'], destacado: true },
+			{ subtitulo: 'Durante la sesión', parrafos: [
+				'Toca «Reportar dolor», que está en cada ejercicio y en el descanso. Marca las zonas con dolor y confirma.',
+				'El ejercicio se pone en pausa durante 28 días y la app propone otro del mismo grupo que no involucre esas zonas. Si no hay ninguno, puedes omitir el ejercicio, revisar tus zonas con dolor o interrumpir la sesión.'
+			] },
+			{ subtitulo: 'Ejercicios en pausa', parrafos: [
+				'A los 28 días, Inicio pregunta si el dolor continúa. «Sin dolor» devuelve el ejercicio a tu plan, con una cantidad menor en las dos primeras sesiones. «El dolor continúa» suma otros 28 días, y «Más tarde» pospone la pregunta.',
+				'Para reactivarlo antes, abre el ejercicio en la pestaña Ejercicios y toca «Reactivar ahora».'
+			] },
+			{ subtitulo: 'Zonas con dolor', parrafos: ['Si ya tienes una zona con dolor, márcala en Configuración, Dolor. Los ejercicios que la involucran no se incluyen en tu plan.'] },
 		],
 	},
 	tecnica: {
-		titulo: 'Limitaciones de la app',
-		bloques: [
-			{
-				texto: 'La app no comprueba la técnica: no usa la cámara ni sensores de movimiento.',
-			},
-			{
-				texto: 'La técnica, el cambio de variante y la reactivación de un ejercicio en pausa dependen de ti.',
-			},
-			{
-				texto: 'La app no reemplaza la consulta médica.',
-			},
-			{
-				texto: 'Detén la sesión ante dolor en el pecho, dificultad para respirar, mareo intenso o dolor agudo en una articulación. Si el síntoma continúa, busca atención médica.',
-			},
+		titulo: 'Seguridad y límites de la app',
+		partes: [
+			{ parrafos: ['Detén la sesión ante dolor en el pecho, dificultad para respirar, mareo intenso o dolor agudo en una articulación. Si el síntoma continúa, busca atención médica.'], destacado: true },
+			{ subtitulo: 'La técnica', parrafos: ['La app no usa la cámara ni sensores de movimiento, así que no comprueba la técnica. Cambiar de variante y reactivar un ejercicio en pausa también dependen de ti.'] },
+			{ subtitulo: 'La consulta médica', parrafos: ['La app no la reemplaza. Si tienes una condición de salud o dudas sobre un ejercicio, consulta a un profesional.'] },
 		],
 	},
 	plan: {
-		titulo: 'Cómo se crea tu plan',
-		bloques: [
-			{
-				texto: 'El registro incluye una prueba por grupo: empujar (flexiones), tirar (remo), piernas (sentadillas) y abdomen (plancha, en segundos). Los ejercicios de cada grupo dependen del resultado de su prueba.',
-			},
-			{
-				texto: 'Si el resultado es cero, el grupo empieza por el ejercicio más fácil. Sin barra ni anclaje, se omite la prueba de tirar y no se incluyen los ejercicios que los requieren.',
-			},
-			{
-				texto: 'Con hasta 3 días por semana, cada sesión es de cuerpo completo. Con 4 o 5 días, en nivel intermedio o avanzado, se alternan tren superior y tren inferior.',
-			},
-			{
-				texto: 'La duración elegida limita la sesión. Si se supera, primero se reducen las series y después se quitan los ejercicios de menor prioridad.',
-			},
-			{
-				texto: 'El plan se crea con reglas fijas: los mismos datos producen siempre las mismas sesiones.',
-			},
+		titulo: 'Tu plan',
+		partes: [
+			{ subtitulo: 'Cómo se crea', parrafos: [
+				'En el registro haces una prueba por grupo: flexiones para empujar, remo para tirar, sentadillas para piernas y plancha para abdomen. Los ejercicios de cada grupo dependen del resultado de su prueba.',
+				'Si el resultado es cero, el grupo empieza por el ejercicio más fácil. Sin barra ni anclaje no hay prueba de tirar, y no se incluyen los ejercicios que los requieren.',
+				'El plan se crea con reglas fijas: con los mismos datos, las sesiones son siempre las mismas.'
+			] },
+			{ subtitulo: 'Días por semana', parrafos: ['Con 2 o 3 días, cada sesión es de cuerpo completo. Con 4 o 5 días, en nivel intermedio o avanzado, se alternan tren superior y tren inferior.'] },
+			{ subtitulo: 'Duración', parrafos: ['La duración que eliges es un máximo, y la sesión puede durar menos. Si el plan la supera, primero se reducen las series y después se quitan los ejercicios de menor prioridad.'] },
+			{ subtitulo: 'Cambiar tu plan', parrafos: ['El objetivo, los días, la duración y el equipo se cambian en Configuración, Tu plan, y se aplican desde la próxima sesión. Para una variante más fácil o más difícil, abre el ejercicio en la pestaña Ejercicios.'] },
+			{ subtitulo: 'Volver a hacer la evaluación', parrafos: ['Está en Configuración, Tu plan. Borra tu perfil y abre el registro, pero conserva el historial de sesiones. Requiere dos confirmaciones y no se puede deshacer.'] },
 		],
 	},
-	cambiar: {
-		titulo: 'Cambiar tu plan',
-		bloques: [
-			{
-				texto: 'En Configuración, Tu plan, puedes cambiar el objetivo, los días, la duración y el equipo. Los cambios se aplican desde la próxima sesión.',
-			},
-			{
-				texto: 'Para cambiar a una variante más fácil o más difícil, abre el ejercicio en la pestaña Ejercicios.',
-			},
-			{
-				texto: '«Volver a hacer la evaluación», en Configuración, Tu plan, borra tu perfil y abre el registro. El historial de sesiones se conserva. Requiere dos confirmaciones y no se puede deshacer.',
-			},
+	objetivos: {
+		titulo: 'Qué cambia con cada objetivo',
+		partes: [
+			{ parrafos: ['El objetivo cambia cuántas repeticiones haces, qué variantes se eligen, cuánto descansas y en qué orden van los ejercicios.'] },
+			{ subtitulo: 'Fuerza', parrafos: ['Son de 4 a 6 repeticiones, con las variantes más difíciles que tengas disponibles. El descanso es el más largo: 2 minutos y medio.'] },
+			{ subtitulo: 'Hipertrofia', parrafos: ['Son de 8 a 12 repeticiones, para aumentar el músculo. El descanso es de 1 minuto y medio.'] },
+			{ subtitulo: 'Resistencia', parrafos: ['Son de 15 a 20 repeticiones, con las variantes más fáciles que tengas disponibles. El descanso es de 1 minuto.'] },
+			{ subtitulo: 'El orden de los ejercicios', parrafos: ['Con fuerza e hipertrofia van en parejas: una serie de cada ejercicio y después el descanso. Con resistencia van en circuito: una serie de cada ejercicio de la sesión, y se descansa al terminar la vuelta.'] },
 		],
 	},
 	revision: {
 		titulo: 'Revisión semanal',
-		bloques: [
-			{
-				texto: 'Desde la segunda semana, la primera sesión de cada semana incluye una pregunta al final de cada ejercicio: cuánto más habrías podido hacer.',
-			},
-			{
-				texto: 'Si un ejercicio resulta fácil en dos revisiones seguidas, la app propone subir la cantidad o cambiar a una variante más difícil. Si no alcanzas el objetivo, propone bajar.',
-			},
-			{ texto: 'Los cambios se aplican solo si los confirmas.' },
-			{
-				texto: 'Si esa sesión se interrumpe por dolor, la revisión pasa a la siguiente sesión de la semana.',
-			},
+		partes: [
+			{ parrafos: ['Desde la segunda semana, en la primera sesión de cada semana, la app pregunta al final de cada ejercicio cuánto más habrías podido hacer.'] },
+			{ subtitulo: 'Qué cambia con tus respuestas', parrafos: ['Si un ejercicio resulta fácil en dos revisiones seguidas, la app propone subir la cantidad o cambiar a una variante más difícil. Si no alcanzas el objetivo, propone bajar. Los cambios se aplican solo si los confirmas.'] },
+			{ subtitulo: 'Si interrumpes esa sesión', parrafos: ['Si se interrumpe por dolor, la revisión pasa a la siguiente sesión de la semana.'] },
 		],
 	},
 	progreso: {
 		titulo: 'Progreso y racha',
-		bloques: [
-			{
-				texto: 'La racha es la cantidad de semanas completas seguidas. Una semana se completa al entrenar los días elegidos en tu plan. Dos sesiones en el mismo día cuentan como una.',
-			},
-			{
-				texto: 'La semana en curso no interrumpe la racha hasta que termina. Las sesiones interrumpidas por dolor no cuentan.',
-			},
-			{
-				texto: 'La pestaña Progreso incluye también tu mejor racha, el historial de sesiones con las series de cada ejercicio y los reportes de dolor.',
-			},
+		partes: [
+			{ subtitulo: 'La racha', parrafos: [
+				'Es la cantidad de semanas completas seguidas. Una semana está completa cuando entrenas los días elegidos en tu plan. Dos sesiones en el mismo día suman un solo día.',
+				'La semana en curso no interrumpe la racha hasta que termina. Las sesiones interrumpidas por dolor no suman.'
+			] },
+			{ subtitulo: 'La pestaña Progreso', parrafos: ['Incluye tu racha actual y la mejor, el historial de sesiones con las series de cada ejercicio y los reportes de dolor.'] },
+		],
+	},
+	kin: {
+		titulo: 'Kin',
+		partes: [
+			{ parrafos: ['Kin es el personaje de la app y hace los ejercicios en los dibujos. Lleva vincha deportiva y lentes oscuros, como los que usan muchas personas ciegas.'] },
+			{ subtitulo: 'En Inicio', parrafos: ['Toca a Kin para oír su descripción. En la pantalla hace dos movimientos del primer ejercicio de tu próxima sesión, y si ya entrenaste hoy, descansa.'] },
+			{ subtitulo: 'Sus movimientos', parrafos: [
+				'Mientras espera, Kin se mueve y a veces hace un sonido. El lector de pantalla dice algunos de esos movimientos.',
+				'Los anuncios se desactivan en Configuración, Pantalla. Los sonidos, en Configuración, Sonido y música, «Elegir sonidos».'
+			] },
 		],
 	},
 	avisos: {
 		titulo: 'Sonidos, música y vibraciones',
-		bloques: [
-			{
-				texto: 'Los sonidos indican el inicio y el final de cada serie y del descanso, y el final de la sesión. También marcan la cuenta regresiva y las repeticiones del modo automático.',
-			},
-			{
-				texto: 'Una vibración larga indica un cambio. Tres vibraciones cortas indican que faltan 3 segundos de descanso.',
-			},
-			{
-				texto: 'En Configuración, Sonido y música, los efectos y la música tienen interruptor y volumen propios. La música está desactivada de forma predeterminada.',
-			},
+		partes: [
+			{ subtitulo: 'Sonidos', parrafos: [
+				'Indican el inicio y el final de cada serie, la cuenta regresiva y el final de la sesión. A la mitad del descanso se oye a Kin.',
+				'En Configuración, Sonido y música, «Elegir sonidos» activa o desactiva cada uno. Al activarlo, se oye una muestra.'
+			] },
+			{ subtitulo: 'Música', parrafos: ['Está activada de forma predeterminada. Se puede desactivar durante la sesión, y su volumen está en Configuración, Sonido y música.'] },
+			{ subtitulo: 'Voz', parrafos: ['Si no hay un lector de pantalla activado, una voz dice las repeticiones y los avisos de la sesión automática. Su velocidad y su volumen están en Configuración, Sonido y música.'] },
+			{ subtitulo: 'Vibraciones', parrafos: ['Una vibración larga indica un cambio. Tres vibraciones cortas indican que faltan 3 segundos de descanso.'] },
+			{ subtitulo: 'Créditos', parrafos: ['Efectos de sonido de ElevenLabs (elevenlabs.io) y de Mixkit (mixkit.co).'] },
 		],
 	},
 	pantalla: {
 		titulo: 'Aspecto y pantalla',
-		bloques: [
-			{
-				texto: 'En Configuración, Pantalla, «Aspecto» cambia los colores. «Alto contraste» usa negro, blanco y amarillo, para baja visión.',
-			},
-			{
-				texto: 'En Configuración, Pantalla, Animaciones: puedes seguir el ajuste del teléfono, verlas siempre o quitarlas siempre.',
-			},
-			{
-				texto: 'El tamaño del texto es el que elegiste en Android. También puedes ampliar la pantalla con dos dedos.',
-			},
-			{
-				texto: 'La pantalla permanece encendida durante el entrenamiento. Esta opción está en Configuración, Sesión.',
-			},
-			{
-				texto: 'Kin es el personaje de los dibujos de los ejercicios. Lleva vincha deportiva y lentes oscuros. En Inicio muestra el primer ejercicio de tu próxima sesión, y si ya entrenaste hoy aparece en reposo.',
-			},
+		partes: [
+			{ subtitulo: 'Colores', parrafos: ['Se cambian en Configuración, Pantalla, Aspecto. «Alto contraste» usa negro, blanco y amarillo, para baja visión.'] },
+			{ subtitulo: 'Animaciones', parrafos: ['Están activadas de forma predeterminada. En Configuración, Pantalla, puedes desactivarlas o seguir el ajuste del teléfono.'] },
+			{ subtitulo: 'Tamaño del texto', parrafos: ['Es el que elegiste en Android. También puedes ampliar la pantalla con dos dedos.'] },
+			{ subtitulo: 'Pantalla encendida', parrafos: ['La pantalla permanece encendida durante el entrenamiento. Se cambia en Configuración, Sesión.'] },
 		],
 	},
 	datos: {
 		titulo: 'Tus datos y la copia de seguridad',
-		bloques: [
-			{
-				texto: 'Los datos se guardan solo en el teléfono. La app no usa cuentas ni servidores y no tiene permiso de acceso a internet.',
-			},
-			{
-				texto: 'Si desinstalas la app o cambias de teléfono, los datos se pierden, salvo que tengas una copia de seguridad.',
-			},
-			{
-				texto: 'En Configuración, Tus datos, «Exportar tus datos» crea la copia y abre las opciones para compartirla.',
-			},
-			{
-				texto: '«Importar datos» reemplaza todos los datos por los del archivo. En una instalación nueva, también puedes recuperar la copia desde la primera pantalla.',
-			},
-			{
-				texto: '«Borrar todo» borra tu perfil y tu historial y abre el registro. Requiere dos confirmaciones y no se puede deshacer.',
-			},
+		partes: [
+			{ subtitulo: 'Dónde se guardan', parrafos: ['Solo en el teléfono. La app no usa cuentas ni servidores, y no tiene permiso de acceso a internet. Si la desinstalas o cambias de teléfono, los datos se pierden, salvo que tengas una copia de seguridad.'] },
+			{ subtitulo: 'Guardar una copia', parrafos: ['En Configuración, Tus datos, «Exportar tus datos» crea la copia y abre las opciones para compartirla.'] },
+			{ subtitulo: 'Recuperar la copia', parrafos: ['«Importar datos», en el mismo lugar, reemplaza todos los datos por los del archivo. En una instalación nueva, puedes recuperarla al final del aviso médico, que sale después de la bienvenida.'] },
+			{ subtitulo: 'Borrar todo', parrafos: ['«Borrar todo» borra tu perfil y tu historial y abre el registro. Requiere dos confirmaciones y no se puede deshacer.'] },
 		],
 	},
 	...TEMAS_APP,
 };
 
 export const GRUPOS_AYUDA: readonly GrupoAyuda[] = [
-	{ id: 'entrenar', titulo: 'Entrenamiento', temas: ['sesion', 'como-se-hace', 'salir'] },
-	{ id: 'dolor', titulo: 'Dolor y seguridad', temas: ['dolor', 'zonas', 'tecnica'] },
-	{ id: 'plan', titulo: 'Tu plan y tu progreso', temas: ['plan', 'cambiar', 'revision', 'progreso'] },
-	{ id: 'app', titulo: 'App y datos', temas: ['avisos', 'pantalla', 'datos', 'actualizar', 'reportar'] },
+	{ id: 'entrenar', titulo: 'Entrenamiento', temas: ['sesion', 'ritmo', 'como-se-hace', 'salir'] },
+	{ id: 'dolor', titulo: 'Dolor y seguridad', temas: ['dolor', 'tecnica'] },
+	{ id: 'plan', titulo: 'Tu plan y tu progreso', temas: ['plan', 'objetivos', 'revision', 'progreso'] },
+	{ id: 'app', titulo: 'App y datos', temas: ['kin', 'avisos', 'pantalla', 'datos', 'actualizar', 'reportar'] },
+	{ id: 'consejos', titulo: 'Consejos de Kin', temas: [] },
 ];

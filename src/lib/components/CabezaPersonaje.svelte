@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Figura, Punto } from '$lib/figuras/figuras';
-	import { esqueleto } from '$lib/figuras/esqueleto';
+	import { esqueleto, mezcla } from '$lib/figuras/esqueleto';
 	import { acercar, personaje, type LentePerfil, type NivelDetalle } from '$lib/figuras/personaje';
 	import { capsula } from '$lib/figuras/capsula';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
@@ -34,10 +34,6 @@
 
 	function cruz(a: Punto, b: Punto): number {
 		return a[0] * b[1] - a[1] * b[0];
-	}
-
-	function mezcla(a: Punto, b: Punto, k: number): Punto {
-		return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 	}
 
 	let personajeActual = $derived(personaje(z, f));

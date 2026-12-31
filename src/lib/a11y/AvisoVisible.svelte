@@ -107,21 +107,19 @@
 	@keyframes aviso-entrar {
 		from {
 			opacity: 0;
-			transform: translateX(-50%) translateY(8px);
+			transform: translateY(8px);
 		}
 		to {
 			opacity: 1;
-			transform: translateX(-50%) translateY(0);
+			transform: translateY(0);
 		}
 	}
 	@keyframes aviso-salir {
 		from {
 			opacity: 1;
-			transform: translateX(-50%);
 		}
 		to {
 			opacity: 0;
-			transform: translateX(-50%);
 		}
 	}
 </style>

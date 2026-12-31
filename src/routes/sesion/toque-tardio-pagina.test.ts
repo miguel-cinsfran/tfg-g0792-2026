@@ -43,7 +43,6 @@ vi.mock('$lib/motor/progresion', () => ({ progresar: () => ({ tipo: 'extremo' })
 vi.mock('$lib/motor/progresion-sugerida', () => ({ evaluarProgresionesSugeridas: () => [], evaluarSugerenciasDeCierre: () => [] }));
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: (...a: unknown[]) => mock.obtenerHistorial(...a),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 vi.mock('$lib/db/sesion-en-curso', () => ({
 	obtenerSesionEnCurso: (...a: unknown[]) => mock.obtenerRespaldo(...a),

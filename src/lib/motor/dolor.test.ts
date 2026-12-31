@@ -366,6 +366,26 @@ describe('corregirZonasDolor', () => {
 		const s1 = corregirZonasDolor(s0, ['cadera'], []);
 		expect(s1.ejecutados[0].zonas_dolor_reportadas).toEqual(['hombros']);
 	});
+
+	it('desde el descanso corrige el ejercicio de la última serie, no el que sigue', () => {
+		const planEnBloque: EjercicioPlanificado[] = [
+			{ ejercicio_id: 'ej-hecho', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90, bloque: 0 },
+			{ ejercicio_id: 'ej-sigue', series: 1, reps_objetivo: 8, rir_objetivo: 2, descanso_segundos: 90, bloque: 0 },
+		];
+		const enDescanso = aplicarSerieCompletada(
+			crearEstadoInicial(planEnBloque, 'FULL_BODY', AHORA),
+			10,
+			3,
+			AHORA,
+		);
+		expect(enDescanso.indice_ejercicio).toBe(1);
+		const conZonas = registrarZonasDolor(enDescanso, ['rodillas', 'cadera'], true);
+		const corregido = corregirZonasDolor(conZonas, ['rodillas', 'cadera'], ['rodillas'], true);
+		expect(corregido.ejecutados.find((e) => e.ejercicio_id === 'ej-hecho')?.zonas_dolor_reportadas)
+			.toEqual(['rodillas']);
+		expect(corregido.ejecutados.find((e) => e.ejercicio_id === 'ej-sigue')?.zonas_dolor_reportadas)
+			.toBeUndefined();
+	});
 });
 
 describe('aplicarSustitucion (ALG-06 paso 5)', () => {

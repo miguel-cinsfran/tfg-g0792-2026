@@ -301,6 +301,14 @@ describe('M.sesion.errorPlanVacio - plan vacio', () => {
 	});
 });
 
+describe('M.configuracion.audio - títulos de las tres secciones', () => {
+	it('Sonidos, Música y Voz nombran cada parte de Sonido y música', () => {
+		expect(M.configuracion.audio.sonidosTitulo).toBe('Sonidos');
+		expect(M.configuracion.audio.musica).toBe('Música');
+		expect(M.configuracion.audio.voz.titulo).toBe('Voz');
+	});
+});
+
 describe('M.configuracion.datos.avisoValidacion - validacion de Mis datos', () => {
 	// El aviso se escucha también cuando el campo está completo pero el
 	// valor es imposible (ej. edad 999): la frase no puede hablar de

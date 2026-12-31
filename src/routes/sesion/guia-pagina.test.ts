@@ -49,7 +49,6 @@ vi.mock('$lib/db/perfil', () => ({ obtenerPerfil: () => Promise.resolve(perfilBa
 vi.mock('$lib/db/estado', () => ({ obtenerEstadosTodos: () => Promise.resolve([]) }));
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: () => Promise.resolve([]),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 vi.mock('$lib/db/sesion-en-curso', () => ({
 	obtenerSesionEnCurso: (...a: unknown[]) => estadoMock.obtenerSesionEnCurso(...a),
@@ -190,7 +189,7 @@ describe('Guía en la página de sesión', () => {
 		boton(M.sesion.botonConfirmarTerminar)?.click();
 		flushSync();
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionTerminada);
 		});
 		expect(estadoMock.sesionActual).toBeNull();
 		expect(

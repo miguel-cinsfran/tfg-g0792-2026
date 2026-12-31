@@ -144,18 +144,32 @@ describe('página de Sonido y música: tema de sonidos', () => {
 		expect(gotoMock).toHaveBeenCalledWith('/config/audio/sonidos');
 	});
 
-	it('los dos bloques se separan 40 px y adentro van a 16 px', () => {
+	it('los encabezados van h1 y luego Sonidos, Música y Voz con la misma clase', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const encabezados = [...document.body.querySelectorAll('h1, h2')];
+		expect(encabezados.map((e) => e.textContent)).toEqual([
+			M.configuracion.audio.titulo,
+			M.configuracion.audio.sonidosTitulo,
+			M.configuracion.audio.musica,
+			M.configuracion.audio.voz.titulo
+		]);
+		expect(new Set(encabezados.slice(1).map((e) => e.className)).size).toBe(1);
+	});
+
+	it('las tres secciones tienen el mismo aire y los controles a 16 px', () => {
 		instancia = mount(PaginaAudio, { target: document.body });
 		flushSync();
 
 		const bloques = [...document.body.children].filter(
 			(n) => n.tagName === 'DIV' && n.className.includes('mt-')
 		);
-		expect(bloques.length).toBe(2);
-		expect(bloques[0].className).toContain('mt-4');
-		expect(bloques[1].className).toContain('mt-10');
+		expect(bloques.length).toBe(3);
+		expect(bloques.map((b) => b.className)).toEqual(['mt-6', 'mt-10', 'mt-10']);
 		for (const bloque of bloques) {
-			expect(bloque.firstElementChild?.className).toContain('gap-4');
+			expect(bloque.firstElementChild?.tagName).toBe('H2');
+			expect(bloque.querySelector('.flex.flex-col.gap-4')).not.toBeNull();
 		}
 		const grupos = [...document.querySelectorAll('fieldset')];
 		expect(grupos).toHaveLength(3);
@@ -368,7 +382,7 @@ describe('página de Sonido y música: voz', () => {
 		const musica = document.querySelector(
 			'[aria-label="' + M.configuracion.audio.volumenMusica.grupo + '"]'
 		)!;
-		const titulo = document.querySelector('h2')!;
+		const titulo = [...document.querySelectorAll('h2')][2]!;
 		const linea = [...document.querySelectorAll('p')].find(
 			(p) => p.textContent === M.configuracion.audio.voz.descripcion
 		)!;

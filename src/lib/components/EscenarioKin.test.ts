@@ -2,9 +2,9 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
-import EscenarioCali from './EscenarioCali.svelte';
+import EscenarioKin from './EscenarioKin.svelte';
 import FiguraEjercicio from './FiguraEjercicio.svelte';
-import { CALI_DE_PIE_ID, CALI_REPOSO_ID } from '$lib/figuras/poses-cali';
+import { KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
 import { anunciarAssertive, anunciarPolite } from '$lib/a11y/live-region';
 
 vi.mock('$lib/a11y/live-region', () => ({
@@ -68,7 +68,7 @@ function dibujoReferencia(id: string): string {
 	return dibujo;
 }
 
-describe('EscenarioCali', () => {
+describe('EscenarioKin', () => {
 	let instancia: ReturnType<typeof mount>;
 	const matchMediaOriginal = window.matchMedia;
 
@@ -102,7 +102,7 @@ describe('EscenarioCali', () => {
 		id: string,
 		nombreEjercicio = NOMBRE,
 	): void {
-		instancia = mount(EscenarioCali, {
+		instancia = mount(EscenarioKin, {
 			target: document.body,
 			props: { estado, id, texto: TEXTO, nombreEjercicio },
 		});
@@ -135,7 +135,7 @@ describe('EscenarioCali', () => {
 	});
 
 	it('en lista muestra Kin de pie esperando y el globo dice el resumen', () => {
-		const esperado = dibujoReferencia(CALI_DE_PIE_ID);
+		const esperado = dibujoReferencia(KIN_DE_PIE_ID);
 		montar('lista', EJERCICIO);
 		const tarima = sobreLaTarima();
 		const svg = tarima.querySelector('svg')!;
@@ -145,7 +145,7 @@ describe('EscenarioCali', () => {
 	});
 
 	it('en curso muestra Kin de pie esperando y no se anima', async () => {
-		const esperado = dibujoReferencia(CALI_DE_PIE_ID);
+		const esperado = dibujoReferencia(KIN_DE_PIE_ID);
 		montar('en_curso', EJERCICIO);
 		expect(document.querySelector('svg')!.innerHTML).toBe(esperado);
 		const alMontar = document.querySelector('svg')!.outerHTML;
@@ -155,8 +155,8 @@ describe('EscenarioCali', () => {
 	});
 
 	it('descansando muestra la pose de reposo y no se anima', async () => {
-		const esperado = dibujoReferencia(CALI_REPOSO_ID);
-		montar('descansando', CALI_REPOSO_ID);
+		const esperado = dibujoReferencia(KIN_REPOSO_ID);
+		montar('descansando', KIN_REPOSO_ID);
 		expect(document.querySelector('svg')!.innerHTML).toBe(esperado);
 		const alMontar = document.querySelector('svg')!.outerHTML;
 		await vi.advanceTimersByTimeAsync(2000);
@@ -174,11 +174,11 @@ describe('EscenarioCali', () => {
 		await vi.advanceTimersByTimeAsync(4400);
 		flushSync();
 		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura'))
-			.toBe(CALI_DE_PIE_ID);
+			.toBe(KIN_DE_PIE_ID);
 	});
 
 	it('con quitar animaciones activado, en lista no se mueve', async () => {
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		montar('lista', EJERCICIO);
 		const alMontar = document.querySelector('svg')!.outerHTML;
 		await vi.advanceTimersByTimeAsync(2000);
@@ -205,7 +205,7 @@ describe('EscenarioCali', () => {
 	});
 
 	it('en descanso el control también se llama Kin', () => {
-		montar('descansando', CALI_REPOSO_ID, '');
+		montar('descansando', KIN_REPOSO_ID, '');
 		expect(document.querySelector('button')?.getAttribute('aria-label')).toBe('Kin');
 	});
 
@@ -243,7 +243,7 @@ describe('EscenarioCali', () => {
 	});
 
 	it('al activarlo en descanso anuncia que hoy ya entrenó', () => {
-		montar('descansando', CALI_REPOSO_ID, '');
+		montar('descansando', KIN_REPOSO_ID, '');
 		document.querySelector('button')!.click();
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith(

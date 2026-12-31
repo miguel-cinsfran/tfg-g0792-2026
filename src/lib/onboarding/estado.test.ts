@@ -421,7 +421,7 @@ describe('persistencia del alta', () => {
 		expect(segundo.obtener().bienvenida_vista).toBe(false);
 	});
 
-	it('un estado viejo sin bienvenida_vista con el aviso aceptado no vuelve a la bienvenida', async () => {
+	it('un registro a medias sin bienvenida_vista empieza de nuevo', async () => {
 		localStorage.setItem(
 			CLAVE_PERSISTIDA,
 			JSON.stringify({
@@ -445,8 +445,8 @@ describe('persistencia del alta', () => {
 
 		vi.resetModules();
 		const modulo = await import('./estado');
-		expect(modulo.obtener().bienvenida_vista).toBe(true);
-		expect(modulo.pasoPendiente()).toBe('/onboarding/dolor-preexistente');
+		expect(modulo.obtener().bienvenida_vista).toBe(false);
+		expect(modulo.pasoPendiente()).toBe('/onboarding/bienvenida');
 	});
 
 	it('un estado viejo sin bienvenida_vista sin aviso empieza por la bienvenida', async () => {
@@ -475,35 +475,5 @@ describe('persistencia del alta', () => {
 		const modulo = await import('./estado');
 		expect(modulo.obtener().bienvenida_vista).toBe(false);
 		expect(modulo.pasoPendiente()).toBe('/onboarding/bienvenida');
-	});
-
-	it('un registro guardado con perdida_peso se lee como resistencia y sigue en su paso', async () => {
-		// Alta a medias con el objetivo viejo: al retomar, el objetivo
-		// es resistencia y el pendiente sigue donde estaba.
-		localStorage.setItem(
-			CLAVE_PERSISTIDA,
-			JSON.stringify({
-				disclaimer_aceptado: true,
-				fecha_aceptacion_disclaimer: 1000,
-				nombre: 'Ana',
-				anio_nacimiento: 1990,
-				peso_kg: null,
-				altura_cm: null,
-				objetivo: 'perdida_peso',
-				tiene_anclaje: true,
-				zonas_dolor_preexistente: null,
-				dias_semana: null,
-				duracion_sesion_min: null,
-				reps_push: null,
-				reps_pull: null,
-				reps_legs: null,
-				segundos_core: null,
-			}),
-		);
-
-		vi.resetModules();
-		const modulo = await import('./estado');
-		expect(modulo.obtener().objetivo).toBe('resistencia');
-		expect(modulo.pasoPendiente()).toBe('/onboarding/dolor-preexistente');
 	});
 });

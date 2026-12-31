@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Figura, Punto } from '$lib/figuras/figuras';
-	import { esqueleto } from '$lib/figuras/esqueleto';
+	import { esqueleto, mezcla } from '$lib/figuras/esqueleto';
 	import { capsula } from '$lib/figuras/capsula';
 	import { personaje, type NivelDetalle } from '$lib/figuras/personaje';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
@@ -29,10 +29,6 @@
 	let encima = $derived(!figura.frente
 		&& p.arriba[1] < -0.7
 		&& z.brazos[0]![2]![1] < z.hombro[1] - 4);
-
-	function mezcla(a: Punto, b: Punto, k: number): Punto {
-		return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-	}
 
 	function pieza(a: Punto, b: Punto, r1: number, r2: number, clase: string): Pieza {
 		return { d: capsula(a, b, r1, r2), clase: `pieza ${clase}` };
@@ -101,42 +97,42 @@
 
 <g transform={transform}>
 	{#if figura.frente}
-		{#each piernaLejana as pie (pie)}
+		{#each piernaLejana as pie, i (i)}
 			<path class={pie.clase} d={pie.d} />
 		{/each}
-		{#each piernaCercana as pie (pie)}
+		{#each piernaCercana as pie, i (i)}
 			<path class={pie.clase} d={pie.d} />
 		{/each}
 		<polygon class="ropa-pieza tor" points={poligono} style:stroke-width={M.torsoFrente} />
 		<path class={cinturon.clase} d={cinturon.d} />
 		<CabezaPersonaje {z} f={figura} {movimiento} {nivel} />
-		{#each brazoLejano as pie (pie)}
+		{#each brazoLejano as pie, i (i)}
 			<path class={`${pie.clase} brazo-lejos`} d={pie.d} />
 		{/each}
-		{#each brazoCercano as pie (pie)}
+		{#each brazoCercano as pie, i (i)}
 			<path class={`${pie.clase} brazo-cerca`} d={pie.d} />
 		{/each}
 	{:else}
-		{#each piernaLejana as pie (pie)}
+		{#each piernaLejana as pie, i (i)}
 			<path class={`${pie.clase} pierna-lejos`} d={pie.d} />
 		{/each}
-		{#each brazoLejano as pie (pie)}
+		{#each brazoLejano as pie, i (i)}
 			<path class={`${pie.clase} brazo-lejos`} d={pie.d} />
 		{/each}
-		{#each torso as pie (pie)}
+		{#each torso as pie, i (i)}
 			<path class={pie.clase} d={pie.d} />
 		{/each}
-		{#each piernaCercana as pie (pie)}
+		{#each piernaCercana as pie, i (i)}
 			<path class={pie.clase} d={pie.d} />
 		{/each}
 		{#if !encima}
-			{#each brazoCercano as pie (pie)}
+			{#each brazoCercano as pie, i (i)}
 				<path class={`${pie.clase} brazo-cerca`} d={pie.d} />
 			{/each}
 		{/if}
 		<CabezaPersonaje {z} f={figura} {movimiento} {nivel} />
 		{#if encima}
-			{#each brazoCercano as pie (pie)}
+			{#each brazoCercano as pie, i (i)}
 				<path class={`${pie.clase} brazo-cerca`} d={pie.d} />
 			{/each}
 		{/if}

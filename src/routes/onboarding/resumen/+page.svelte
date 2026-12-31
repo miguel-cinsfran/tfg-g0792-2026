@@ -8,6 +8,7 @@
 	import { evaluarNivelInicial, PATRONES_POR_GRUPO } from '$lib/motor/evaluacion';
 	import type { ResultadoEvaluacion, GrupoEvaluable } from '$lib/motor/evaluacion';
 	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
+	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
@@ -203,10 +204,9 @@
 				// real lo pone Dexie al finalizar, como en finalizar.ts).
 				{ ...perfil, id: 1 },
 				[],
-				[],
 				null,
 				catalogo,
-				Date.now(),
+				segundosParaEstimar(),
 			);
 			frasesFuera = calcularFrasesFuera(e.tiene_anclaje, vista.patrones_fuera_del_plan, declaradas);
 			resumenPlan = calcularResumenPlan(e.dias_semana!, e.duracion_sesion_min!);

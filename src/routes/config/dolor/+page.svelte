@@ -14,7 +14,7 @@
 	import { M } from '$lib/mensajes/ui';
 	import GrupoSeleccionMultiple from '$lib/components/GrupoSeleccionMultiple.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
-	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 
 	const FORMATO_FECHA = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long' });
 	const idTitulo = 'sec-dolor-zonas';
@@ -134,19 +134,13 @@
 			<p>{M.configuracion.dolor.detalleBloqueado}</p>
 			<div class="flex flex-col gap-2">
 				{#each bloqueados as b (b.ejercicio_id)}
-					<button
-						type="button"
+					<FilaEnlace
+						titulo={obtenerEjercicio(b.ejercicio_id)?.nombre ?? b.ejercicio_id}
+						detalle={b.fecha_revision !== null
+							? M.configuracion.dolor.fechaRevision(FORMATO_FECHA.format(b.fecha_revision))
+							: undefined}
 						onclick={() => goto(resolve('/biblioteca/[id]', { id: b.ejercicio_id }))}
-						class="fila-configuracion"
-					>
-						<span class="min-w-0">
-							<span class="block">{obtenerEjercicio(b.ejercicio_id)?.nombre ?? b.ejercicio_id}</span>
-							{#if b.fecha_revision !== null}
-								<span class="block text-sm text-text-secondary">{M.configuracion.dolor.fechaRevision(FORMATO_FECHA.format(b.fecha_revision))}</span>
-							{/if}
-						</span>
-						<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-					</button>
+					/>
 				{/each}
 			</div>
 		{/if}

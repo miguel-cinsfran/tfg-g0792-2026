@@ -169,7 +169,7 @@ describe('Pavimento', () => {
 	});
 
 	it('sin movimiento en la app o en el teléfono, las baldosas aparecen ya en su lugar', () => {
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		instancia = montar([['hecha', 'falta'], ['hecha']]);
 		for (const baldosa of baldosas()) {
 			const estilo = baldosa.getAttribute('style') ?? '';

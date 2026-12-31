@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync, createRawSnippet } from 'svelte';
 import { anunciarPolite } from '$lib/a11y/live-region';
-import { CALI_DE_PIE_ID } from '$lib/figuras/poses-cali';
+import { KIN_DE_PIE_ID } from '$lib/figuras/poses-kin';
 import KinConGlobo from './KinConGlobo.svelte';
 
 vi.mock('$lib/a11y/live-region', () => ({ anunciarPolite: vi.fn() }));
@@ -53,7 +53,7 @@ describe('KinConGlobo', () => {
 	it('sin snippet pone a Kin de pie como imagen con su nombre, sin botón', () => {
 		montar();
 		const figura = document.querySelector('[data-figura]')!;
-		expect(figura.getAttribute('data-figura')).toBe(CALI_DE_PIE_ID);
+		expect(figura.getAttribute('data-figura')).toBe(KIN_DE_PIE_ID);
 		expect(figura.getAttribute('role')).toBe('img');
 		expect(figura.getAttribute('aria-label')).toBe('Kin, de pie');
 		expect(document.querySelector('button')).toBeNull();

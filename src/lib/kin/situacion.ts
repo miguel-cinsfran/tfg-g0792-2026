@@ -5,6 +5,7 @@ import { SALUDOS_KIN } from '$lib/mensajes/saludos-kin';
 import { inicioDia } from '$lib/motor/racha';
 import type { SesionCompletada } from '$lib/motor/schema';
 import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
+import { DIA_MS } from '$lib/motor/dias';
 
 export type SituacionKin =
 	| 'aMedias'
@@ -18,7 +19,7 @@ export type SituacionKin =
 	| 'semanaNueva'
 	| 'normal';
 
-const SIETE_DIAS_MS = 7 * 86_400_000;
+const SIETE_DIAS_MS = 7 * DIA_MS;
 
 /** Entrenó hoy: una sesión completada del día local de `ahora`. */
 export function entrenoHoy(historial: readonly SesionCompletada[], ahora: number): boolean {

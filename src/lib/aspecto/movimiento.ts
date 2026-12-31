@@ -3,12 +3,11 @@
 // el resultado en <html> antes de que la app pinte.
 
 import { M } from '$lib/mensajes/ui';
-import { leerTexto, guardarTexto, leerInterruptor } from '$lib/preferencias/guardadas';
+import { leerTexto, guardarTexto } from '$lib/preferencias/guardadas';
 
 export type PreferenciaAnimaciones = 'sistema' | 'activadas' | 'desactivadas';
 
 export const CLAVE_ANIMACIONES = 'animaciones';
-export const CLAVE_QUITAR_ANIMACIONES = 'quitar-animaciones';
 const CONSULTA_REDUCIR = '(prefers-reduced-motion: reduce)';
 
 export function leerAnimaciones(): PreferenciaAnimaciones {
@@ -16,7 +15,6 @@ export function leerAnimaciones(): PreferenciaAnimaciones {
 	if (crudo === 'sistema' || crudo === 'activadas' || crudo === 'desactivadas') {
 		return crudo;
 	}
-	if (leerInterruptor(CLAVE_QUITAR_ANIMACIONES, false)) return 'desactivadas';
 	return 'activadas';
 }
 

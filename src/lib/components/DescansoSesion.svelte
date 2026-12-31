@@ -11,7 +11,7 @@
 	import { acompanante } from '$lib/sesion/acompanar';
 	import { avisoDelDescanso, datosSiguientesDe } from '$lib/sesion/anuncios-de-serie';
 	import { recorrido } from '$lib/sesion/recorrido';
-	import { ejercicioDeUltimaSerie, duracionDescansoPendiente } from '$lib/motor/serie';
+	import { esDescansoEntreEjercicios, duracionDescansoPendiente } from '$lib/motor/serie';
 	import type { SesionEnCurso } from '$lib/motor/schema';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import Boton from '$lib/components/Boton.svelte';
@@ -92,10 +92,7 @@
 	let inicioDescanso = $derived(modoAjusteDescanso ? null : piloto.leerDescanso());
 
 	let slot = $derived(sesion.plan[sesion.indice_ejercicio]);
-	let ultimo = $derived(ejercicioDeUltimaSerie(sesion));
-	let entreEjercicios = $derived(
-		ultimo !== null && ultimo.ejercicio_id !== slot.ejercicio_id,
-	);
+	let entreEjercicios = $derived(esDescansoEntreEjercicios(sesion));
 	let duracionDescanso = $derived(duracionDescansoPendiente(sesion));
 	let ejercicioSiguiente = $derived(obtenerEjercicio(slot.ejercicio_id));
 	let siguiente = $derived(datosSiguientesDe(sesion));
@@ -223,7 +220,7 @@
 						{/key}
 					</div>
 				</div>
-				<p class="m-0 mt-2 text-center text-text-secondary">{lineaDespuesTexto}</p>
+				<p class="m-0 mt-2 text-center text-text-secondary text-balance">{lineaDespuesTexto}</p>
 				<Guia grupos={guia} clase="mt-4 justify-center" />
 			</div>
 		</div>

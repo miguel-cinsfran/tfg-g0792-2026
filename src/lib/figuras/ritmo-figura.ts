@@ -2,6 +2,7 @@
 // No mide relojes ni toca el DOM: recibe el tiempo desde el golpe de empezar.
 
 import type { Golpe } from '$lib/sonido/partitura';
+import { avance, respuesta, suave } from './curvas';
 
 export type TipoRitmoFigura = 'ritmo' | 'sostener' | 'libre';
 export type TipoRitmoConGolpes = Exclude<TipoRitmoFigura, 'libre'>;
@@ -29,27 +30,6 @@ export function sinImpacto(cuadro: CuadroRitmo | null): CuadroRitmo | null {
 
 export function cuadroSinImpacto(k: number): CuadroRitmo {
 	return { k, aro: null, ...SIN_IMPACTO };
-}
-
-function suave(u: number): number {
-	return 0.5 - 0.5 * Math.cos(Math.PI * u);
-}
-
-// La curva --curva-respuesta de app.css, resuelta en el eje del tiempo por
-// bisección para poder usarla también fuera del navegador.
-export function respuesta(u: number): number {
-	if (u <= 0) return 0;
-	if (u >= 1) return 1;
-	let bajo = 0;
-	let alto = 1;
-	for (let i = 0; i < 24; i += 1) {
-		const s = (bajo + alto) / 2;
-		const x = 3 * (1 - s) ** 2 * s * 0.23 + 3 * (1 - s) * s ** 2 * 0.32 + s ** 3;
-		if (x < u) bajo = s;
-		else alto = s;
-	}
-	const s = (bajo + alto) / 2;
-	return 3 * (1 - s) ** 2 * s + 3 * (1 - s) * s ** 2 + s ** 3;
 }
 
 function impacto(golpes: readonly Golpe[], transcurrido: number): Impacto {
@@ -111,9 +91,8 @@ export function cuadroRitmo(
 	if (anterior === undefined || siguiente === undefined) {
 		return { k: 0, aro: null, ...golpe };
 	}
-	const avance = (transcurrido - anterior.ms) / (siguiente.ms - anterior.ms);
 	return {
-		k: suave(2 * avance),
+		k: suave(2 * avance(transcurrido, anterior.ms, siguiente.ms)),
 		aro: aroDeRitmo(transcurrido, anterior, siguiente),
 		...golpe,
 	};

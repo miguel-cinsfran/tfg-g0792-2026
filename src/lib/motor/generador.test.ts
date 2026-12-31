@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { generarSesion, recortarAPresupuesto, duracionEstimada } from './generador';
-import type { ItemPlanConPrioridad, Prioridad } from './generador';
-import type { Ejercicio, EjercicioEjecutado, Nivel, Perfil } from './schema';
+import { generarSesion } from './generador';
+import { recortarAPresupuesto, duracionEstimada } from './presupuesto';
+import type { ItemPlanConPrioridad, Prioridad } from './presupuesto';
+import type { Ejercicio, Nivel, Perfil } from './schema';
 import { CatalogoSchema } from '$lib/catalogo/schema';
 import { variantesIniciales } from './variante-actual';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
 import { estadoBase } from '../../../tests/fixtures/estado-base';
 import { perfilBase } from '../../../tests/fixtures/perfil-base';
-import { sesionBase } from '../../../tests/fixtures/sesion-base';
 import { AHORA, diasAntes } from '../../../tests/fixtures/ahora';
 
 const catalogoReal = CatalogoSchema.parse(catalogoRaw).ejercicios;
@@ -60,24 +60,12 @@ function catalogoMinimo(): Ejercicio[] {
 	];
 }
 
-function ejecutado(ejercicio_id: string): EjercicioEjecutado {
-	return {
-		ejercicio_id,
-		series_planificadas: 3,
-		series_completadas: 3,
-		reps_planificadas: 10,
-		reps_reales: [10, 10, 10],
-		rir_declarado: [3, 3, 1],
-		zonas_dolor_reportadas: [],
-	};
-}
-
 describe('generarSesion (ALG-04)', () => {
 	it('llena los 6 slots de FULL_BODY y aplica presupuesto del perfil', () => {
 		// perfilBase() tiene duracion_sesion_min=30 y objetivo=hipertrofia.
 		// 6 ejercicios: 6×3 series = 18 series, descanso 90.
 		// Costo: 16 series de 120 s + 2 de core de 110 s = 1500 s <= 1800 s, sin recorte.
-		const r = generarSesion('FULL_BODY', perfilBase(), catalogoMinimo(), [], []);
+		const r = generarSesion('FULL_BODY', perfilBase(), catalogoMinimo(), []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.plan).toHaveLength(6);
 		expect(r.plan.map((p) => p.ejercicio_id)).toEqual([
@@ -104,7 +92,6 @@ describe('generarSesion (ALG-04)', () => {
 			perfilBase({ duracion_sesion_min: 45, objetivo: 'hipertrofia' }),
 			catalogoMinimo(),
 			[],
-			[],
 		);
 		// PUSH_H + PULL_H, SQUAT + PUSH_V, HINGE + CORE.
 		expect(r.plan.map((p) => p.bloque)).toEqual([0, 0, 1, 1, 2, 2]);
@@ -119,7 +106,6 @@ describe('generarSesion (ALG-04)', () => {
 			perfilBase({ duracion_sesion_min: 20, objetivo: 'fuerza' }),
 			catalogoMinimo(),
 			[],
-			[],
 		);
 		const bloques = [...new Set(r.plan.map((p) => p.bloque ?? 0))].sort((a, b) => a - b);
 		expect(bloques).toEqual(bloques.map((_, i) => i));
@@ -127,7 +113,7 @@ describe('generarSesion (ALG-04)', () => {
 
 	it('usa reps_objetivo del estado cuando existe, limitado al rango del objetivo', () => {
 		const estados = [estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 14 })];
-		const r = generarSesion('FULL_BODY', perfilBase(), catalogoMinimo(), estados, []);
+		const r = generarSesion('FULL_BODY', perfilBase(), catalogoMinimo(), estados);
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(12);
 	});
 
@@ -135,7 +121,7 @@ describe('generarSesion (ALG-04)', () => {
 		const catalogo = catalogoMinimo().map((e) =>
 			e.id === 'ej-squat' ? { ...e, nivel_requerido: 'intermedio' as const } : e,
 		);
-		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, [], []);
+		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-squat');
 	});
@@ -153,7 +139,7 @@ describe('generarSesion (ALG-04)', () => {
 				CORE: 'intermedio',
 			},
 		});
-		const r = generarSesion('FULL_BODY', perfil, catalogo, [], []);
+		const r = generarSesion('FULL_BODY', perfil, catalogo, []);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-squat');
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-squat')?.motivos).toContain('R-SEL-08');
 	});
@@ -171,7 +157,7 @@ describe('generarSesion (ALG-04)', () => {
 				CORE: 'intermedio',
 			},
 		});
-		const r = generarSesion('FULL_BODY', perfil, catalogo, [], []);
+		const r = generarSesion('FULL_BODY', perfil, catalogo, []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-squat');
 	});
@@ -181,7 +167,7 @@ describe('generarSesion (ALG-04)', () => {
 			e.id === 'ej-squat' ? { ...e, nivel_requerido: 'intermedio' as const } : e,
 		);
 		const perfil = perfilBase({ variantes_actuales: { 'ej-squat': 'ej-squat' } });
-		const r = generarSesion('FULL_BODY', perfil, catalogo, [], []);
+		const r = generarSesion('FULL_BODY', perfil, catalogo, []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-squat');
 	});
@@ -192,7 +178,6 @@ describe('generarSesion (ALG-04)', () => {
 			perfilBase({ nivel_experiencia: 'avanzado' }),
 			catalogoMinimo(),
 			[],
-			[],
 		);
 		expect(r.plan).toHaveLength(6);
 	});
@@ -201,7 +186,7 @@ describe('generarSesion (ALG-04)', () => {
 		const catalogo = catalogoMinimo().map((e) =>
 			e.patron === 'PULL_H' ? { ...e, requiere_anclaje: true } : e,
 		);
-		const r = generarSesion('FULL_BODY', perfilBase({ tiene_anclaje: false }), catalogo, [], []);
+		const r = generarSesion('FULL_BODY', perfilBase({ tiene_anclaje: false }), catalogo, []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.patrones_fuera_del_plan).toEqual(['PULL_H']);
 		expect(r.plan).toHaveLength(5);
@@ -212,7 +197,7 @@ describe('generarSesion (ALG-04)', () => {
 		const catalogo = catalogoMinimo().map((e) =>
 			e.patron === 'PULL_H' ? { ...e, requiere_anclaje: true } : e,
 		);
-		const r = generarSesion('FULL_BODY', perfilBase({ tiene_anclaje: true }), catalogo, [], []);
+		const r = generarSesion('FULL_BODY', perfilBase({ tiene_anclaje: true }), catalogo, []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-pull-h');
 	});
@@ -228,9 +213,7 @@ describe('generarSesion (ALG-04)', () => {
 			}),
 		];
 		const perfil = perfilBase({ grupos_desde_base: ['LEGS'] });
-		// ej-squat ya se usó: sin el límite, la novedad elegiría ej-squat-2.
-		const historial = [sesionBase({ ejercicios: [ejecutado('ej-squat')] })];
-		const r = generarSesion('FULL_BODY', perfil, catalogo, [], historial);
+		const r = generarSesion('FULL_BODY', perfil, catalogo, []);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-squat');
 		expect(r.plan.map((p) => p.ejercicio_id)).not.toContain('ej-squat-2');
 	});
@@ -250,8 +233,7 @@ describe('generarSesion (ALG-04)', () => {
 			variantes_actuales: { 'ej-squat': 'ej-squat-2' },
 		});
 		const estados = [estadoBase({ ejercicio_id: 'ej-squat-2', reps_objetivo: 8 })];
-		const historial = [sesionBase({ ejercicios: [ejecutado('ej-squat')] })];
-		const r = generarSesion('FULL_BODY', perfil, catalogo, estados, historial);
+		const r = generarSesion('FULL_BODY', perfil, catalogo, estados);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-squat-2');
 	});
 
@@ -268,8 +250,7 @@ describe('generarSesion (ALG-04)', () => {
 			}),
 		];
 		// perfilBase() no trae el campo: así llegan los perfiles viejos.
-		const historial = [sesionBase({ ejercicios: [ejecutado('ej-squat')] })];
-		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, [], historial);
+		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, []);
 		expect(r.plan.map((p) => p.ejercicio_id)).toContain('ej-squat-2');
 	});
 
@@ -280,7 +261,7 @@ describe('generarSesion (ALG-04)', () => {
 		].map((e) =>
 			e.patron === 'PULL_H' || e.patron === 'PULL_V' ? { ...e, requiere_anclaje: true } : e,
 		);
-		const r = generarSesion('UPPER', perfilBase({ tiene_anclaje: false }), catalogo, [], []);
+		const r = generarSesion('UPPER', perfilBase({ tiene_anclaje: false }), catalogo, []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.patrones_fuera_del_plan).toEqual(['PULL_H', 'PULL_V']);
 		expect(r.plan).toHaveLength(3);
@@ -294,20 +275,20 @@ describe('generarSesion (ALG-04)', () => {
 			e.patron === 'PULL_H' || e.patron === 'PULL_V' ? { ...e, requiere_anclaje: true } : e,
 		);
 		const estados = [estadoBase({ ejercicio_id: 'ej-push-h', bloqueado: true })];
-		const r = generarSesion('UPPER', perfilBase({ tiene_anclaje: false }), catalogo, estados, []);
+		const r = generarSesion('UPPER', perfilBase({ tiene_anclaje: false }), catalogo, estados);
 		expect(r.patrones_sin_pool).toEqual(['PUSH_H']);
 		expect(r.patrones_fuera_del_plan).toEqual(['PULL_H', 'PULL_V']);
 	});
 
 	it('excluye ejercicios bloqueados', () => {
 		const estados = [estadoBase({ ejercicio_id: 'ej-pull-h', bloqueado: true })];
-		const r = generarSesion('FULL_BODY', perfilBase(), catalogoMinimo(), estados, []);
+		const r = generarSesion('FULL_BODY', perfilBase(), catalogoMinimo(), estados);
 		expect(r.patrones_sin_pool).toEqual(['PULL_H']);
 	});
 
 	it('excluye ejercicios que tocan zonas de dolor preexistente', () => {
 		const perfil = perfilBase({ zonas_dolor_preexistente: ['rodillas'] });
-		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), [], []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.patrones_fuera_del_plan).toEqual(['SQUAT']);
 	});
@@ -316,7 +297,7 @@ describe('generarSesion (ALG-04)', () => {
 		const catalogo = catalogoMinimo().map((e) =>
 			e.id === 'ej-core' ? { ...e, subpatron: 'ANTI_ROTATION' as const } : e,
 		);
-		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, [], []);
+		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.patrones_fuera_del_plan).toEqual(['CORE']);
 	});
@@ -338,10 +319,7 @@ describe('generarSesion (ALG-04)', () => {
 			estadoBase({ ejercicio_id: 'ej-push-h', fecha_ultimo_uso: diasAntes(10) }),
 			estadoBase({ ejercicio_id: 'ej-push-h-2', fecha_ultimo_uso: diasAntes(1) }),
 		];
-		const recientes = [
-			sesionBase({ id: 's1', fecha: diasAntes(2), ejercicios: [ejecutado('ej-push-h')] }),
-		];
-		const r = generarSesion('FULL_BODY', perfil, catalogo, estados, recientes);
+		const r = generarSesion('FULL_BODY', perfil, catalogo, estados);
 		expect(r.plan[0].ejercicio_id).toBe('ej-push-h');
 	});
 
@@ -354,21 +332,12 @@ describe('generarSesion (ALG-04)', () => {
 			estadoBase({ ejercicio_id: 'ej-push-h', fecha_ultimo_uso: diasAntes(4) }),
 			estadoBase({ ejercicio_id: 'ej-push-h-2', fecha_ultimo_uso: diasAntes(2) }),
 		];
-		const recientes = [
-			sesionBase({
-				id: 's1',
-				fecha: diasAntes(2),
-				ejercicios: [ejecutado('ej-push-h'), ejecutado('ej-push-h-2')],
-			}),
-		];
-		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, estados, recientes);
+		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, estados);
 		// Del pool completo gana el de uso menos reciente.
 		expect(r.plan[0].ejercicio_id).toBe('ej-push-h');
 	});
 
 	it('la ventana de historial respeta RULE-SEL-HISTORIAL-SESIONES (2)', () => {
-		// ej-push-h aparece hace 3 sesiones: fuera de la ventana de 2,
-		// así que sigue contando como fresco y gana por fecha más vieja.
 		const catalogo = [
 			...catalogoMinimo(),
 			ejercicioBase({ id: 'ej-push-h-2', patron: 'PUSH_H', zonas_involucradas: ['hombros'] }),
@@ -377,20 +346,15 @@ describe('generarSesion (ALG-04)', () => {
 			estadoBase({ ejercicio_id: 'ej-push-h', fecha_ultimo_uso: diasAntes(6) }),
 			estadoBase({ ejercicio_id: 'ej-push-h-2', fecha_ultimo_uso: diasAntes(1) }),
 		];
-		const recientes = [
-			sesionBase({ id: 's1', fecha: diasAntes(6), ejercicios: [ejecutado('ej-push-h')] }),
-			sesionBase({ id: 's2', fecha: diasAntes(4), ejercicios: [] }),
-			sesionBase({ id: 's3', fecha: diasAntes(2), ejercicios: [] }),
-		];
-		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, estados, recientes);
+		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, estados);
 		expect(r.plan[0].ejercicio_id).toBe('ej-push-h');
 	});
 
 	it('es determinista: mismo input produce identico output', () => {
 		const catalogo = catalogoMinimo();
 		const estados = [estadoBase({ ejercicio_id: 'ej-push-h', fecha_ultimo_uso: AHORA })];
-		const a = generarSesion('FULL_BODY', perfilBase(), catalogo, estados, []);
-		const b = generarSesion('FULL_BODY', perfilBase(), catalogo, estados, []);
+		const a = generarSesion('FULL_BODY', perfilBase(), catalogo, estados);
+		const b = generarSesion('FULL_BODY', perfilBase(), catalogo, estados);
 		expect(a).toEqual(b);
 	});
 
@@ -399,7 +363,7 @@ describe('generarSesion (ALG-04)', () => {
 			...catalogoMinimo(),
 			ejercicioBase({ id: 'ej-pull-v', patron: 'PULL_V', zonas_involucradas: ['codos'] }),
 		];
-		const r = generarSesion('UPPER', perfilBase(), catalogo, [], []);
+		const r = generarSesion('UPPER', perfilBase(), catalogo, []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		expect(r.plan).toHaveLength(5);
 		expect(r.plan.some((p) => p.ejercicio_id === 'ej-squat')).toBe(false);
@@ -502,7 +466,7 @@ describe('recortarAPresupuesto (ALG-04 + REQ-PRES-*)', () => {
 
 describe('generarSesion + presupuesto (ALG-04 REQ-PRES-007..009)', () => {
 	it('45 min + hipertrofia FULL_BODY: plan intacto, 18 series', () => {
-		const r = generarSesion('FULL_BODY', perfilBase({ duracion_sesion_min: 45 }), catalogoMinimo(), [], []);
+		const r = generarSesion('FULL_BODY', perfilBase({ duracion_sesion_min: 45 }), catalogoMinimo(), []);
 		expect(r.patrones_sin_pool).toEqual([]);
 		// 6 lugares x 3 = 18 series
 		expect(r.plan).toHaveLength(6);
@@ -518,14 +482,14 @@ describe('generarSesion + presupuesto (ALG-04 REQ-PRES-007..009)', () => {
 	it('el recorte estima con parejas: con 30 min conserva las series y con 25 min gana', () => {
 		const a30 = generarSesion(
 			'FULL_BODY', perfilBase({ duracion_sesion_min: 30, objetivo: 'hipertrofia' }),
-			catalogoMinimo(), [], [],
+			catalogoMinimo(), [],
 		);
 		expect(a30.plan.reduce((acc, p) => acc + p.series, 0)).toBe(18);
 		expect(a30.plan.every((p) => p.transicion_segundos === 30)).toBe(true);
 
 		const a25 = generarSesion(
 			'FULL_BODY', perfilBase({ duracion_sesion_min: 25, objetivo: 'hipertrofia' }),
-			catalogoMinimo(), [], [],
+			catalogoMinimo(), [],
 		);
 		const seriesConParejas = a25.plan.reduce((acc, p) => acc + p.series, 0);
 		const sinParejas = a25.plan.map((p, i) => ({
@@ -553,7 +517,6 @@ describe('generarSesion + presupuesto (ALG-04 REQ-PRES-007..009)', () => {
 			perfilBase({ duracion_sesion_min: 20, objetivo: 'fuerza' }),
 			catalogoMinimo(),
 			[],
-			[],
 		);
 		expect(r.plan.length).toBeGreaterThan(0);
 		// Las ALTA (PUSH_H, PULL_H, SQUAT en FULL_BODY) siempre presentes.
@@ -572,7 +535,6 @@ describe('generarSesion + presupuesto (ALG-04 REQ-PRES-007..009)', () => {
 			perfilBase({ duracion_sesion_min: 45, objetivo: 'fuerza' }),
 			catalogoMinimo(),
 			[],
-			[],
 		);
 		// Las ALTA (PUSH_H, PULL_H, SQUAT) siempre presentes.
 		for (const id of ['ej-push-h', 'ej-pull-h', 'ej-squat']) {
@@ -586,13 +548,11 @@ describe('generarSesion + presupuesto (ALG-04 REQ-PRES-007..009)', () => {
 			perfilBase({ duracion_sesion_min: 20, objetivo: 'fuerza' }),
 			catalogoMinimo(),
 			[],
-			[],
 		);
 		const b = generarSesion(
 			'FULL_BODY',
 			perfilBase({ duracion_sesion_min: 20, objetivo: 'fuerza' }),
 			catalogoMinimo(),
-			[],
 			[],
 		);
 		expect(a).toEqual(b);
@@ -608,7 +568,7 @@ describe('generarSesion + reintroduccion gradual (ALG-04 + ALG-08)', () => {
 		const estados = [
 			estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 10, reintroduccion_sesiones_restantes: 2 }),
 		];
-		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados);
 		const push = r.plan.find((p) => p.ejercicio_id === 'ej-push-h');
 		expect(push?.reps_objetivo).toBe(5); // floor(10 * 50 / 100) = 5
 		// series intactas (prioridad ALTA en hipertrofia)
@@ -619,18 +579,18 @@ describe('generarSesion + reintroduccion gradual (ALG-04 + ALG-08)', () => {
 		const conCero = [
 			estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 10, reintroduccion_sesiones_restantes: 0 }),
 		];
-		const rCero = generarSesion('FULL_BODY', perfil, catalogoMinimo(), conCero, []);
+		const rCero = generarSesion('FULL_BODY', perfil, catalogoMinimo(), conCero);
 		expect(rCero.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(10);
 
 		const conNull = [
 			estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 10, reintroduccion_sesiones_restantes: null }),
 		];
-		const rNull = generarSesion('FULL_BODY', perfil, catalogoMinimo(), conNull, []);
+		const rNull = generarSesion('FULL_BODY', perfil, catalogoMinimo(), conNull);
 		expect(rNull.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(10);
 
 		// sin el campo: tratar como null (registros previos a esta versión)
 		const conUndefined = [estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 10 })];
-		const rUndef = generarSesion('FULL_BODY', perfil, catalogoMinimo(), conUndefined, []);
+		const rUndef = generarSesion('FULL_BODY', perfil, catalogoMinimo(), conUndefined);
 		expect(rUndef.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(10);
 	});
 
@@ -638,7 +598,7 @@ describe('generarSesion + reintroduccion gradual (ALG-04 + ALG-08)', () => {
 		const estados = [
 			estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 1, reintroduccion_sesiones_restantes: 2 }),
 		];
-		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados);
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(4);
 	});
 
@@ -649,7 +609,7 @@ describe('generarSesion + reintroduccion gradual (ALG-04 + ALG-08)', () => {
 		const estados = [
 			estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 10, reintroduccion_sesiones_restantes: 2 }),
 		];
-		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados);
 		// la entrada del array estados original no se toca
 		expect(estados[0].reps_objetivo).toBe(10);
 		// el plan lleva 5 (reducción) sin tocar el estado
@@ -660,7 +620,7 @@ describe('generarSesion + reintroduccion gradual (ALG-04 + ALG-08)', () => {
 		const estados = [
 			estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 10, reintroduccion_sesiones_restantes: 1 }),
 		];
-		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados);
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(5);
 	});
 
@@ -676,7 +636,7 @@ describe('generarSesion + reintroduccion gradual (ALG-04 + ALG-08)', () => {
 				reintroduccion_sesiones_restantes: 1,
 			}),
 		];
-		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoMinimo(), estados);
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')).toBeUndefined();
 		expect(r.patrones_sin_pool).toContain('PUSH_H');
 	});
@@ -686,7 +646,7 @@ describe('variante actual en la generación (P4, P5 y P13)', () => {
 	it('el avanzado con resistencia recibe la estándar y la pica con pies elevados en cinco sesiones', () => {
 		const perfil = perfilDeNivel('avanzado', 'resistencia');
 		for (let i = 0; i < 5; i++) {
-			const r = generarSesion('FULL_BODY', perfil, catalogoReal, [], []);
+			const r = generarSesion('FULL_BODY', perfil, catalogoReal, []);
 			expect(r.plan.find((p) => catalogoReal.find((e) => e.id === p.ejercicio_id)?.patron === 'PUSH_H')?.ejercicio_id).toBe(ESTANDAR);
 			expect(r.plan.find((p) => catalogoReal.find((e) => e.id === p.ejercicio_id)?.patron === 'PUSH_V')?.ejercicio_id).toBe(PIES);
 		}
@@ -695,7 +655,7 @@ describe('variante actual en la generación (P4, P5 y P13)', () => {
 	it('el intermedio con hipertrofia recibe la estándar en cinco sesiones', () => {
 		const perfil = perfilDeNivel('intermedio', 'hipertrofia');
 		for (let i = 0; i < 5; i++) {
-			const r = generarSesion('FULL_BODY', perfil, catalogoReal, [], []);
+			const r = generarSesion('FULL_BODY', perfil, catalogoReal, []);
 			expect(r.plan.some((p) => p.ejercicio_id === ESTANDAR)).toBe(true);
 			expect(r.plan.some((p) => p.ejercicio_id === RODILLAS)).toBe(false);
 		}
@@ -712,7 +672,7 @@ describe('variante actual en la generación (P4, P5 y P13)', () => {
 			estadoBase({ ejercicio_id: RODILLAS, fecha_ultimo_uso: AHORA }),
 		];
 		for (let i = 0; i < 5; i++) {
-			const r = generarSesion('FULL_BODY', perfil, catalogoReal, estados, []);
+			const r = generarSesion('FULL_BODY', perfil, catalogoReal, estados);
 			expect(r.plan.some((p) => p.ejercicio_id === RODILLAS)).toBe(true);
 			expect(r.plan.some((p) => p.ejercicio_id === ESTANDAR)).toBe(false);
 		}
@@ -720,11 +680,11 @@ describe('variante actual en la generación (P4, P5 y P13)', () => {
 
 	it('la variante actual sale con su motivo y el respaldo con el suyo', () => {
 		const perfil = perfilDeNivel('avanzado', 'fuerza');
-		const actual = generarSesion('FULL_BODY', perfil, catalogoReal, [], []);
+		const actual = generarSesion('FULL_BODY', perfil, catalogoReal, []);
 		expect(actual.plan.find((p) => p.ejercicio_id === ESTANDAR)?.motivos).toContain('R-SEL-08');
 
 		const estados = [estadoBase({ ejercicio_id: ESTANDAR, bloqueado: true })];
-		const respaldo = generarSesion('FULL_BODY', perfil, catalogoReal, estados, []);
+		const respaldo = generarSesion('FULL_BODY', perfil, catalogoReal, estados);
 		const push = respaldo.plan.find((p) => p.ejercicio_id.startsWith('ej-00'));
 		expect(push?.ejercicio_id).toBe(RODILLAS);
 		expect(push?.motivos).toContain('R-SEL-09');
@@ -736,7 +696,7 @@ describe('variante actual en la generación (P4, P5 y P13)', () => {
 		const estados = [PUSH_H, 'ej-002-push-h-flexion-inclinada', RODILLAS].map((ejercicio_id) =>
 			estadoBase({ ejercicio_id, bloqueado: true }),
 		);
-		const r = generarSesion('FULL_BODY', perfil, catalogoReal, estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoReal, estados);
 		expect(r.patrones_sin_pool).toContain('PUSH_H');
 		expect(r.plan.some((p) => p.ejercicio_id === RODILLAS)).toBe(false);
 	});
@@ -744,13 +704,13 @@ describe('variante actual en la generación (P4, P5 y P13)', () => {
 	it('el equipo y el dolor declarado siguen dejando fuera lo que dejaban fuera', () => {
 		const sinAnclaje = perfilDeNivel('avanzado', 'fuerza');
 		sinAnclaje.tiene_anclaje = false;
-		const r = generarSesion('UPPER', sinAnclaje, catalogoReal, [], []);
+		const r = generarSesion('UPPER', sinAnclaje, catalogoReal, []);
 		expect(r.patrones_fuera_del_plan).toContain('PULL_H');
 		expect(r.patrones_fuera_del_plan).toContain('PULL_V');
 
 		const conDolor = perfilDeNivel('principiante', 'fuerza');
 		conDolor.zonas_dolor_preexistente = ['rodillas'];
-		const conDolorResultado = generarSesion('FULL_BODY', conDolor, catalogoReal, [], []);
+		const conDolorResultado = generarSesion('FULL_BODY', conDolor, catalogoReal, []);
 		expect(conDolorResultado.patrones_fuera_del_plan).toContain('SQUAT');
 	});
 });

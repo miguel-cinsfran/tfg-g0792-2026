@@ -152,7 +152,6 @@ vi.mock('$lib/db/estado', () => ({
 
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: () => Promise.resolve([]),
-	obtenerUltimaSesion: () => Promise.resolve(undefined),
 	obtenerSesionPorId: () => Promise.resolve(sesionDelHistorial()),
 	cerrarSesion: () => Promise.resolve(),
 }));

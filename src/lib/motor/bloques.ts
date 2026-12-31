@@ -17,7 +17,7 @@ export function formarBloques(
 	const grupoDe = (entry: EjercicioPlanificado): string =>
 		grupoDePatron(porId.get(entry.ejercicio_id)!.patron);
 	if (objetivo === 'resistencia') {
-		return plan.map((entry) => ({ ...entry, bloque: 0, grupo: grupoDe(entry) }));
+		return plan.map((entry) => ({ ...entry, bloque: 0 }));
 	}
 	let bloque = 0;
 	let pendiente: string | null = null;
@@ -25,13 +25,13 @@ export function formarBloques(
 		const grupo = grupoDe(entry);
 		if (pendiente !== null && pendiente !== grupo) {
 			pendiente = null;
-			const asignado = { ...entry, bloque, grupo };
+			const asignado = { ...entry, bloque };
 			bloque += 1;
 			return asignado;
 		}
 		if (pendiente !== null) bloque += 1;
 		pendiente = grupo;
-		return { ...entry, bloque, grupo };
+		return { ...entry, bloque };
 	});
 }
 
@@ -96,19 +96,10 @@ export function siguientePaso(sesion: SesionEnCurso): Paso {
 	const anterior = completadas === 0 ? undefined : orden[completadas - 1];
 	let descanso_antes: DescansoAntes = 'ninguno';
 	if (anterior !== undefined) {
-		if (anterior.bloque !== proxima.bloque) {
-			// Al pasar a otro bloque se descansa del objetivo solo si el
-			// grupo se repite; si cambia, la pausa corta sirve para cambiar
-			// de posición. Los planes sin grupo conservan la cuenta vieja.
-			const termina = sesion.plan[anterior.indice].grupo;
-			const empieza = sesion.plan[proxima.indice].grupo;
-			descanso_antes =
-				termina === undefined || empieza === undefined || termina === empieza
-					? 'vuelta'
-					: 'transicion';
-		} else {
-			descanso_antes = anterior.vuelta !== proxima.vuelta ? 'vuelta' : 'transicion';
-		}
+		descanso_antes =
+			anterior.bloque !== proxima.bloque || anterior.vuelta !== proxima.vuelta
+				? 'vuelta'
+				: 'transicion';
 	}
 
 	const series = sesion.plan[proxima.indice].series;

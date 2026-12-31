@@ -11,22 +11,19 @@ import {
 	edadDesdeAnio,
 	entero,
 	inputsDesdePerfil,
-	MENSAJE_ALTURA_INVALIDA,
 	MENSAJE_EDAD_INVALIDA,
 	MENSAJE_NOMBRE_VACIO,
 	MENSAJE_PESO_INVALIDO,
 	normalizarNombre,
-	validarAltura,
 	validarAlturaCm,
-	alturaACm,
 	alturaCmDesdeTexto,
-	metrosDesdeCm,
 	validarConteo,
-	validarDatosEditados,
+	validarDatosPersonales,
 	validarEdad,
 	validarNombre,
 	validarPeso
 } from './validacion-datos';
+import { M } from '$lib/mensajes/ui';
 
 beforeEach(async () => {
 	if (!db.isOpen()) await db.open();
@@ -243,36 +240,6 @@ describe('validarPeso', () => {
 	});
 });
 
-describe('validarAltura', () => {
-	it('"" (vacio) es valido (opcional)', () => {
-		expect(validarAltura('')).toBe(true);
-	});
-
-	it('"175" es valido', () => {
-		expect(validarAltura('175')).toBe(true);
-	});
-
-	it('"99" es invalido (menor que 100)', () => {
-		expect(validarAltura('99')).toBe(false);
-	});
-
-	it('"231" es invalido (mayor que 230)', () => {
-		expect(validarAltura('231')).toBe(false);
-	});
-
-	it('"1.75" es valido (metros con punto)', () => {
-		expect(validarAltura('1.75')).toBe(true);
-	});
-
-	it('"1,60" es valido (metros con coma)', () => {
-		expect(validarAltura('1,60')).toBe(true);
-	});
-
-	it('"0,9" es invalido (fuera de rango en metros)', () => {
-		expect(validarAltura('0,9')).toBe(false);
-	});
-});
-
 describe('validarAlturaCm (alta en centimetros enteros)', () => {
 	it('"175" es valido y vale 175', () => {
 		expect(validarAlturaCm('175')).toBe(true);
@@ -293,103 +260,63 @@ describe('validarAlturaCm (alta en centimetros enteros)', () => {
 	});
 });
 
-describe('alturaACm', () => {
-	it('metros con coma: "1,60" -> 160', () => {
-		expect(alturaACm('1,60')).toBe(160);
-	});
-
-	it('metros con punto y un decimal: "1.6" -> 160', () => {
-		expect(alturaACm('1.6')).toBe(160);
-	});
-
-	it('centimetros enteros: "175" -> 175 (costumbre vieja)', () => {
-		expect(alturaACm('175')).toBe(175);
-	});
-
-	it('extremos en metros: "1" -> 100 y "2,3" -> 230', () => {
-		expect(alturaACm('1')).toBe(100);
-		expect(alturaACm('2,3')).toBe(230);
-	});
-
-	it('fuera de ambos rangos ("99", "231", "0,9") -> null', () => {
-		expect(alturaACm('99')).toBe(null);
-		expect(alturaACm('231')).toBe(null);
-		expect(alturaACm('0,9')).toBe(null);
-	});
-
-	it('mas de dos decimales o basura -> null', () => {
-		expect(alturaACm('1,755')).toBe(null);
-		expect(alturaACm('abc')).toBe(null);
-	});
-});
-
-describe('metrosDesdeCm', () => {
-	it('175 -> "1,75" y 160 -> "1,60"', () => {
-		expect(metrosDesdeCm(175)).toBe('1,75');
-		expect(metrosDesdeCm(160)).toBe('1,60');
-	});
-});
-
 describe('normalizarNombre', () => {
 	it('"  miguel   insfran " -> "Miguel Insfran"', () => {
 		expect(normalizarNombre('  miguel   insfran ')).toBe('Miguel Insfran');
 	});
 });
 
-describe('validarDatosEditados (sub-pantalla Cambiar mis datos)', () => {
-	it('los cuatro campos validos -> valido y sin errores', () => {
-		const r = validarDatosEditados('Miguel', '30', '70', '175');
-		expect(r.valido).toBe(true);
+describe('validarDatosPersonales (compartida por alta y Configuración)', () => {
+	it('los cuatro campos validos -> sin errores y primerError null', () => {
+		const r = validarDatosPersonales('Miguel', '30', '70', '175');
 		expect(r.errores).toEqual({ nombre: null, edad: null, peso: null, altura: null });
 		expect(r.primerError).toBeNull();
 	});
 
-	it('edad fuera de rango -> invalido, error en edad, primerError = "edad"', () => {
-		const r = validarDatosEditados('Miguel', '13', '70', '175');
-		expect(r.valido).toBe(false);
+	it('edad fuera de rango -> error en edad, primerError = "edad"', () => {
+		const r = validarDatosPersonales('Miguel', '13', '70', '175');
 		expect(r.errores.edad).not.toBeNull();
 		expect(r.errores.nombre).toBeNull();
 		expect(r.primerError).toBe('edad');
 	});
 
 	it('edad = 101 invalida', () => {
-		const r = validarDatosEditados('Miguel', '101', '70', '175');
-		expect(r.valido).toBe(false);
+		const r = validarDatosPersonales('Miguel', '101', '70', '175');
 		expect(r.errores.edad).not.toBeNull();
 	});
 
-	it('peso fuera de rango -> invalido, error en peso', () => {
-		const r = validarDatosEditados('Miguel', '30', '19', '175');
-		expect(r.valido).toBe(false);
+	it('peso fuera de rango -> error en peso', () => {
+		const r = validarDatosPersonales('Miguel', '30', '19', '175');
 		expect(r.errores.peso).not.toBeNull();
 	});
 
 	it('altura vacia es valida (opcional)', () => {
-		const r = validarDatosEditados('Miguel', '30', '70', '');
-		expect(r.valido).toBe(true);
+		const r = validarDatosPersonales('Miguel', '30', '70', '');
+		expect(r.primerError).toBeNull();
 	});
 
-	it('altura fuera de rango -> invalido, error en altura', () => {
-		const r = validarDatosEditados('Miguel', '30', '70', '99');
-		expect(r.valido).toBe(false);
+	it('altura fuera de rango -> error en altura', () => {
+		const r = validarDatosPersonales('Miguel', '30', '70', '99');
 		expect(r.errores.altura).not.toBeNull();
 	});
 
 	it('multiples errores: el primerError es nombre, en orden nombre->edad->peso->altura', () => {
-		const r = validarDatosEditados('', '', '', '');
-		expect(r.valido).toBe(false);
+		const r = validarDatosPersonales('', '', '', '');
 		expect(r.primerError).toBe('nombre');
 	});
 
 	it('primerError es "peso" si nombre y edad son validos', () => {
-		const r = validarDatosEditados('Miguel', '30', '500', '175');
-		expect(r.valido).toBe(false);
+		const r = validarDatosPersonales('Miguel', '30', '500', '175');
+		expect(r.primerError).toBe('peso');
+	});
+
+	it('con peso y altura invalidos, el primero es el peso', () => {
+		const r = validarDatosPersonales('Miguel', '30', '19', '99');
 		expect(r.primerError).toBe('peso');
 	});
 
 	it('primerError es "altura" si solo la altura es invalida', () => {
-		const r = validarDatosEditados('Miguel', '30', '70', '99');
-		expect(r.valido).toBe(false);
+		const r = validarDatosPersonales('Miguel', '30', '70', '99');
 		expect(r.primerError).toBe('altura');
 	});
 });
@@ -398,14 +325,14 @@ describe('mensajes de validación (fuente única)', () => {
 	// Identidad, no redacción: si la constante cambia, este test no se
 	// actualiza solo; lo que fija es que el error SIEMPRE sea la
 	// constante exportada (la página consume desde acá).
-	it('los errores de validarDatosEditados son las constantes exportadas', () => {
+	it('los errores de validarDatosPersonales son las constantes exportadas', () => {
 		// Altura vacía es VÁLIDA (opcional): el caso con cuatro errores
 		// usa valores inválidos en los cuatro campos.
-		const r = validarDatosEditados('', '13', '19', '99');
+		const r = validarDatosPersonales('', '13', '19', '99');
 		expect(r.errores.nombre).toBe(MENSAJE_NOMBRE_VACIO);
 		expect(r.errores.edad).toBe(MENSAJE_EDAD_INVALIDA);
 		expect(r.errores.peso).toBe(MENSAJE_PESO_INVALIDO);
-		expect(r.errores.altura).toBe(MENSAJE_ALTURA_INVALIDA);
+		expect(r.errores.altura).toBe(M.onboarding.datos.errorAlturaCm);
 	});
 });
 
@@ -417,11 +344,6 @@ describe('armarParcheDatos', () => {
 		expect(parche.nombre).toBe('Miguel');
 		expect(parche.anio_nacimiento).toBe(1996);
 		expect(parche.peso_kg).toBe(70);
-		expect(parche.altura_cm).toBe(175);
-	});
-
-	it('altura en metros se guarda en centimetros ("1,75" -> 175)', () => {
-		const parche = armarParcheDatos('Miguel', '30', '70', '1,75', anio);
 		expect(parche.altura_cm).toBe(175);
 	});
 
@@ -463,8 +385,7 @@ describe('inputsDesdePerfil', () => {
 		expect(inputs.nombre).toBe('Miguel');
 		expect(inputs.edad).toBe('30');
 		expect(inputs.peso).toBe('70');
-		// La altura se edita en metros, como se escribe.
-		expect(inputs.altura).toBe('1,75');
+		expect(inputs.altura).toBe('175');
 	});
 
 	it('altura vacia cuando el perfil no la tiene', () => {

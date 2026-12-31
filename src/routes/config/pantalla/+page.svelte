@@ -7,8 +7,8 @@
 	import { anunciosDeGestosActivados, establecerAnunciosDeGestos } from '$lib/kin/gestos';
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
-	import Interruptor from '$lib/components/Interruptor.svelte';
-	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
+	import FilaInterruptor from '$lib/components/FilaInterruptor.svelte';
 
 	let heading = $state<HTMLElement>();
 
@@ -39,44 +39,27 @@
 </Cabecera>
 
 <div class="mt-4 grupo-filas">
-	<button
-		type="button"
+	<FilaEnlace
+		titulo={M.configuracion.aspecto.titulo}
+		etiqueta={`${M.configuracion.aspecto.titulo}: ${etiquetaAspecto(aspecto)}`}
+		valor={etiquetaAspecto(aspecto)}
 		onclick={() => goto(resolve('/config/aspecto'))}
-		aria-label={`${M.configuracion.aspecto.titulo}: ${etiquetaAspecto(aspecto)}`}
-		class="fila-configuracion"
-	>
-		<span>{M.configuracion.aspecto.titulo}</span>
-		<span class="flex items-center gap-2 min-w-0">
-			<span class="min-w-0 text-text-secondary">{etiquetaAspecto(aspecto)}</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</span>
-	</button>
-	<button
-		type="button"
+	/>
+	<FilaEnlace
+		titulo={M.configuracion.animaciones.titulo}
+		etiqueta={`${M.configuracion.animaciones.titulo}: ${etiquetaAnimaciones(animaciones)}`}
+		valor={etiquetaAnimaciones(animaciones)}
 		onclick={() => goto(resolve('/config/animaciones'))}
-		aria-label={`${M.configuracion.animaciones.titulo}: ${etiquetaAnimaciones(animaciones)}`}
-		class="fila-configuracion"
-	>
-		<span>{M.configuracion.animaciones.titulo}</span>
-		<span class="flex items-center gap-2 min-w-0">
-			<span class="min-w-0 text-text-secondary">{etiquetaAnimaciones(animaciones)}</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</span>
-	</button>
-	<button
-		type="button"
-		onclick={alternarAnunciosGestos}
-		aria-label={anunciosGestos
+	/>
+	<FilaInterruptor
+		nombre={M.kin.anunciosGestos}
+		etiqueta={anunciosGestos
 			? M.kin.ariaAnunciosGestos.activado
 			: M.kin.ariaAnunciosGestos.desactivado}
-		class="fila-configuracion"
-	>
-		<span>{M.kin.anunciosGestos}</span>
-		<span class="flex items-center gap-2 min-w-0">
-			<span class="text-text-secondary break-normal">{anunciosGestos
-				? M.kin.estadoVisibleAnunciosGestos.activado
-				: M.kin.estadoVisibleAnunciosGestos.desactivado}</span>
-			<Interruptor activado={anunciosGestos} />
-		</span>
-	</button>
+		estado={anunciosGestos
+			? M.kin.estadoVisibleAnunciosGestos.activado
+			: M.kin.estadoVisibleAnunciosGestos.desactivado}
+		activado={anunciosGestos}
+		onclick={alternarAnunciosGestos}
+	/>
 </div>

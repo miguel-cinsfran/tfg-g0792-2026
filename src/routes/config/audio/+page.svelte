@@ -24,10 +24,11 @@
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
-	import Interruptor from '$lib/components/Interruptor.svelte';
+	import FilaInterruptor from '$lib/components/FilaInterruptor.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import FilaMusica from '$lib/components/FilaMusica.svelte';
 	import AjustesVoz from '$lib/components/AjustesVoz.svelte';
-	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import DeslizadorVolumen from '$lib/components/DeslizadorVolumen.svelte';
 
 	let heading = $state<HTMLElement>();
 
@@ -67,11 +68,21 @@
 		avisar(sonidos ? M.configuracion.audio.estadoEfectos.activado : M.configuracion.audio.estadoEfectos.desactivado, 'exito');
 	}
 
+	function alMoverVolumenEfectos(valor: number): void {
+		volumenEfectosPct = valor;
+		establecerVolumenEfectos(porcentajeAVolumen(volumenEfectosPct));
+	}
+
 	// Soltar el deslizador guarda y suena un `tic` corto como muestra
 	// audible del nivel (el módulo no lanza si el .mp3 no está).
 	function onCambiarVolumenEfectos() {
 		establecerVolumenEfectos(porcentajeAVolumen(volumenEfectosPct));
 		sonar('tic');
+	}
+
+	function alMoverVolumenMusica(valor: number): void {
+		volumenMusicaPct = valor;
+		establecerVolumenMusica(porcentajeAVolumen(volumenMusicaPct));
 	}
 
 	function onCambiarVolumenMusica() {
@@ -93,44 +104,25 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.audio.titulo}</h1>
 </Cabecera>
 
-<div class="mt-4">
+<div class="mt-6">
+	<h2 class="text-text-primary font-semibold">{M.configuracion.audio.sonidosTitulo}</h2>
 	<div class="flex flex-col gap-4">
-		<button
-			type="button"
+		<FilaInterruptor
+			nombre={M.configuracion.audio.efectosDeSonido}
+			etiqueta={sonidos ? M.configuracion.audio.ariaEstadoEfectos.activado : M.configuracion.audio.ariaEstadoEfectos.desactivado}
+			estado={sonidos ? M.configuracion.audio.estadoVisibleEfectos.activado : M.configuracion.audio.estadoVisibleEfectos.desactivado}
+			activado={sonidos}
 			onclick={alternarSonidos}
-			aria-label={sonidos ? M.configuracion.audio.ariaEstadoEfectos.activado : M.configuracion.audio.ariaEstadoEfectos.desactivado}
-			class="fila-configuracion"
-		>
-			<span>{M.configuracion.audio.efectosDeSonido}</span>
-			<span class="flex flex-wrap items-center justify-end gap-2 min-w-0">
-				<span class="text-text-secondary break-normal">{sonidos ? M.configuracion.audio.estadoVisibleEfectos.activado : M.configuracion.audio.estadoVisibleEfectos.desactivado}</span>
-				<Interruptor activado={sonidos} />
-			</span>
-		</button>
-		<!-- El rótulo y el valor van por encima del deslizador y se ocultan
-		     al lector: el control ya dice ambos y su valor en cada paso.
-		     Queda operable aun con efectos apagados: el on/off es el
+		/>
+		<!-- Queda operable aun con efectos apagados: el on/off es el
 		     interruptor maestro. -->
-		<div class="flex flex-col gap-2">
-			<div class="flex items-center justify-between gap-3">
-				<span class="tabular-nums min-w-0" aria-hidden="true">{M.configuracion.audio.volumenEfectos.grupo}</span>
-				<span class="tabular-nums shrink-0 whitespace-nowrap" aria-hidden="true">{M.configuracion.audio.volumenEfectos.valor(volumenEfectosPct)}</span>
-			</div>
-			<input
-				type="range"
-				min="0"
-				max="100"
-				step="5"
-				value={volumenEfectosPct}
-				aria-label={M.configuracion.audio.volumenEfectos.grupo}
-				aria-valuetext={M.configuracion.audio.volumenEfectos.valor(volumenEfectosPct)}
-				oninput={(e) => {
-					volumenEfectosPct = Number(e.currentTarget.value);
-					establecerVolumenEfectos(porcentajeAVolumen(volumenEfectosPct));
-				}}
-				onchange={onCambiarVolumenEfectos}
-			/>
-		</div>
+		<DeslizadorVolumen
+			rotulo={M.configuracion.audio.volumenEfectos.grupo}
+			valor={volumenEfectosPct}
+			textoValor={M.configuracion.audio.volumenEfectos.valor}
+			alMover={alMoverVolumenEfectos}
+			alSoltar={onCambiarVolumenEfectos}
+		/>
 		<GrupoSeleccion
 			primero
 			leyenda={M.configuracion.audio.temaSonidos}
@@ -141,14 +133,12 @@
 			]}
 			bind:valor={tema}
 		/>
-		<button type="button" onclick={irAElegirSonidos} class="fila-configuracion">
-			<span>{M.configuracion.audio.elegirSonidos}</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-		</button>
+		<FilaEnlace titulo={M.configuracion.audio.elegirSonidos} onclick={irAElegirSonidos} />
 	</div>
 </div>
 
 <div class="mt-10">
+	<h2 class="text-text-primary font-semibold">{M.configuracion.audio.musica}</h2>
 	<div class="flex flex-col gap-4">
 		<FilaMusica />
 		<GrupoSeleccion
@@ -163,26 +153,16 @@
 		/>
 		<!-- El módulo de música aplica el volumen al Audio sonando en vivo,
 		     así que el cambio se oye al mover el deslizador, sin muestra. -->
-		<div class="flex flex-col gap-2">
-			<div class="flex items-center justify-between gap-3">
-				<span class="tabular-nums min-w-0" aria-hidden="true">{M.configuracion.audio.volumenMusica.grupo}</span>
-				<span class="tabular-nums shrink-0 whitespace-nowrap" aria-hidden="true">{M.configuracion.audio.volumenMusica.valor(volumenMusicaPct)}</span>
-			</div>
-			<input
-				type="range"
-				min="0"
-				max="100"
-				step="5"
-				value={volumenMusicaPct}
-				aria-label={M.configuracion.audio.volumenMusica.grupo}
-				aria-valuetext={M.configuracion.audio.volumenMusica.valor(volumenMusicaPct)}
-				oninput={(e) => {
-					volumenMusicaPct = Number(e.currentTarget.value);
-					establecerVolumenMusica(porcentajeAVolumen(volumenMusicaPct));
-				}}
-				onchange={onCambiarVolumenMusica}
-			/>
-		</div>
-		<AjustesVoz />
+		<DeslizadorVolumen
+			rotulo={M.configuracion.audio.volumenMusica.grupo}
+			valor={volumenMusicaPct}
+			textoValor={M.configuracion.audio.volumenMusica.valor}
+			alMover={alMoverVolumenMusica}
+			alSoltar={onCambiarVolumenMusica}
+		/>
 	</div>
+</div>
+
+<div class="mt-10">
+	<AjustesVoz />
 </div>

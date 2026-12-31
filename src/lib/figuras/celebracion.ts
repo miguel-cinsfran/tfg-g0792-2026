@@ -5,11 +5,13 @@ import type { SesionCompletada } from '$lib/motor/schema';
 import type { EstadoSerie } from '$lib/sesion/recorrido';
 import type { Punto } from './figuras';
 import { ESTILO_PERSONAJE } from './estilo-personaje';
-import { respuesta } from './ritmo-figura';
+import { avance, respuesta } from './curvas';
+import { CHISPAS } from './corona';
+
+export { CHISPAS } from './corona';
 
 export const LLEGADA_MS = 1400;
 export const DURACION_MS = 2400;
-export const CHISPAS = 12;
 
 const BRAZOS_INICIO = 150;
 const BRAZOS_FIN = 450;
@@ -61,10 +63,6 @@ export type CuadroCelebracion = {
 	opacidad: number;
 	estallidos: Estallido[];
 };
-
-function avance(ms: number, desde: number, hasta: number): number {
-	return Math.min(1, Math.max(0, (ms - desde) / (hasta - desde)));
-}
 
 function estallidosDe(t: number, cabeza: Punto, radioCabeza: number, base: number): Estallido[] {
 	const estallidos: Estallido[] = [];

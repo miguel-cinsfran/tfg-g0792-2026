@@ -2,7 +2,7 @@
 // el nombre del archivo y expone dos funciones para las dos ramas
 // (nativa / navegador). El handler de Configuración las orquesta.
 //
-// Nombre: `calistenia-{nombre}-{YYYY-MM-DD}.json`, fecha del teléfono, `ahora`
+// Nombre: `kinalan-{nombre}-{YYYY-MM-DD}.json`, fecha del teléfono, `ahora`
 // por argumento para tests deterministas. El reporte usa el mismo camino
 // con extensión .txt y tipo text/plain.
 
@@ -34,16 +34,16 @@ export function nombreArchivoExportacion(
 	nombrePerfil: string,
 	ahora: number
 ): string {
-	return `calistenia-${slugNombre(nombrePerfil)}-${fechaDelNombre(ahora)}.json`;
+	return `kinalan-${slugNombre(nombrePerfil)}-${fechaDelNombre(ahora)}.json`;
 }
 
 export function nombreArchivoReporte(ahora: number): string {
-	return `calistenia-reporte-${fechaDelNombre(ahora)}.txt`;
+	return `kinalan-reporte-${fechaDelNombre(ahora)}.txt`;
 }
 
 // Android rechaza con "Share canceled" y la Web Share API con AbortError
 // cuando la persona cierra el menú sin elegir destino.
-export function esCancelacion(e: unknown): boolean {
+function esCancelacion(e: unknown): boolean {
 	if (typeof e !== 'object' || e === null) return false;
 	const err = e as { message?: unknown; name?: unknown };
 	return err.message === 'Share canceled' || err.name === 'AbortError';
@@ -75,7 +75,7 @@ async function compartirArchivo(
 	}
 }
 
-export async function compartirComoArchivo(
+async function compartirComoArchivo(
 	json: string,
 	nombrePerfil: string,
 	ahora: number
@@ -83,7 +83,7 @@ export async function compartirComoArchivo(
 	await compartirArchivo(json, nombreArchivoExportacion(nombrePerfil, ahora), 'application/json');
 }
 
-export function descargarComoBlob(
+function descargarComoBlob(
 	contenido: string,
 	nombreArchivo: string,
 	tipo = 'application/json'

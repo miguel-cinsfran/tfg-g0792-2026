@@ -109,7 +109,6 @@ interface ObjetivosShape {
 }
 
 const objetivos: ObjetivosShape = objetivosRaw;
-export { objetivos };
 export type { ObjetivosShape, ObjetivoParams };
 
 // templates.json

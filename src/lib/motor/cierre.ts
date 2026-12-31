@@ -9,6 +9,7 @@ import type {
 	SesionEnCurso,
 	TipoSesion,
 } from './schema.js';
+import { estadoNuevo } from './progresion.js';
 
 export interface ResultadoCierre {
 	sesion: SesionCompletada;
@@ -116,14 +117,10 @@ function estadoTrasCierre(
 		};
 	}
 	// Primer uso: se crea desde lo planificado. No aplica reintroducción.
-	return {
-		ejercicio_id: ejecutado.ejercicio_id,
-		series_objetivo: ejecutado.series_planificadas,
-		reps_objetivo: ejecutado.reps_planificadas,
-		bloqueado: false,
-		razon_bloqueo: null,
-		fecha_bloqueo: null,
-		fecha_revision: null,
-		fecha_ultimo_uso: ahora,
-	};
+	return estadoNuevo(
+		ejecutado.ejercicio_id,
+		ejecutado.series_planificadas,
+		ejecutado.reps_planificadas,
+		ahora,
+	);
 }

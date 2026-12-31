@@ -61,22 +61,27 @@ export function armarEventoCerrarSerie(
 	};
 }
 
-// `sin-cambio` existe en el tipo pero no lo produce ninguna transición
-// hoy: las guardas de validación ("sin zonas", "sin esfuerzo") son
-// cableado del componente, no decisiones de fase.
 export type Resultado =
 	| { tipo: 'ir-a'; subvista: Subvista }
-	| { tipo: 'sin-cambio' }
 	| { tipo: 'error'; evento: Evento['tipo']; subvista: Subvista };
+
+// omitirPatron sale del flujo solo si no hay sustituto; si lo
+// hay, ya lo absorbió confirmarZonas.
+export function saleDelFlujoDolor(evento: Evento, haySustituto: boolean): boolean {
+	return (
+		evento.tipo === 'cancelarDolorZonas' ||
+		(evento.tipo === 'confirmarZonas' && evento.volverAlDescanso === true) ||
+		evento.tipo === 'continuarSustituto' ||
+		evento.tipo === 'interrumpirPorDolor' ||
+		(evento.tipo === 'omitirPatron' && !haySustituto)
+	);
+}
 
 export function siguienteSubvista(
 	subvista: Subvista,
 	evento: Evento,
 	contexto?: Contexto,
 ): Resultado {
-	// `salir` -> CIERRE desde toda fase activa (CIERRE ya es la salida y
-	// no transiciona). Queda modelado sin consumo: hoy no existe handler
-	// que cierre sin cancelar/cerrar.
 	switch (subvista) {
 		case 'EJERCICIO':
 			return resolverEjercicio(evento);

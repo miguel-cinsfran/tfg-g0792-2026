@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	armarParcheDatos,
 	inputsDesdePerfil,
-	validarDatosEditados,
+	validarDatosPersonales,
 	validarPeso,
 	MENSAJE_PESO_INVALIDO
 } from './validacion-datos';
@@ -28,15 +28,14 @@ describe('peso opcional', () => {
 
 	it('"5" es inválido con el mensaje del peso', () => {
 		expect(validarPeso('5')).toBe(false);
-		const r = validarDatosEditados('Miguel', '30', '5', '');
-		expect(r.valido).toBe(false);
+		const r = validarDatosPersonales('Miguel', '30', '5', '');
 		expect(r.errores.peso).toBe(MENSAJE_PESO_INVALIDO);
 		expect(r.primerError).toBe('peso');
 	});
 
-	it('peso vacío en datos editados es válido', () => {
-		const r = validarDatosEditados('Miguel', '30', '', '');
-		expect(r.valido).toBe(true);
+	it('peso vacío en datos personales es válido', () => {
+		const r = validarDatosPersonales('Miguel', '30', '', '');
+		expect(r.primerError).toBeNull();
 		expect(r.errores.peso).toBeNull();
 	});
 

@@ -3,8 +3,10 @@ import {
 	aplicarSerieCompletada,
 	corregirUltimaSerie,
 	ejercicioDeUltimaSerie,
+	esDescansoEntreEjercicios,
 	mismoGrupoMuscular,
 	pasarSiguienteEjercicio,
+	seriesHechas,
 } from './serie';
 import { crearEstadoInicial } from './cierre';
 import type { EjercicioPlanificado } from './schema';
@@ -194,6 +196,40 @@ describe('la pareja y la serie recién hecha', () => {
 		const s2 = corregirUltimaSerie(s1, 7, AHORA);
 		expect(s2.ejecutados[0].reps_reales).toEqual([7]);
 		expect(s2.ejecutados.find((e) => e.ejercicio_id === 'ej-b')).toBeUndefined();
+	});
+});
+
+describe('esDescansoEntreEjercicios', () => {
+	it('entre series del mismo ejercicio no separa dos ejercicios', () => {
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(plan(), 'FULL_BODY', AHORA), 10, 3, AHORA);
+		expect(esDescansoEntreEjercicios(s1)).toBe(false);
+	});
+
+	it('con el índice ya avanzado a la pareja separa dos ejercicios', () => {
+		const enPareja: EjercicioPlanificado[] = [
+			{ ...plan()[0], bloque: 0, transicion_segundos: 30 },
+			{ ...plan()[1], bloque: 0, transicion_segundos: 30 },
+		];
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(enPareja, 'FULL_BODY', AHORA), 10, 3, AHORA);
+		expect(esDescansoEntreEjercicios(s1)).toBe(true);
+	});
+
+	it('antes de la primera serie no separa dos ejercicios', () => {
+		expect(esDescansoEntreEjercicios(crearEstadoInicial(plan(), 'FULL_BODY', AHORA))).toBe(false);
+	});
+});
+
+describe('seriesHechas', () => {
+	it('suma las series completadas de todos los ejercicios', () => {
+		const s1 = aplicarSerieCompletada(crearEstadoInicial(plan(), 'FULL_BODY', AHORA), 10, null, AHORA);
+		const s2 = aplicarSerieCompletada(s1, 9, null, AHORA);
+		const s3 = pasarSiguienteEjercicio(s2, AHORA);
+		const s4 = aplicarSerieCompletada(s3, 8, null, AHORA);
+		expect(seriesHechas(s4.ejecutados)).toBe(3);
+	});
+
+	it('sin series registradas devuelve cero', () => {
+		expect(seriesHechas([])).toBe(0);
 	});
 });
 

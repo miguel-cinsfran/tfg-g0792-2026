@@ -48,7 +48,11 @@ vi.mock('$lib/a11y/avisar.svelte', () => ({
 }));
 
 function gruposVisibles() {
-	return M.ayuda.grupos.filter((g) => g.temas.length > 0);
+	return M.ayuda.grupos;
+}
+
+function filasDeTemas() {
+	return [...document.body.querySelectorAll<HTMLButtonElement>('.grupo-filas button[data-tema]')];
 }
 
 describe('Índice de ayuda', () => {
@@ -64,7 +68,7 @@ describe('Índice de ayuda', () => {
 		if (instancia) unmount(instancia);
 	});
 
-	it('un h2 por grupo con temas, en el orden de M.ayuda', () => {
+	it('un h2 por grupo, en el orden de M.ayuda', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
@@ -76,14 +80,12 @@ describe('Índice de ayuda', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
-		const filas = [...document.body.querySelectorAll('.grupo-filas button.fila-configuracion')];
+		const filas = filasDeTemas();
 		const esperados = gruposVisibles().flatMap((g) => g.temas.map((id) => M.ayuda.temas[id].titulo));
 		expect(filas.map((f) => f.textContent?.trim())).toEqual(esperados);
 		for (const fila of filas) {
 			expect(fila.getAttribute('aria-label') ?? fila.textContent?.trim()).toContain(
-				M.ayuda.temas[
-					gruposVisibles().flatMap((g) => g.temas)[filas.indexOf(fila)]
-				].titulo
+				M.ayuda.temas[fila.dataset.tema ?? ''].titulo
 			);
 		}
 	});
@@ -92,9 +94,7 @@ describe('Índice de ayuda', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
-		const fila = [...document.body.querySelectorAll<HTMLButtonElement>('button.fila-configuracion')].find(
-			(b) => b.textContent?.trim() === M.ayuda.temas['progreso'].titulo
-		);
+		const fila = filasDeTemas().find((b) => b.dataset.tema === 'progreso');
 		expect(fila, 'fila de progreso presente').not.toBeUndefined();
 		fila?.click();
 		flushSync();
@@ -107,8 +107,7 @@ describe('Índice de ayuda', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
-		const fila = document.body.querySelector<HTMLButtonElement>('.grupo-filas button.fila-configuracion');
-		fila?.click();
+		filasDeTemas()[0]?.click();
 		flushSync();
 
 		const destino = estadoMock.gotoMock.mock.calls[0]?.[0] as string;
@@ -125,12 +124,30 @@ describe('Índice de ayuda', () => {
 		expect(h1s[0].textContent).toBe(M.ayuda.titulo);
 	});
 
-	it('cuatro grupos y quince filas, uno por tema del manual', () => {
+	it('dieciséis filas, una por tema del manual', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
-		expect(document.body.querySelectorAll('h2').length).toBe(M.ayuda.grupos.length);
-		expect(document.body.querySelectorAll('.grupo-filas button.fila-configuracion').length).toBe(TOTAL_TEMAS);
+		expect(filasDeTemas().length).toBe(TOTAL_TEMAS);
+		expect(TOTAL_TEMAS).toBe(16);
+	});
+
+	it('abre con Kin en su tarima y el globo que presenta la Ayuda', () => {
+		instancia = mount(PaginaAyuda, { target: document.body });
+		flushSync();
+
+		const imagen = [...document.body.querySelectorAll('[role="img"]')].find((e) =>
+			e.getAttribute('aria-label')?.includes('Kin')
+		);
+		expect(imagen).toBeTruthy();
+		const globo = [...document.body.querySelectorAll('p')].find((p) => p.textContent?.trim() === M.ayuda.globo);
+		expect(globo).toBeTruthy();
+		const tarima = document.body.querySelector('header')?.nextElementSibling;
+		expect(tarima?.contains(imagen as Node)).toBe(true);
+		expect(tarima?.contains(globo as Node)).toBe(true);
+		expect((imagen as Element).compareDocumentPosition(document.body.querySelector('h2') as Node) &
+			Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 	});
 
 	it('la autoría es el último párrafo de la pantalla', () => {
@@ -143,7 +160,7 @@ describe('Índice de ayuda', () => {
 	});
 });
 
-describe('Ayuda: consejos de Kin', () => {
+describe('Ayuda: consejos de Kin al final del índice', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	function interruptor(): HTMLButtonElement | undefined {
@@ -168,6 +185,20 @@ describe('Ayuda: consejos de Kin', () => {
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
+	});
+
+	it('el último grupo es Consejos de Kin, con las dos filas en la misma lista', () => {
+		instancia = mount(PaginaAyuda, { target: document.body });
+		flushSync();
+
+		const h2s = [...document.body.querySelectorAll('h2')];
+		expect(h2s.at(-1)?.textContent).toBe('Consejos de Kin');
+		const grupo = h2s.at(-1)?.closest('section');
+		const filas = [...(grupo?.querySelectorAll('.grupo-filas button.fila-configuracion') ?? [])];
+		expect(filas.length).toBe(2);
+		expect(filas[0].textContent).toContain('Mostrar los consejos');
+		expect(filas[1].textContent?.trim()).toBe(M.ayuda.botonVolverConsejos);
+		expect(filas[1].tagName).toBe('BUTTON');
 	});
 
 	it('el interruptor dice nombre y estado en una parada y cambia la preferencia', () => {

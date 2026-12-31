@@ -8,8 +8,7 @@ import {
 	iniciarEscuchaMovimiento,
 	leerAnimaciones,
 	resolverMovimiento,
-	CLAVE_ANIMACIONES,
-	CLAVE_QUITAR_ANIMACIONES
+	CLAVE_ANIMACIONES
 } from './movimiento';
 
 type Oyente = (evento: { matches: boolean }) => void;
@@ -105,18 +104,9 @@ describe('movimiento', () => {
 		expect(atributo()).toBe('quieto');
 	});
 
-	it('la clave vieja "quitar-animaciones" en 1 se lee como "desactivadas"', () => {
-		localStorage.setItem(CLAVE_QUITAR_ANIMACIONES, '1');
-		expect(leerAnimaciones()).toBe('desactivadas');
-		expect(hayMovimiento()).toBe(false);
-		aplicarMovimiento();
-		expect(atributo()).toBe('quieto');
-	});
-
-	it('con quitar-animaciones en 1 y después sistema elegido, sin reducción del teléfono, hay movimiento', () => {
-		localStorage.setItem(CLAVE_QUITAR_ANIMACIONES, '1');
-		guardarAnimaciones('sistema');
-		expect(leerAnimaciones()).toBe('sistema');
+	it('una clave vieja ya no elige la preferencia de animaciones', () => {
+		localStorage.setItem('quitar-animaciones', '1');
+		expect(leerAnimaciones()).toBe('activadas');
 		expect(hayMovimiento()).toBe(true);
 		aplicarMovimiento();
 		expect(atributo()).toBe('activo');

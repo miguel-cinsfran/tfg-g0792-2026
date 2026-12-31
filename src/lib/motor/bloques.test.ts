@@ -211,7 +211,7 @@ describe('siguientePaso', () => {
 		]);
 	});
 
-	it('el bloque siguiente con otro grupo empieza con un descanso de transición', () => {
+	it('el bloque siguiente con otro grupo empieza con el descanso del objetivo', () => {
 		const entradas = lugares(
 			{ id: 'a', patron: 'PUSH_H', series: 1 },
 			{ id: 'b', patron: 'PULL_H', series: 1 },
@@ -223,7 +223,7 @@ describe('siguientePaso', () => {
 		expect(recorrer(sesionDe(plan))).toEqual([
 			{ ejercicio: 'a', serie: 0, descanso: 'ninguno', momento: 'primera' },
 			{ ejercicio: 'b', serie: 0, descanso: 'transicion', momento: 'primera' },
-			{ ejercicio: 'c', serie: 0, descanso: 'transicion', momento: 'primera' },
+			{ ejercicio: 'c', serie: 0, descanso: 'vuelta', momento: 'primera' },
 			{ ejercicio: 'd', serie: 0, descanso: 'transicion', momento: 'primera' },
 		]);
 	});

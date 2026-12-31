@@ -2,27 +2,23 @@
 	// Historial: una fila por sesión abre su pantalla (/progreso/[id]).
 	// El detalle va aparte para que el lector no pierda la referencia
 	// entre las filas de una lista larga.
-	import { liveQuery } from 'dexie';
 	import { tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { obtenerPerfil } from '$lib/db/perfil';
-	import { obtenerHistorial } from '$lib/db/sesiones';
-	import { obtenerHistorialDolor } from '$lib/db/dolor';
+	import { suscribirPerfil, suscribirHistorial, suscribirHistorialDolor } from '$lib/db/consultas';
+	import type { Perfil, SesionCompletada, RegistroDolor } from '$lib/motor/schema';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import {
 		registrarOrigenDetalle,
 		leerOrigenDetalle,
 		limpiarOrigenDetalle,
 	} from '$lib/a11y/origen-detalle.svelte';
-	import { textoDeError } from '$lib/errores/texto';
 	import { calcularRacha, calcularMejorRacha } from '$lib/motor/racha';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { M } from '$lib/mensajes/ui';
-	import { CALI_PIE_MUSCULOS_ID } from '$lib/figuras/poses-cali';
+	import { KIN_PIE_MUSCULOS_ID } from '$lib/figuras/poses-kin';
 	import { formatearFechaHistorial } from '$lib/mensajes/formato';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
-	import type { SesionCompletada } from '$lib/motor/schema';
 	import Card from '$lib/components/Card.svelte';
 	import Boton from '$lib/components/Boton.svelte';
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
@@ -35,7 +31,7 @@
 	// Valor de datos del evento de dolor; la etiqueta visible vive en M.
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
 	const PAGINAS_CONSEJO = M.consejos.paginas.progreso.map((texto, i) =>
-		i === 1 ? { texto, gesto: CALI_PIE_MUSCULOS_ID } : { texto }
+		i === 1 ? { texto, gesto: KIN_PIE_MUSCULOS_ID } : { texto }
 	);
 
 	let heading = $state<HTMLElement>();
@@ -44,32 +40,29 @@
 	// Lecturas reactivas de Dexie (ADR-0006), mismo patrón del dashboard.
 	// obtenerHistorial y obtenerHistorialDolor ya devuelven más reciente
 	// primero (orderBy fecha reverse en la capa db).
-	let perfil = $state<Awaited<ReturnType<typeof obtenerPerfil>> | null | undefined>(undefined);
-	let historial = $state<Awaited<ReturnType<typeof obtenerHistorial>> | undefined>(undefined);
-	let eventosDolor = $state<Awaited<ReturnType<typeof obtenerHistorialDolor>> | undefined>(undefined);
+	let perfil = $state<Perfil | null | undefined>(undefined);
+	let historial = $state<SesionCompletada[] | undefined>(undefined);
+	let eventosDolor = $state<RegistroDolor[] | undefined>(undefined);
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerPerfil()).subscribe({
-			next: (v) => { perfil = v ?? null; },
-			error: (e) => { errorLectura = textoDeError(e, 'ERR-DB-READ'); },
-		});
-		return () => sub.unsubscribe();
+		return suscribirPerfil(
+			(v) => { perfil = v; },
+			(mensaje) => { errorLectura = mensaje; },
+		);
 	});
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerHistorial()).subscribe({
-			next: (v) => { historial = v; },
-			error: (e) => { errorLectura = textoDeError(e, 'ERR-DB-READ'); },
-		});
-		return () => sub.unsubscribe();
+		return suscribirHistorial(
+			(v) => { historial = v; },
+			(mensaje) => { errorLectura = mensaje; },
+		);
 	});
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerHistorialDolor()).subscribe({
-			next: (v) => { eventosDolor = v; },
-			error: (e) => { errorLectura = textoDeError(e, 'ERR-DB-READ'); },
-		});
-		return () => sub.unsubscribe();
+		return suscribirHistorialDolor(
+			(v) => { eventosDolor = v; },
+			(mensaje) => { errorLectura = mensaje; },
+		);
 	});
 
 	// Con origen, el foco espera a que la fila esté pintada y no pasa

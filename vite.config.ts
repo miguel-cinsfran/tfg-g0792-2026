@@ -32,7 +32,9 @@ export default defineConfig({
 		})
 	],
 	test: {
-		include: ['src/**/*.{test,spec}.{js,ts}']
+		include: ['src/**/*.{test,spec}.{js,ts}'],
+		// Varias pruebas simulan minutos de sesión con la animación en marcha y superan los 5 s por defecto en una máquina cargada.
+		testTimeout: 20000
 	},
 	// Solo bajo Vitest: resolver la rama cliente de Svelte para poder
 	// montar componentes en jsdom (sin esto, mount() resuelve a

@@ -907,3 +907,25 @@ describe('atenuar la canción', () => {
 		expect(tramo.gain.valorEn(2.2)).toBeCloseTo(0, 5);
 	});
 });
+
+describe('P5: como mucho dos canciones decodificadas', () => {
+	it('al relevar una canción se suelta la anterior y queda la que suena con la última cargada', async () => {
+		const contexto = new ContextoFalso();
+		const mesa = mesaCon(contexto);
+		await mesa.encender();
+		await mesa.cargarCancion('a.ogg');
+		mesa.ponerCancion(opciones);
+		await mesa.cargarCancion('b.ogg');
+		mesa.ponerCancion({ ...opciones, archivo: 'b.ogg' });
+
+		const peticiones = vi.mocked(fetch);
+		peticiones.mockClear();
+		expect(await mesa.cargarCancion('a.ogg')).toBe(true);
+		expect(peticiones).toHaveBeenCalledTimes(1);
+
+		await mesa.cargarCancion('c.ogg');
+		peticiones.mockClear();
+		expect(await mesa.cargarCancion('b.ogg')).toBe(true);
+		expect(peticiones).not.toHaveBeenCalled();
+	});
+});

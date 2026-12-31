@@ -84,22 +84,19 @@ export function buscarSustituto(
 	return { ...elegido, regla: 'R-DOL-03' };
 }
 
-// Deja constancia de las zonas reportadas en el EjercicioEjecutado del
-// ejercicio actual (creándolo si el dolor llegó antes de la primera
-// serie). Se invoca ANTES de sustituir o de cancelar.
-export function registrarZonasDolor(
+function ejecutadoEnCurso(
 	sesion: SesionEnCurso,
-	zonas: Zona[],
-	desdeDescanso = false,
-): SesionEnCurso {
+	desdeDescanso: boolean,
+	llamador: string,
+): { ejecutados: SesionEnCurso['ejecutados']; indice: number } {
 	if (sesion.indice_ejercicio >= sesion.plan.length) {
-		throw new Error('registrarZonasDolor: no hay ejercicio en curso');
+		throw new Error(`${llamador}: no hay ejercicio en curso`);
 	}
 	const slot = desdeDescanso
 		? ejercicioDeUltimaSerie(sesion)
 		: sesion.plan[sesion.indice_ejercicio];
 	if (slot === null) {
-		throw new Error('registrarZonasDolor: no hay serie registrada');
+		throw new Error(`${llamador}: no hay serie registrada`);
 	}
 	const id = slot.ejercicio_id;
 	const ejecutados = [...sesion.ejecutados];
@@ -108,6 +105,18 @@ export function registrarZonasDolor(
 		ejecutados.push(crearEjecutado(sesion));
 		i = ejecutados.length - 1;
 	}
+	return { ejecutados, indice: i };
+}
+
+// Deja constancia de las zonas reportadas en el EjercicioEjecutado del
+// ejercicio actual (creándolo si el dolor llegó antes de la primera
+// serie). Se invoca ANTES de sustituir o de cancelar.
+export function registrarZonasDolor(
+	sesion: SesionEnCurso,
+	zonas: Zona[],
+	desdeDescanso = false,
+): SesionEnCurso {
+	const { ejecutados, indice: i } = ejecutadoEnCurso(sesion, desdeDescanso, 'registrarZonasDolor');
 	const actual = ejecutados[i];
 	const nuevas = zonas.filter((z) => !actual.zonas_dolor_reportadas.includes(z));
 	ejecutados[i] = {
@@ -129,22 +138,7 @@ export function corregirZonasDolor(
 	zonasConfirmadas: Zona[],
 	desdeDescanso = false,
 ): SesionEnCurso {
-	if (sesion.indice_ejercicio >= sesion.plan.length) {
-		throw new Error('corregirZonasDolor: no hay ejercicio en curso');
-	}
-	const slot = desdeDescanso
-		? ejercicioDeUltimaSerie(sesion)
-		: sesion.plan[sesion.indice_ejercicio];
-	if (slot === null) {
-		throw new Error('corregirZonasDolor: no hay serie registrada');
-	}
-	const id = slot.ejercicio_id;
-	const ejecutados = [...sesion.ejecutados];
-	let i = ejecutados.findIndex((e) => e.ejercicio_id === id);
-	if (i === -1) {
-		ejecutados.push(crearEjecutado(sesion));
-		i = ejecutados.length - 1;
-	}
+	const { ejecutados, indice: i } = ejecutadoEnCurso(sesion, desdeDescanso, 'corregirZonasDolor');
 	const actual = ejecutados[i];
 	const previas = new Set(zonasPreviasDelReporte);
 	const confirmadas = new Set(zonasConfirmadas);

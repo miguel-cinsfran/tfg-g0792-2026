@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { PATRONES, SUBPATRONES_CORE, ZONAS, NIVELES } from '$lib/motor/schema';
 
-export const DescripcionPropioceptivaSchema = z.object({
+const DescripcionPropioceptivaSchema = z.object({
 	posicion_inicial: z.array(z.string().min(1)).min(1),
 	ejecucion: z.array(z.string().min(1)).min(1),
 	referencias_propioceptivas: z.array(z.string().min(1)).min(1),

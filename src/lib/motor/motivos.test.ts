@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// P6: con las mismas entradas el plan no cambia, campo por campo, sin
-// contar `motivos`. Este resumen se escribe antes del cambio y se mantiene.
+// Con las mismas entradas el plan no cambia, campo por campo, sin contar
+// `motivos`.
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { buscarSustituto } from './dolor';
@@ -9,10 +9,8 @@ import {
 	decisionesDelGenerador,
 	desgloseDeCantidad,
 	motivosDeCantidad,
-	motivosDeSeleccion,
 	motivosDeTiempo,
 	motivosDelSustituto,
-	type DatosSeleccion,
 } from './motivos';
 import { construirPerfil } from '$lib/onboarding/finalizar';
 import { generarSesion } from '$lib/motor/generador';
@@ -128,7 +126,6 @@ describe('P6: el plan no cambia con la trazabilidad', () => {
 				caso.perfil,
 				catalogo,
 				caso.estados,
-				caso.historial,
 			);
 			return {
 				plan: resultado.plan.map(sinMotivos),
@@ -140,24 +137,9 @@ describe('P6: el plan no cambia con la trazabilidad', () => {
 	});
 });
 
-function datosSeleccion(sobre: Partial<DatosSeleccion> = {}): DatosSeleccion {
-	const a = ejercicioBase({ id: 'ej-a' });
-	const z = ejercicioBase({ id: 'ej-z' });
-	return {
-		pool: [a, z],
-		candidatos: [a, z],
-		novedad: false,
-		hayFrescos: false,
-		estados: [],
-		objetivo: 'hipertrofia',
-		catalogo: [a, z],
-		...sobre,
-	};
-}
-
 describe('R-SEL-01 solo cuando la variedad descartó a alguien', () => {
 	function vista() {
-		return obtenerVistaPrevia(perfilBase(), [], [], null, catalogo, AHORA);
+		return obtenerVistaPrevia(perfilBase(), [], null, catalogo);
 	}
 
 	it('sin historial ningún ejercicio lleva R-SEL-01 y todos tienen selección', () => {
@@ -171,24 +153,7 @@ describe('R-SEL-01 solo cuando la variedad descartó a alguien', () => {
 
 	it('con una sesión previa que usó un candidato, el lugar sigue usando su variante actual', () => {
 		const usado = vista().plan[0].ejercicio_id;
-		const historial = [
-			sesionBase({
-				id: 'historial-recencia',
-				fecha: AHORA - DIA_MS,
-				ejercicios: [
-					{
-						ejercicio_id: usado,
-						series_planificadas: 3,
-						series_completadas: 3,
-						reps_planificadas: 10,
-						reps_reales: [10, 10, 10],
-						rir_declarado: [3, 3, 3],
-						zonas_dolor_reportadas: [],
-					},
-				],
-			}),
-		];
-		const resultado = obtenerVistaPrevia(perfilBase(), [], historial, null, catalogo, AHORA);
+		const resultado = obtenerVistaPrevia(perfilBase(), [], null, catalogo);
 		const patron = catalogo.find((e) => e.id === usado)!.patron;
 		const delLugar = resultado.plan.filter(
 			(p) => catalogo.find((e) => e.id === p.ejercicio_id)?.patron === patron,
@@ -200,49 +165,6 @@ describe('R-SEL-01 solo cuando la variedad descartó a alguien', () => {
 			if (catalogo.find((e) => e.id === item.ejercicio_id)?.patron === patron) continue;
 			expect(item.motivos).not.toContain('R-SEL-01');
 		}
-	});
-});
-
-describe('motivos de selección', () => {
-	it('un candidato único da R-SEL-07 y ningún otro criterio', () => {
-		const unico = ejercicioBase({ id: 'ej-unico' });
-		expect(motivosDeSeleccion(datosSeleccion({ pool: [unico], candidatos: [unico] }))).toEqual([
-			'R-SEL-07',
-		]);
-		expect(motivosDeSeleccion(datosSeleccion())).not.toContain('R-SEL-07');
-	});
-
-	it('con variedad que descartó a alguien sale R-SEL-01, no R-SEL-02', () => {
-		const datos = datosSeleccion({ novedad: true, hayFrescos: true, candidatos: [ejercicioBase({ id: 'ej-a' })] });
-		const motivos = motivosDeSeleccion(datos);
-		expect(motivos).toEqual(['R-SEL-01']);
-		expect(motivos).not.toContain('R-SEL-02');
-	});
-
-	it('con todos frescos no se anota R-SEL-01: decide el comparador', () => {
-		const motivos = motivosDeSeleccion(datosSeleccion({ novedad: true, hayFrescos: true }));
-		expect(motivos).not.toContain('R-SEL-01');
-		expect(motivos).toContain('R-SEL-06');
-	});
-
-	it('con variedad y todos recientes sale R-SEL-02, no R-SEL-01', () => {
-		const motivos = motivosDeSeleccion(datosSeleccion({ novedad: true, hayFrescos: false }));
-		expect(motivos).toContain('R-SEL-02');
-		expect(motivos).not.toContain('R-SEL-01');
-		expect(motivosDeSeleccion(datosSeleccion())).not.toContain('R-SEL-02');
-	});
-
-	it('el criterio decisivo sale del comparador y no se mira el resultado desde afuera', () => {
-		const estados = [
-			estadoBase({ ejercicio_id: 'ej-a', fecha_ultimo_uso: AHORA - DIA_MS }),
-			estadoBase({ ejercicio_id: 'ej-z', fecha_ultimo_uso: AHORA - 10 * DIA_MS }),
-		];
-		const motivos = motivosDeSeleccion(
-			datosSeleccion({ novedad: true, hayFrescos: true, estados, objetivo: 'fuerza' }),
-		);
-		expect(motivos).not.toContain('R-SEL-01');
-		expect(motivos).toContain('R-SEL-05');
-		expect(motivos[0]).toBe('R-SEL-05');
 	});
 });
 
@@ -346,7 +268,7 @@ describe('motivos del sustituto', () => {
 describe('motivos en el plan generado', () => {
 	it('cada ejercicio trae selección y cantidad, y el resultado dice los patrones fuera', () => {
 		const perfil = perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4, tiene_anclaje: false });
-		const resultado = generarSesion('UPPER', perfil, catalogo, [], []);
+		const resultado = generarSesion('UPPER', perfil, catalogo, []);
 		expect(resultado.plan.length).toBeGreaterThan(0);
 		for (const item of resultado.plan) {
 			expect(item.motivos).toContain('R-CAN-01');
@@ -360,7 +282,7 @@ describe('motivos en el plan generado', () => {
 
 	it('el recorte por tiempo deja R-TIE-03 en las decisiones cuando no baja series', () => {
 		const perfil = perfilBase({ objetivo: 'fuerza', duracion_sesion_min: 20 });
-		const resultado = generarSesion('FULL_BODY', perfil, catalogo, [], []);
+		const resultado = generarSesion('FULL_BODY', perfil, catalogo, []);
 		const conTiempo = resultado.plan.flatMap((p) => p.motivos ?? []);
 		expect(conTiempo).not.toContain('R-TIE-01');
 		expect(resultado.decisiones.some((d) => d.regla === 'R-TIE-03')).toBe(true);

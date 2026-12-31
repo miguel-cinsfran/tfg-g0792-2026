@@ -5,13 +5,21 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { construirPerfil } from '$lib/onboarding/finalizar';
 import { determinarTipoSesion } from '$lib/motor/split';
-import { generarSesion, duracionEstimada, recortarAPresupuesto } from '$lib/motor/generador';
+import { generarSesion } from '$lib/motor/generador';
+import { duracionEstimada, recortarAPresupuesto } from '$lib/motor/presupuesto';
+import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
 import type { GeneracionResultado } from '$lib/motor/generador';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import { CatalogoSchema } from '$lib/catalogo/schema';
 import { parametrosDeObjetivo, rules, templates } from '$lib/motor/reglas';
 import { grupoDePatron } from '$lib/motor/evaluacion';
-import type { EjercicioPlanificado, Nivel, Objetivo, Perfil } from '$lib/motor/schema';
+import {
+	MINUTOS_POR_SESION,
+	type EjercicioPlanificado,
+	type Nivel,
+	type Objetivo,
+	type Perfil,
+} from '$lib/motor/schema';
 import type { EstadoOnboarding } from '$lib/onboarding/estado';
 import type { EsPorTiempo, ItemPlanConPrioridad, Prioridad } from '$lib/motor/presupuesto';
 import { estadoOnboardingCompleto } from '../../../tests/fixtures/onboarding-base';
@@ -49,7 +57,7 @@ function perfilDe(
 
 function planDePerfil(perfil: Perfil): GeneracionResultado {
 	const tipo = determinarTipoSesion(perfil.split, null);
-	return generarSesion(tipo, perfil, catalogo, [], []);
+	return generarSesion(tipo, perfil, catalogo, []);
 }
 
 function planDe(
@@ -67,6 +75,10 @@ function firma(resultado: GeneracionResultado): string {
 
 function series(resultado: GeneracionResultado): number {
 	return resultado.plan.reduce((total, i) => total + i.series, 0);
+}
+
+function vistaCon(perfil: Perfil, segPorRepeticion: number) {
+	return obtenerVistaPrevia(perfil, [], null, catalogo, segPorRepeticion);
 }
 
 describe('duración y volumen con tres días', () => {
@@ -290,4 +302,28 @@ describe('la estimación termina con la última serie', () => {
 		// Dos vueltas de 60 segundos de trabajo y 30 de transición, y un descanso.
 		expect(duracionEstimada(pareja, 3, 0, undefined, 30)).toBe(270);
 	});
+});
+
+describe('la velocidad de las repeticiones ajusta el plan y la duración', () => {
+	beforeAll(() => establecerCatalogo(catalogo));
+	afterAll(() => establecerCatalogo([]));
+
+	for (const objetivo of ['fuerza', 'hipertrofia', 'resistencia'] as const) {
+		it(`${objetivo}: lento entra en el tiempo o llega a su piso, rápido no cambia el plan`, () => {
+			for (const minutos of MINUTOS_POR_SESION) {
+				const perfil = perfilDe(objetivo, 'intermedio', minutos, 3, true);
+				const lenta = vistaCon(perfil, 4);
+				const normal = vistaCon(perfil, 3);
+				const rapida = vistaCon(perfil, 2);
+				const piso = vistaCon(perfil, 100);
+				const donde = `${objetivo} ${minutos} minutos`;
+				const entra = lenta.duracionEstimadaSeg <= minutos * 60;
+				expect(entra || firma(lenta) === firma(piso), `${donde}: entra o está en su piso`).toBe(true);
+				expect(firma(rapida), `${donde}: el plan rápido es el de tres segundos`).toBe(firma(normal));
+				expect(rapida.duracionEstimadaSeg, `${donde}: la duración rápida`).toBeLessThan(
+					normal.duracionEstimadaSeg,
+				);
+			}
+		});
+	}
 });

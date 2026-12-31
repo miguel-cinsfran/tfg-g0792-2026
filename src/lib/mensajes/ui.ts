@@ -18,7 +18,6 @@ import { motivos } from './motivos';
 import {
 	enlistar,
 	formatearCantidad,
-	formatearDias,
 	formatearDuracionSesion,
 	formatearSemanas,
 	formatearTiempo
@@ -28,13 +27,12 @@ import { sesion } from './sesion';
 
 export {
 	formatearCantidad,
-	formatearDias,
 	formatearDuracionSesion,
 	formatearSemanas,
 	formatearTiempo
 };
 export type { Unidad } from './formato';
-export type { BloqueAyuda, GrupoAyuda, TemaAyuda } from './ayuda';
+export type { GrupoAyuda, ParteAyuda, TemaAyuda } from './ayuda';
 
 // Record y no cadena de ternarios: si mañana el cálculo del IMC gana una
 // categoría, el compilador exige el texto en vez de devolver "normal".
@@ -63,6 +61,12 @@ export const M = {
 
 	ayuda: {
 		titulo: 'Ayuda',
+		globo:
+			'¡Hola! Aquí está explicado cómo funciona todo. En caso de que quieras volver a ver mis consejos, los tienes al final.',
+		muestras: {
+			caja: 'Escuchar la caja',
+			bombo: 'Escuchar el bombo'
+		},
 		autoria: 'Desarrollada por Miguel Ángel Insfrán Caballero',
 		noEncontradoTitulo: 'Tema no encontrado',
 		noEncontradoTexto:
@@ -70,10 +74,10 @@ export const M = {
 		grupos: GRUPOS_AYUDA,
 		temas: TEMAS_AYUDA,
 		interruptorConsejos: {
-			nombre: 'Consejos de Kin',
+			nombre: 'Mostrar los consejos',
 			aria: {
-				activado: 'Consejos de Kin: activados',
-				desactivado: 'Consejos de Kin: desactivados'
+				activado: 'Mostrar los consejos: activados',
+				desactivado: 'Mostrar los consejos: desactivados'
 			},
 			visible: {
 				activado: 'Activados',
@@ -222,7 +226,7 @@ export const M = {
 		proximaSesionTitulo: 'Tu próxima sesión',
 		proximaSesionResumen: (tipo: string, ejercicios: number, minutos: number) =>
 			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, unos ${formatearTiempo(minutos * 60)}`,
-		nombreBotonCali: () => 'Kin',
+		nombreBotonKin: () => 'Kin',
 		patronesSinPool: (patrones: string) =>
 			`Hoy no hay ejercicios de ${patrones} compatibles con tus zonas con dolor.`,
 		progresoTitulo: 'Progreso',

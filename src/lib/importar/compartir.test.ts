@@ -46,21 +46,21 @@ beforeEach(() => {
 });
 
 describe('nombreArchivoExportacion', () => {
-	it('formato calistenia-{nombre}-{YYYY-MM-DD}.json con la fecha local', () => {
+	it('formato kinalan-{nombre}-{YYYY-MM-DD}.json con la fecha local', () => {
 		expect(nombreArchivoExportacion('Miguel', AHORA)).toBe(
-			'calistenia-miguel-2026-06-20.json'
+			'kinalan-miguel-2026-06-20.json'
 		);
 	});
 
 	it('slug del nombre: lowercase, sin acentos, sin espacios, sin chars raros', () => {
 		expect(nombreArchivoExportacion('  Miguel Ínsfran  ', AHORA)).toBe(
-			'calistenia-miguel-insfran-2026-06-20.json'
+			'kinalan-miguel-insfran-2026-06-20.json'
 		);
 	});
 
 	it('si el nombre queda vacio tras la limpieza, usa "usuario"', () => {
 		expect(nombreArchivoExportacion('   ', AHORA)).toBe(
-			'calistenia-usuario-2026-06-20.json'
+			'kinalan-usuario-2026-06-20.json'
 		);
 	});
 
@@ -78,7 +78,7 @@ describe('manejarExportar - rama APK (archivo + share)', () => {
 	});
 
 	it('escribe el JSON a un archivo en Directory.Cache con encoding UTF8', async () => {
-		writeFileMock.mockResolvedValue({ uri: 'file:///cache/calistenia-miguel-2026-06-20.json' });
+		writeFileMock.mockResolvedValue({ uri: 'file:///cache/kinalan-miguel-2026-06-20.json' });
 		shareMock.mockResolvedValue({ activityType: undefined });
 
 		await manejarExportar('{"version":1}', 'Miguel', AHORA);
@@ -90,14 +90,14 @@ describe('manejarExportar - rama APK (archivo + share)', () => {
 			directory: string;
 			encoding: string;
 		};
-		expect(opciones.path).toBe('calistenia-miguel-2026-06-20.json');
+		expect(opciones.path).toBe('kinalan-miguel-2026-06-20.json');
 		expect(opciones.data).toBe('{"version":1}');
 		expect(opciones.directory).toBe('CACHE');
 		expect(opciones.encoding).toBe('utf8');
 	});
 
 	it('comparte la URI del archivo (no el texto) con @capacitor/share', async () => {
-		const uri = 'file:///cache/calistenia-miguel-2026-06-20.json';
+		const uri = 'file:///cache/kinalan-miguel-2026-06-20.json';
 		writeFileMock.mockResolvedValue({ uri });
 		shareMock.mockResolvedValue({ activityType: undefined });
 
@@ -111,7 +111,7 @@ describe('manejarExportar - rama APK (archivo + share)', () => {
 		};
 		// title lleva el nombre del archivo (así el chooser del sistema
 		// muestra algo legible al usuario).
-		expect(opciones.title).toBe('calistenia-miguel-2026-06-20.json');
+		expect(opciones.title).toBe('kinalan-miguel-2026-06-20.json');
 		// url lleva la URI que devolvió writeFile: así llega como adjunto.
 		expect(opciones.url).toBe(uri);
 		// text vacío: el JSON va como archivo, no como cuerpo.
@@ -183,7 +183,7 @@ describe('manejarExportar - rama navegador (blob + descarga)', () => {
 		expect(blob.type).toBe('application/json');
 
 		expect(click).toHaveBeenCalledOnce();
-		expect(enlaceCapturado.download).toBe('calistenia-miguel-2026-06-20.json');
+		expect(enlaceCapturado.download).toBe('kinalan-miguel-2026-06-20.json');
 		expect(enlaceCapturado.href).toBe('blob:mock-url');
 
 		expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
@@ -196,22 +196,22 @@ describe('manejarExportar - rama navegador (blob + descarga)', () => {
 
 describe('manejarCompartirReporte', () => {
 	it('el nombre del reporte lleva la fecha local y extensión .txt', () => {
-		expect(nombreArchivoReporte(AHORA)).toBe('calistenia-reporte-2026-06-20.txt');
+		expect(nombreArchivoReporte(AHORA)).toBe('kinalan-reporte-2026-06-20.txt');
 	});
 
 	it('en APK escribe el texto como .txt y comparte la URI', async () => {
 		vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
-		writeFileMock.mockResolvedValue({ uri: 'file:///cache/calistenia-reporte.txt' });
+		writeFileMock.mockResolvedValue({ uri: 'file:///cache/kinalan-reporte.txt' });
 		shareMock.mockResolvedValue({ activityType: undefined });
 
 		await manejarCompartirReporte('Kinalan\nVersión: 1.0.0', AHORA);
 
 		const opciones = writeFileMock.mock.calls[0][0] as { path: string; data: string };
-		expect(opciones.path).toBe('calistenia-reporte-2026-06-20.txt');
+		expect(opciones.path).toBe('kinalan-reporte-2026-06-20.txt');
 		expect(opciones.data).toBe('Kinalan\nVersión: 1.0.0');
 		expect(shareMock.mock.calls[0][0]).toMatchObject({
-			title: 'calistenia-reporte-2026-06-20.txt',
-			url: 'file:///cache/calistenia-reporte.txt',
+			title: 'kinalan-reporte-2026-06-20.txt',
+			url: 'file:///cache/kinalan-reporte.txt',
 		});
 	});
 
@@ -247,7 +247,7 @@ describe('manejarCompartirReporte', () => {
 		await manejarCompartirReporte('texto', AHORA);
 
 		expect((createObjectURL.mock.calls[0][0] as Blob).type).toBe('text/plain');
-		expect(enlace.download).toBe('calistenia-reporte-2026-06-20.txt');
+		expect(enlace.download).toBe('kinalan-reporte-2026-06-20.txt');
 		expect(click).toHaveBeenCalledOnce();
 		expect(writeFileMock).not.toHaveBeenCalled();
 
@@ -276,8 +276,8 @@ describe('Fecha del teléfono en el nombre del archivo', () => {
 		expect(new Date(ahora).getDate()).toBe(20);
 
 		expect(nombreArchivoExportacion('Miguel', ahora)).toBe(
-			'calistenia-miguel-2026-06-20.json'
+			'kinalan-miguel-2026-06-20.json'
 		);
-		expect(nombreArchivoReporte(ahora)).toBe('calistenia-reporte-2026-06-20.txt');
+		expect(nombreArchivoReporte(ahora)).toBe('kinalan-reporte-2026-06-20.txt');
 	});
 });

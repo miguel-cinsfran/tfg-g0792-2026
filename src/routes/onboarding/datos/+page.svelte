@@ -17,9 +17,7 @@
 		validarAlturaCm,
 		alturaCmDesdeTexto,
 		normalizarNombre,
-		MENSAJE_NOMBRE_VACIO,
-		MENSAJE_EDAD_INVALIDA,
-		MENSAJE_PESO_INVALIDO
+		validarDatosPersonales
 	} from '$lib/onboarding/validacion-datos';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
@@ -90,31 +88,16 @@
 		enfocarPrincipal(heading);
 	});
 
-	function validarCampos() {
-		errorNombre = null;
-		errorEdad = null;
-		errorPeso = null;
-		errorAltura = null;
-
-		const nombreValido = validarNombre(nombre);
-		const edadValida = validarEdad(edad);
-		const pesoValido = validarPeso(peso);
-		const alturaValida = validarAlturaCm(altura);
-
-		if (!nombreValido) errorNombre = MENSAJE_NOMBRE_VACIO;
-		if (!edadValida) errorEdad = MENSAJE_EDAD_INVALIDA;
-		if (!pesoValido) errorPeso = MENSAJE_PESO_INVALIDO;
-		if (!alturaValida) errorAltura = M.onboarding.datos.errorAlturaCm;
-
-		return { nombreValido, edadValida, pesoValido, alturaValida };
-	}
-
 	function manejarEnvio(e?: Event) {
 		e?.preventDefault();
 
-		const { nombreValido, edadValida, pesoValido, alturaValida } = validarCampos();
+		const { errores, primerError } = validarDatosPersonales(nombre, edad, peso, altura);
+		errorNombre = errores.nombre;
+		errorEdad = errores.edad;
+		errorPeso = errores.peso;
+		errorAltura = errores.altura;
 
-		if (nombreValido && edadValida && pesoValido && alturaValida) {
+		if (primerError === null) {
 			const patch: Parameters<typeof actualizar>[0] = {
 				nombre: normalizarNombre(nombre),
 				anio_nacimiento: anioDesdeEdad(entero(edad) as number, anioActual),
@@ -129,26 +112,11 @@
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			goto(pasoPendiente());
 		} else {
-			// Foco al primer campo con error: nombre -> edad -> peso -> altura
-			const primerErrorId = !nombreValido
-				? 'nombre'
-				: !edadValida
-					? 'edad'
-					: !pesoValido
-						? 'peso'
-						: 'altura';
-			// En esta rama al menos un errorX es string; el narrowing es para TS.
-			const primerMensaje = !nombreValido
-				? errorNombre
-				: !edadValida
-					? errorEdad
-					: !pesoValido
-						? errorPeso
-						: errorAltura;
+			const primerMensaje = errores[primerError];
 			if (primerMensaje !== null) {
 				anunciarAssertive(primerMensaje);
 			}
-			document.getElementById(primerErrorId)?.focus();
+			document.getElementById(primerError)?.focus();
 		}
 	}
 

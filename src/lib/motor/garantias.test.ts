@@ -5,7 +5,8 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as fc from 'fast-check';
-import { generarSesion, recortarAPresupuesto, duracionEstimada } from './generador';
+import { generarSesion } from './generador';
+import { recortarAPresupuesto, duracionEstimada } from './presupuesto';
 import { evaluarSugerenciasDeCierre } from './progresion-sugerida';
 import { buscarSustituto } from './dolor';
 import { ordenarParaSeleccion } from './seleccion';
@@ -38,7 +39,6 @@ import {
 	calentamientoSeg,
 	arbPerfil,
 	arbEstados,
-	arbSesiones,
 	arbEntradaGenerador,
 	arbItems,
 	arbMinSeries,
@@ -156,8 +156,8 @@ describe('garantias del motor', () => {
 	describe('Seguridad', () => {
 		it('ningun ejercicio del plan carga una zona declarada, esta bloqueado o pide equipo ausente', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
-					const { plan } = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
+					const { plan } = generarSesion(tipo, perfil, catalogo, estados);
 					for (const item of plan) {
 						const ejercicio = porId.get(item.ejercicio_id)!;
 						expect(
@@ -207,13 +207,12 @@ describe('garantias del motor', () => {
 	describe('Totalidad', () => {
 		it('sin recorte, cada lugar de la plantilla tiene un solo destino', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
 					const resultado = generarSesion(
 						tipo,
 						{ ...perfil, duracion_sesion_min: 600 },
 						catalogo,
 						estados,
-						sesiones,
 					);
 					const destinos =
 						resultado.plan.length +
@@ -227,15 +226,14 @@ describe('garantias del motor', () => {
 
 		it('con los tres tiempos reales el plan es subconjunto del plan sin recorte', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
 					const sinRecorte = generarSesion(
 						tipo,
 						{ ...perfil, duracion_sesion_min: 600 },
 						catalogo,
 						estados,
-						sesiones,
 					);
-					const resultado = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+					const resultado = generarSesion(tipo, perfil, catalogo, estados);
 					const ids = new Set(sinRecorte.plan.map((p) => p.ejercicio_id));
 					for (const item of resultado.plan) {
 						expect(ids.has(item.ejercicio_id)).toBe(true);
@@ -305,7 +303,7 @@ describe('garantias del motor', () => {
 			});
 			const otro = ejercicioBase({ id: 'otro', zonas_involucradas: [] });
 			const armado = [cicloA, cicloB, colgado, otro];
-			expect(() => ordenarParaSeleccion(armado, [], 'fuerza', armado)).not.toThrow();
+			expect(() => ordenarParaSeleccion(armado, [])).not.toThrow();
 			expect(() =>
 				buscarSustituto(cicloA, ['hombros'], armado, [], perfilBase()),
 			).not.toThrow();
@@ -321,7 +319,7 @@ describe('garantias del motor', () => {
 				for (const tipo of TIPOS_SESION) {
 					for (const objetivo of OBJETIVOS) {
 						fc.assert(
-							fc.property(arbEstados, arbSesiones, (estados, sesiones) => {
+							fc.property(arbEstados, (estados) => {
 								const perfil = perfilBase({
 									objetivo,
 									duracion_sesion_min: minutos,
@@ -332,7 +330,7 @@ describe('garantias del motor', () => {
 										CORE: 'avanzado',
 									},
 								});
-								const { plan } = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+								const { plan } = generarSesion(tipo, perfil, catalogo, estados);
 								const porIdLocal = new Map(catalogo.map((e) => [e.id, e]));
 								const items = plan.map((entry) => ({ entry, prioridad: 'alta' as const }));
 								const esPorTiempo = (id: string) =>
@@ -352,8 +350,8 @@ describe('garantias del motor', () => {
 	describe('Trazabilidad', () => {
 		it('cada ejercicio explica selección y cantidad, y cada lugar de la plantilla tiene un destino', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
-					const resultado = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
+					const resultado = generarSesion(tipo, perfil, catalogo, estados);
 					for (const item of resultado.plan) {
 						expect(
 							item.motivos?.some((id) => id.startsWith('R-SEL-')),
@@ -377,8 +375,8 @@ describe('garantias del motor', () => {
 	describe('Progresión acotada', () => {
 		it('la cantidad planificada esta en el rango o es la reducida de la reintroduccion', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
-					const { plan } = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
+					const { plan } = generarSesion(tipo, perfil, catalogo, estados);
 					const estadoPorId = new Map(estados.map((s) => [s.ejercicio_id, s]));
 					const params = parametrosDeObjetivo(perfil.objetivo);
 					for (const item of plan) {

@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync, tick } from 'svelte';
 import DialogoKin from './DialogoKin.svelte';
-import { CALI_PIE_SALUDAR_ID } from '$lib/figuras/poses-cali';
+import { KIN_PIE_SALUDAR_ID } from '$lib/figuras/poses-kin';
 
 const fuente = readFileSync('src/lib/components/DialogoKin.svelte', 'utf-8');
 
@@ -13,7 +13,7 @@ vi.mock('$lib/sonido/reproducir', () => ({ sonar: vi.fn() }));
 type Pagina = { texto: string; gesto?: string };
 
 const PAGINAS: Pagina[] = [
-	{ texto: 'Primera página de Kin', gesto: CALI_PIE_SALUDAR_ID },
+	{ texto: 'Primera página de Kin', gesto: KIN_PIE_SALUDAR_ID },
 	{ texto: 'Segunda página de Kin' },
 ];
 

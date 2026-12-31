@@ -81,11 +81,12 @@
 </script>
 
 <script lang="ts">
-	import { POSICIONES_CALI } from '$lib/figuras/poses-cali';
+	import { POSICIONES_KIN } from '$lib/figuras/poses-kin';
 	import { nivelDetalle } from '$lib/figuras/personaje';
 	import { acompanante } from '$lib/sesion/acompanar';
 	import { sinImpacto, type CuadroRitmo, type TipoRitmoFigura } from '$lib/figuras/ritmo-figura';
 	import { cuadroDeSerie, nuevaMemoriaReloj, posturaDemostracion } from '$lib/figuras/reloj-figura';
+	import { cadaCuadro } from '$lib/figuras/cuadros';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import CuerpoPersonaje from './CuerpoPersonaje.svelte';
 	import EfectosGolpe from './EfectosGolpe.svelte';
@@ -112,7 +113,7 @@
 		cuadroFijo?: string;
 	} = $props();
 
-	let figura = $derived(FIGURAS[id] ?? POSICIONES_CALI[id]);
+	let figura = $derived(FIGURAS[id] ?? POSICIONES_KIN[id]);
 	let pasoAnimado = $state<number | null>(null);
 	let pasoRitmo = $state<CuadroRitmo | null>(null);
 	let k = $derived(pasoRitmo ? pasoRitmo.k : pasoAnimado ?? (figura?.icono === 'a' ? 0 : 1));
@@ -168,14 +169,11 @@
 		const f = figura;
 		if (!f || !animada || !hayMovimiento()) return;
 		const inicio = performance.now();
-		let marco = 0;
-		const paso = () => {
-			const postura = posturaDemostracion(performance.now() - inicio, f);
+		return cadaCuadro((ahora) => {
+			const postura = posturaDemostracion(ahora - inicio, f);
 			pasoAnimado = postura;
-			if (postura !== null) marco = requestAnimationFrame(paso);
-		};
-		marco = requestAnimationFrame(paso);
-		return () => cancelAnimationFrame(marco);
+			return postura !== null;
+		});
 	});
 
 	// Sin golpes el ciclo nace al entrar; la pausa lo corta al soltar la prop.
@@ -186,9 +184,7 @@
 		const identifica = f.icono === 'a' ? 0 : 1;
 		const inicioLibre = performance.now();
 		let memoria = nuevaMemoriaReloj();
-		let marco = 0;
-		const paso = () => {
-			const ahora = performance.now();
+		const cancelar = cadaCuadro((ahora) => {
 			const compas = tipo === 'libre' ? null : acompanante.compasVisible();
 			const resultado = cuadroDeSerie({
 				ahora, tipo, compas, inicioLibre, segPorRep, identifica,
@@ -196,11 +192,9 @@
 			});
 			memoria = resultado.memoria;
 			pasoRitmo = resultado.cuadro;
-			marco = requestAnimationFrame(paso);
-		};
-		marco = requestAnimationFrame(paso);
+		});
 		return () => {
-			cancelAnimationFrame(marco);
+			cancelar();
 			pasoRitmo = sinImpacto(pasoRitmo);
 		};
 	});

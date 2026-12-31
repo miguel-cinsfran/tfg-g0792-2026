@@ -43,7 +43,7 @@ describe('ConsejoPrimeraVez', () => {
 		document.body.innerHTML = '';
 		localStorage.clear();
 		localStorage.setItem('consejos-de-kin', '1');
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 	});
 
 	afterEach(() => {

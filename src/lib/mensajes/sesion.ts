@@ -124,6 +124,7 @@ export const sesion = {
 	anuncioCambioEjercicioManual: (frase: string, hechas: number, total: number) =>
 		`${frase}. Series completadas en la sesión: ${hechas} de ${total}.`,
 	anuncioSesionCompletada: 'Sesión completada',
+	anuncioSesionTerminada: 'Sesión terminada',
 	anuncioSesionCancelada: 'Sesión interrumpida por dolor',
 	duracionCierre: (duracion: string, hechas: number, total: number) =>
 		`${duracion}, ${hechas} de ${total} ${total === 1 ? 'serie' : 'series'}`,

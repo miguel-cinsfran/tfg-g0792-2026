@@ -37,6 +37,20 @@ export function duracionDescansoPendiente(sesion: SesionEnCurso): number {
 	return (ultimo ?? slot)?.descanso_segundos ?? 0;
 }
 
+// El índice ya avanza al registrar la última serie: el descanso entre
+// ejercicios corre con el índice en el que viene y la serie recién hecha
+// pertenece al anterior.
+export function esDescansoEntreEjercicios(sesion: SesionEnCurso): boolean {
+	const ultimo = ejercicioDeUltimaSerie(sesion);
+	return ultimo !== null && ultimo.ejercicio_id !== sesion.plan[sesion.indice_ejercicio]?.ejercicio_id;
+}
+
+// Misma fuente que el resumen de cierre: los ejecutados, que al
+// cerrar se vuelcan al historial.
+export function seriesHechas(ejercicios: EjercicioEjecutado[]): number {
+	return ejercicios.reduce((acc, e) => acc + e.series_completadas, 0);
+}
+
 // Entrada nueva en ejecutados para el slot actual. También la usa
 // dolor.ts cuando el dolor llega antes de la primera serie.
 export function crearEjecutado(sesion: SesionEnCurso): EjercicioEjecutado {

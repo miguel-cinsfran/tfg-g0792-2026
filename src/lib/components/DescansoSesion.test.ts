@@ -131,6 +131,7 @@ describe('las voces del descanso', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		localStorage.clear();
+		localStorage.setItem('animaciones', 'desactivadas');
 		señales.sonar.mockClear();
 		señales.precargar.mockClear();
 		señales.llamadas.length = 0;
@@ -191,7 +192,6 @@ describe('las voces del descanso', () => {
 	});
 
 	it('al cerrar una serie suena a los 250 ms sin depender del movimiento', async () => {
-		localStorage.setItem('animaciones', 'desactivadas');
 		señales.tomarSerieCerrada.mockReturnValue(true);
 		instancia = mount(DescansoSesion, {
 			target: document.body,
@@ -250,5 +250,23 @@ describe('las voces del descanso', () => {
 		const disparos = señales.llamadas.filter((c) => c.evento === 'kin-descanso');
 		expect(disparos).toHaveLength(1);
 		expect(Math.round(disparos[0]!.ms / 1000)).toBe(49);
+	});
+
+	it('la línea de después del descanso reparte las palabras con text-balance', () => {
+		instancia = mount(DescansoSesion, {
+			target: document.body,
+			props: {
+				sesion: sesion(60),
+				onFinDescanso: vi.fn(),
+				onAbrirReporteDolor: vi.fn(),
+				onTerminarSesion: vi.fn(),
+			},
+		});
+		flushSync();
+		const linea = Array.from(document.body.querySelectorAll('p')).find(
+			(p) => p.textContent === M.sesion.lineaDespues('Sentadilla', 2, 3),
+		);
+		expect(linea).toBeDefined();
+		expect(linea?.classList.contains('text-balance')).toBe(true);
 	});
 });

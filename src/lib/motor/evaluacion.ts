@@ -3,8 +3,7 @@
 import type { AjusteDesbalance, Nivel, Patron, Zona } from './schema.js';
 import { NIVELES } from './schema.js';
 import { rules } from './reglas.js';
-
-const DIA_MS = 86_400_000;
+import { DIA_MS } from './dias.js';
 
 // Para comparar niveles: principiante 1, intermedio 2, avanzado 3.
 // La comparte el generador para el filtro de nivel_requerido.

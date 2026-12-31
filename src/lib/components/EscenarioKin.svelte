@@ -32,7 +32,6 @@
 	let temporizador: ReturnType<typeof setTimeout> | null = null;
 	let segundoMovimiento: ReturnType<typeof setTimeout> | null = null;
 	let postura = $derived<'pie' | 'sentado'>(estado === 'descansando' ? 'sentado' : 'pie');
-	let cali = $state<HTMLButtonElement>();
 	let ultimoAnuncio: number | null = null;
 	let descripcion = $derived(descripcionAlTocar(estado, nombreEjercicio));
 
@@ -74,10 +73,9 @@
 		{#snippet kin()}
 			<button
 				type="button"
-				class="cali touch-manipulation"
-				aria-label={M.inicio.nombreBotonCali()}
+				class="kin touch-manipulation"
+				aria-label={M.inicio.nombreBotonKin()}
 				onclick={activar}
-				bind:this={cali}
 			>
 				{#if demostrando}
 					{#key demostracion}
@@ -92,7 +90,7 @@
 </Tarima>
 
 <style>
-	.cali {
+	.kin {
 		display: block;
 		width: 100%;
 		min-width: 3rem;

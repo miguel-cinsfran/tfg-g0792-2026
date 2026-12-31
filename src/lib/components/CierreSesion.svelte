@@ -3,36 +3,30 @@
 	import { resolve } from '$app/paths';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
-	import { guardarEstado, obtenerEstado, cambiarVarianteActual } from '$lib/db/estado';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { etiquetaTipoSesion } from '$lib/catalogo/etiquetas';
-	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { M, formatearDuracionSesion } from '$lib/mensajes/ui';
 	import { capitalizar } from '$lib/ui/texto';
 	import { textoDeError } from '$lib/errores/texto';
 	import { anunciarError } from '$lib/errores/anunciar';
-	import { progresar, retroceder } from '$lib/motor/progresion';
-	import { estadoConRepsObjetivo } from '$lib/motor/progresion-sugerida';
 	import type {
 		SugerenciaProgresion,
 		SugerenciaReps,
 		SugerenciaVariante,
 	} from '$lib/motor/progresion-sugerida';
-	import { parametrosDeObjetivo } from '$lib/motor/reglas';
 	import type { Objetivo, SesionCompletada } from '$lib/motor/schema';
 	import type { EstadoSerie } from '$lib/sesion/recorrido';
 	import type { ProgresoSemanal } from '$lib/ui/progreso-semanal';
 	import type { VistaPrevia } from '$lib/motor/vista-previa';
 	import { sonar } from '$lib/sonido/reproducir';
-	import { sonidoEncendido } from '$lib/sonido/catalogo';
-	import { elegirToma, type TomaKin } from '$lib/sonido/voces-kin';
-	import { LLEGADA_MS } from '$lib/figuras/celebracion';
 	import type { SonidoDeCierre } from '$lib/sesion/datos-de-cierre';
+	import { aplicarSugerencia } from '$lib/sesion/aplicar-sugerencia';
+	import { sonidoDeCierre } from '$lib/sesion/sonido-de-cierre';
 	import { avisarSesion } from '$lib/sesion/aviso-de-sesion';
 	import { anunciosDeGestosActivados } from '$lib/kin/gestos';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import { completoTodo } from '$lib/figuras/celebracion';
-	import { CALI_FESTEJO_ID, CUADRO_FESTEJO } from '$lib/figuras/poses-cali';
+	import { KIN_FESTEJO_ID, CUADRO_FESTEJO } from '$lib/figuras/poses-kin';
 	import CelebracionKin from '$lib/components/CelebracionKin.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import Card from '$lib/components/Card.svelte';
@@ -91,29 +85,14 @@
 		avisarSesion(M.kin.festeja, { turno: 'espera' });
 	});
 
-	const montaje = performance.now();
-	let tomaCelebracion: TomaKin | null | undefined;
-	let cierreProgramado = false;
+	const programador = sonidoDeCierre();
 
 	$effect(() => {
-		const cierre = sonido;
-		if (tomaCelebracion === undefined) {
-			tomaCelebracion = completo && sonidoEncendido('kin-celebra-sesion')
-				? elegirToma('kin-celebra-sesion')
-				: null;
-			if (tomaCelebracion !== null) {
-				const inicio = Math.max(0, LLEGADA_MS - tomaCelebracion.duracion * 1000);
-				setTimeout(
-					() => sonar('kin-celebra-sesion', tomaCelebracion!),
-					Math.max(0, inicio - (performance.now() - montaje)),
-				);
-			}
-		}
-		if (cierreProgramado || cierre === null) return;
-		cierreProgramado = true;
-		const transcurrido = performance.now() - montaje;
-		const inmediato = !completo || (!celebra && tomaCelebracion === null);
-		setTimeout(() => sonar(cierre!), inmediato ? 0 : Math.max(0, LLEGADA_MS - transcurrido));
+		programador.programar({ completada, completo, celebra, cierre: sonido });
+	});
+
+	$effect(() => {
+		return () => programador.soltar();
 	});
 
 	// Distingue la sugerencia de repeticiones de la de variante.
@@ -129,39 +108,16 @@
 		aplicandoSugerencia = true;
 		errorSugerencia = null;
 		try {
-			if (esReps(actual)) {
-				// Subida o bajada dentro del rango (ALG-12/13 en rango):
-				// se guarda el número aceptado, sin cambiar de variante.
-				const previo = await obtenerEstado(actual.ejercicio.id);
-				const series =
-					previo?.series_objetivo ??
-					completada?.ejercicios.find((e) => e.ejercicio_id === actual.ejercicio.id)
-						?.series_planificadas ??
-					parametrosDeObjetivo(objetivo).series_por_ejercicio;
-			await guardarEstado(
-				estadoConRepsObjetivo(previo, actual.ejercicio.id, series, actual.nuevo_valor),
-			);
-			anunciarPolite(M.sesion.anuncioProgresionAplicada(actual.ejercicio.nombre));
-			sonar(actual.sentido === 'bajar' ? 'listo' : 'logro');
-			avanzarSugerencia();
-			return;
-			}
-			// Bajar sigue `regresion_id` (ALG-13) y subir `progresion_id`
-			// (ALG-12): el resto del cierre es el mismo.
-			const resultado =
-				actual.sentido === 'bajar'
-					? retroceder(actual.ejercicio, [...obtenerCatalogo()], objetivo)
-					: progresar(actual.ejercicio, [...obtenerCatalogo()], objetivo);
-			if (resultado.tipo !== 'cambio') {
+			const nombre = await aplicarSugerencia(actual, objetivo, completada);
+			if (nombre === null) {
 				const msg = M.sesion.sugerenciaProgresionError;
 				errorSugerencia = msg;
 				anunciarAssertive(msg);
 				return;
 			}
-		await cambiarVarianteActual(resultado.estado_nuevo);
-		anunciarPolite(M.sesion.anuncioProgresionAplicada(resultado.destino.nombre));
-		sonar(actual.sentido === 'bajar' ? 'listo' : 'logro');
-		avanzarSugerencia();
+			anunciarPolite(M.sesion.anuncioProgresionAplicada(nombre));
+			sonar(actual.sentido === 'bajar' ? 'listo' : 'logro');
+			avanzarSugerencia();
 		} catch (e) {
 			const code = (e as { code?: string }).code ?? 'ERR-DB-WRITE';
 			errorSugerencia = textoDeError(e, code);
@@ -237,7 +193,13 @@
 {:else if completada !== null}
 	{@const completadaLograda = !completada.cancelada_por_dolor}
 	<h1 tabindex="-1" bind:this={refCierre}>
-		{completadaLograda ? M.sesion.anuncioSesionCompletada : M.sesion.anuncioSesionCancelada}
+		{#if !completadaLograda}
+			{M.sesion.anuncioSesionCancelada}
+		{:else if completo}
+			{M.sesion.anuncioSesionCompletada}
+		{:else}
+			{M.sesion.anuncioSesionTerminada}
+		{/if}
 	</h1>
 	{#if completadaLograda && recorrido !== null}
 		<Tarima>
@@ -248,7 +210,7 @@
 					role="img"
 					aria-label={M.kin.ariaCierre}
 				>
-					<FiguraEjercicio id={CALI_FESTEJO_ID} tamano="9rem" encuadrar cuadroFijo={CUADRO_FESTEJO} />
+					<FiguraEjercicio id={KIN_FESTEJO_ID} tamano="9rem" encuadrar cuadroFijo={CUADRO_FESTEJO} />
 				</div>
 			{/if}
 			{#if !celebrando}

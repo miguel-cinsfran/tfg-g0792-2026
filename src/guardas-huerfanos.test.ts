@@ -12,6 +12,11 @@ const DELEGADOS: ReadonlySet<string> = new Set<string>([
 	'src/routes/onboarding/evaluacion/PruebaRepeticiones.svelte',
 ]);
 
+// Las pantallas importan módulos de src/lib que también eligen textos de M.
+const MODULOS_LIB_IMPORTADOS: ReadonlySet<string> = new Set<string>([
+	'src/lib/onboarding/validacion-datos.ts',
+]);
+
 function* listarSvelteComponentes(raiz: string): Generator<string> {
 	for (const entrada of readdirSync(raiz)) {
 		const completa = join(raiz, entrada);
@@ -82,7 +87,7 @@ describe('guarda de huérfanos', () => {
 		const pantallas = [...listarArchivosSrc('src/routes').filter((p) => p.endsWith('+page.svelte') || p.endsWith('+layout.svelte') || p.endsWith('+error.svelte')), ...DELEGADOS];
 		// src/lib/sesion cuenta también: la cuenta hablada usa claves de M
 		// sin ser un componente.
-		const componentes = [...listarArchivosSrc('src/lib/components'), ...listarArchivosSrc('src/lib/sesion')];
+		const componentes = [...listarArchivosSrc('src/lib/components'), ...listarArchivosSrc('src/lib/sesion'), ...MODULOS_LIB_IMPORTADOS];
 		const huerfanas: string[] = [];
 		for (const [clave, valor] of mapa.entries()) {
 			const usadaEnPantalla = pantallas.some((ruta) => readFileSync(ruta, 'utf-8').includes(clave));

@@ -1,5 +1,4 @@
-// Recorte por tiempo del plan. Lo consume el generador, que reexporta
-// estas funciones para no cambiar los importes existentes.
+// Recorte y estimación del tiempo del plan.
 
 import type { EjercicioPlanificado, Nivel, Objetivo, Patron, Perfil } from './schema.js';
 import { rules } from './reglas.js';

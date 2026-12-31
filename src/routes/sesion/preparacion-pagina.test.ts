@@ -82,7 +82,6 @@ vi.mock('$lib/motor/progresion-sugerida', () => ({
 
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: () => Promise.resolve([]),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 
 vi.mock('$lib/db/sesion-en-curso', () => ({

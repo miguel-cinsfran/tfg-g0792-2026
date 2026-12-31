@@ -3,6 +3,7 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { M } from '$lib/mensajes/ui';
+	import { DIAS_POR_SEMANA, MINUTOS_POR_SESION } from '$lib/motor/schema';
 	import { obtener, actualizar, pasoPendiente, puedeVisitar, pasoAnterior } from '$lib/onboarding/estado';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
@@ -11,14 +12,11 @@
 
 	const RUTA = '/onboarding/disponibilidad';
 
-	const DIAS = [2, 3, 4, 5] as const;
-	const DURACIONES = [20, 30, 45] as const;
-
-	const OPCIONES_DIAS = DIAS.map((d) => ({
+	const OPCIONES_DIAS = DIAS_POR_SEMANA.map((d) => ({
 		valor: d.toString(),
 		etiqueta: `${d} días`
 	}));
-	const OPCIONES_DURACION = DURACIONES.map((d) => ({
+	const OPCIONES_DURACION = MINUTOS_POR_SESION.map((d) => ({
 		valor: d.toString(),
 		etiqueta: `${d} minutos`
 	}));

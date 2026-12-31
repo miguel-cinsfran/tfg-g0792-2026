@@ -158,11 +158,11 @@ describe('Pagina de configuracion de animaciones', () => {
 		});
 	});
 
-	it('elegir "Predeterminado del sistema" deshace la clave vieja en 1', async () => {
+	it('elegir "Predeterminado del sistema" ignora la clave vieja', async () => {
 		localStorage.setItem('quitar-animaciones', '1');
 		instancia = mount(PaginaAnimaciones, { target: document.body });
 		flushSync();
-		expect(radio('desactivadas').checked).toBe(true);
+		expect(radio('activadas').checked).toBe(true);
 
 		elegir('sistema');
 

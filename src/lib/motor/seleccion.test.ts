@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compararCandidatos, criterioDecisivo, ordenarParaSeleccion } from './seleccion';
+import { ordenarParaSeleccion } from './seleccion';
 import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
 import { estadoBase } from '../../../tests/fixtures/estado-base';
 import { AHORA, DIA_MS } from '../../../tests/fixtures/ahora';
@@ -48,41 +48,5 @@ describe('ordenarParaSeleccion', () => {
 
 	it('lista vacia devuelve lista vacia', () => {
 		expect(ordenarParaSeleccion([], [])).toEqual([]);
-	});
-});
-
-describe('compararCandidatos: orden y regla del mismo comparador', () => {
-	const base = ejercicioBase({ id: 'ej-base' });
-	const exigente = ejercicioBase({ id: 'ej-dificil', regresion_id: 'ej-base' });
-	const catalogo = [base, exigente];
-	const dificultades = new Map([['ej-base', 0], ['ej-dificil', 1]]);
-	const sinFechas = new Map<string, number | null>();
-
-	it('el objetivo ya no elige variante: decide el uso, igual en fuerza que en resistencia', () => {
-		const fechas = new Map([
-			['ej-base', AHORA - DIA_MS],
-			['ej-dificil', AHORA - 10 * DIA_MS],
-		]);
-		for (const objetivo of ['fuerza', 'resistencia', 'hipertrofia'] as const) {
-			expect(compararCandidatos(exigente, base, fechas, dificultades, objetivo).regla).toBe('R-SEL-05');
-			expect(compararCandidatos(exigente, base, fechas, dificultades, objetivo).orden).toBeLessThan(0);
-			expect(compararCandidatos(base, exigente, fechas, dificultades, objetivo).regla).toBe('R-SEL-05');
-		}
-	});
-
-	it('sin fechas decide el id y la regla es R-SEL-06, sin R-SEL-03 ni R-SEL-04', () => {
-		expect(compararCandidatos(exigente, base, sinFechas, dificultades, 'fuerza')).toEqual({
-			orden: 1,
-			regla: 'R-SEL-06',
-		});
-		expect(compararCandidatos(exigente, base, sinFechas, dificultades, 'resistencia').regla).toBe('R-SEL-06');
-		expect(compararCandidatos(base, exigente, sinFechas, dificultades, 'hipertrofia').regla).toBe('R-SEL-06');
-	});
-
-	it('el criterio decisivo sale del mismo comparador sobre los ordenados', () => {
-		expect(criterioDecisivo([exigente, base], [], 'fuerza', catalogo)).toBe('R-SEL-06');
-		expect(criterioDecisivo([exigente, base], [], 'resistencia', catalogo)).toBe('R-SEL-06');
-		expect(criterioDecisivo([exigente, base], [], 'hipertrofia', catalogo)).toBe('R-SEL-06');
-		expect(criterioDecisivo([base], [], 'fuerza', catalogo)).toBeNull();
 	});
 });

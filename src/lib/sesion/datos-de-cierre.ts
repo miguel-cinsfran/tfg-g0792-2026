@@ -33,20 +33,21 @@ export interface EntradaDeCierre {
 	resultado: SesionCompletada;
 	catalogo: Ejercicio[];
 	reglaProgresion: number;
+	segPorRepeticion: number;
 	ahora: number;
 }
 
 // Sin perfil no hay racha, progreso ni vista previa; el sonido y las
 // sugerencias dependen solo de si se canceló por dolor.
 export function calcularDatosDeCierre(entrada: EntradaDeCierre): DatosDeCierre {
-	const { perfil, estados, historial, resultado, catalogo, reglaProgresion, ahora } = entrada;
+	const { perfil, estados, historial, resultado, catalogo, reglaProgresion, segPorRepeticion, ahora } = entrada;
 	const racha = perfil === null ? null : calcularRacha(historial, perfil.dias_semana, ahora);
 	const progreso =
 		perfil === null ? null : contarProgresoSemana(historial, perfil.dias_semana, ahora);
 	const vistaPrevia =
 		perfil === null
 			? null
-			: obtenerVistaPrevia(perfil, estados, historial, resultado, catalogo, ahora);
+			: obtenerVistaPrevia(perfil, estados, resultado, catalogo, segPorRepeticion);
 	let sonido: SonidoDeCierre = null;
 	if (!resultado.cancelada_por_dolor) {
 		sonido = 'sesion-completada';

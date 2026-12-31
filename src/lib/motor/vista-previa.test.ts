@@ -4,7 +4,6 @@ import type { Ejercicio } from './schema';
 import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
 import { perfilBase } from '../../../tests/fixtures/perfil-base';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
-import { AHORA } from '../../../tests/fixtures/ahora';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import { obtenerCatalogo } from '$lib/catalogo/estado';
@@ -29,7 +28,7 @@ function catalogo(): Ejercicio[] {
 
 describe('obtenerVistaPrevia (composicion)', () => {
 	it('perfil principiante full body: la proxima sesion es FULL_BODY completa', () => {
-		const v = obtenerVistaPrevia(perfilBase(), [], [], null, catalogo(), AHORA);
+		const v = obtenerVistaPrevia(perfilBase(), [], null, catalogo());
 		expect(v.tipo).toBe('FULL_BODY');
 		expect(v.plan).toHaveLength(6);
 		expect(v.patrones_sin_pool).toEqual([]);
@@ -37,15 +36,13 @@ describe('obtenerVistaPrevia (composicion)', () => {
 
 	it('perfil intermedio de 4 dias alterna UPPER y LOWER segun la ultima sesion', () => {
 		const perfil = perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4 });
-		const sinPrevia = obtenerVistaPrevia(perfil, [], [], null, catalogo(), AHORA);
+		const sinPrevia = obtenerVistaPrevia(perfil, [], null, catalogo());
 		expect(sinPrevia.tipo).toBe('UPPER');
 		const trasUpper = obtenerVistaPrevia(
 			perfil,
 			[],
-			[],
 			sesionBase({ tipo: 'UPPER' }),
 			catalogo(),
-			AHORA,
 		);
 		expect(trasUpper.tipo).toBe('LOWER');
 		expect(trasUpper.patrones_sin_pool).toEqual([]);
@@ -57,32 +54,32 @@ describe('obtenerVistaPrevia (composicion)', () => {
 			dias_semana: 4,
 			tiene_anclaje: false,
 		});
-		const v = obtenerVistaPrevia(perfil, [], [], null, catalogo(), AHORA);
+		const v = obtenerVistaPrevia(perfil, [], null, catalogo());
 		expect(v.tipo).toBe('UPPER');
 		expect(v.patrones_sin_pool).toEqual([]);
 		expect(v.patrones_fuera_del_plan).toEqual(['PULL_H', 'PULL_V']);
 	});
 
 	it('es determinista de punta a punta', () => {
-		const a = obtenerVistaPrevia(perfilBase(), [], [], null, catalogo(), AHORA);
-		const b = obtenerVistaPrevia(perfilBase(), [], [], null, catalogo(), AHORA);
+		const a = obtenerVistaPrevia(perfilBase(), [], null, catalogo());
+		const b = obtenerVistaPrevia(perfilBase(), [], null, catalogo());
 		expect(a).toEqual(b);
 	});
 
 	it('abre las decisiones con la regla de división que fijó el tipo', () => {
-		const principiante = obtenerVistaPrevia(perfilBase(), [], [], null, catalogo(), AHORA);
+		const principiante = obtenerVistaPrevia(perfilBase(), [], null, catalogo());
 		expect(principiante.decisiones[0]).toEqual({ regla: 'R-DIV-01' });
 
 		const intermedio = obtenerVistaPrevia(
 			perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4 }),
-			[], [], null, catalogo(), AHORA,
+			[], null, catalogo(),
 		);
 		expect(intermedio.decisiones[0]).toEqual({ regla: 'R-DIV-03' });
 		expect(intermedio.decisiones[0].regla).not.toBe('R-DIV-04');
 
 		const trasUpper = obtenerVistaPrevia(
 			perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4 }),
-			[], [], sesionBase({ tipo: 'UPPER' }), catalogo(), AHORA,
+			[], sesionBase({ tipo: 'UPPER' }), catalogo(),
 		);
 		expect(trasUpper.decisiones[0]).toEqual({ regla: 'R-DIV-04' });
 	});
@@ -90,7 +87,7 @@ describe('obtenerVistaPrevia (composicion)', () => {
 	it('las decisiones del generador siguen a la de división', () => {
 		const v = obtenerVistaPrevia(
 			perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4, tiene_anclaje: false }),
-			[], [], null, catalogo(), AHORA,
+			[], null, catalogo(),
 		);
 		expect(v.decisiones).toContainEqual({ regla: 'R-DIV-03' });
 		expect(v.decisiones).toContainEqual({ regla: 'R-ELE-08', patron: 'PULL_H' });
@@ -101,7 +98,7 @@ describe('duración estimada de la vista previa', () => {
 	it('hipertrofia intermedia de 3 días y 45 minutos estima la duración del plan recortado', () => {
 		popularCatalogo(catalogoRaw);
 		const perfil = perfilBase({ nivel_experiencia: 'intermedio', duracion_sesion_min: 45 });
-		const v = obtenerVistaPrevia(perfil, [], [], null, [...obtenerCatalogo()], AHORA);
+		const v = obtenerVistaPrevia(perfil, [], null, [...obtenerCatalogo()]);
 		expect(v.plan).toHaveLength(9);
 		expect(v.duracionEstimadaSeg).toBe(2268);
 		expect(Math.max(5, Math.round(v.duracionEstimadaSeg / 300) * 5)).toBe(40);
@@ -110,7 +107,7 @@ describe('duración estimada de la vista previa', () => {
 	it('otro plan con minutos elegidos distintos da otra estimación calculada sobre el plan', () => {
 		popularCatalogo(catalogoRaw);
 		const perfil = perfilBase({ duracion_sesion_min: 15 });
-		const v = obtenerVistaPrevia(perfil, [], [], null, [...obtenerCatalogo()], AHORA);
+		const v = obtenerVistaPrevia(perfil, [], null, [...obtenerCatalogo()]);
 		expect(v.duracionEstimadaSeg).toBeLessThan(15 * 60);
 		expect(v.duracionEstimadaSeg).toBeGreaterThan(0);
 	});

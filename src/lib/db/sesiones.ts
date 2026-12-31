@@ -22,14 +22,6 @@ export async function obtenerSesionPorId(id: string): Promise<SesionCompletada |
 	}
 }
 
-export async function obtenerUltimaSesion(): Promise<SesionCompletada | undefined> {
-	try {
-		return await db.sesiones.orderBy('fecha').reverse().first();
-	} catch (error) {
-		throw crearError('ERR-DB-READ', 'Error al obtener última sesión', error);
-	}
-}
-
 // Cierre atómico de sesión: escribe la sesión, actualiza estados y
 // (si es la primera vez) marca fecha_primera_sesion.
 export async function cerrarSesion(

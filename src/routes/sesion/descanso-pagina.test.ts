@@ -101,7 +101,6 @@ vi.mock('$lib/motor/progresion-sugerida', () => ({
 
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: (...args: unknown[]) => estadoMock.obtenerHistorialMock(...args),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 
 vi.mock('$lib/db/sesion-en-curso', () => ({
@@ -426,7 +425,7 @@ describe('El descanso vuelve a empezar entero', () => {
 		buscarBoton(M.sesion.botonConfirmarTerminar)?.click();
 		flushSync();
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionTerminada);
 		});
 		expect(estadoMock.cerrarMock).toHaveBeenCalledTimes(1);
 	});
@@ -478,7 +477,7 @@ describe('El descanso vuelve a empezar entero', () => {
 		unmount(temporizador);
 	});
 
-	it('el cierre tiene un solo título, Sesión completada, y el foco cae en él', async () => {
+	it('el cierre tiene un solo título, Sesión terminada, y el foco cae en él', async () => {
 		await llegarADescanso(90, [
 			{
 				ejercicio_id: 'ej-a',
@@ -495,7 +494,7 @@ describe('El descanso vuelve a empezar entero', () => {
 		buscarBoton(M.sesion.botonConfirmarTerminar)?.click();
 		flushSync();
 		await vi.waitFor(() => {
-			expect(document.body.querySelector('h1')?.textContent?.trim()).toBe(M.sesion.anuncioSesionCompletada);
+			expect(document.body.querySelector('h1')?.textContent?.trim()).toBe(M.sesion.anuncioSesionTerminada);
 		});
 		expect(document.activeElement).toBe(document.body.querySelector('h1'));
 		expect(document.body.textContent).not.toContain(M.sesion.titulo);
@@ -551,7 +550,7 @@ describe('El descanso vuelve a empezar entero', () => {
 		};
 		await cerrarDesdeElDescanso();
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionTerminada);
 		});
 		expect(document.body.textContent).toContain('Menos de 1 minuto');
 		expect(document.body.textContent).not.toContain('0 segundos');
@@ -564,7 +563,7 @@ describe('El descanso vuelve a empezar entero', () => {
 		};
 		await cerrarDesdeElDescanso();
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionTerminada);
 		});
 		expect(document.body.textContent).toContain('1 minuto');
 		expect(document.body.textContent).not.toContain('Menos de 1 minuto');

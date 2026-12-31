@@ -207,4 +207,18 @@ describe('Boton', () => {
 		expect(boton.className).toContain('hover:bg-surface-raised');
 		expect(boton.className).not.toContain('hover:bg-border');
 	});
+
+	it.each([
+		'Cómo hacer Remo invertido en suspensión',
+		'Bajar a Flexión inclinada en superficie firme',
+	])('reparte parejas el texto de dos líneas "%s" con text-balance', (texto) => {
+		instancia = mount(Boton, {
+			target: document.body,
+			props: { children: snippetTexto(texto), variante: 'secundario' },
+		});
+		flushSync();
+		const boton = document.body.querySelector('button');
+		expect(boton?.classList.contains('text-balance')).toBe(true);
+		expect(boton?.textContent).toBe(texto);
+	});
 });

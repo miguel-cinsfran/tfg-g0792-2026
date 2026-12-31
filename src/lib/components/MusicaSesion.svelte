@@ -9,7 +9,7 @@
 	import { acompanante } from '$lib/sesion/acompanar';
 	import { M } from '$lib/mensajes/ui';
 	import FilaMusica from '$lib/components/FilaMusica.svelte';
-	import Interruptor from '$lib/components/Interruptor.svelte';
+	import FilaInterruptor from '$lib/components/FilaInterruptor.svelte';
 
 	let musica = $state(musicaActivada());
 	let atenuada = $state(false);
@@ -40,17 +40,12 @@
 <div class="mt-6 flex flex-col gap-4">
 	<FilaMusica alCambiar={alCambiar} />
 	{#if musica}
-		<button
-			type="button"
+		<FilaInterruptor
+			nombre={M.sesion.atenuarMusica}
+			etiqueta={atenuada ? M.sesion.ariaAtenuarMusica.activado : M.sesion.ariaAtenuarMusica.desactivado}
+			estado={atenuada ? M.configuracion.indice.estado.activado : M.configuracion.indice.estado.desactivado}
+			activado={atenuada}
 			onclick={alternarAtenuacion}
-			aria-label={atenuada ? M.sesion.ariaAtenuarMusica.activado : M.sesion.ariaAtenuarMusica.desactivado}
-			class="fila-configuracion"
-		>
-			<span>{M.sesion.atenuarMusica}</span>
-			<span class="flex flex-wrap items-center justify-end gap-2 min-w-0">
-				<span class="text-text-secondary break-normal">{atenuada ? M.configuracion.indice.estado.activado : M.configuracion.indice.estado.desactivado}</span>
-				<Interruptor activado={atenuada} />
-			</span>
-		</button>
+		/>
 	{/if}
 </div>

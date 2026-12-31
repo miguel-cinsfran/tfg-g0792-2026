@@ -18,7 +18,7 @@ export function mezcla<T extends number | readonly unknown[]>(a: T, b: T, k: num
 	return ((a as number) + ((b as number) - (a as number)) * k) as T;
 }
 
-export function doblez(
+function doblez(
 	p: Punto, q: Punto, l1: number, l2: number, lado: number,
 ): { medio: Punto; fin: Punto } {
 	const dx = q[0] - p[0], dy = q[1] - p[1];

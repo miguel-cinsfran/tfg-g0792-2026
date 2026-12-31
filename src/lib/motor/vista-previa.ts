@@ -36,21 +36,17 @@ export interface VistaPrevia {
 	duracionEstimadaSeg: number;
 }
 
-// `historial` son las sesiones recientes para el filtro de novedad
-// (el generador recorta solo la ventana que necesita).
 export function obtenerVistaPrevia(
 	perfil: Perfil,
 	estados: EstadoEjercicio[],
-	historial: SesionCompletada[],
 	ultimaSesion: SesionCompletada | null,
 	catalogo: Ejercicio[],
-	_ahora: number,
+	segPorRepeticion = rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
 ): VistaPrevia {
 	const division = decidirTipo(perfil.dias_semana, perfil.nivel_experiencia, ultimaSesion);
 	const tipo = division.tipo;
 	const generacion = generarSesion(
-		tipo, perfil, catalogo, estados, historial,
-		{ regla: division.regla },
+		tipo, perfil, catalogo, estados, { regla: division.regla }, segPorRepeticion,
 	);
 	const porId = new Map(catalogo.map((e) => [e.id, e]));
 	const esPorTiempo: EsPorTiempo = (id) => porId.get(id)?.medido_en === 'segundos';
@@ -60,7 +56,7 @@ export function obtenerVistaPrevia(
 	const presupuesto = rules.presupuesto;
 	const duracionEstimadaSeg = duracionEstimada(
 		items,
-		presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
+		segPorRepeticion,
 		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
 		esPorTiempo,
 		parametrosDeObjetivo(perfil.objetivo).transicion_seg,

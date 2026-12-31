@@ -10,7 +10,8 @@ import PaginaPerfil from './+page.svelte';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
-import type { Perfil } from '$lib/motor/schema';
+import type { Perfil, SesionCompletada } from '$lib/motor/schema';
+import { sesionBase } from '$lib/../../tests/fixtures/sesion-base';
 import { M } from '$lib/mensajes/ui';
 
 // jsdom no trae ResizeObserver; stub inerte por si un hijo lo usa.
@@ -23,6 +24,7 @@ globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserv
 
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as Perfil | null,
+	historial: [] as SesionCompletada[],
 	gotoMock: vi.fn(),
 	sonarMock: vi.fn()
 }));
@@ -39,6 +41,14 @@ vi.mock('$lib/db/consultas', () => ({
 	suscribirPerfil: (alRecibir: (p: Perfil | null) => void) => {
 		alRecibir(estadoMock.perfil);
 		return () => {};
+	},
+	suscribirEstados: (alRecibir: (estados: unknown) => void) => {
+		alRecibir([]);
+		return () => {};
+	},
+	suscribirHistorial: (alRecibir: (historial: unknown) => void) => {
+		alRecibir([...estadoMock.historial]);
+		return () => {};
 	}
 }));
 
@@ -52,6 +62,7 @@ describe('Perfil - Tu plan', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		popularCatalogo(catalogoRaw);
+		estadoMock.historial = [];
 		estadoMock.gotoMock.mockReset();
 	});
 
@@ -192,5 +203,26 @@ describe('Perfil - Tu plan', () => {
 				'Tu plan no incluye ejercicios de tirar porque requieren una barra o un anclaje.'
 			);
 		});
+	});
+
+	it('la frase de anclaje sigue a la sesión más reciente del historial', async () => {
+		estadoMock.perfil = perfilBase({
+			nivel_experiencia: 'intermedio',
+			dias_semana: 4,
+			tiene_anclaje: false,
+		});
+		estadoMock.historial = [
+			sesionBase({ id: 'reciente', fecha: 3000, tipo: 'UPPER' }),
+			sesionBase({ id: 'antigua', fecha: 1000, tipo: 'LOWER' }),
+		];
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain('Nombre: Persona de prueba');
+		});
+		expect(texto()).not.toContain(
+			'Tu plan no incluye ejercicios de tirar porque requieren una barra o un anclaje.'
+		);
 	});
 });

@@ -2,7 +2,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { partituraDeRitmo, partituraDeTiempo } from '$lib/sonido/partitura';
-import { cuadroRitmo, respuesta } from './ritmo-figura';
+import { cuadroRitmo } from './ritmo-figura';
+import { respuesta } from './curvas';
 
 describe('la figura al ritmo de las repeticiones', () => {
 	for (const [nombre, golpes] of [

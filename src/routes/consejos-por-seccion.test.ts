@@ -60,12 +60,23 @@ vi.mock('$lib/db/consultas', () => ({
 	suscribirBloqueados: (alRecibir: (bloqueados: unknown) => void) => {
 		alRecibir([...estadoMock.bloqueados]);
 		return () => {};
+	},
+	suscribirEstados: (alRecibir: (estados: unknown) => void) => {
+		alRecibir([]);
+		return () => {};
+	},
+	suscribirHistorial: (alRecibir: (historial: unknown) => void) => {
+		alRecibir([...estadoMock.historial]);
+		return () => {};
+	},
+	suscribirHistorialDolor: (alRecibir: (dolor: unknown) => void) => {
+		alRecibir([...estadoMock.dolor]);
+		return () => {};
 	}
 }));
 
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: () => Promise.resolve(estadoMock.historial),
-	obtenerUltimaSesion: () => Promise.resolve(null)
 }));
 
 vi.mock('$lib/db/dolor', () => ({
@@ -125,7 +136,7 @@ describe.each(CASOS)('consejo de $id', (caso) => {
 		localStorage.clear();
 		localStorage.setItem('consejos-de-kin', '1');
 		localStorage.setItem('consejos-vistos', '[]');
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		Element.prototype.scrollIntoView = () => {};
 		popularCatalogo(catalogoRaw);
 		estadoMock.perfil = perfilBase();

@@ -6,7 +6,7 @@ import { mount, unmount, flushSync } from 'svelte';
 import FiguraEjercicio from './FiguraEjercicio.svelte';
 import EjercicioSesion from './EjercicioSesion.svelte';
 import { FIGURAS } from '$lib/figuras/figuras';
-import { CALI_PIE_ESTIRAR_ID, POSICIONES_CALI } from '$lib/figuras/poses-cali';
+import { KIN_PIE_ESTIRAR_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 import type { Punto } from '$lib/figuras/figuras';
 import { esqueleto } from '$lib/figuras/esqueleto';
 import { personaje } from '$lib/figuras/personaje';
@@ -199,7 +199,7 @@ describe('FiguraEjercicio', () => {
 
 	it('con quitar animaciones en la app y el sistema sin reducir, la figura queda fija', async () => {
 		vi.useFakeTimers();
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		const matchMedia = vi.fn((consulta: string) => respuestaMedia(false, consulta));
 		vi.stubGlobal('matchMedia', matchMedia);
 		const props = { id: ID, panel: true, animada: true };
@@ -337,7 +337,7 @@ describe('la figura sigue el compás de la serie', () => {
 
 	it('sin movimiento no hay cambio ni onda, y sin ritmo el dibujo es el de siempre', async () => {
 		vi.useFakeTimers();
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		compas.visible = { ceroMs: 0, golpes: partituraDeRitmo(1, 2) };
 		instancia = mount(FiguraEjercicio, {
 			target: document.body,
@@ -387,7 +387,7 @@ describe('la figura sigue el compás de la serie', () => {
 
 	it('sin movimiento el ciclo libre no corre', async () => {
 		vi.useFakeTimers();
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		instancia = mount(FiguraEjercicio, {
 			target: document.body,
 			props: { id: ID, panel: true, ritmo: 'libre', segPorRep: 2 },
@@ -605,7 +605,7 @@ describe('el personaje de la figura', () => {
 
 	it('sin movimiento la cinta queda en reposo aunque pidan animación', async () => {
 		vi.useFakeTimers();
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		const matchMedia = vi.fn((consulta: string) => respuestaMedia(false, consulta));
 		vi.stubGlobal('matchMedia', matchMedia);
 		instancia = mount(FiguraEjercicio, {
@@ -853,7 +853,7 @@ describe('dónde se dibuja cada parte de Kin', () => {
 
 	it('al levantar el brazo cercano, este pasa por delante de la cabeza', async () => {
 		vi.useFakeTimers();
-		const svg = dibujar({ id: CALI_PIE_ESTIRAR_ID, animada: true });
+		const svg = dibujar({ id: KIN_PIE_ESTIRAR_ID, animada: true });
 		expect(indice(svg, 'brazo-cerca')).toBeLessThan(indice(svg, 'cab'));
 		await vi.advanceTimersByTimeAsync(700);
 		flushSync();
@@ -861,7 +861,7 @@ describe('dónde se dibuja cada parte de Kin', () => {
 	});
 
 	it('el cuadro contiene la cabeza y su vincha en todas las figuras', () => {
-		for (const [id, f] of Object.entries({ ...FIGURAS, ...POSICIONES_CALI })) {
+		for (const [id, f] of Object.entries({ ...FIGURAS, ...POSICIONES_KIN })) {
 			const svg = dibujar({ id });
 			const [vx, vy, ancho, alto] = (svg.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
 			const cabeza = svg.querySelector('circle.cab') as SVGCircleElement;

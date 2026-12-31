@@ -76,22 +76,22 @@ describe('Pagina Pantalla', () => {
 		);
 	});
 
-	it('la fila de Animaciones muestra la opción guardada, también la clave vieja', () => {
+	it('la fila de Animaciones ignora la clave vieja y muestra la opción guardada', () => {
 		localStorage.setItem('quitar-animaciones', '1');
 		instancia = mount(PaginaPantalla, { target: document.body });
 		flushSync();
 
 		expect(fila(M.configuracion.animaciones.titulo).getAttribute('aria-label')).toBe(
-			'Animaciones: Desactivadas'
+			'Animaciones: Activadas'
 		);
 		unmount(instancia);
 
 		document.body.innerHTML = '';
-		localStorage.setItem('animaciones', 'activadas');
+		localStorage.setItem('animaciones', 'desactivadas');
 		instancia = mount(PaginaPantalla, { target: document.body });
 		flushSync();
 		expect(fila(M.configuracion.animaciones.titulo).getAttribute('aria-label')).toBe(
-			'Animaciones: Activadas'
+			'Animaciones: Desactivadas'
 		);
 	});
 

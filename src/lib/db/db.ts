@@ -12,7 +12,7 @@ export interface SesionEnCursoGuardada {
 	guardada_en: number;
 }
 
-export class CalisteniaDB extends Dexie {
+class CalisteniaDB extends Dexie {
 	perfil!: Dexie.Table<SchemaDB['perfil'], number>;
 	estado_ejercicios!: Dexie.Table<SchemaDB['estado_ejercicios'], string>;
 	sesiones!: Dexie.Table<SchemaDB['sesiones'], string>;

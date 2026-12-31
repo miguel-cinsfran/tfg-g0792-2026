@@ -34,6 +34,9 @@ export type {
 	UltimaSerie,
 } from '../../../motor/schema.js';
 
+export const DIAS_POR_SEMANA = [2, 3, 4, 5] as const;
+export const MINUTOS_POR_SESION = [20, 30, 45] as const;
+
 export {
 	NIVELES,
 	OBJETIVOS,

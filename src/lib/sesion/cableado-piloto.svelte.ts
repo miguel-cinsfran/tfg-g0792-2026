@@ -137,22 +137,30 @@ function leerAjustes(): AjustesCableado {
 	return ajustes;
 }
 
-// Entrar con una sesión empezada, de donde sea, descarta el piloto anterior
-// y arranca de nuevo la serie en curso con los ajustes guardados.
-function entrarALaPantalla(sesion: SesionEnCurso, textoPreparacion?: string): void {
+// Las tres salidas del piloto comparten este soltado. El aviso pendiente
+// del sustituto no entra: se pone justo antes de entrar y soltar no lo
+// toca.
+function soltarPiloto(): void {
 	conductor?.detener();
 	conductor = null;
 	estado = null;
 	ajustes = null;
 	ultimaClave = null;
-	textoPreparacionInicial = textoPreparacion ?? null;
+	textoPreparacionInicial = null;
 	vinoDeDescanso = false;
 	descansoOmitido = false;
 	finalDescansoFuera = false;
-	avisoSustitutoOmitido = false;
 	ritmoTerminadoSolo = false;
 	ultimoCambioSolo = null;
 	descanso.reiniciar();
+}
+
+// Entrar con una sesión empezada, de donde sea, descarta el piloto anterior
+// y arranca de nuevo la serie en curso con los ajustes guardados.
+function entrarALaPantalla(sesion: SesionEnCurso, textoPreparacion?: string): void {
+	soltarPiloto();
+	textoPreparacionInicial = textoPreparacion ?? null;
+	avisoSustitutoOmitido = false;
 	fase = 'EJERCICIO';
 	leerAjustes();
 	entrarSiCorresponde(sesion);
@@ -162,13 +170,8 @@ function entrarALaPantalla(sesion: SesionEnCurso, textoPreparacion?: string): vo
 // en Inicio. Soltar los ajustes deja que la próxima entrada lea los
 // guardados antes de que el ejercicio arme su acción.
 function salirDeLaPantalla(): void {
-	conductor?.detener();
-	conductor = null;
-	estado = null;
-	ajustes = null;
-	ritmoTerminadoSolo = false;
-	ultimoCambioSolo = null;
-	descanso.reiniciar();
+	limpiarAvisoSesion();
+	soltarPiloto();
 }
 
 // Una vez por serie: al volver del reporte de dolor la acción sigue en
@@ -277,27 +280,13 @@ function detener(): void {
 	conductor?.detener();
 }
 
-function reiniciar(): void {
-	detener();
-	conductor = null;
-	ajustes = null;
-	vinoDeDescanso = false;
-	descansoOmitido = false;
-	finalDescansoFuera = false;
-	descanso.reiniciar();
-	ultimaClave = null;
-	textoPreparacionInicial = null;
-	ritmoTerminadoSolo = false;
-	ultimoCambioSolo = null;
-}
-
 // Salir de EJERCICIO detiene el reloj, salvo al reporte de dolor, que
 // lo deja en pausa para reanudar al volver. Omitir arranca de cero.
 function alSalir(subvista: Subvista, evento: Evento, resultado: Resultado): Subvista {
 	if (resultado.tipo !== 'ir-a') return subvista;
 	const proxima = resultado.subvista;
 	if (evento.tipo === 'omitirPatron' || evento.tipo === 'continuarSustituto') {
-		reiniciar();
+		soltarPiloto();
 	} else if (evento.tipo === 'cerrarSerie') {
 		if (!evento.esFinDeSesion) marcarSerieCerrada(performance.now());
 		const espera = ritmoTerminadoSolo ? 2 : 0;

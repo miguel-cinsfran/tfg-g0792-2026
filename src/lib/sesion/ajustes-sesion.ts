@@ -8,8 +8,8 @@ const CLAVE_MODO = 'modo-sesion';
 const CLAVE_SEG_POR_REP = 'sesion-seg-por-rep';
 const CLAVE_PREPARACION = 'sesion-preparacion-seg';
 
-export const MODO_POR_DEFECTO: ModoSesion = 'automatico';
-export const VELOCIDAD_POR_DEFECTO: Velocidad = 'normal';
+const MODO_POR_DEFECTO: ModoSesion = 'automatico';
+const VELOCIDAD_POR_DEFECTO: Velocidad = 'normal';
 
 export const SEGUNDOS_POR_VELOCIDAD: Record<Velocidad, number> = {
 	rapido: 2,
@@ -19,7 +19,7 @@ export const SEGUNDOS_POR_VELOCIDAD: Record<Velocidad, number> = {
 
 export const PREPARACION_MINIMA = 10;
 export const PREPARACION_MAXIMA = 60;
-export const PREPARACION_PASO = 5;
+const PREPARACION_PASO = 5;
 
 function esModo(valor: string | null): valor is ModoSesion {
 	return valor === 'manual' || valor === 'automatico';
@@ -36,7 +36,7 @@ export function guardarModoSesion(modo: ModoSesion): void {
 	guardarTexto(CLAVE_MODO, modo);
 }
 
-export function segundosDePreparacionPorDefecto(): number {
+function segundosDePreparacionPorDefecto(): number {
 	return rules.sesion['RULE-SESION-PREPARACION-SEG'];
 }
 
@@ -86,6 +86,13 @@ export function guardarVelocidad(velocidad: Velocidad): void {
 
 export function leerSegundosPorRepeticion(): number {
 	return SEGUNDOS_POR_VELOCIDAD[leerVelocidad()];
+}
+
+// En manual la persona lleva el ritmo y la estimación usa la cota de la regla.
+export function segundosParaEstimar(): number {
+	return leerModoSesion() === 'manual'
+		? rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION']
+		: leerSegundosPorRepeticion();
 }
 
 export function leerSegundosDePreparacion(): number {

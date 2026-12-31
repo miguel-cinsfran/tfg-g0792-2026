@@ -28,6 +28,7 @@ import { contextoDeAudio, despertar } from './contexto-compartido';
 export type { EventoSonido } from './catalogo';
 
 export type TemaSonidos = 'efectos' | 'tonos';
+export type GolpeMuestra = 'caja' | 'bombo';
 
 const CLAVE_AJUSTE = 'sonidos-activados';
 const CLAVE_VOLUMEN = 'volumen-efectos';
@@ -144,6 +145,13 @@ export function sonarMuestra(evento: EventoSonido, tema: TemaSonidos = temaSonid
 		return;
 	}
 	reproducirBuffer(rutaDe(evento, tema));
+}
+
+// Golpes que se oyen en la Ayuda cuando la persona pide escucharlos: van
+// por la misma ruta que en la sesión y suenan aunque los efectos estén
+// apagados, como cualquier otra muestra pedida.
+export function sonarGolpe(golpe: GolpeMuestra): void {
+	reproducirBuffer(`golpes/${golpe}.ogg`);
 }
 
 // Decodifica sin sonar. La primera reproducción de un buffer frío en la

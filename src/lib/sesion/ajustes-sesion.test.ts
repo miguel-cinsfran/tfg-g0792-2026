@@ -8,6 +8,7 @@ import {
 	guardarVelocidad,
 	SEGUNDOS_POR_VELOCIDAD,
 	leerSegundosPorRepeticion,
+	segundosParaEstimar,
 	leerSegundosDePreparacion,
 	guardarSegundosDePreparacion,
 	subirSegundosDePreparacion,
@@ -131,6 +132,25 @@ describe('velocidad de las repeticiones', () => {
 			throw new Error('sin storage');
 		});
 		expect(() => guardarVelocidad('lento')).not.toThrow();
+	});
+});
+
+describe('segundos para estimar la duración', () => {
+	it('en automático usa la velocidad elegida', () => {
+		for (const [velocidad, segundos] of [['rapido', 2], ['normal', 3], ['lento', 4]] as const) {
+			guardarVelocidad(velocidad);
+			expect(segundosParaEstimar(), velocidad).toBe(segundos);
+		}
+	});
+
+	it('en manual usa la regla aunque haya una velocidad guardada', () => {
+		guardarModoSesion('manual');
+		for (const velocidad of ['rapido', 'normal', 'lento'] as const) {
+			guardarVelocidad(velocidad);
+			expect(segundosParaEstimar(), velocidad).toBe(
+				rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
+			);
+		}
 	});
 });
 

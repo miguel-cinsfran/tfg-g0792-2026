@@ -1,33 +1,36 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { liveQuery } from 'dexie';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { suscribirPerfil } from '$lib/db/consultas';
+	import { suscribirPerfil, suscribirEstados, suscribirHistorial } from '$lib/db/consultas';
 	import { actualizarPerfil } from '$lib/db/perfil';
-	import { obtenerEstadosTodos } from '$lib/db/estado';
-	import { obtenerHistorial, obtenerUltimaSesion } from '$lib/db/sesiones';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
 	import { textoDeError } from '$lib/errores/texto';
-	import type { EstadoEjercicio, Perfil, SesionCompletada } from '$lib/motor/schema';
+	import {
+		DIAS_POR_SEMANA,
+		MINUTOS_POR_SESION,
+		type EstadoEjercicio,
+		type Perfil,
+		type SesionCompletada
+	} from '$lib/motor/schema';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
+	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { etiquetaObjetivo } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Modal from '$lib/components/Modal.svelte';
-	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 
 	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
 	let estados = $state<EstadoEjercicio[] | null>(null);
 	let historial = $state<SesionCompletada[] | null>(null);
-	let ultimaSesion = $state<SesionCompletada | null | undefined>(undefined);
 
 	function volver() {
 		goto(resolve('/config'));
@@ -36,16 +39,14 @@
 	// Ventana de opciones de días y duración: elegir aplica al instante
 	// y cierra; el Atrás del sistema la cierra sin cambiar nada (el
 	// Modal atiende 'volveratras'). El foco vuelve a la fila elegida.
-	const DIAS = [2, 3, 4, 5];
-	const DURACIONES = [20, 30, 45];
 	const ID_TITULO_VENTANA = 'titulo-ventana-disponibilidad';
 
 	let ventana: 'dias' | 'duracion' | null = $state(null);
 	let diasElegidos = $state<string | null>(null);
 	let duracionElegida = $state<string | null>(null);
 	let errorDisponibilidad = $state<string | null>(null);
-	let filaDias = $state<HTMLButtonElement>();
-	let filaDuracion = $state<HTMLButtonElement>();
+	let filaDias = $state<HTMLElement>();
+	let filaDuracion = $state<HTMLElement>();
 
 	function abrirDisponibilidad(cual: 'dias' | 'duracion') {
 		if (perfil === null || perfil === undefined) return;
@@ -109,44 +110,33 @@
 	});
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerEstadosTodos()).subscribe({
-			next: (v) => { estados = v; },
-			error: () => { estados = []; },
-		});
-		return () => sub.unsubscribe();
+		return suscribirEstados(
+			(v) => { estados = v; },
+			() => { estados = []; },
+		);
 	});
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerHistorial()).subscribe({
-			next: (v) => { historial = v; },
-			error: () => { historial = []; },
-		});
-		return () => sub.unsubscribe();
-	});
-
-	$effect(() => {
-		const sub = liveQuery(() => obtenerUltimaSesion()).subscribe({
-			next: (v) => { ultimaSesion = v ?? null; },
-			error: () => { ultimaSesion = null; },
-		});
-		return () => sub.unsubscribe();
+		return suscribirHistorial(
+			(v) => { historial = v; },
+			() => { historial = []; },
+		);
 	});
 
 	const descripcionesDuracion = $derived.by(() => {
 		if (perfil === null || perfil === undefined) return {} as Record<number, string>;
-		if (estados === null || historial === null || ultimaSesion === undefined) {
+		if (estados === null || historial === null) {
 			return {} as Record<number, string>;
 		}
 		const catalogo = [...obtenerCatalogo()];
 		const descripciones: Record<number, string> = {};
-		for (const minutos of DURACIONES) {
+		for (const minutos of MINUTOS_POR_SESION) {
 			const vista = obtenerVistaPrevia(
 				{ ...perfil, duracion_sesion_min: minutos },
 				estados,
-				historial,
-				ultimaSesion,
+				historial[0] ?? null,
 				catalogo,
-				Date.now(),
+				segundosParaEstimar(),
 			);
 			descripciones[minutos] = M.configuracion.disponibilidad.descripcionDuracion(
 				redondearMinutos(vista.duracionEstimadaSeg),
@@ -192,72 +182,42 @@
 	</Cabecera>
 
 	<div class="mt-4 grupo-filas">
-		<button
-			type="button"
+		<FilaEnlace
+			titulo={M.configuracion.indice.plan.objetivo}
+			etiqueta={M.configuracion.indice.plan.objetivoFila(etiquetaObjetivo(perfil.objetivo))}
+			valor={etiquetaObjetivo(perfil.objetivo)}
 			onclick={() => goto(resolve('/config/objetivo'))}
-			aria-label={M.configuracion.indice.plan.objetivoFila(etiquetaObjetivo(perfil.objetivo))}
-			class="fila-configuracion"
-		>
-			<span>{M.configuracion.indice.plan.objetivo}</span>
-			<span class="flex items-center gap-2 min-w-0">
-				<span class="min-w-0 text-text-secondary">{etiquetaObjetivo(perfil.objetivo)}</span>
-				<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-			</span>
-		</button>
-		<button
-			type="button"
-			bind:this={filaDias}
+		/>
+		<FilaEnlace
+			titulo={M.configuracion.indice.plan.diasPorSemana}
+			etiqueta={M.configuracion.indice.plan.diasFila(perfil.dias_semana)}
+			valor={String(perfil.dias_semana)}
+			numerico
+			bind:elemento={filaDias}
 			onclick={() => abrirDisponibilidad('dias')}
-			aria-label={M.configuracion.indice.plan.diasFila(perfil.dias_semana)}
-			class="fila-configuracion"
-		>
-			<span>{M.configuracion.indice.plan.diasPorSemana}</span>
-			<span class="flex items-center gap-2 min-w-0">
-				<span class="min-w-0 text-text-secondary tabular-nums">{perfil.dias_semana}</span>
-				<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-			</span>
-		</button>
-		<button
-			type="button"
-			bind:this={filaDuracion}
+		/>
+		<FilaEnlace
+			titulo={M.configuracion.indice.plan.duracion}
+			etiqueta={M.configuracion.indice.plan.duracionFila(perfil.duracion_sesion_min)}
+			valor={M.configuracion.indice.plan.duracionCorta(perfil.duracion_sesion_min)}
+			numerico
+			bind:elemento={filaDuracion}
 			onclick={() => abrirDisponibilidad('duracion')}
-			aria-label={M.configuracion.indice.plan.duracionFila(perfil.duracion_sesion_min)}
-			class="fila-configuracion"
-		>
-			<span>{M.configuracion.indice.plan.duracion}</span>
-			<span class="flex items-center gap-2 min-w-0">
-				<span class="min-w-0 text-text-secondary tabular-nums">{M.configuracion.indice.plan.duracionCorta(perfil.duracion_sesion_min)}</span>
-				<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-			</span>
-		</button>
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			titulo={M.configuracion.indice.plan.tusDatos}
 			onclick={() => goto(resolve('/config/datos'))}
-			class="fila-configuracion"
-		>
-			<span class="flex-1">{M.configuracion.indice.plan.tusDatos}</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary" />
-		</button>
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			titulo={M.configuracion.indice.plan.equipo}
+			etiqueta={M.perfil.resumen.equipo(perfil.tiene_anclaje)}
+			valor={M.configuracion.indice.plan.equipoValor(perfil.tiene_anclaje)}
 			onclick={() => goto(resolve('/config/equipamiento'))}
-			aria-label={M.perfil.resumen.equipo(perfil.tiene_anclaje)}
-			class="fila-configuracion"
-		>
-			<span>{M.configuracion.indice.plan.equipo}</span>
-			<span class="flex items-center gap-2 min-w-0">
-				<span class="text-text-secondary text-right">{M.configuracion.indice.plan.equipoValor(perfil.tiene_anclaje)}</span>
-				<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
-			</span>
-		</button>
-		<button
-			type="button"
+		/>
+		<FilaEnlace
+			titulo={M.configuracion.indice.tuEvaluacion.volverAHacerEvaluacion}
 			onclick={() => goto(resolve('/config/rehacer'))}
-			class="fila-configuracion"
-		>
-			<span class="flex-1">{M.configuracion.indice.tuEvaluacion.volverAHacerEvaluacion}</span>
-			<ChevronDerecha tamano="1.25em" clase="text-text-secondary" />
-		</button>
+		/>
 	</div>
 
 	<Modal
@@ -271,7 +231,7 @@
 				primero
 				etiquetadoPor={ID_TITULO_VENTANA}
 				nombre="dias-config"
-				opciones={DIAS.map((d) => ({ valor: String(d), etiqueta: M.configuracion.disponibilidad.opcionDias(d) }))}
+				opciones={DIAS_POR_SEMANA.map((d) => ({ valor: String(d), etiqueta: M.configuracion.disponibilidad.opcionDias(d) }))}
 				bind:valor={diasElegidos}
 				id="grupo-dias-config"
 			/>
@@ -280,7 +240,7 @@
 				primero
 				etiquetadoPor={ID_TITULO_VENTANA}
 				nombre="duracion-config"
-				opciones={DURACIONES.map(opcionDeDuracion)}
+				opciones={MINUTOS_POR_SESION.map(opcionDeDuracion)}
 				bind:valor={duracionElegida}
 				id="grupo-duracion-config"
 			/>

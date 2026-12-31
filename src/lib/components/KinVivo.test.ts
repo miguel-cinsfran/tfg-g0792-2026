@@ -8,9 +8,9 @@ import { guardarAnimaciones } from '$lib/aspecto/movimiento';
 import { M } from '$lib/mensajes/ui';
 import type { Gesto } from '$lib/kin/gestos';
 import {
-	CALI_DE_PIE_ID, CALI_PIE_MUSCULOS_ID, CALI_PIE_SALUDAR_ID, CALI_REPOSO_ID,
-	GESTOS_PIE, GESTOS_SENTADO, POSICIONES_CALI,
-} from '$lib/figuras/poses-cali';
+	KIN_DE_PIE_ID, KIN_PIE_MUSCULOS_ID, KIN_PIE_SALUDAR_ID, KIN_REPOSO_ID,
+	GESTOS_PIE, GESTOS_SENTADO, POSICIONES_KIN,
+} from '$lib/figuras/poses-kin';
 
 vi.mock('$lib/a11y/live-region', () => ({ anunciarPolite: vi.fn() }));
 
@@ -86,10 +86,10 @@ afterEach(() => {
 describe('Kin mientras espera de pie', () => {
 	it('el primer gesto llega a los 8000 ms y no antes', async () => {
 		montar({ azar: () => 0 });
-		expect(figura()).toBe(CALI_DE_PIE_ID);
+		expect(figura()).toBe(KIN_DE_PIE_ID);
 		await vi.advanceTimersByTimeAsync(7999);
 		flushSync();
-		expect(figura()).toBe(CALI_DE_PIE_ID);
+		expect(figura()).toBe(KIN_DE_PIE_ID);
 		await vi.advanceTimersByTimeAsync(1);
 		flushSync();
 		expect(GESTOS_PIE).toContain(figura());
@@ -99,7 +99,7 @@ describe('Kin mientras espera de pie', () => {
 		montar({ azar: () => 1 });
 		await vi.advanceTimersByTimeAsync(14999);
 		flushSync();
-		expect(figura()).toBe(CALI_DE_PIE_ID);
+		expect(figura()).toBe(KIN_DE_PIE_ID);
 		await vi.advanceTimersByTimeAsync(1);
 		flushSync();
 		expect(GESTOS_PIE).toContain(figura());
@@ -122,16 +122,16 @@ describe('Kin saluda al entrar', () => {
 		const boton = document.createElement('button');
 		document.body.appendChild(boton);
 		boton.focus();
-		montar({ gestoInicial: CALI_PIE_SALUDAR_ID, azar: () => 0 });
-		expect(figura()).toBe(CALI_PIE_SALUDAR_ID);
+		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, azar: () => 0 });
+		expect(figura()).toBe(KIN_PIE_SALUDAR_ID);
 
-		const duracion = 1400 * (POSICIONES_CALI[CALI_PIE_SALUDAR_ID]!.gesto ?? 1);
+		const duracion = 1400 * (POSICIONES_KIN[KIN_PIE_SALUDAR_ID]!.gesto ?? 1);
 		await vi.advanceTimersByTimeAsync(duracion - 1);
 		flushSync();
-		expect(figura()).toBe(CALI_PIE_SALUDAR_ID);
+		expect(figura()).toBe(KIN_PIE_SALUDAR_ID);
 		await vi.advanceTimersByTimeAsync(1);
 		flushSync();
-		expect(figura()).toBe(CALI_DE_PIE_ID);
+		expect(figura()).toBe(KIN_DE_PIE_ID);
 		await vi.advanceTimersByTimeAsync(8000);
 		flushSync();
 		expect(GESTOS_PIE).toContain(figura());
@@ -142,11 +142,11 @@ describe('Kin saluda al entrar', () => {
 	it('sin movimiento no saluda ni agenda gestos', async () => {
 		guardarAnimaciones('desactivadas');
 		const agendar = vi.fn((fn: () => void, ms: number) => setTimeout(fn, ms));
-		montar({ gestoInicial: CALI_PIE_SALUDAR_ID, agendar });
-		expect(figura()).toBe(CALI_DE_PIE_ID);
+		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, agendar });
+		expect(figura()).toBe(KIN_DE_PIE_ID);
 		await vi.advanceTimersByTimeAsync(20000);
 		flushSync();
-		expect(figura()).toBe(CALI_DE_PIE_ID);
+		expect(figura()).toBe(KIN_DE_PIE_ID);
 		expect(agendar).not.toHaveBeenCalled();
 	});
 });
@@ -158,7 +158,7 @@ describe('Kin sin movimiento', () => {
 		montar({ agendar });
 		await vi.advanceTimersByTimeAsync(20000);
 		flushSync();
-		expect(figura()).toBe(CALI_DE_PIE_ID);
+		expect(figura()).toBe(KIN_DE_PIE_ID);
 		expect(agendar).not.toHaveBeenCalled();
 	});
 
@@ -173,7 +173,7 @@ describe('Kin sin movimiento', () => {
 		montar({ agendar });
 		await vi.advanceTimersByTimeAsync(20000);
 		flushSync();
-		expect(figura()).toBe(CALI_DE_PIE_ID);
+		expect(figura()).toBe(KIN_DE_PIE_ID);
 		expect(agendar).not.toHaveBeenCalled();
 	});
 
@@ -184,7 +184,7 @@ describe('Kin sin movimiento', () => {
 		flushSync();
 		await vi.advanceTimersByTimeAsync(20000);
 		flushSync();
-		expect(figura()).toBe(CALI_DE_PIE_ID);
+		expect(figura()).toBe(KIN_DE_PIE_ID);
 		visible(true);
 		document.dispatchEvent(new Event('visibilitychange'));
 		flushSync();
@@ -205,7 +205,7 @@ describe('Kin sin movimiento', () => {
 describe('Kin mientras espera sentado', () => {
 	it('elige entre los gestos sentados', async () => {
 		montar({ postura: 'sentado', azar: () => 0 });
-		expect(figura()).toBe(CALI_REPOSO_ID);
+		expect(figura()).toBe(KIN_REPOSO_ID);
 		await vi.advanceTimersByTimeAsync(8000);
 		flushSync();
 		expect(GESTOS_SENTADO).toContain(figura());
@@ -214,10 +214,10 @@ describe('Kin mientras espera sentado', () => {
 
 describe('Kin se anuncia como parada del lector', () => {
 	it('el nombre cambia con el gesto y vuelve a Kin de pie', async () => {
-		montar({ gestoInicial: CALI_PIE_SALUDAR_ID, azar: () => 0 });
+		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, azar: () => 0 });
 		expect(nombre()).toBe(M.kin.saluda);
 
-		const duracion = 1400 * (POSICIONES_CALI[CALI_PIE_SALUDAR_ID]!.gesto ?? 1);
+		const duracion = 1400 * (POSICIONES_KIN[KIN_PIE_SALUDAR_ID]!.gesto ?? 1);
 		await vi.advanceTimersByTimeAsync(duracion);
 		flushSync();
 		expect(nombre()).toBe(M.kin.dePie);
@@ -233,12 +233,12 @@ describe('Kin se anuncia como parada del lector', () => {
 		unmount(instancia!);
 		instancia = undefined;
 
-		montar({ gestoInicial: CALI_PIE_SALUDAR_ID, azar: () => 0 });
+		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, azar: () => 0 });
 		expect(nombre()).toBe(M.kin.saluda);
 	});
 
 	it('el gesto de los músculos también se nombra al hacerlo', () => {
-		montar({ gestoInicial: CALI_PIE_MUSCULOS_ID });
+		montar({ gestoInicial: KIN_PIE_MUSCULOS_ID });
 		expect(nombre()).toBe(M.kin.musculos);
 	});
 });
@@ -323,10 +323,10 @@ describe('Kin mantiene su encuadre', () => {
 describe('Kin avisa cuándo empieza y termina un gesto', () => {
 	it('avisa el tipo al entrar y null al volver a la espera', async () => {
 		const alGesto = vi.fn<(gesto: Gesto | null) => void>();
-		montar({ gestoInicial: CALI_PIE_SALUDAR_ID, azar: () => 0, alGesto });
+		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, azar: () => 0, alGesto });
 		expect(alGesto).toHaveBeenLastCalledWith('saludar');
 
-		const duracion = 1400 * (POSICIONES_CALI[CALI_PIE_SALUDAR_ID]!.gesto ?? 1);
+		const duracion = 1400 * (POSICIONES_KIN[KIN_PIE_SALUDAR_ID]!.gesto ?? 1);
 		await vi.advanceTimersByTimeAsync(duracion);
 		flushSync();
 		expect(alGesto).toHaveBeenLastCalledWith(null);

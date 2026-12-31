@@ -41,7 +41,6 @@ vi.mock('$lib/db/estado', () => ({
 }));
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: () => Promise.resolve([]),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 	cerrarSesion: () => Promise.resolve(),
 }));
 vi.mock('$lib/db/sesion-en-curso', () => ({

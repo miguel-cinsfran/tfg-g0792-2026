@@ -11,13 +11,7 @@
 	import {
 		armarParcheDatos,
 		inputsDesdePerfil,
-		validarNombre,
-		validarEdad,
-		validarPeso,
-		validarAlturaCm,
-		MENSAJE_NOMBRE_VACIO,
-		MENSAJE_EDAD_INVALIDA,
-		MENSAJE_PESO_INVALIDO
+		validarDatosPersonales
 	} from '$lib/onboarding/validacion-datos';
 	import type { Perfil } from '$lib/motor/schema';
 	import { M } from '$lib/mensajes/ui';
@@ -60,7 +54,7 @@
 		nombreEdit = inputs.nombre;
 		edadEdit = inputs.edad;
 		pesoEdit = inputs.peso;
-		alturaEdit = perfil.altura_cm != null ? String(perfil.altura_cm) : '';
+		alturaEdit = inputs.altura;
 		prellenado = true;
 	});
 
@@ -70,26 +64,29 @@
 
 	async function guardar() {
 		if (guardando) return;
-		const nombreOk = validarNombre(nombreEdit);
-		const edadOk = validarEdad(edadEdit);
-		const pesoOk = validarPeso(pesoEdit);
-		const alturaOk = validarAlturaCm(alturaEdit);
-		errorNombreEdit = nombreOk ? null : MENSAJE_NOMBRE_VACIO;
-		errorEdadEdit = edadOk ? null : MENSAJE_EDAD_INVALIDA;
-		errorPesoEdit = pesoOk ? null : MENSAJE_PESO_INVALIDO;
-		errorAlturaEdit = alturaOk ? null : M.onboarding.datos.errorAlturaCm;
+		const { errores, primerError } = validarDatosPersonales(
+			nombreEdit,
+			edadEdit,
+			pesoEdit,
+			alturaEdit
+		);
+		errorNombreEdit = errores.nombre;
+		errorEdadEdit = errores.edad;
+		errorPesoEdit = errores.peso;
+		errorAlturaEdit = errores.altura;
 
-		if (!nombreOk || !edadOk || !pesoOk || !alturaOk) {
+		if (primerError !== null) {
 			// Foco al primer campo con error; el botón siempre es pulsable
 			// (un disabled no recibe foco y TalkBack lo salta).
 			anunciarAssertive(M.configuracion.datos.avisoValidacion);
-			const id = !nombreOk
-				? 'datos-nombre'
-				: !edadOk
-					? 'datos-edad'
-					: !pesoOk
-						? 'datos-peso'
-						: 'datos-altura';
+			const id =
+				primerError === 'nombre'
+					? 'datos-nombre'
+					: primerError === 'edad'
+						? 'datos-edad'
+						: primerError === 'peso'
+							? 'datos-peso'
+							: 'datos-altura';
 			document.getElementById(id)?.focus();
 			return;
 		}

@@ -186,9 +186,6 @@ export interface EjercicioPlanificado {
   // orden del plan. Ausente en planes guardados antes: se ejecuta como
   // un bloque por ejercicio.
   bloque?: number;
-  // Grupo de evaluación del patrón, puesto al formar los bloques. Permite
-  // decidir el descanso al cambiar de bloque sin consultar el catálogo.
-  grupo?: string;
   // Duración del descanso corto entre los ejercicios de un bloque. Ausente
   // en planes guardados antes: se usa el valor por defecto del objetivo.
   transicion_segundos?: number;

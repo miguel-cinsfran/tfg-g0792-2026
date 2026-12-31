@@ -1,6 +1,8 @@
 // Validación de datos personales del onboarding F-01.2. Funciones puras,
 // sin I/O ni DOM.
 
+import { M } from '$lib/mensajes/ui';
+
 /** Valida que el texto sea solo digitos 0-9. */
 export function entero(texto: string): number | null {
 	const limpio = texto.trim();
@@ -59,33 +61,6 @@ export function validarPeso(v: string): boolean {
 	return n !== null && n >= 20 && n <= 300;
 }
 
-// La altura se escribe en metros ("1,60"), pero se acepta también en
-// centímetros enteros ("160") para no castigar la costumbre. Los dos
-// rangos no se solapan (1-2.3 vs 100-230), así que no hay ambigüedad.
-// Devuelve centímetros enteros, o null si no es válida.
-export function alturaACm(texto: string): number | null {
-	const limpio = texto.trim();
-	if (!/^[0-9]+([.,][0-9]{1,2})?$/.test(limpio)) return null;
-	const n = Number(limpio.replace(',', '.'));
-	if (Number.isInteger(n) && n >= 100 && n <= 230) return n;
-	if (n >= 1 && n <= 2.3) return Math.round(n * 100);
-	return null;
-}
-
-/** Formatea centímetros como metros con coma: 175 -> "1,75". */
-export function metrosDesdeCm(cm: number): string {
-	return (cm / 100).toFixed(2).replace('.', ',');
-}
-
-/**
- * Valida que la altura sea vacía (opcional) o convertible a un valor
- * entre 100 y 230 cm (en metros o en centímetros).
- */
-export function validarAltura(v: string): boolean {
-	if (v.trim() === '') return true;
-	return alturaACm(v) !== null;
-}
-
 // La altura del alta se escribe en centímetros enteros ("175").
 // Solo digitos, sin coma ni punto: 100 a 230.
 export function alturaCmDesdeTexto(texto: string): number | null {
@@ -113,10 +88,8 @@ export function normalizarNombre(v: string): string {
 		.join(' ');
 }
 
-// Lógica de la sub-pantalla "Cambiar mis datos" de Configuración.
-// Módulo puro: reusa las validaciones de arriba; el componente llama a
-// `validarDatosEditados` para errores y foco, y a `armarParcheDatos` para
-// construir el objeto que va a `actualizarPerfil`.
+// Validación compartida por el alta y la sub-pantalla "Cambiar mis datos":
+// devuelve el mensaje de cada campo y el primero que hay que enfocar.
 
 export interface ErroresDatos {
 	nombre: string | null;
@@ -132,54 +105,32 @@ export const MENSAJE_NOMBRE_VACIO = 'Ingresa tu nombre.';
 export const MENSAJE_EDAD_INVALIDA = 'Ingresa tu edad en años, entre 14 y 100.';
 export const MENSAJE_PESO_INVALIDO =
 	'Ingresa tu peso en kilos, entre 20 y 300, o déjalo vacío. Puedes usar un decimal para los gramos (por ejemplo 66,8).';
-export const MENSAJE_ALTURA_INVALIDA =
-	'Ingresa tu altura en metros (por ejemplo 1,60), o déjala vacía.';
 
-export const ERRORES_VACIOS: ErroresDatos = {
-	nombre: null,
-	edad: null,
-	peso: null,
-	altura: null
-};
-
-export interface ResultadoValidacionDatos {
-	valido: boolean;
-	errores: ErroresDatos;
-	// Foco al primer campo con error (mismo orden que el onboarding).
-	primerError: 'nombre' | 'edad' | 'peso' | 'altura' | null;
-}
-
-export function validarDatosEditados(
+export function validarDatosPersonales(
 	nombre: string,
 	edad: string,
 	peso: string,
 	altura: string
-): ResultadoValidacionDatos {
-	const nombreValido = validarNombre(nombre);
-	const edadValida = validarEdad(edad);
-	const pesoValido = validarPeso(peso);
-	const alturaValida = validarAltura(altura);
-
+): { errores: ErroresDatos; primerError: 'nombre' | 'edad' | 'peso' | 'altura' | null } {
 	const errores: ErroresDatos = {
-		nombre: nombreValido ? null : MENSAJE_NOMBRE_VACIO,
-		edad: edadValida ? null : MENSAJE_EDAD_INVALIDA,
-		peso: pesoValido ? null : MENSAJE_PESO_INVALIDO,
-		altura: alturaValida ? null : MENSAJE_ALTURA_INVALIDA
+		nombre: validarNombre(nombre) ? null : MENSAJE_NOMBRE_VACIO,
+		edad: validarEdad(edad) ? null : MENSAJE_EDAD_INVALIDA,
+		peso: validarPeso(peso) ? null : MENSAJE_PESO_INVALIDO,
+		altura: validarAlturaCm(altura) ? null : M.onboarding.datos.errorAlturaCm
 	};
 
-	if (nombreValido && edadValida && pesoValido && alturaValida) {
-		return { valido: true, errores: ERRORES_VACIOS, primerError: null };
-	}
+	const primerError =
+		errores.nombre !== null
+			? 'nombre'
+			: errores.edad !== null
+				? 'edad'
+				: errores.peso !== null
+					? 'peso'
+					: errores.altura !== null
+						? 'altura'
+						: null;
 
-	const primerError: 'nombre' | 'edad' | 'peso' | 'altura' = !nombreValido
-		? 'nombre'
-		: !edadValida
-			? 'edad'
-			: !pesoValido
-				? 'peso'
-				: 'altura';
-
-	return { valido: false, errores, primerError };
+	return { errores, primerError };
 }
 
 export interface ParcheDatos {
@@ -202,7 +153,7 @@ export function armarParcheDatos(
 		nombre: normalizarNombre(nombre),
 		anio_nacimiento: anioDesdeEdad(edadNum, anioActual),
 		peso_kg: peso.trim() === '' ? undefined : (decimalUnaCifra(peso) as number),
-		altura_cm: altura.trim() === '' ? undefined : (alturaACm(altura) as number)
+		altura_cm: altura.trim() === '' ? undefined : (alturaCmDesdeTexto(altura) as number)
 	};
 }
 
@@ -224,7 +175,6 @@ export function inputsDesdePerfil(
 		nombre: perfil.nombre,
 		edad: edadDesdeAnio(perfil.anio_nacimiento, anioActual).toString(),
 		peso: pesoStr,
-		// Se edita en metros, como se escribe.
-		altura: perfil.altura_cm != null ? metrosDesdeCm(perfil.altura_cm) : ''
+		altura: perfil.altura_cm != null ? String(perfil.altura_cm) : ''
 	};
 }

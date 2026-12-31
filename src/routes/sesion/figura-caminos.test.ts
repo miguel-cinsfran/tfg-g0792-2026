@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // Banco de página: la pantalla real de la sesión con su cableado y el reloj
-// falso. Cada camino mira si cambia el dibujo de Cali durante la serie y si
+// falso. Cada camino mira si cambia el dibujo de Kin durante la serie y si
 // se queda quieto en pausa y en la cuenta de reanudar.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -82,7 +82,6 @@ vi.mock('$lib/motor/progresion-sugerida', () => ({
 }));
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: (...a: unknown[]) => estadoMock.obtenerHistorial(...a),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 vi.mock('$lib/db/sesion-en-curso', () => ({
 	obtenerSesionEnCurso: (...a: unknown[]) => estadoMock.obtenerSesionEnCurso(...a),
@@ -141,7 +140,7 @@ function sesionCon(ids: string[], series = 2, repeticiones = 3, descanso = 10): 
 	};
 }
 
-describe('los caminos de Cali durante la serie', () => {
+describe('los caminos de Kin durante la serie', () => {
 	let instancia: ReturnType<typeof mount> | undefined;
 
 	function boton(texto: string): HTMLButtonElement | undefined {
@@ -402,7 +401,7 @@ describe('los caminos de Cali durante la serie', () => {
 	});
 
 	it('13. Quitar animaciones, en los caminos 1 y 3', async () => {
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		await montar(sesionCon([ID], 2, 3));
 		await avanzar(11_000);
 		expect(await cambiaAlAvanzar(500), `automático: ${diagnostico()}`).toBe(false);
@@ -415,7 +414,7 @@ describe('los caminos de Cali durante la serie', () => {
 		expect(await cambiaAlAvanzar(500), `manual: ${diagnostico()}`).toBe(false);
 	});
 
-	it('14. Teléfono reduce: con "activadas" Cali cambia y con "sistema" queda quieto', async () => {
+	it('14. Teléfono reduce: con "activadas" Kin cambia y con "sistema" queda quieto', async () => {
 		vi.stubGlobal('matchMedia', (consulta: string) =>
 			respuestaMedia(consulta.includes('prefers-reduced-motion'), consulta)
 		);

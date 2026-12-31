@@ -171,7 +171,7 @@ describe('espacios del descanso', () => {
 		expect(codigo).toContain('<div class="text-center">');
 		expect(codigo).not.toContain('<div class="text-center my-4">');
 		expect(codigo).toContain(
-			'<p class="m-0 mt-2 text-center text-text-secondary">{lineaDespuesTexto}</p>',
+			'<p class="m-0 mt-2 text-center text-text-secondary text-balance">{lineaDespuesTexto}</p>',
 		);
 	});
 });

@@ -10,6 +10,7 @@
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 
 	let heading = $state<HTMLElement>();
 	let guardando = $state(false);
@@ -59,22 +60,15 @@
 		<span class="flex-1">{M.configuracion.indice.tusDatos.exportarTusDatos}</span>
 		<ChevronDerecha tamano="1.25em" clase="text-text-secondary" />
 	</button>
-	<button
-		type="button"
+	<FilaEnlace
+		titulo={M.configuracion.indice.tusDatos.importarDatos}
 		onclick={() => goto(resolve('/config/importar'))}
-		class="fila-configuracion"
-	>
-		<span class="flex-1">{M.configuracion.indice.tusDatos.importarDatos}</span>
-		<ChevronDerecha tamano="1.25em" clase="text-text-secondary" />
-	</button>
-	<button
-		type="button"
+	/>
+	<FilaEnlace
+		titulo={M.configuracion.indice.tusDatos.borrarTodo}
+		peligro
 		onclick={() => goto(resolve('/config/borrar'))}
-		class="fila-configuracion"
-	>
-		<span class="flex-1 text-error">{M.configuracion.indice.tusDatos.borrarTodo}</span>
-		<ChevronDerecha tamano="1.25em" clase="text-error shrink-0" />
-	</button>
+	/>
 </div>
 
 {#if errorEscritura !== null}

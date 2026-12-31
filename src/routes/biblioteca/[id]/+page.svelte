@@ -3,19 +3,14 @@
 	// También viven acá la reactivación de un ejercicio bloqueado por
 	// dolor y la bajada a mano de la variante actual.
 	import { tick } from 'svelte';
-	import { liveQuery } from 'dexie';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Ejercicio, EstadoEjercicio, Perfil } from '$lib/motor/schema';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
-	import {
-		obtenerEstadosBloqueados,
-		marcarResuelto,
-		cambiarVarianteActual,
-		PREFIJO_RAZON_DOLOR,
-	} from '$lib/db/estado';
+	import { marcarResuelto, cambiarVarianteActual, PREFIJO_RAZON_DOLOR } from '$lib/db/estado';
+	import { suscribirBloqueados } from '$lib/db/consultas';
 	import { obtenerPerfil } from '$lib/db/perfil';
 	import { bajarVariante } from '$lib/motor/progresion';
 	import {
@@ -50,11 +45,10 @@
 
 	let estados = $state<EstadoEjercicio[]>([]);
 	$effect(() => {
-		const sub = liveQuery(() => obtenerEstadosBloqueados()).subscribe({
-			next: (lista) => { estados = lista; },
-			error: (e) => { anunciarAssertive(textoDeError(e, 'ERR-DB-READ')); },
-		});
-		return () => sub.unsubscribe();
+		return suscribirBloqueados(
+			(lista) => { estados = lista; },
+			(mensaje) => { anunciarAssertive(mensaje); },
+		);
 	});
 	let bloqueo = $derived(
 		estados.find((e) => e.ejercicio_id === page.params.id && e.bloqueado) ?? null,
@@ -244,7 +238,7 @@
 	<p class="text-text-secondary">{M.biblioteca.lineaNivel(capitalizar(etiquetaPatron(ejercicio.patron)), ejercicio.nivel_requerido)}</p>
 	<DemostracionEjercicio id={ejercicio.id} />
 
-	<p bind:this={parrafoRelacion} tabindex="-1">{textoRelacion()}</p>
+	<p bind:this={parrafoRelacion} tabindex="-1" class="mt-4">{textoRelacion()}</p>
 
 	{#if bloqueo}
 		<Boton variante="secundario" onclick={() => { confirmandoReactivacion = true; }}>{M.biblioteca.botonReactivar}</Boton>
@@ -283,8 +277,8 @@
 					{#if variante.id === ejercicio.id}
 						<div class="w-full min-h-12 flex flex-col items-start px-4 py-3 bg-surface-alt border-2 border-border rounded-lg">
 							<span class="block font-semibold text-text-primary break-words" aria-hidden="true">{variante.nombre}</span>
-							<span class="block text-sm text-text-secondary" aria-hidden="true">{M.biblioteca.esteEjercicio}</span>
-							<span class="sr-only">{M.biblioteca.nombreFila(variante.nombre, M.biblioteca.esteEjercicio)}</span>
+							<span class="block text-sm text-text-secondary" aria-hidden="true">{capitalizar(M.biblioteca.esteEjercicio)}</span>
+							<span class="sr-only">{M.biblioteca.nombreFila(variante.nombre, capitalizar(M.biblioteca.esteEjercicio))}</span>
 						</div>
 					{:else}
 						<button

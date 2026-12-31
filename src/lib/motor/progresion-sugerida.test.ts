@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	evaluarSugerenciasDeCierre,
 	esChequeoDeLaSesion,
+	estadoConRepsObjetivo,
 } from './progresion-sugerida';
 import { esSesionDeChequeo } from './chequeo';
 import type { Ejercicio, EjercicioEjecutado, SesionCompletada } from './schema';
@@ -67,6 +68,21 @@ describe('esChequeoDeLaSesion', () => {
 		expect(esChequeoDeLaSesion([sesionAnterior], actual)).toBe(
 			esSesionDeChequeo([sesionAnterior], MIERCOLES),
 		);
+	});
+});
+
+describe('estadoConRepsObjetivo', () => {
+	it('conserva la fecha del último uso del estado previo', () => {
+		const fecha = diasAntes(7);
+		const previo = estadoBase({
+			ejercicio_id: 'ej-a',
+			series_objetivo: 4,
+			fecha_ultimo_uso: fecha,
+		});
+		const aplicado = estadoConRepsObjetivo(previo, 'ej-a', 3, 12);
+		expect(aplicado.fecha_ultimo_uso).toBe(fecha);
+		expect(aplicado.series_objetivo).toBe(4);
+		expect(aplicado.reps_objetivo).toBe(12);
 	});
 });
 

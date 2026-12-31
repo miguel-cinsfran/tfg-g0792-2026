@@ -11,7 +11,6 @@ import type {
 	Objetivo,
 	Patron,
 	Perfil,
-	SesionCompletada,
 	TipoSesion,
 	Zona,
 } from './schema.js';
@@ -26,13 +25,6 @@ import {
 	desgloseDeCantidad,
 } from './motivos.js';
 
-export {
-	duracionEstimada,
-	recortarAPresupuesto,
-	type Prioridad,
-	type EsPorTiempo,
-	type ItemPlanConPrioridad,
-} from './presupuesto.js';
 import {
 	recortarAPresupuesto,
 	sumarSeriesConExperiencia,
@@ -45,8 +37,6 @@ function esPorTiempoDe(catalogo: Ejercicio[]): EsPorTiempo {
 	const porId = new Map(catalogo.map((e) => [e.id, e]));
 	return (id) => porId.get(id)?.medido_en === 'segundos';
 }
-
-export { limitarAlRango } from './reglas.js';
 
 export function calcularRepsPlanificadas(
 	estado: EstadoEjercicio | undefined,
@@ -214,12 +204,13 @@ function recortarSegunPerfil(
 	perfil: Perfil,
 	catalogo: Ejercicio[],
 	transicionSeg: number,
+	segPorRepeticion: number,
 ): ItemPlanConPrioridad[] {
 	const presupuesto = rules.presupuesto;
 	return recortarAPresupuesto(
 		items,
 		perfil.duracion_sesion_min * 60,
-		presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
+		segPorRepeticion,
 		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
 		presupuesto['RULE-PRESUPUESTO-MIN-SERIES'],
 		esPorTiempoDe(catalogo),
@@ -264,7 +255,12 @@ function planRecortadoPorBloques(
 	perfil: Perfil,
 	catalogo: Ejercicio[],
 	transicionSeg: number,
+	segPorRepeticion: number,
 ): { plan: EjercicioPlanificado[]; quitados: ItemPlanConPrioridad[] } {
+	// La regla es el piso: con velocidad rápida el plan no gana series.
+	const segsParaPlan = Math.max(
+		rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'], segPorRepeticion,
+	);
 	const planCompleto = formarBloques(
 		itemsConPrioridad.map((i) => i.entry), perfil.objetivo, catalogo,
 	);
@@ -272,13 +268,13 @@ function planRecortadoPorBloques(
 		...i,
 		entry: planCompleto[indice],
 	}));
-	const recortado = recortarSegunPerfil(itemsConBloque, perfil, catalogo, transicionSeg);
+	const recortado = recortarSegunPerfil(itemsConBloque, perfil, catalogo, transicionSeg, segsParaPlan);
 	const presupuesto = rules.presupuesto;
 	const sumado = sumarSeriesConExperiencia(
 		recortado,
 		perfil,
 		perfil.duracion_sesion_min * 60,
-		presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
+		segsParaPlan,
 		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
 		esPorTiempoDe(catalogo),
 		transicionSeg,
@@ -295,8 +291,6 @@ function planRecortadoPorBloques(
 	return { plan, quitados };
 }
 
-// El historial ya no decide variantes: cada lugar usa la actual de su
-// cadena. Se conserva el argumento por la interfaz existente.
 // `decisionInicial`, cuando llega, es la regla de división que fijó
 // `tipo_sesion`.
 export function generarSesion(
@@ -304,8 +298,8 @@ export function generarSesion(
 	perfil: Perfil,
 	catalogo: Ejercicio[],
 	estados: EstadoEjercicio[],
-	_sesionesRecientes: SesionCompletada[],
 	decisionInicial?: DecisionSesion,
+	segPorRepeticion = rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
 ): GeneracionResultado {
 	const contexto = armarContextoSeleccion(tipo_sesion, perfil, catalogo, estados);
 
@@ -325,7 +319,7 @@ export function generarSesion(
 	// patrones_sin_pool se computa antes del recorte: la falta de pool
 	// no se resuelve quitando ejercicios.
 	const { plan, quitados } = planRecortadoPorBloques(
-		itemsConPrioridad, perfil, catalogo, contexto.params.transicion_seg,
+		itemsConPrioridad, perfil, catalogo, contexto.params.transicion_seg, segPorRepeticion,
 	);
 
 	return {

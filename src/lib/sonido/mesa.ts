@@ -315,6 +315,9 @@ function ponerCancion(estado: EstadoMesa, opciones: OpcionesCancion): boolean {
 		if (estado.cancion !== null) {
 			relevarParametro(estado.cancion.ganancia.gain, 0, cuando, FUNDIDO_SALIDA);
 			estado.cancion.fuente.stop(cuando + FUNDIDO_SALIDA);
+			if (estado.cancion.archivo !== opciones.archivo) {
+				estado.canciones.delete(estado.cancion.archivo);
+			}
 		}
 		estado.cancion = {
 			fuente, ganancia, archivo: opciones.archivo, cuando, desde, velocidad, duracion

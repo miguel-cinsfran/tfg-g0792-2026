@@ -95,7 +95,6 @@ vi.mock('$lib/motor/progresion-sugerida', () => ({
 
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: (...args: unknown[]) => estadoMock.obtenerHistorialMock(...args),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 
 vi.mock('$lib/db/sesion-en-curso', () => ({
@@ -106,7 +105,7 @@ vi.mock('$lib/db/sesion-en-curso', () => ({
 vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => estadoMock.sesionActual,
 	comenzar: (...args: unknown[]) => estadoMock.comenzarMock(...args),
-	restaurar: () => {},
+	restaurar: (s: SesionEnCurso) => { estadoMock.sesionActual = s; },
 	completarSerie: (...args: unknown[]) => {
 		estadoMock.completarSerieMock(...args);
 		if (estadoMock.sesionActual) {
@@ -493,10 +492,103 @@ describe('piloto en /sesion con reloj simulado', () => {
 		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('largada');
 	});
 
+	it('automático: volver a una sesión en memoria prepara y suena una sola vez', async () => {
+		await montarReps('automatico');
+
+		const primeras = estadoMock.sonarMock.mock.calls.filter(
+			(c) => c[0] === 'inicio-preparacion',
+		);
+		expect(primeras).toHaveLength(1);
+
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		await montarReps('automatico');
+
+		const todas = estadoMock.sonarMock.mock.calls.filter(
+			(c) => c[0] === 'inicio-preparacion',
+		);
+		expect(todas).toHaveLength(2);
+	});
+
+	it('omitir el descanso y salir antes de la serie devuelve a la preparación normal', async () => {
+		await montarReps('automatico', 2);
+
+		await vi.advanceTimersByTimeAsync(15_000);
+		flushSync();
+		await vi.advanceTimersByTimeAsync(30_000);
+		flushSync();
+		expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
+		await vi.advanceTimersByTimeAsync(800);
+		flushSync();
+
+		// Salir en el mismo instante en que se omite: la serie aún no entró.
+		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+
+		const desde = estadoMock.sonarMock.mock.calls.length;
+		await montar();
+		expect(estadoMock.sonarMock.mock.calls.slice(desde).map((c) => c[0]))
+			.toContain('inicio-preparacion');
+	});
+
+	it('manual: volver a una sesión en memoria vibra, suena y avisa una sola vez', async () => {
+		await montarReps('manual');
+		await vi.advanceTimersByTimeAsync(1500);
+		flushSync();
+
+		expect(estadoMock.vibrarMock.mock.calls.filter((c) => c[0] === 'inicio')).toHaveLength(1);
+		expect(estadoMock.sonarMock.mock.calls.filter((c) => c[0] === 'inicio-serie')).toHaveLength(1);
+		const avisos = estadoMock.anunciarPoliteMock.mock.calls.filter((c) =>
+			String(c[0]).includes(M.sesion.avisoReanudada),
+		);
+		expect(avisos).toHaveLength(1);
+	});
+
+	it('manual: retomar desde el respaldo dice el aviso una sola vez', async () => {
+		localStorage.setItem('modo-sesion', 'manual');
+		establecerCatalogo([ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla de prueba' })]);
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue({
+			id: 1,
+			sesion: sesionReps(3),
+			guardada_en: Date.now(),
+		});
+		await montar();
+		await vi.advanceTimersByTimeAsync(1500);
+		flushSync();
+
+		const avisos = estadoMock.anunciarPoliteMock.mock.calls.filter((c) =>
+			String(c[0]).includes(M.sesion.avisoReanudada),
+		);
+		expect(avisos).toHaveLength(1);
+		expect(estadoMock.vibrarMock.mock.calls.filter((c) => c[0] === 'inicio')).toHaveLength(1);
+	});
+
+	it('automático: salir antes del aviso del descanso no lo dice en Inicio', async () => {
+		await montarReps('automatico');
+		await vi.advanceTimersByTimeAsync(16_000);
+		flushSync();
+
+		buscarBoton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		await vi.advanceTimersByTimeAsync(500);
+		flushSync();
+		const dichos = estadoMock.anunciarPoliteMock.mock.calls.length;
+
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		await vi.advanceTimersByTimeAsync(3000);
+		flushSync();
+
+		expect(estadoMock.anunciarPoliteMock.mock.calls.length).toBe(dichos);
+	});
+
 	it('la ayuda del tema sesion dice lo que pasa en cada modo', () => {
-		const texto = TEMAS_AYUDA.sesion.bloques.map((b) => b.texto).join(' ');
+		const texto = TEMAS_AYUDA.sesion.partes
+			.flatMap((parte) => [parte.subtitulo ?? '', ...parte.parrafos])
+			.join(' ');
 		expect(texto).toContain('manual');
 		expect(texto).toContain('automático');
-		expect(texto).toContain('se cambian en Configuración, Sesión.');
+		expect(texto).toContain('están en Configuración, Sesión.');
 	});
 });

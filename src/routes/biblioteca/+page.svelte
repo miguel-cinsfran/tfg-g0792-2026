@@ -2,7 +2,6 @@
 	// Lista de la biblioteca: un botón por ejercicio que navega al
 	// detalle a pantalla completa (/biblioteca/[id]). El detalle se abre
 	// aparte porque intercalado entre los ejercicios confundía al lector.
-	import { liveQuery } from 'dexie';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -11,11 +10,8 @@
 	import { relacionConPersona } from '$lib/motor/variante-actual';
 	import type { RelacionVariante } from '$lib/motor/variante-actual';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
-	import { obtenerEstadosBloqueados } from '$lib/db/estado';
-	import { obtenerPerfil } from '$lib/db/perfil';
+	import { suscribirBloqueados, suscribirPerfil } from '$lib/db/consultas';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
-	import { CODIGO_LECTURA_FALLIDA } from '$lib/errores/mensajes';
-	import { textoDeError } from '$lib/errores/texto';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import {
 		registrarOrigenDetalle,
@@ -53,21 +49,19 @@
 
 	let bloqueos = $state<Map<string, EstadoEjercicio>>(new Map());
 	$effect(() => {
-		const sub = liveQuery(() => obtenerEstadosBloqueados()).subscribe({
-			next: (lista) => { bloqueos = new Map(lista.map((b) => [b.ejercicio_id, b])); },
-			error: (e) => { anunciarAssertive(textoDeError(e, CODIGO_LECTURA_FALLIDA)); },
-		});
-		return () => sub.unsubscribe();
+		return suscribirBloqueados(
+			(lista) => { bloqueos = new Map(lista.map((b) => [b.ejercicio_id, b])); },
+			(mensaje) => { anunciarAssertive(mensaje); },
+		);
 	});
 
 	// null = sin perfil o lectura fallida: sin marcas de fuera del plan.
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	$effect(() => {
-		const sub = liveQuery(() => obtenerPerfil()).subscribe({
-			next: (v) => { perfil = v ?? null; },
-			error: () => { perfil = null; },
-		});
-		return () => sub.unsubscribe();
+		return suscribirPerfil(
+			(v) => { perfil = v; },
+			() => { perfil = null; },
+		);
 	});
 
 	// La relación manda: primero lo que impide entrenar, después la

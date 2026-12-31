@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync } from 'svelte';
 import FiguraEjercicio from './FiguraEjercicio.svelte';
 import CabezaPersonaje from './CabezaPersonaje.svelte';
 import { partituraDeRitmo, type Golpe } from '$lib/sonido/partitura';
 import { FIGURAS } from '$lib/figuras/figuras';
 import { esqueleto } from '$lib/figuras/esqueleto';
-import { POSICIONES_CALI, CALI_FESTEJO_ID } from '$lib/figuras/poses-cali';
+import { POSICIONES_KIN, KIN_FESTEJO_ID } from '$lib/figuras/poses-kin';
 
 const compas = vi.hoisted(() => ({
 	visible: null as { ceroMs: number; golpes: readonly Golpe[] } | null,
@@ -74,7 +75,7 @@ describe('el cuerpo de Kin y los efectos del golpe', () => {
 		const dibujos: Record<string, string> = {};
 		dibujos.frente = dibujo({ id: 'ej-030-pull-v-dead-hang', panel: true });
 		dibujos.perfil = dibujo({ id: 'ej-001-push-h-flexion-pared', panel: true });
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		dibujos.quieto = dibujo({ id: 'ej-001-push-h-flexion-pared', panel: true, animada: true });
 		localStorage.clear();
 
@@ -99,21 +100,68 @@ describe('el cuerpo de Kin y los efectos del golpe', () => {
 
 describe('los lados de Kin al festejar', () => {
 	it('los dos brazos y las dos piernas van con el color pleno, sin lados apagados', () => {
-		const festejo = dibujo({ id: CALI_FESTEJO_ID, panel: true });
+		const festejo = dibujo({ id: KIN_FESTEJO_ID, panel: true });
 		expect(festejo).not.toMatch(/lejano|short-lejos|ropa-lejos/);
 	});
 
 	it('solo la pose de festejo lleva lados iguales: las figuras de frente del catálogo quedan como estaban', () => {
-		expect(POSICIONES_CALI[CALI_FESTEJO_ID]!.ladosIguales).toBe(true);
+		expect(POSICIONES_KIN[KIN_FESTEJO_ID]!.ladosIguales).toBe(true);
 		for (const figura of Object.values(FIGURAS)) expect(figura.ladosIguales).toBeUndefined();
 		expect(dibujo({ id: 'ej-030-pull-v-dead-hang', panel: true })).toMatch(/lejano|ropa-lejos/);
 	});
 });
 
+describe('la identidad de las piezas al cambiar de postura', () => {
+	let instancia: ReturnType<typeof mount> | undefined;
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		document.body.innerHTML = '';
+		compas.visible = null;
+		localStorage.clear();
+		vi.useRealTimers();
+	});
+
+	for (const [lado, id] of [
+		['de costado', 'ej-001-push-h-flexion-pared'],
+		['de frente', 'ej-030-pull-v-dead-hang'],
+	] as const) {
+		it(`${lado}: son los mismos elementos y solo cambia su forma`, async () => {
+			vi.useFakeTimers();
+			instancia = mount(FiguraEjercicio, {
+				target: document.body,
+				props: { id, panel: true, ritmo: 'libre', segPorRep: 2 },
+			});
+			flushSync();
+			const antes = Array.from(document.querySelectorAll<SVGPathElement>('svg path.pieza'));
+			const formas = antes.map((pieza) => pieza.getAttribute('d'));
+			expect(antes.length).toBeGreaterThan(10);
+
+			await vi.advanceTimersByTimeAsync(800);
+			flushSync();
+			const despues = Array.from(document.querySelectorAll<SVGPathElement>('svg path.pieza'));
+
+			expect(despues).toEqual(antes);
+			expect(despues.map((pieza) => pieza.getAttribute('d'))).not.toEqual(formas);
+		});
+	}
+});
+
+describe('la mezcla compartida de la cabeza y el cuerpo', () => {
+	it('los dos componentes toman la mezcla de esqueleto sin copiarla', () => {
+		for (const nombre of ['CabezaPersonaje', 'CuerpoPersonaje']) {
+			const fuente = readFileSync(`src/lib/components/${nombre}.svelte`, 'utf-8');
+			expect(fuente, nombre).toContain("mezcla } from '$lib/figuras/esqueleto'");
+			expect(fuente, nombre).not.toContain('function mezcla(');
+		}
+	});
+});
+
 describe('la sonrisa de Kin al celebrar', () => {
 	it('es la única boca y sale solo en la pose de festejo', () => {
-		const festejo = POSICIONES_CALI[CALI_FESTEJO_ID]!;
-		for (const figura of [...Object.values(FIGURAS), ...Object.values(POSICIONES_CALI)]) {
+		const festejo = POSICIONES_KIN[KIN_FESTEJO_ID]!;
+		for (const figura of [...Object.values(FIGURAS), ...Object.values(POSICIONES_KIN)]) {
 			if (figura !== festejo) expect(figura.animo).toBeUndefined();
 		}
 		expect(festejo.animo).toBe('contento');
@@ -124,7 +172,7 @@ describe('la sonrisa de Kin al celebrar', () => {
 	it('de frente y en los niveles mediano y grande, dibuja la curva con el fondo de la figura', () => {
 		for (const nivel of ['mediano', 'grande'] as const) {
 			document.body.innerHTML = '';
-			const figura = POSICIONES_CALI[CALI_FESTEJO_ID]!;
+			const figura = POSICIONES_KIN[KIN_FESTEJO_ID]!;
 			const instancia = mount(CabezaPersonaje, {
 				target: document.body,
 				props: { z: esqueleto(figura, 1), f: figura, movimiento: false, nivel },

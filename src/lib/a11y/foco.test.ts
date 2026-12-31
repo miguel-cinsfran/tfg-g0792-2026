@@ -2,7 +2,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
 	enfocarPrincipal,
-	obtenerSupresionAnuncioDeRuta,
 	consumirSupresionAnuncioDeRuta,
 	resetearSupresionAnuncioDeRuta,
 	reaplicarFocoPendiente,
@@ -33,26 +32,26 @@ describe('suprimirProximoAnuncioDeRuta', () => {
 	});
 
 	it('se inicializa en false', () => {
-		expect(obtenerSupresionAnuncioDeRuta()).toBe(false);
+		expect(consumirSupresionAnuncioDeRuta()).toBe(false);
 	});
 
 	it('se activa al enfocar un h1 valido', () => {
 		const element = document.createElement('h1');
 		enfocarPrincipal(element);
 
-		expect(obtenerSupresionAnuncioDeRuta()).toBe(true);
+		expect(consumirSupresionAnuncioDeRuta()).toBe(true);
 	});
 
 	it('no se activa con ref null', () => {
 		enfocarPrincipal(null);
 
-		expect(obtenerSupresionAnuncioDeRuta()).toBe(false);
+		expect(consumirSupresionAnuncioDeRuta()).toBe(false);
 	});
 
 	it('no se activa con ref undefined', () => {
 		enfocarPrincipal(undefined);
 
-		expect(obtenerSupresionAnuncioDeRuta()).toBe(false);
+		expect(consumirSupresionAnuncioDeRuta()).toBe(false);
 	});
 });
 

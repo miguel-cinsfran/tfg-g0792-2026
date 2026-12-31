@@ -9,7 +9,7 @@ import { M } from '$lib/mensajes/ui';
 import { esqueleto } from '$lib/figuras/esqueleto';
 import { personaje } from '$lib/figuras/personaje';
 import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
-import { CALI_FESTEJO_ID, POSICIONES_CALI, CUADRO_FESTEJO } from '$lib/figuras/poses-cali';
+import { KIN_FESTEJO_ID, POSICIONES_KIN, CUADRO_FESTEJO } from '$lib/figuras/poses-kin';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';
@@ -125,18 +125,28 @@ describe('la celebración al cerrar la sesión', () => {
 		instancia = montar([['hecha', 'hecha']]);
 		flushSync();
 		expect(document.querySelector('[data-celebracion="kin"]')).not.toBeNull();
+		expect(document.querySelector('h1')?.textContent?.trim()).toBe(M.sesion.anuncioSesionCompletada);
 	});
 
 	it('no sale si la sesión se interrumpió por dolor', () => {
 		instancia = montar([['hecha', 'hecha']], completada(true));
 		flushSync();
 		expect(document.querySelector('[data-celebracion="kin"]')).toBeNull();
+		expect(document.querySelector('h1')?.textContent?.trim()).toBe(M.sesion.anuncioSesionCancelada);
 	});
 
 	it('no sale si falta la última serie', () => {
 		instancia = montar([['hecha', 'falta']]);
 		flushSync();
 		expect(document.querySelector('[data-celebracion="kin"]')).toBeNull();
+	});
+
+	it('con series sin hacer el título dice Sesión terminada y recibe el foco', () => {
+		instancia = montar([['hecha', 'falta']]);
+		flushSync();
+		const titulo = document.querySelector('h1');
+		expect(titulo?.textContent?.trim()).toBe(M.sesion.anuncioSesionTerminada);
+		expect(document.activeElement).toBe(titulo);
 	});
 
 	it('con la capa puesta, el foco sigue en el título y el resumen ya está', () => {
@@ -216,7 +226,7 @@ describe('la celebración al cerrar la sesión', () => {
 	});
 
 	it('el cuadro del cierre contiene la cabeza entera, las manos y las zapatillas', () => {
-		const figura = POSICIONES_CALI[CALI_FESTEJO_ID]!;
+		const figura = POSICIONES_KIN[KIN_FESTEJO_ID]!;
 		const z = esqueleto(figura, 1);
 		const centro = personaje(z, figura).centro;
 		const radio = ESTILO_PERSONAJE.radioCabeza;

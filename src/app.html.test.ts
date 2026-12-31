@@ -12,7 +12,7 @@ import {
 	leerAspecto,
 	resolverTemaAspecto
 } from '$lib/aspecto/aspecto';
-import { leerAnimaciones, resolverMovimiento } from '$lib/aspecto/movimiento';
+import { resolverMovimiento, type PreferenciaAnimaciones } from '$lib/aspecto/movimiento';
 
 const html = readFileSync('src/app.html', 'utf-8');
 
@@ -115,7 +115,7 @@ describe('color de theme-color del script previo al dibujo', () => {
 
 // El atributo decide el CSS desde el primer cuadro: el script no puede
 // importar el módulo, así que se comprueba que coincide con resolverMovimiento
-// para las tres opciones y para la clave vieja.
+// para las tres opciones. La clave vieja se ignora en los dos sitios.
 describe('movimiento del script previo al dibujo de app.html', () => {
 	const matchMediaOriginal = window.matchMedia;
 
@@ -135,9 +135,13 @@ describe('movimiento del script previo al dibujo de app.html', () => {
 		return document.documentElement.getAttribute('data-movimiento') ?? '';
 	}
 
-	function estadoMovimiento(preferencia: string | null, reduce: boolean, vieja: boolean): string {
+	function estadoMovimiento(
+		preferencia: PreferenciaAnimaciones | null,
+		reduce: boolean,
+		vieja: boolean
+	): string {
 		const puesto = estadoDelGuion(preferencia, reduce, vieja);
-		const esperado = resolverMovimiento(leerAnimaciones(), reduce) ? 'activo' : 'quieto';
+		const esperado = resolverMovimiento(preferencia ?? 'activadas', reduce) ? 'activo' : 'quieto';
 		return `${puesto}|${esperado}`;
 	}
 
@@ -162,7 +166,7 @@ describe('movimiento del script previo al dibujo de app.html', () => {
 		[null, true, true],
 		['sistema', false, true]
 	] as const) {
-		it(`pone ${resolverMovimiento(preferencia ?? (vieja ? 'desactivadas' : 'activadas'), reduce) ? 'activo' : 'quieto'} con ${preferencia ?? 'sin clave nueva'}, teléfono ${reduce} y clave vieja ${vieja}`, () => {
+		it(`pone ${resolverMovimiento(preferencia ?? 'activadas', reduce) ? 'activo' : 'quieto'} con ${preferencia ?? 'sin clave nueva'}, teléfono ${reduce} y clave vieja ${vieja}`, () => {
 			const [puesto, esperado] = estadoMovimiento(preferencia, reduce, vieja).split('|');
 			expect(puesto).toBe(esperado);
 		});

@@ -57,7 +57,6 @@ vi.mock('$lib/db/estado', () => ({
 
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: () => Promise.resolve(estadoMock.historial),
-	obtenerUltimaSesion: () => Promise.resolve(null)
 }));
 
 vi.mock('$lib/db/sesion-en-curso', () => ({
@@ -113,7 +112,7 @@ describe('Inicio: consejo antes del primer entrenamiento', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		localStorage.clear();
-		localStorage.setItem('quitar-animaciones', '1');
+		localStorage.setItem('animaciones', 'desactivadas');
 		localStorage.setItem('consejos-de-kin', '1');
 		localStorage.setItem('consejos-vistos', JSON.stringify(['inicio']));
 		estadoMock.perfil = perfilBase();

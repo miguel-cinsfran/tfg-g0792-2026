@@ -11,6 +11,7 @@ import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import { siguienteSubvista } from '$lib/sesion/fases';
+import { formarBloques } from '$lib/motor/bloques';
 import { crearEstadoInicial } from '$lib/motor/cierre';
 import { registrarZonasDolor, corregirZonasDolor } from '$lib/motor/dolor';
 import { aplicarSerieCompletada, corregirUltimaSerie, pasarSiguienteEjercicio, omitirEjercicio as omitirEjercicioMotor } from '$lib/motor/serie';
@@ -78,7 +79,6 @@ vi.mock('$lib/motor/progresion-sugerida', () => ({
 }));
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: (...a: unknown[]) => estadoMock.obtenerHistorialMock(...a),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 vi.mock('$lib/db/sesion-en-curso', () => ({
 	obtenerSesionEnCurso: (...a: unknown[]) => estadoMock.obtenerSesionEnCursoMock(...a),
@@ -175,8 +175,17 @@ describe('Descanso entre ejercicios del mismo grupo', () => {
 
 	function planPareja(): SesionEnCurso['plan'] {
 		return [
-			{ ejercicio_id: 'ej-a', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90, bloque: 0, grupo: 'LEGS', transicion_segundos: 30 },
-			{ ejercicio_id: 'ej-c', series: 2, reps_objetivo: 8, rir_objetivo: 2, descanso_segundos: 90, bloque: 0, grupo: 'PULL', transicion_segundos: 30 },
+			{ ejercicio_id: 'ej-a', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90, bloque: 0, transicion_segundos: 30 },
+			{ ejercicio_id: 'ej-c', series: 2, reps_objetivo: 8, rir_objetivo: 2, descanso_segundos: 90, bloque: 0, transicion_segundos: 30 },
+		];
+	}
+
+	function planDosParejas(): SesionEnCurso['plan'] {
+		return [
+			{ ejercicio_id: 'ej-a', series: 1, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 90, bloque: 0, transicion_segundos: 30 },
+			{ ejercicio_id: 'ej-c', series: 1, reps_objetivo: 8, rir_objetivo: 2, descanso_segundos: 90, bloque: 0, transicion_segundos: 30 },
+			{ ejercicio_id: 'ej-b', series: 1, reps_objetivo: 12, rir_objetivo: 2, descanso_segundos: 90, bloque: 1, transicion_segundos: 30 },
+			{ ejercicio_id: 'ej-d', series: 1, reps_objetivo: 6, rir_objetivo: 2, descanso_segundos: 90, bloque: 1, transicion_segundos: 30 },
 		];
 	}
 
@@ -276,6 +285,7 @@ describe('Descanso entre ejercicios del mismo grupo', () => {
 			ejercicioBase({ id: 'ej-a', nombre: 'Sentadilla', patron: 'SQUAT', zonas_involucradas: ['rodillas'] }),
 			ejercicioBase({ id: 'ej-b', nombre: 'Puente de glúteos', patron: 'HINGE', zonas_involucradas: ['lumbar'] }),
 			ejercicioBase({ id: 'ej-c', nombre: 'Remo', patron: 'PULL_H', zonas_involucradas: ['hombros'] }),
+			ejercicioBase({ id: 'ej-d', nombre: 'Fondo', patron: 'PUSH_H', zonas_involucradas: ['hombros'] }),
 		]);
 	});
 
@@ -627,6 +637,32 @@ describe('Descanso entre ejercicios del mismo grupo', () => {
 		expect(dichos().some((d) => d.includes('Trabaja los mismos músculos.'))).toBe(false);
 		pulsar(M.sesion.botonSaltarDescanso);
 		await vi.waitFor(() => expect(document.body.querySelector('h1')?.textContent?.trim()).toBe('Sentadilla'));
+	});
+
+	it('al pasar a la pareja siguiente se ve y se anuncia el descanso del objetivo', async () => {
+		const catalogo = [
+			ejercicioBase({ id: 'ej-a', patron: 'SQUAT' }),
+			ejercicioBase({ id: 'ej-c', patron: 'PULL_H' }),
+			ejercicioBase({ id: 'ej-b', patron: 'HINGE' }),
+			ejercicioBase({ id: 'ej-d', patron: 'PUSH_H' }),
+		];
+		await montar('manual', sesion(formarBloques(planDosParejas(), 'fuerza', catalogo)));
+		pulsar(M.sesion.botonSerieTerminada);
+		await vi.waitFor(() => expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined());
+		pulsar(M.sesion.botonSaltarDescanso);
+		await vi.waitFor(() => expect(document.body.querySelector('h1')?.textContent?.trim()).toBe('Remo'));
+		pulsar(M.sesion.botonSerieTerminada);
+		await vi.waitFor(() => expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined());
+		await new Promise((r) => setTimeout(r, 1600));
+		flushSync();
+
+		expect(estadoMock.sesionActual?.indice_ejercicio).toBe(2);
+		expect(document.body.textContent).toContain('1:30');
+		expect(document.body.textContent).toContain('Después: Puente de glúteos, serie 1 de 1');
+		expect(dichos()).toContain(
+			'Serie 1 de 1 completada. Descansa 1 minuto 30 segundos. Después, Puente de glúteos, 1 serie de 12 repeticiones.',
+		);
+		expect(dichos()).not.toContain('Trabaja los mismos músculos.');
 	});
 
 	it('P5: corregir desde el descanso de transición corrige la serie recién hecha', async () => {

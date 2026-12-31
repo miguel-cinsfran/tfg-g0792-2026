@@ -18,19 +18,33 @@ export type ResultadoProgresion =
 			variantes_actuales: Record<string, string>;
 	  };
 
-function estadoInicial(destino: Ejercicio, objetivo: Objetivo): EstadoEjercicio {
-	const params = parametrosDeObjetivo(objetivo);
-	const porTiempo = destino.medido_en === 'segundos';
+export function estadoNuevo(
+	ejercicio_id: string,
+	series: number,
+	reps: number,
+	fecha_ultimo_uso: number | null,
+): EstadoEjercicio {
 	return {
-		ejercicio_id: destino.id,
-		series_objetivo: params.series_por_ejercicio,
-		reps_objetivo: porTiempo ? params.seg_min : params.reps_min,
+		ejercicio_id,
+		series_objetivo: series,
+		reps_objetivo: reps,
 		bloqueado: false,
 		razon_bloqueo: null,
 		fecha_bloqueo: null,
 		fecha_revision: null,
-		fecha_ultimo_uso: null,
+		fecha_ultimo_uso,
 	};
+}
+
+function estadoInicial(destino: Ejercicio, objetivo: Objetivo): EstadoEjercicio {
+	const params = parametrosDeObjetivo(objetivo);
+	const porTiempo = destino.medido_en === 'segundos';
+	return estadoNuevo(
+		destino.id,
+		params.series_por_ejercicio,
+		porTiempo ? params.seg_min : params.reps_min,
+		null,
+	);
 }
 
 function cambiarHacia(

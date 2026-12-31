@@ -396,6 +396,7 @@ describe('Detalle: relación, bajar de variante y cadena', () => {
 		expect(document.body.textContent).toContain(
 			'La app propone pasar a Flexión estándar cuando completas todas las series con margen en dos chequeos semanales seguidos.',
 		);
+		expect(parrafo('Es tu variante actual de este movimiento.')?.className).toContain('mt-4');
 		const bajar = boton('Bajar a Flexión inclinada en superficie firme');
 		expect(bajar, 'botón de bajar presente').toBeDefined();
 		bajar?.click();
@@ -489,7 +490,7 @@ describe('Detalle: relación, bajar de variante y cadena', () => {
 			},
 			{
 				nombre: 'Flexión de rodillas',
-				linea: 'este ejercicio',
+				linea: 'Este ejercicio',
 				accesible: 'Flexión de rodillas, este ejercicio',
 			},
 			{

@@ -27,7 +27,7 @@ const BASE = CDP ? 'https://localhost' : 'http://localhost:4173';
 // la app antes de abrir el navegador: si uno cambió, el error lo nombra.
 const TEXTOS = {
 	empezarEntrenamiento: 'Iniciar entrenamiento',
-	temaAyuda: 'Dolor durante la sesión',
+	temaAyuda: 'Dolor y ejercicios en pausa',
 	fraseTemaAyuda: 'Detente ante un dolor agudo.',
 	terminarSerie: 'Finalizar serie',
 	empezarSostener: 'Iniciar',
@@ -478,7 +478,7 @@ const fuenteAyuda = readFileSync(new URL('../../src/lib/mensajes/ayuda.ts', impo
 const listaGrupos = fuenteAyuda.slice(fuenteAyuda.indexOf('GRUPOS_AYUDA'));
 const temasDelIndice = [...listaGrupos.matchAll(/temas:\s*\[([^\]]*)\]/g)]
 	.flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((coincidencia) => coincidencia[1]));
-const filasAyuda = await page.locator('main button.fila-configuracion').count();
+const filasAyuda = await page.locator('main button.fila-configuracion[data-tema]').count();
 if (filasAyuda === temasDelIndice.length) ok(`la ayuda lista los ${temasDelIndice.length} temas`);
 else fallo(`la ayuda lista ${filasAyuda} temas, no ${temasDelIndice.length}`);
 await clickBoton(TEXTOS.temaAyuda);

@@ -1,16 +1,16 @@
 <script module lang="ts">
 	import {
-		CALI_DE_PIE_ID, CALI_REPOSO_ID, GESTOS_PIE, GESTOS_SENTADO, POSICIONES_CALI,
-	} from '$lib/figuras/poses-cali';
+		KIN_DE_PIE_ID, KIN_REPOSO_ID, GESTOS_PIE, GESTOS_SENTADO, POSICIONES_KIN,
+	} from '$lib/figuras/poses-kin';
 	import type { Gesto } from '$lib/kin/gestos';
 	import { M } from '$lib/mensajes/ui';
 	import { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
 
 	const CUADRO_PIE = cuadroRecortadoDe([
-		POSICIONES_CALI[CALI_DE_PIE_ID]!, ...GESTOS_PIE.map((id) => POSICIONES_CALI[id]!),
+		POSICIONES_KIN[KIN_DE_PIE_ID]!, ...GESTOS_PIE.map((id) => POSICIONES_KIN[id]!),
 	]);
 	const CUADRO_SENTADO = cuadroRecortadoDe([
-		POSICIONES_CALI[CALI_REPOSO_ID]!, ...GESTOS_SENTADO.map((id) => POSICIONES_CALI[id]!),
+		POSICIONES_KIN[KIN_REPOSO_ID]!, ...GESTOS_SENTADO.map((id) => POSICIONES_KIN[id]!),
 	]);
 
 	const DESCRIPCIONES: Record<Gesto, string> = {
@@ -77,7 +77,7 @@
 	let ultimo: string | null = null;
 	let proximo: Id | null = null;
 	let finGesto: Id | null = null;
-	let idEspera = $derived(postura === 'pie' ? CALI_DE_PIE_ID : CALI_REPOSO_ID);
+	let idEspera = $derived(postura === 'pie' ? KIN_DE_PIE_ID : KIN_REPOSO_ID);
 	let cuadroComun = $derived(postura === 'pie' ? CUADRO_PIE : CUADRO_SENTADO);
 	let idFigura = $derived(gestoId ?? idEspera);
 	let gestoActual = $derived(gestoId === null ? null : gestoDeId(gestoId));
@@ -116,7 +116,7 @@
 			pendientes = elegido.pendientes;
 			ultimo = gestoId;
 			sonarGesto();
-			const vueltas = POSICIONES_CALI[gestoId]!.gesto ?? 1;
+			const vueltas = POSICIONES_KIN[gestoId]!.gesto ?? 1;
 			finGesto = agendar(() => {
 				finGesto = null;
 				gestoId = null;
@@ -142,7 +142,7 @@
 			pendientes = gestos.filter((id) => id !== gestoInicial);
 			ultimo = gestoInicial;
 			sonarGesto();
-			const vueltas = POSICIONES_CALI[gestoInicial]?.gesto ?? 1;
+			const vueltas = POSICIONES_KIN[gestoInicial]?.gesto ?? 1;
 			finGesto = agendar(() => {
 				finGesto = null;
 				gestoId = null;

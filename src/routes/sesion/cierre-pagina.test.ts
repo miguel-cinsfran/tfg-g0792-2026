@@ -32,6 +32,7 @@ const mock = vi.hoisted(() => ({
 	obtenerHistorial: vi.fn(),
 	obtenerRespaldo: vi.fn(),
 	cerrar: vi.fn(),
+	cerrarDemoraMs: 0,
 }));
 
 vi.mock('$app/navigation', () => ({ goto: (...a: unknown[]) => mock.goto(...a) }));
@@ -73,7 +74,6 @@ vi.mock('$lib/motor/progresion', () => ({ progresar: () => ({ tipo: 'extremo' })
 vi.mock('$lib/motor/progresion-sugerida', () => ({ evaluarProgresionesSugeridas: () => [], evaluarSugerenciasDeCierre: () => [] }));
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: (...a: unknown[]) => mock.obtenerHistorial(...a),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 vi.mock('$lib/db/sesion-en-curso', () => ({
 	obtenerSesionEnCurso: (...a: unknown[]) => mock.obtenerRespaldo(...a),
@@ -98,7 +98,13 @@ vi.mock('$lib/stores/sesion.svelte', () => ({
 	sustituir: () => {},
 	cancelar: () => {},
 	descartar: () => {},
-	cerrar: async () => { mock.cerrar(); return mock.cerrarResultado; },
+	cerrar: async () => {
+		mock.cerrar();
+		if (mock.cerrarDemoraMs > 0) {
+			await new Promise((r) => setTimeout(r, mock.cerrarDemoraMs));
+		}
+		return mock.cerrarResultado;
+	},
 }));
 vi.mock('$lib/motor/generador', () => ({
 	generarSesion: () => ({ plan: [{ ejercicio_id: 'ej-a', series: 4, reps_objetivo: 4, rir_objetivo: 2, descanso_segundos: 60 }], patrones_sin_pool: [] }),
@@ -160,7 +166,7 @@ describe('cierre con la lectura posterior fallida', () => {
 		mock.obtenerRespaldo.mockReset();
 		mock.obtenerRespaldo.mockResolvedValue(null);
 		mock.obtenerHistorial.mockReset();
-		// La primera lectura alimenta el liveQuery de la pantalla; la que
+		// La primera lectura alimenta la suscripción de la pantalla; la que
 		// hace el cierre después de guardar es la que falla.
 		let lecturas = 0;
 		mock.obtenerHistorial.mockImplementation(() => {
@@ -171,14 +177,11 @@ describe('cierre con la lectura posterior fallida', () => {
 		});
 	});
 
-	afterEach(async () => {
+	afterEach(() => {
 		if (instancia) unmount(instancia);
 		establecerCatalogo([]);
 		localStorage.clear();
 		vi.useRealTimers();
-		// El cierre programa su sonido sin cancelarlo al desmontar; dejar
-		// correr ese temporizador real evita que suene dentro del test siguiente.
-		await new Promise((r) => setTimeout(r, LLEGADA_MS + 100));
 	});
 
 	it('muestra el resumen sin error ni Reintentar y guarda el fallo sin anunciarlo', async () => {
@@ -206,7 +209,7 @@ describe('cierre con la lectura posterior fallida', () => {
 });
 
 describe('resultado de la sesión automática', () => {
-	let instancia: ReturnType<typeof mount>;
+	let instancia: ReturnType<typeof mount> | undefined;
 
 	beforeEach(() => {
 		document.body.innerHTML = '';
@@ -217,6 +220,8 @@ describe('resultado de la sesión automática', () => {
 		mock.perfil = perfilBase();
 		mock.sesionActual = sesion(1, 4);
 		mock.cerrarResultado = resultado();
+		mock.cerrarDemoraMs = 0;
+		mock.sonar.mockReset();
 		for (const f of [mock.goto, mock.anunciarPolite, mock.anunciarAssertive, mock.anunciarYa,
 			mock.anunciarEnTurno, mock.anunciarError, mock.guardarError, mock.cerrar]) f.mockReset();
 		mock.obtenerRespaldo.mockReset();
@@ -240,7 +245,7 @@ describe('resultado de la sesión automática', () => {
 		vi.setSystemTime(ahora);
 		mock.perfil = perfilBase({ dias_semana: 1 });
 		mock.sesionActual = sesion(1, 4);
-		mock.cerrarResultado = resultado();
+		mock.cerrarResultado = { ...resultado(), fecha: ahora };
 		mock.obtenerHistorial.mockResolvedValue([mock.cerrarResultado]);
 		mock.sonar.mockClear();
 		instancia = mount(PaginaSesion, { target: document.body });
@@ -278,6 +283,88 @@ describe('resultado de la sesión automática', () => {
 		expect(mock.anunciarPolite.mock.calls.map((c) => String(c[0]))).not.toContain(
 			'¡Sesión completada! 4 de 4 series en 2 minutos.',
 		);
+	});
+
+	it('salir del cierre a los 300 ms no deja sonar la voz ni el acorde', async () => {
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+		await vi.advanceTimersByTimeAsync(15_000 + 4 * 3_000);
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+		});
+		await vi.advanceTimersByTimeAsync(300);
+		flushSync();
+		const antes = mock.sonar.mock.calls.length;
+
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		await vi.advanceTimersByTimeAsync(3000);
+		flushSync();
+
+		expect(mock.sonar.mock.calls.length).toBe(antes);
+	});
+
+	it('con cierre lento la voz de Kin suena una vez y termina al llegar', async () => {
+		mock.cerrarDemoraMs = 80;
+		const llamadas: { evento: unknown; ms: number; duracion: number }[] = [];
+		mock.sonar.mockImplementation((evento: unknown, toma?: unknown) => {
+			llamadas.push({
+				evento,
+				ms: Date.now(),
+				duracion: (toma as { duracion?: number } | undefined)?.duracion ?? 0,
+			});
+		});
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+		await vi.advanceTimersByTimeAsync(15_000 + 4 * 3_000);
+		flushSync();
+		await vi.advanceTimersByTimeAsync(80);
+		flushSync();
+		const inicio = Date.now();
+		expect(document.querySelector('[data-celebracion="kin"]')).not.toBeNull();
+		await vi.advanceTimersByTimeAsync(LLEGADA_MS);
+		flushSync();
+
+		const voces = llamadas.filter((c) => c.evento === 'kin-celebra-sesion');
+		const acordes = llamadas.filter((c) => c.evento === 'sesion-completada');
+		expect(voces).toHaveLength(1);
+		expect(voces[0]!.ms + voces[0]!.duracion * 1000).toBe(inicio + LLEGADA_MS);
+		expect(acordes).toHaveLength(1);
+		expect(acordes[0]!.ms).toBe(inicio + LLEGADA_MS);
+	});
+
+	it('sin movimiento la voz termina cuando suena el cierre, sin encimarse', async () => {
+		localStorage.setItem('animaciones', 'desactivadas');
+		const llamadas: { evento: unknown; ms: number; duracion: number }[] = [];
+		mock.sonar.mockImplementation((evento: unknown, toma?: unknown) => {
+			llamadas.push({
+				evento,
+				ms: Date.now(),
+				duracion: (toma as { duracion?: number } | undefined)?.duracion ?? 0,
+			});
+		});
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+		await vi.advanceTimersByTimeAsync(15_000 + 4 * 3_000);
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+		});
+		await vi.advanceTimersByTimeAsync(1500);
+		flushSync();
+
+		const voces = llamadas.filter((c) => c.evento === 'kin-celebra-sesion');
+		const acordes = llamadas.filter((c) => c.evento === 'sesion-completada');
+		expect(voces).toHaveLength(1);
+		expect(acordes).toHaveLength(1);
+		expect(voces[0]!.ms + voces[0]!.duracion * 1000).toBe(acordes[0]!.ms);
 	});
 });
 

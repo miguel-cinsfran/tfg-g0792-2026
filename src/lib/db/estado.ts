@@ -7,8 +7,7 @@ import { reactivarEjercicio } from '$lib/motor/dolor';
 import { idBaseDe } from '$lib/motor/variante-actual';
 import { obtenerEjercicio } from '$lib/catalogo/consultas';
 import { obtenerCatalogo } from '$lib/catalogo/estado';
-
-const DIA_MS = 86_400_000;
+import { DIA_MS } from '$lib/motor/dias';
 
 // Prefijo técnico de razon_bloqueo; Inicio lo recorta al mostrar
 // la zona (la constante es la fuente única del string).

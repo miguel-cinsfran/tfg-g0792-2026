@@ -4,6 +4,7 @@
 import { M } from '$lib/mensajes/ui';
 import { formatearCantidad } from '$lib/mensajes/formato';
 import { obtenerEjercicio } from '$lib/catalogo/consultas';
+import { seriesHechas } from '$lib/motor/serie';
 import { anuncioDeCuenta, fraseQueCabe } from './cuenta-hablada';
 import type { Unidad } from '$lib/mensajes/formato';
 import type { SesionEnCurso } from '$lib/motor/schema';
@@ -26,8 +27,7 @@ export type DatosSiguiente = {
 // ya no coincide con los índices en curso.
 export function contarSeriesDeSesion(sesion: SesionEnCurso): CuentaDeSeries {
 	const total = sesion.plan.reduce((acc, p) => acc + p.series, 0);
-	const hechas = sesion.ejecutados.reduce((acc, e) => acc + e.series_completadas, 0);
-	return { hechas, total };
+	return { hechas: seriesHechas(sesion.ejecutados), total };
 }
 
 // La serie siguiente del ejercicio en curso, ya con el índice avanzado

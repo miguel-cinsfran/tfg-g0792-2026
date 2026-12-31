@@ -5,7 +5,8 @@
 // generadores-de-prueba.ts.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as fc from 'fast-check';
-import { generarSesion, recortarAPresupuesto, duracionEstimada } from './generador';
+import { generarSesion } from './generador';
+import { recortarAPresupuesto, duracionEstimada } from './presupuesto';
 import { formarBloques, siguientePaso } from './bloques';
 import { calcularRacha, calcularMejorRacha } from './racha';
 import { establecerCatalogo } from '$lib/catalogo/estado';
@@ -97,9 +98,9 @@ describe('propiedades del motor con fast-check', () => {
 	describe('determinismo de generarSesion', () => {
 		it('con las mismas entradas devuelve resultados iguales', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
-					const primero = generarSesion(tipo, perfil, catalogo, estados, sesiones);
-					const segundo = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
+					const primero = generarSesion(tipo, perfil, catalogo, estados);
+					const segundo = generarSesion(tipo, perfil, catalogo, estados);
 					expect(segundo).toEqual(primero);
 				}),
 				{ seed: SEMILLA, numRuns: CORRIDAS_GENERADOR },
@@ -110,7 +111,7 @@ describe('propiedades del motor con fast-check', () => {
 			fc.assert(
 				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
 					const imagen = JSON.stringify({ perfil, estados, sesiones, catalogo });
-					generarSesion(tipo, perfil, catalogo, estados, sesiones);
+					generarSesion(tipo, perfil, catalogo, estados);
 					expect(JSON.stringify({ perfil, estados, sesiones, catalogo })).toBe(imagen);
 				}),
 				{ seed: SEMILLA, numRuns: CORRIDAS_GENERADOR },
@@ -245,8 +246,8 @@ describe('propiedades del motor con fast-check', () => {
 	describe('restricciones del perfil en el plan', () => {
 		it('nunca pide un equipo que el perfil no tiene', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
-					const resultado = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
+					const resultado = generarSesion(tipo, perfil, catalogo, estados);
 					for (const item of resultado.plan) {
 						const ejercicio = porId.get(item.ejercicio_id)!;
 						if (ejercicio.requiere_anclaje) {
@@ -260,8 +261,8 @@ describe('propiedades del motor con fast-check', () => {
 
 		it('nunca carga una zona con dolor declarado', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
-					const resultado = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
+					const resultado = generarSesion(tipo, perfil, catalogo, estados);
 					for (const item of resultado.plan) {
 						const ejercicio = porId.get(item.ejercicio_id)!;
 						for (const zona of perfil.zonas_dolor_preexistente) {
@@ -275,8 +276,8 @@ describe('propiedades del motor con fast-check', () => {
 
 		it('nunca repite un ejercicio dentro de la sesión', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
-					const resultado = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
+					const resultado = generarSesion(tipo, perfil, catalogo, estados);
 					const ids = resultado.plan.map((p) => p.ejercicio_id);
 					expect(new Set(ids).size).toBe(ids.length);
 				}),
@@ -286,8 +287,8 @@ describe('propiedades del motor con fast-check', () => {
 
 		it('ningún lugar pide una variante más exigente que la actual de su cadena', () => {
 			fc.assert(
-				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados, sesiones }) => {
-					const { plan } = generarSesion(tipo, perfil, catalogo, estados, sesiones);
+				fc.property(arbEntradaGenerador, ({ tipo, perfil, estados }) => {
+					const { plan } = generarSesion(tipo, perfil, catalogo, estados);
 					for (const item of plan) {
 						const ejercicio = porId.get(item.ejercicio_id)!;
 						const cadena = cadenaDe(ejercicio, catalogo);

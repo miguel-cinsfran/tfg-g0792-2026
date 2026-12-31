@@ -56,7 +56,7 @@ describe('perfil con limitaciones: sin anclaje, muñecas y piernas en 0', () => 
 		const porId = new Map(catalogo.map((e) => [e.id, e]));
 		const historial: SesionCompletada[] = [];
 		for (let i = 0; i < 10; i++) {
-			const r = generarSesion('FULL_BODY', perfil, catalogo, [], historial);
+			const r = generarSesion('FULL_BODY', perfil, catalogo, []);
 			expect(r.patrones_sin_pool).toEqual([]);
 			expect(r.plan.length).toBeGreaterThan(0);
 			for (const item of r.plan) {

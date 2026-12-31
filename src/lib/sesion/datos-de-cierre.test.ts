@@ -9,6 +9,7 @@ import { sesionBase } from '../../../tests/fixtures/sesion-base';
 // RULE-PROG-SESIONES-CONSEC): se pasa por argumento para que el
 // módulo no importe el JSON.
 const REGLA = 2;
+const SEG_POR_REPETICION = 3;
 
 // Semana de referencia: lunes 8 a domingo 14 de junio de 2026 local.
 const LUNES = new Date(2026, 5, 8, 8, 0).getTime();
@@ -58,6 +59,7 @@ describe('calcularDatosDeCierre', () => {
 			resultado: actual,
 			catalogo: catalogo(),
 			reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
 			ahora: AHORA_MIERCOLES,
 		});
 
@@ -77,6 +79,7 @@ describe('calcularDatosDeCierre', () => {
 			resultado: actual,
 			catalogo: catalogo(),
 			reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
 			ahora: AHORA_MIERCOLES,
 		});
 
@@ -96,6 +99,7 @@ describe('calcularDatosDeCierre', () => {
 			resultado: actual,
 			catalogo: catalogo(),
 			reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
 			ahora: AHORA_JUEVES,
 		});
 
@@ -114,6 +118,7 @@ describe('calcularDatosDeCierre', () => {
 			resultado: actual,
 			catalogo: catalogo(),
 			reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
 			ahora: AHORA_MIERCOLES,
 		});
 
@@ -133,6 +138,7 @@ describe('calcularDatosDeCierre', () => {
 			resultado: actual,
 			catalogo: catalogo(),
 			reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
 			ahora: AHORA_MIERCOLES,
 		});
 
@@ -167,6 +173,7 @@ describe('calcularDatosDeCierre', () => {
 			resultado: actual,
 			catalogo: lista,
 			reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
 			ahora: new Date(2026, 5, 8, 12, 0).getTime(),
 		});
 
@@ -203,6 +210,7 @@ describe('calcularDatosDeCierre', () => {
 			resultado: actual,
 			catalogo: lista,
 			reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
 			ahora: new Date(2026, 5, 8, 12, 0).getTime(),
 		});
 
@@ -247,6 +255,7 @@ describe('calcularDatosDeCierre', () => {
 				resultado: actual,
 				catalogo: lista,
 				reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
 				ahora: new Date(2026, 5, 8, 12, 0).getTime(),
 			});
 			expect(datos.sugerencias, `objetivo ${objetivo}`).toEqual([

@@ -11,7 +11,6 @@ import {
 
 const CLAVE_ACTIVADOS = 'consejos-de-kin';
 const CLAVE_VISTOS = 'consejos-vistos';
-const CLAVES_VIEJAS = ['consejos-mostrados', 'consejos-arranques'];
 
 export type IdConsejo =
 	| 'inicio'
@@ -21,16 +20,7 @@ export type IdConsejo =
 	| 'configuracion'
 	| 'primer-entrenamiento';
 
-function olvidarClavesViejas(): void {
-	try {
-		for (const clave of CLAVES_VIEJAS) localStorage.removeItem(clave);
-	} catch {
-		// Sin persistencia no hay claves viejas que borrar.
-	}
-}
-
 function vistos(): IdConsejo[] {
-	olvidarClavesViejas();
 	const crudo = leerTexto(CLAVE_VISTOS);
 	if (crudo === null) return [];
 	try {
@@ -42,7 +32,6 @@ function vistos(): IdConsejo[] {
 }
 
 export function activados(hayPerfil = false): boolean {
-	olvidarClavesViejas();
 	return leerInterruptor(CLAVE_ACTIVADOS, !hayPerfil);
 }
 

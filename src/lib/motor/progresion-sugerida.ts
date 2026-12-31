@@ -22,8 +22,8 @@
 // lectura del esfuerzo real).
 
 import type { Ejercicio, EstadoEjercicio, Objetivo, SesionCompletada } from './schema.js';
-import { esSesionDeChequeo } from './chequeo.js';
-import { inicioSemana } from './racha.js';
+import { esPrimeraDeLaSemana, esSesionDeChequeo } from './chequeo.js';
+import { estadoNuevo } from './progresion.js';
 import { parametrosDeObjetivo } from './reglas.js';
 
 export interface SugerenciaVariante {
@@ -57,16 +57,12 @@ export function estadoConRepsObjetivo(
 	series: number,
 	nuevoValor: number,
 ): EstadoEjercicio {
-	return {
+	return estadoNuevo(
 		ejercicio_id,
-		series_objetivo: previo?.series_objetivo ?? series,
-		reps_objetivo: nuevoValor,
-		bloqueado: false,
-		razon_bloqueo: null,
-		fecha_bloqueo: null,
-		fecha_revision: null,
-		fecha_ultimo_uso: previo?.fecha_ultimo_uso ?? null,
-	};
+		previo?.series_objetivo ?? series,
+		nuevoValor,
+		previo?.fecha_ultimo_uso ?? null,
+	);
 }
 
 export function esChequeoDeLaSesion(
@@ -112,16 +108,6 @@ function cumpleBajar(entrada: UltimaSerie): boolean {
 	return entrada.reps_reales < entrada.reps_planificadas;
 }
 
-// Sesión de chequeo histórica: primera no cancelada de su semana,
-// evaluada contra el historial previo (no se incluye a si misma).
-function fueSesionDeChequeo(sesion: SesionCompletada, historialPrevio: SesionCompletada[]): boolean {
-	if (sesion.cancelada_por_dolor) return false;
-	const semana = inicioSemana(sesion.fecha);
-	return !historialPrevio.some(
-		(s) => !s.cancelada_por_dolor && inicioSemana(s.fecha) === semana,
-	);
-}
-
 // Anota el chequeo de un ejercicio si su última serie trae rir
 // capturado; sin rir no hay dato y la sesión no cuenta para ese
 // ejercicio (la pregunta solo sale en la última serie del chequeo).
@@ -159,7 +145,7 @@ function cuentaChequeosCumplidos(
 	const previas: SesionCompletada[] = [];
 	for (const sesion of ascendente) {
 		if (sesion.id === sesionActual.id) continue;
-		if (!fueSesionDeChequeo(sesion, previas)) {
+		if (!esPrimeraDeLaSemana(sesion, previas)) {
 			previas.push(sesion);
 			continue;
 		}
@@ -279,6 +265,14 @@ function sugerenciasDeEjercicio(
 	return sugerencias;
 }
 
+function enReintroduccion(estados: readonly EstadoEjercicio[]): Set<string> {
+	return new Set(
+		estados
+			.filter((e) => (e.reintroduccion_sesiones_restantes ?? 0) > 0)
+			.map((e) => e.ejercicio_id),
+	);
+}
+
 function recolectarSugerencias(
 	historial: SesionCompletada[],
 	sesionActual: SesionCompletada,
@@ -291,17 +285,13 @@ function recolectarSugerencias(
 	const esChequeo = esChequeoDeLaSesion(historial, sesionActual);
 	if (!esChequeo) return [];
 
-	const enReintroduccion = new Set(
-		estados
-			.filter((e) => (e.reintroduccion_sesiones_restantes ?? 0) > 0)
-			.map((e) => e.ejercicio_id),
-	);
+	const idsEnReintroduccion = enReintroduccion(estados);
 
 	const candidatos: SugerenciaProgresion[] = [];
 	for (const ejecutado of sesionActual.ejercicios) {
 		const ejercicio = catalogo.find((e) => e.id === ejecutado.ejercicio_id);
 		if (!ejercicio) continue;
-		if (enReintroduccion.has(ejercicio.id)) continue; // volumen reducido
+		if (idsEnReintroduccion.has(ejercicio.id)) continue; // volumen reducido
 		candidatos.push(
 			...sugerenciasDeEjercicio(ejercicio, historial, sesionActual, regla, objetivo),
 		);
@@ -324,14 +314,10 @@ function sugerenciasPorPiso(
 	yaSugeridos: ReadonlySet<string>,
 ): SugerenciaProgresion[] {
 	const params = parametrosDeObjetivo(objetivo);
-	const enReintroduccion = new Set(
-		estados
-			.filter((e) => (e.reintroduccion_sesiones_restantes ?? 0) > 0)
-			.map((e) => e.ejercicio_id),
-	);
+	const idsEnReintroduccion = enReintroduccion(estados);
 	const sugerencias: SugerenciaProgresion[] = [];
 	for (const ejecutado of sesionActual.ejercicios) {
-		if (yaSugeridos.has(ejecutado.ejercicio_id) || enReintroduccion.has(ejecutado.ejercicio_id)) continue;
+		if (yaSugeridos.has(ejecutado.ejercicio_id) || idsEnReintroduccion.has(ejecutado.ejercicio_id)) continue;
 		const ejercicio = catalogo.find((e) => e.id === ejecutado.ejercicio_id);
 		if (!ejercicio || ejercicio.regresion_id === null) continue;
 		const piso = ejercicio.medido_en === 'segundos' ? params.seg_min : params.reps_min;

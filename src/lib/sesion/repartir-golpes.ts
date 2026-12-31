@@ -17,7 +17,6 @@ export type RepartidorGolpes = {
 	empezar: (ceroMs: number, golpes: readonly Golpe[]) => void;
 	detener: () => void;
 	cancelar: (margenMs?: number) => void;
-	hayPendientes: () => boolean;
 };
 
 type EstadoReparto = {
@@ -96,6 +95,5 @@ export function crearRepartidorGolpes(opciones: OpcionesReparto): RepartidorGolp
 		empezar: (ceroMs, golpes) => empezar(estado, ceroMs, golpes),
 		detener: () => detener(estado),
 		cancelar: (margenMs) => cancelar(estado, margenMs),
-		hayPendientes: () => estado.indice < estado.golpes.length
 	};
 }

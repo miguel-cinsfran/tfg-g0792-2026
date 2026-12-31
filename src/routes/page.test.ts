@@ -11,12 +11,14 @@ import 'fake-indexeddb/auto';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaInicio from './+page.svelte';
 import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
-import { CALI_DE_PIE_ID, CALI_REPOSO_ID } from '$lib/figuras/poses-cali';
+import { KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { M } from '$lib/mensajes/ui';
 import { fraseDeKin } from '$lib/kin/situacion';
+import { etiquetaTipoSesion } from '$lib/catalogo/etiquetas';
+import { sesionBase } from '$lib/../../tests/fixtures/sesion-base';
 import type { SesionEnCursoGuardada } from '$lib/db/db';
 import type { EjercicioPlanificado, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
 
@@ -27,6 +29,7 @@ const estadoMock = vi.hoisted(() => ({
 	sesionEnCurso: null as SesionEnCursoGuardada | null,
 	plan: [] as EjercicioPlanificado[],
 	duracionEstimadaSeg: 1318,
+	segundosVistaPrevia: undefined as number | undefined,
 	obtenerSesionEnCursoMock: vi.fn(),
 	gotoMock: vi.fn(),
 	anunciarPoliteMock: vi.fn(),
@@ -67,7 +70,6 @@ vi.mock('$lib/db/estado', () => ({
 
 vi.mock('$lib/db/sesiones', () => ({
 	obtenerHistorial: () => Promise.resolve(estadoMock.historial),
-	obtenerUltimaSesion: () => Promise.resolve(null),
 }));
 
 vi.mock('$lib/db/sesion-en-curso', () => ({
@@ -76,23 +78,27 @@ vi.mock('$lib/db/sesion-en-curso', () => ({
 
 vi.mock('$lib/motor/vista-previa', async (importOriginal) => {
 	const mod = await importOriginal<typeof import('$lib/motor/vista-previa')>();
+	const { decidirTipo } = await import('$lib/motor/split');
 	return {
 		...mod,
-		obtenerVistaPrevia: () => ({
-			tipo: 'FULL_BODY',
-			plan: estadoMock.plan,
-			patrones_sin_pool: [],
-			patrones_fuera_del_plan: [],
-			decisiones: [],
-			duracionEstimadaSeg: estadoMock.duracionEstimadaSeg,
-		}),
+		obtenerVistaPrevia: (...args: Parameters<typeof mod.obtenerVistaPrevia>) => {
+			estadoMock.segundosVistaPrevia = args[4];
+			return {
+				tipo: decidirTipo(args[0].dias_semana, args[0].nivel_experiencia, args[2]).tipo,
+				plan: estadoMock.plan,
+				patrones_sin_pool: [],
+				patrones_fuera_del_plan: [],
+				decisiones: [],
+				duracionEstimadaSeg: estadoMock.duracionEstimadaSeg,
+			};
+		},
 	};
 });
 
 beforeEach(() => {
 	estadoMock.plan = [];
 	estadoMock.duracionEstimadaSeg = 1318;
-	localStorage.setItem('quitar-animaciones', '1');
+	localStorage.setItem('animaciones', 'desactivadas');
 });
 
 describe('Inicio sin anuncio de llegada', () => {
@@ -290,7 +296,7 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 		estadoMock.plan = ids.map(slot);
 		const esperados = ids.map((id) =>
 			dibujoReferencia(id, { tamano: '3rem', clase: 'max-w-full h-auto shrink-0' }));
-		const esperadoGrande = dibujoReferencia(CALI_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		const esperadoGrande = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
 		instancia = mount(PaginaInicio, { target: document.body });
 		flushSync();
 
@@ -368,6 +374,7 @@ describe('Inicio - el resumen dice la duración del plan', () => {
 			const texto = document.body.textContent ?? '';
 			expect([texto.includes('unos 20 minutos'), texto.includes('unos 45 minutos')]).toEqual([true, false]);
 		});
+		expect(estadoMock.segundosVistaPrevia, 'Inicio pasa los segundos para estimar').toBe(3);
 	});
 
 	it('otra estimación del plan cambia el resumen sin tocar el perfil', async () => {
@@ -382,7 +389,7 @@ describe('Inicio - el resumen dice la duración del plan', () => {
 	});
 });
 
-describe('Inicio - el estado de Cali', () => {
+describe('Inicio - el estado de Kin', () => {
 	let instancia: ReturnType<typeof mount>;
 	const PRIMERO = 'ej-001-push-h-flexion-pared';
 	const EN_CURSO = 'ej-002-push-h-flexion-inclinada';
@@ -433,7 +440,7 @@ describe('Inicio - el estado de Cali', () => {
 	}
 
 	it('con sesión en curso muestra a Kin esperando de pie', async () => {
-		const esperado = dibujoReferencia(CALI_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		const esperado = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue({
 			id: 1,
 			guardada_en: Date.now(),
@@ -453,8 +460,8 @@ describe('Inicio - el estado de Cali', () => {
 		expect(await dibujoDeLaTarima()).toBe(esperado);
 	});
 
-	it('con una sesión completada hoy muestra a Cali en reposo', async () => {
-		const esperado = dibujoReferencia(CALI_REPOSO_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+	it('con una sesión completada hoy muestra a Kin en reposo', async () => {
+		const esperado = dibujoReferencia(KIN_REPOSO_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
 		estadoMock.historial = [{
 			id: 'hoy',
 			fecha: Date.now(),
@@ -471,7 +478,7 @@ describe('Inicio - el estado de Cali', () => {
 	});
 
 	it('con una sesión completada ayer muestra a Kin esperando de pie', async () => {
-		const esperado = dibujoReferencia(CALI_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		const esperado = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
 		estadoMock.historial = [{
 			id: 'ayer',
 			fecha: Date.now() - 24 * 60 * 60 * 1000,
@@ -487,7 +494,7 @@ describe('Inicio - el estado de Cali', () => {
 	});
 
 	it('con una sesión cancelada hoy muestra a Kin esperando de pie', async () => {
-		const esperado = dibujoReferencia(CALI_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		const esperado = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
 		estadoMock.historial = [{
 			id: 'hoy-cancelada',
 			fecha: Date.now(),
@@ -625,5 +632,38 @@ describe('la risa de Kin en Inicio', () => {
 		await vi.advanceTimersByTimeAsync(1500);
 		flushSync();
 		expect(risas()).toHaveLength(0);
+	});
+});
+
+describe('Inicio - el tipo de la próxima sesión', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase({ nivel_experiencia: 'intermedio', dias_semana: 4 });
+		estadoMock.sesionEnCurso = null;
+		popularCatalogo(catalogoRaw);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('sale de la sesión más reciente del historial, no de la última del arreglo', async () => {
+		estadoMock.historial = [
+			sesionBase({ id: 'reciente', fecha: 3000, tipo: 'UPPER' }),
+			sesionBase({ id: 'antigua', fecha: 1000, tipo: 'LOWER' }),
+		];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(
+				M.inicio.proximaSesionResumen(etiquetaTipoSesion('LOWER'), 0, 20),
+			);
+		});
+		expect(document.body.textContent).not.toContain(etiquetaTipoSesion('UPPER'));
 	});
 });

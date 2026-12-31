@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { cuadroCelebracion, completoTodo, LLEGADA_MS, CHISPAS } from './celebracion';
 import { ESTILO_PERSONAJE } from './estilo-personaje';
-import { respuesta } from './ritmo-figura';
+import { respuesta } from './curvas';
 import type { SesionCompletada } from '$lib/motor/schema';
 import type { EstadoSerie } from '$lib/sesion/recorrido';
 import { sesionBase } from '../../../tests/fixtures/sesion-base';

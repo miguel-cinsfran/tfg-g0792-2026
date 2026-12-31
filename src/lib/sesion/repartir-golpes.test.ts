@@ -88,7 +88,6 @@ describe('el reparto de golpes', () => {
 			{ ms: 0, tipo: 'empezar', grado: null },
 			{ ms: 5000, tipo: 'bombo', grado: null }
 		]);
-		expect(repartidor.hayPendientes()).toBe(true);
 		vi.advanceTimersByTime(200);
 		const anteriores = falso.golpes.length;
 
@@ -103,17 +102,6 @@ describe('el reparto de golpes', () => {
 
 		expect(falso.cancelaciones()).toBe(1);
 		expect(falso.golpes).toHaveLength(anteriores);
-	});
-
-	it('hayPendientes distingue la serie repartida de la que aún continúa', () => {
-		const falso = mesaFalsa();
-		const repartidor = repartidorDe(falso);
-
-		repartidor.empezar(0, [{ ms: 0, tipo: 'empezar', grado: null }]);
-		expect(repartidor.hayPendientes()).toBe(false);
-
-		repartidor.empezar(0, [{ ms: 5000, tipo: 'bombo', grado: null }]);
-		expect(repartidor.hayPendientes()).toBe(true);
 	});
 
 	it('los interruptores callan la largada y la repetición por separado', () => {
@@ -174,6 +162,5 @@ describe('el reparto de golpes', () => {
 		vi.advanceTimersByTime(100);
 
 		expect(falso.golpes.map((g) => g.nombre)).toEqual(['empezar']);
-		expect(repartidor.hayPendientes()).toBe(false);
 	});
 });

@@ -1,16 +1,17 @@
 <script lang="ts">
-	import { CALI_FESTEJO_ID, POSICIONES_CALI } from '$lib/figuras/poses-cali';
+	import { KIN_FESTEJO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 	import CuerpoPersonaje from './CuerpoPersonaje.svelte';
 	import { esqueleto } from '$lib/figuras/esqueleto';
 	import { personaje } from '$lib/figuras/personaje';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
 	import { M } from '$lib/mensajes/ui';
-	import { cuadroCelebracion, DURACION_MS, type Chispa } from '$lib/figuras/celebracion';
-	import type { Punto } from '$lib/figuras/figuras';
+	import { cuadroCelebracion, DURACION_MS } from '$lib/figuras/celebracion';
+	import { corona } from '$lib/figuras/corona';
+	import { cadaCuadro } from '$lib/figuras/cuadros';
 
 	let { alTerminar }: { alTerminar: () => void } = $props();
 
-	const figura = POSICIONES_CALI[CALI_FESTEJO_ID]!;
+	const figura = POSICIONES_KIN[KIN_FESTEJO_ID]!;
 	const centroCabeza = personaje(esqueleto(figura, 1), figura).centro;
 	const CUADRO_FIJO = '0 0 100 100';
 
@@ -31,35 +32,19 @@
 		medir();
 		window.addEventListener('resize', medir);
 		const comienzo = performance.now();
-		let marco = 0;
-		const paso = (ahora: number): void => {
+		const cancelar = cadaCuadro((ahora) => {
 			const transcurrido = ahora - comienzo;
 			ms = transcurrido;
 			if (transcurrido >= DURACION_MS) {
 				alTerminar();
-				return;
+				return false;
 			}
-			marco = requestAnimationFrame(paso);
-		};
-		marco = requestAnimationFrame(paso);
+		});
 		return () => {
-			cancelAnimationFrame(marco);
+			cancelar();
 			window.removeEventListener('resize', medir);
 		};
 	});
-
-	function chispas(chispa: Chispa, centro: Punto): string {
-		let trazo = '';
-		for (let i = 0; i < chispa.cantidad; i += 1) {
-			const angulo = (i * 2 * Math.PI) / chispa.cantidad + chispa.giro;
-			const cos = Math.cos(angulo);
-			const sin = Math.sin(angulo);
-			const cerca = [centro[0] + chispa.inicio * cos, centro[1] + chispa.inicio * sin];
-			const lejos = [centro[0] + chispa.fin * cos, centro[1] + chispa.fin * sin];
-			trazo += `M${cerca[0].toFixed(1)} ${cerca[1].toFixed(1)}L${lejos[0].toFixed(1)} ${lejos[1].toFixed(1)}`;
-		}
-		return trazo;
-	}
 </script>
 
 <div
@@ -108,14 +93,16 @@
 			<path
 				class="chispa"
 				data-capa="borde"
-				d={chispas(estallido.chispa, estallido.centro)}
+				d={corona(estallido.centro, estallido.chispa.inicio, estallido.chispa.fin,
+					estallido.chispa.cantidad, estallido.chispa.giro)}
 				stroke-width={estallido.chispa.anchoBorde}
 				opacity={estallido.opacidad}
 			/>
 			<path
 				class="chispa"
 				data-capa="relleno"
-				d={chispas(estallido.chispa, estallido.centro)}
+				d={corona(estallido.centro, estallido.chispa.inicio, estallido.chispa.fin,
+					estallido.chispa.cantidad, estallido.chispa.giro)}
 				stroke-width={estallido.chispa.anchoRelleno}
 				opacity={estallido.opacidad}
 			/>

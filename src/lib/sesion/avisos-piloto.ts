@@ -9,7 +9,7 @@ import type { SesionEnCurso } from '$lib/motor/schema';
 import { sonar } from '$lib/sonido/reproducir';
 import { vibrar } from '$lib/haptica/vibrar';
 import { obtenerSesion } from '$lib/stores/sesion.svelte';
-import { avisarSesion } from './aviso-de-sesion';
+import { avisarSesion, DEMORA_EN_TURNO, DEMORA_TRAS_FOCO } from './aviso-de-sesion';
 import {
 	avisoAlEntrarDescanso,
 	contarSeriesDeSesion,
@@ -28,7 +28,7 @@ export function avisarEntradaManual(): void {
 	const datos = datosSiguientesDe(s);
 	if (datos !== null) {
 		avisarSesion(M.sesion.anuncioCambioEjercicioManual(textoEnSerieSinNombre(datos), hechas, total), {
-			demora: 1000,
+			demora: DEMORA_EN_TURNO,
 			turno: 'espera',
 		});
 	}
@@ -67,7 +67,7 @@ export function avisarDescanso(
 	const texto = avisoAlEntrarDescanso(
 		serieCompletada, totalSeries, descansoSegundos, datos, registro, entreEjercicios, mismosMusculos,
 	);
-	avisarSesion(texto, { demora: 1500 });
+	avisarSesion(texto, { demora: DEMORA_TRAS_FOCO });
 }
 
 // Al terminar en automático el relevo lo da la señal de la serie, que sale
@@ -91,7 +91,7 @@ export function avisarFinDescanso(
 		const s = obtenerSesion();
 		const datos = s === null ? null : datosSiguientesDe(s);
 		if (datos !== null) {
-			avisarSesion(`${textoEnSerieSinNombre(datos)}.`, { demora: 1000, turno: 'espera' });
+			avisarSesion(`${textoEnSerieSinNombre(datos)}.`, { demora: DEMORA_EN_TURNO, turno: 'espera' });
 		}
 	}
 }

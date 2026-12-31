@@ -596,16 +596,17 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 		expect(stub).not.toHaveBeenCalled();
 	});
 
-	it('con quitar animaciones en la app, el sistema sin reducir, omite la transicion', () => {
+	it('una clave vieja no quita la transicion de la app', () => {
 		localStorage.setItem('quitar-animaciones', '1');
 		instancia = montar('/');
 		const stub = vi.fn();
 		(document as { startViewTransition?: unknown }).startViewTransition = stub;
 		conMatchMedia(false);
-		expect(
-			ultimoCallbackOnNavigate()({ complete: Promise.resolve() })
-		).toBeUndefined();
-		expect(stub).not.toHaveBeenCalled();
+		const resultado = ultimoCallbackOnNavigate()({
+			complete: Promise.resolve()
+		});
+		expect(resultado).toBeInstanceOf(Promise);
+		expect(stub).toHaveBeenCalledOnce();
 	});
 
 	it('con soporte y movimiento permitido llama a startViewTransition', () => {

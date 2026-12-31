@@ -5,7 +5,8 @@
 // real; el tipo de cada día lo da determinarTipoSesion.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { construirPerfil } from '$lib/onboarding/finalizar';
-import { duracionEstimada, generarSesion } from '$lib/motor/generador';
+import { generarSesion } from '$lib/motor/generador';
+import { duracionEstimada } from '$lib/motor/presupuesto';
 import type { GeneracionResultado } from '$lib/motor/generador';
 import { determinarTipoSesion } from '$lib/motor/split';
 import { grupoDePatron } from '$lib/motor/evaluacion';
@@ -48,7 +49,7 @@ function armarSemana(respuestas: Partial<EstadoOnboarding>): CasoPerfil {
 	let ultima: SesionCompletada | null = null;
 	for (let dia = 0; dia < perfil.dias_semana; dia++) {
 		const tipo = determinarTipoSesion(perfil.split, ultima);
-		sesiones.push({ tipo, resultado: generarSesion(tipo, perfil, catalogo, [], []) });
+		sesiones.push({ tipo, resultado: generarSesion(tipo, perfil, catalogo, []) });
 		ultima = sesionBase({ id: `matriz-dia-${dia + 1}`, fecha: AHORA + dia * DIA_MS, tipo });
 	}
 	return { perfil, sesiones };
@@ -172,7 +173,7 @@ function comprobarMatriz(nombre: string, caso: () => CasoPerfil): void {
 			sesiones.forEach((s) => {
 				const donde = `${nombre} (${s.tipo})`;
 				expect(
-					generarSesion(s.tipo, perfil, catalogo, [], []),
+					generarSesion(s.tipo, perfil, catalogo, []),
 					`${donde}: cambió entre llamadas`,
 				).toEqual(s.resultado);
 			});

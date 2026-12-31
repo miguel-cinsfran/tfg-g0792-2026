@@ -3,12 +3,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import 'fake-indexeddb/auto';
 import { db } from '$lib/db/db';
-import { obtenerPerfil } from '$lib/db/perfil';
 import { validarExporte } from '$lib/importar/importar';
-import { generarSesion, recortarAPresupuesto, duracionEstimada, limitarAlRango } from './generador';
-import type { ItemPlanConPrioridad } from './generador';
+import { generarSesion } from './generador';
+import { recortarAPresupuesto, duracionEstimada } from './presupuesto';
+import type { ItemPlanConPrioridad } from './presupuesto';
 import { ordenarParaSeleccion } from './seleccion';
-import { parametrosDeObjetivo } from './reglas';
+import { parametrosDeObjetivo, limitarAlRango } from './reglas';
 import { construirPerfil } from '$lib/onboarding/finalizar';
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import { CatalogoSchema } from '$lib/catalogo/schema';
@@ -54,28 +54,28 @@ describe('P2: lo planificado cae dentro del rango del objetivo', () => {
 	it('recorta por arriba en repeticiones: estado en 30 con hipertrofia planifica 12', () => {
 		const estados = [estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 30 })];
 		const perfil = perfilBase({ objetivo: 'hipertrofia', duracion_sesion_min: 45 });
-		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados);
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(12);
 	});
 
 	it('eleva por abajo en repeticiones: estado en 2 con hipertrofia planifica 8', () => {
 		const estados = [estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 2 })];
 		const perfil = perfilBase({ objetivo: 'hipertrofia', duracion_sesion_min: 45 });
-		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados);
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(8);
 	});
 
 	it('recorta por arriba en tiempo: estado en 90 segundos con hipertrofia planifica 40', () => {
 		const estados = [estadoBase({ ejercicio_id: 'ej-core', reps_objetivo: 90 })];
 		const perfil = perfilBase({ objetivo: 'hipertrofia', duracion_sesion_min: 45 });
-		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados);
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-core')?.reps_objetivo).toBe(40);
 	});
 
 	it('eleva por abajo en tiempo: estado en 5 segundos con hipertrofia planifica 20', () => {
 		const estados = [estadoBase({ ejercicio_id: 'ej-core', reps_objetivo: 5 })];
 		const perfil = perfilBase({ objetivo: 'hipertrofia', duracion_sesion_min: 45 });
-		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados);
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-core')?.reps_objetivo).toBe(20);
 	});
 
@@ -86,7 +86,7 @@ describe('P2: lo planificado cae dentro del rango del objetivo', () => {
 			estadoBase({ ejercicio_id: 'ej-push-h', reps_objetivo: 30, reintroduccion_sesiones_restantes: 2 }),
 		];
 		const perfil = perfilBase({ objetivo: 'hipertrofia', duracion_sesion_min: 45 });
-		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados, []);
+		const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados);
 		expect(r.plan.find((p) => p.ejercicio_id === 'ej-push-h')?.reps_objetivo).toBe(6);
 	});
 });
@@ -119,12 +119,12 @@ describe('P3: preferencia de variante por objetivo', () => {
 	}
 
 	it('fuerza ya no elige la variante más exigente del slot', () => {
-		const r = ordenarParaSeleccion(cadena(), [], 'fuerza', cadena());
+		const r = ordenarParaSeleccion(cadena(), []);
 		expect(r[0].id).toBe('ej-a');
 	});
 
 	it('resistencia decide por el mismo criterio que fuerza', () => {
-		const r = ordenarParaSeleccion(cadena(), [], 'resistencia', cadena());
+		const r = ordenarParaSeleccion(cadena(), []);
 		expect(r[0].id).toBe('ej-a');
 	});
 
@@ -137,7 +137,7 @@ describe('P3: preferencia de variante por objetivo', () => {
 			estadoBase({ ejercicio_id: 'ej-c', fecha_ultimo_uso: AHORA - 30 * DIA_MS }),
 		];
 		const candidatos = [...cadena()].reverse();
-		const r = ordenarParaSeleccion(candidatos, estados, 'resistencia', cadena());
+		const r = ordenarParaSeleccion(candidatos, estados);
 		expect(r.map((e) => e.id)).toEqual(['ej-c', 'ej-b', 'ej-a']);
 	});
 
@@ -161,7 +161,6 @@ describe('P3: preferencia de variante por objetivo', () => {
 			perfilBase({ objetivo: 'fuerza', duracion_sesion_min: 45 }),
 			soloPush,
 			[],
-			[],
 		);
 		expect(fuerza.plan.find((p) => ['ej-a', 'ej-b', 'ej-c'].includes(p.ejercicio_id))?.ejercicio_id).toBe(
 			'ej-c',
@@ -171,7 +170,6 @@ describe('P3: preferencia de variante por objetivo', () => {
 			'FULL_BODY',
 			perfilBase({ objetivo: 'resistencia', duracion_sesion_min: 45 }),
 			soloPush,
-			[],
 			[],
 		);
 		expect(
@@ -232,11 +230,6 @@ describe('P8: el recorte en fuerza protege la prioridad alta', () => {
 });
 
 describe('P1: perdida_peso se lee como resistencia', () => {
-	it('un perfil guardado con perdida_peso se lee como resistencia', async () => {
-		await db.perfil.put({ ...perfilBase(), objetivo: 'perdida_peso' as unknown as Objetivo });
-		expect((await obtenerPerfil())?.objetivo).toBe('resistencia');
-	});
-
 	it('una copia de seguridad con perdida_peso se lee como resistencia, sin error', () => {
 		const copia = {
 			version: VERSION_EXPORTE,
@@ -275,7 +268,7 @@ describe('propiedad: lo planificado siempre dentro del rango', () => {
 				estadoBase({ ejercicio_id: 'ej-core', reps_objetivo: 0 }),
 			];
 			const perfil: Perfil = perfilBase({ objetivo, duracion_sesion_min: 45 });
-			const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados, []);
+			const r = generarSesion('FULL_BODY', perfil, catalogoRango(), estados);
 			for (const p of r.plan) {
 				const ejercicio = porId.get(p.ejercicio_id)!;
 				if (ejercicio.medido_en === 'segundos') {
@@ -311,7 +304,7 @@ describe('cuenta por objetivo y duración (plantilla de cuerpo completo)', () =>
 						AHORA,
 					);
 					const perfil: Perfil = { ...construido.perfil, id: 1 };
-					const r = generarSesion('FULL_BODY', perfil, catalogo, [], []);
+					const r = generarSesion('FULL_BODY', perfil, catalogo, []);
 					const params = parametrosDeObjetivo(objetivo);
 					const porId = new Map(catalogo.map((e) => [e.id, e]));
 					const items = r.plan.map((entry) => ({ entry, prioridad: 'alta' as const }));

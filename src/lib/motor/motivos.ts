@@ -11,7 +11,6 @@ import type {
 } from './schema.js';
 import type { PrioridadSeries } from './reglas.js';
 import { limitarAlRango } from './reglas.js';
-import { criterioDecisivo } from './seleccion.js';
 
 // Las reglas de decisión van en otro campo del plan, no en `motivos`.
 export const REGLAS_CON_MOTIVO = [
@@ -21,31 +20,6 @@ export const REGLAS_CON_MOTIVO = [
 	'R-TIE-01', 'R-TIE-02',
 	'R-DOL-02', 'R-DOL-03',
 ] as const satisfies readonly IdRegla[];
-
-export interface DatosSeleccion {
-	pool: Ejercicio[];
-	candidatos: Ejercicio[];
-	novedad: boolean;
-	hayFrescos: boolean;
-	estados: EstadoEjercicio[];
-	objetivo: Objetivo;
-	catalogo: Ejercicio[];
-}
-
-export function motivosDeSeleccion(datos: DatosSeleccion): IdRegla[] {
-	if (datos.pool.length === 1) return ['R-SEL-07'];
-	const motivos: IdRegla[] = [];
-	// La variedad solo se anota si dejó fuera a alguien. Si todos son
-	// nuevos, no descartó nada y lo que decidió fue el comparador.
-	const descartoAlguno = datos.candidatos.length < datos.pool.length;
-	if (datos.novedad && descartoAlguno) motivos.push('R-SEL-01');
-	else if (datos.novedad && !datos.hayFrescos) motivos.push('R-SEL-02');
-	const decisivo = criterioDecisivo(
-		datos.candidatos, datos.estados, datos.objetivo, datos.catalogo,
-	);
-	if (decisivo !== null) motivos.push(decisivo);
-	return motivos;
-}
 
 export interface DesgloseCantidad {
 	base: number;

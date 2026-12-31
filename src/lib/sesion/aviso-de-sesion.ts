@@ -5,6 +5,11 @@
 
 import { anunciarEnTurno, anunciarYa } from '$lib/a11y/anunciar-ya';
 
+// Los que esperan al lector sueltan la palabra al segundo; los que cortan
+// dejan mil quinientos para que el foco diga primero dónde está.
+export const DEMORA_EN_TURNO = 1000;
+export const DEMORA_TRAS_FOCO = 1500;
+
 type OpcionesAviso = { demora?: number; turno?: 'espera' };
 
 let pendiente: ReturnType<typeof setTimeout> | null = null;

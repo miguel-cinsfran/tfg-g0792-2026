@@ -1,14 +1,12 @@
 <script lang="ts">
-	import { liveQuery } from 'dexie';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { suscribirPerfil } from '$lib/db/consultas';
-	import { obtenerEstadosTodos } from '$lib/db/estado';
-	import { obtenerHistorial, obtenerUltimaSesion } from '$lib/db/sesiones';
+	import { suscribirPerfil, suscribirEstados, suscribirHistorial } from '$lib/db/consultas';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { etiquetaObjetivo, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
+	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { calcularImc } from '$lib/salud/imc';
 	import { capitalizar } from '$lib/ui/texto';
 	import type { Perfil, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
@@ -24,7 +22,6 @@
 	// null = sin cargar o lectura fallida (sin frases, sin ruido).
 	let estados = $state<EstadoEjercicio[] | null>(null);
 	let historial = $state<SesionCompletada[] | null>(null);
-	let ultimaSesion = $state<SesionCompletada | null | undefined>(undefined);
 	const PAGINAS_CONSEJO = M.consejos.paginas.perfil.map((texto) => ({ texto }));
 
 	$effect(() => {
@@ -39,41 +36,30 @@
 	});
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerEstadosTodos()).subscribe({
-			next: (v) => { estados = v; },
-			error: () => { estados = []; },
-		});
-		return () => sub.unsubscribe();
+		return suscribirEstados(
+			(v) => { estados = v; },
+			() => { estados = []; },
+		);
 	});
 
 	$effect(() => {
-		const sub = liveQuery(() => obtenerHistorial()).subscribe({
-			next: (v) => { historial = v; },
-			error: () => { historial = []; },
-		});
-		return () => sub.unsubscribe();
-	});
-
-	$effect(() => {
-		const sub = liveQuery(() => obtenerUltimaSesion()).subscribe({
-			next: (v) => { historial = historial; ultimaSesion = v ?? null; },
-			error: () => { ultimaSesion = null; },
-		});
-		return () => sub.unsubscribe();
+		return suscribirHistorial(
+			(v) => { historial = v; },
+			() => { historial = []; },
+		);
 	});
 
 	// Mismas frases de fuera del plan que el resumen del alta, con la
 	// vista previa actual: solo si aplican.
 	let frasesFuera = $derived.by(() => {
 		if (perfil === null || perfil === undefined) return [];
-		if (estados === null || historial === null || ultimaSesion === undefined) return [];
+		if (estados === null || historial === null) return [];
 		const vista = obtenerVistaPrevia(
 			perfil,
 			estados,
-			historial,
-			ultimaSesion,
+			historial[0] ?? null,
 			[...obtenerCatalogo()],
-			Date.now(),
+			segundosParaEstimar(),
 		);
 		const frases: string[] = [];
 		const fuera = vista.patrones_fuera_del_plan;

@@ -3,28 +3,62 @@
 // consumidor conserva su $effect y la función de desuscripción (ADR-0006).
 import { liveQuery } from 'dexie';
 import { obtenerPerfil } from './perfil';
-import { obtenerEstadosBloqueados } from './estado';
+import { obtenerEstadosTodos, obtenerEstadosBloqueados } from './estado';
+import { obtenerHistorial } from './sesiones';
+import { obtenerHistorialDolor } from './dolor';
 import { textoDeError } from '$lib/errores/texto';
-import type { Perfil, EstadoEjercicio } from '$lib/motor/schema';
+import type {
+	Perfil,
+	EstadoEjercicio,
+	RegistroDolor,
+	SesionCompletada,
+} from '$lib/motor/schema';
 
-export function suscribirPerfil(
-	alRecibir: (perfil: Perfil | null) => void,
-	alFallar: (mensaje: string) => void,
+type AlFallar = (mensaje: string, error: unknown) => void;
+
+function suscribir<T>(
+	leer: () => Promise<T>,
+	alRecibir: (valor: T) => void,
+	alFallar: AlFallar,
 ): () => void {
-	const sub = liveQuery(() => obtenerPerfil()).subscribe({
-		next: (v) => alRecibir(v ?? null),
-		error: (e) => alFallar(textoDeError(e, 'ERR-DB-READ')),
+	const sub = liveQuery(leer).subscribe({
+		next: (valor) => alRecibir(valor),
+		error: (error) => alFallar(textoDeError(error, 'ERR-DB-READ'), error),
 	});
 	return () => sub.unsubscribe();
 }
 
-export function suscribirBloqueados(
-	alRecibir: (bloqueados: EstadoEjercicio[] | undefined) => void,
-	alFallar: (mensaje: string) => void,
+export function suscribirPerfil(
+	alRecibir: (perfil: Perfil | null) => void,
+	alFallar: AlFallar,
 ): () => void {
-	const sub = liveQuery(() => obtenerEstadosBloqueados()).subscribe({
-		next: (v) => alRecibir(v),
-		error: (e) => alFallar(textoDeError(e, 'ERR-DB-READ')),
-	});
-	return () => sub.unsubscribe();
+	return suscribir(obtenerPerfil, (valor) => alRecibir(valor ?? null), alFallar);
+}
+
+export function suscribirEstados(
+	alRecibir: (estados: EstadoEjercicio[]) => void,
+	alFallar: AlFallar,
+): () => void {
+	return suscribir(obtenerEstadosTodos, alRecibir, alFallar);
+}
+
+export function suscribirBloqueados(
+	alRecibir: (bloqueados: EstadoEjercicio[]) => void,
+	alFallar: AlFallar,
+): () => void {
+	return suscribir(obtenerEstadosBloqueados, alRecibir, alFallar);
+}
+
+export function suscribirHistorial(
+	alRecibir: (historial: SesionCompletada[]) => void,
+	alFallar: AlFallar,
+): () => void {
+	return suscribir(obtenerHistorial, alRecibir, alFallar);
+}
+
+export function suscribirHistorialDolor(
+	alRecibir: (registros: RegistroDolor[]) => void,
+	alFallar: AlFallar,
+): () => void {
+	return suscribir(obtenerHistorialDolor, alRecibir, alFallar);
 }

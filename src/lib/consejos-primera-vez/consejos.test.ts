@@ -49,13 +49,13 @@ describe('consejos de Kin', () => {
 		expect(tocaMostrar('perfil', false)).toBe(true);
 	});
 
-	it('al leer borra las claves de los consejos que ya no existen', () => {
+	it('las claves viejas quedan donde están y no cambian los consejos', () => {
 		localStorage.setItem('consejos-mostrados', 'inicio');
 		localStorage.setItem('consejos-arranques', '1');
 
-		activados(false);
+		expect(activados(false)).toBe(true);
 
-		expect(localStorage.getItem('consejos-mostrados')).toBeNull();
-		expect(localStorage.getItem('consejos-arranques')).toBeNull();
+		expect(localStorage.getItem('consejos-mostrados')).toBe('inicio');
+		expect(localStorage.getItem('consejos-arranques')).toBe('1');
 	});
 });
