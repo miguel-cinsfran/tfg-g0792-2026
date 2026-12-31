@@ -6,9 +6,8 @@ import { FIGURAS, type Figura, type Punto } from '$lib/figuras/figuras';
 import { esqueleto } from '$lib/figuras/esqueleto';
 import { personaje, type Cinta } from '$lib/figuras/personaje';
 import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
-import {
-	BASE_PERDIDO, FICHAS, entradasDe, idDeGesto, type PosturaKin,
-} from '$lib/figuras/gestos-kin';
+import { BASE_PERDIDO, type PosturaKin } from '$lib/figuras/bases-kin';
+import { FICHAS, entradasDe, idDeGesto } from '$lib/figuras/gestos-kin';
 import {
 	KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_PERDIDO_ID, KIN_TRISTE_ID, POSICIONES_KIN,
 } from '$lib/figuras/poses-kin';
@@ -247,6 +246,7 @@ describe('el ánimo de los gestos y de la espera', () => {
 		const contentos = [
 			'kin-pie-saludar', 'kin-baston-saludar', 'kin-sentado-saludar',
 			'kin-pie-saltitos', 'kin-baston-saltitos', 'kin-pie-musculos',
+			'kin-baston-musculo', 'kin-sentado-musculo',
 			'kin-baldosas-festejar', 'kin-perdido-animarse',
 		];
 		const tristes = [

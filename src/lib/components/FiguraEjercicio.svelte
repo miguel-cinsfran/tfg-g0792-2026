@@ -5,7 +5,7 @@
 	import { personaje } from '$lib/figuras/personaje';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
 	import {
-		bastonAcostado, bastonDe, esquinasHoja, puntosBraille, RADIO_PUNTA, RADIO_PUNTO, unionesBaston,
+		bastonAcostado, bastonDe, esquinasHoja, puntosBraille, RADIO_PUNTO, unionesBaston,
 	} from '$lib/figuras/objetos-kin';
 
 	type Esqueleto = ReturnType<typeof esqueleto>;
@@ -32,7 +32,7 @@
 		return (cos < 0 ? -1 : 1) * (0.45 + 0.55 * Math.abs(cos));
 	};
 
-	function puntosEntorno(e: Entorno, z: Esqueleto, cuerda: number): Punto[] {
+	function puntosEntorno(e: Entorno, z: Esqueleto, cuerda: number, piso: number | null): Punto[] {
 		switch (e.tipo) {
 			case 'linea': return e.d;
 			case 'caja': return [
@@ -47,13 +47,13 @@
 			case 'pausa': return [[e.x, e.y], [e.x + 9, e.y + 14]];
 			case 'flecha': return e.d;
 			case 'hoja': return esquinasHoja(z.brazos[1]![2]!);
-			case 'baston': { const palo = bastonDe(z.brazos[1]![2]!, z.baston); return [palo[0], palo[1], ...unionesBaston(palo).flat()]; }
+			case 'baston': { const palo = bastonDe(z.brazos[1]![2]!, z.baston, piso ?? undefined); return [palo[0], palo[1], ...unionesBaston(palo).flat()]; }
 			case 'cuerda': return [0, 0.25, 0.5, 0.75, 1]
 				.map((t) => puntoEnCurva(curvaCuerda(z, cuerda), t));
 		}
 	}
 
-	function puntosDe(f: Figura, z: Esqueleto, cuerda: number): Punto[] {
+	function puntosDe(f: Figura, z: Esqueleto, cuerda: number, piso: number | null): Punto[] {
 		const p = personaje(z, f);
 		const radio = ESTILO_PERSONAJE.radioCabeza;
 		const lente = p.lente;
@@ -70,13 +70,13 @@
 			...(lente.tipo === 'perfil'
 				? [...lente.contorno, ...lente.reflejo, ...lente.patilla]
 				: [...lente.contorno.flat(), ...lente.reflejos.flat(), ...lente.puente]),
-			...f.entorno.flatMap((e) => puntosEntorno(e, z, cuerda)),
+			...f.entorno.flatMap((e) => puntosEntorno(e, z, cuerda, piso)),
 		];
 	}
 
 	function puntosDeTodas(figuras: readonly Figura[]): Punto[] {
 		return figuras.flatMap((f) => [0, 0.25, 0.5, 0.75, 1].flatMap((paso) =>
-			puntosDe(f, esqueleto(f, paso), valorDe(f, paso, 'cuerda'))));
+			puntosDe(f, esqueleto(f, paso), valorDe(f, paso, 'cuerda'), pisoDe(f))));
 	}
 
 	function pisoDe(f: Figura): number | null {
@@ -107,7 +107,7 @@
 		const k = figuras[0]!.icono === 'inicio' ? 0 : 1;
 		const puntos = panel
 			? puntosDeTodas(figuras)
-			: puntosDe(figuras[0]!, esqueleto(figuras[0]!, k), valorDe(figuras[0]!, k, 'cuerda'));
+			: puntosDe(figuras[0]!, esqueleto(figuras[0]!, k), valorDe(figuras[0]!, k, 'cuerda'), pisoDe(figuras[0]!));
 		const xs = puntos.map((p) => p[0]);
 		const alturas = puntos.map((p) => p[1]);
 		const izquierda = Math.min(vx, ...xs);
@@ -157,6 +157,7 @@
 	import EfectosGolpe from './EfectosGolpe.svelte';
 	import PilaBaldosas, { recortarAlPiso } from './PilaBaldosas.svelte';
 	import BaldosaSemana from './BaldosaSemana.svelte';
+	import BastonKin from './BastonKin.svelte';
 
 	let {
 		id,
@@ -170,7 +171,7 @@
 		cuadroFijo,
 		segundoLado = false,
 		pila = 0,
-		bastonEnPiso = false,
+		bastonEnPiso,
 		semana,
 	}: {
 		id: string;
@@ -184,7 +185,7 @@
 		cuadroFijo?: string;
 		segundoLado?: boolean;
 		pila?: number;
-		bastonEnPiso?: boolean;
+		bastonEnPiso?: 'detras' | 'delante';
 		semana?: { hechas: number; meta: number };
 	} = $props();
 
@@ -311,15 +312,6 @@
 	});
 </script>
 
-{#snippet trazoBaston(palo: [Punto, Punto])}
-	<g class="baston">
-		<line class="contorno" x1={palo[0][0].toFixed(2)} y1={palo[0][1].toFixed(2)} x2={palo[1][0].toFixed(2)} y2={palo[1][1].toFixed(2)} style:stroke-width={3.4} />
-		<line class="relleno" x1={palo[0][0].toFixed(2)} y1={palo[0][1].toFixed(2)} x2={palo[1][0].toFixed(2)} y2={palo[1][1].toFixed(2)} style:stroke-width={1.8} />
-		{#each unionesBaston(palo) as union, u (u)}<line class="union" x1={union[0][0].toFixed(2)} y1={union[0][1].toFixed(2)} x2={union[1][0].toFixed(2)} y2={union[1][1].toFixed(2)} style:stroke-width={0.7} />{/each}
-		<circle class="punta" cx={palo[1][0].toFixed(2)} cy={palo[1][1].toFixed(2)} r={RADIO_PUNTA} style:stroke-width={0.9} />
-	</g>
-{/snippet}
-
 {#if figura && esqueletoActual}
 	{@const z = esqueletoActual}
 	{@const entorno = sobreTarima && pisoFigura !== null
@@ -333,8 +325,8 @@
 		style:--personaje-grosor-cinta={ESTILO_PERSONAJE.cintas.grosor}
 		style:--personaje-color-fondo={ESTILO_PERSONAJE.colores.fondo}
 	>
-		{#if bastonEnPiso}
-			{@render trazoBaston(bastonAcostado(pisoFigura ?? 91))}
+		{#if bastonEnPiso === 'detras'}
+			<BastonKin palo={bastonAcostado(pisoFigura ?? 91, 'detras')} />
 		{/if}
 		{#each entorno as e, i (i)}
 			{#if e.tipo === 'caja'}
@@ -349,7 +341,7 @@
 					{/each}
 				</g>
 			{:else if e.tipo === 'baston'}
-				{@render trazoBaston(bastonDe(z.brazos[1]![2]!, z.baston))}
+				<BastonKin palo={bastonDe(z.brazos[1]![2]!, z.baston, pisoFigura ?? undefined)} />
 			{:else}
 				<path class={e.tipo === 'silla' || e.tipo === 'barra' || e.tipo === 'pausa' ? 'ent g' : 'ent'} d={trazoEntorno(e, z, cuerdaActual)} />
 			{/if}
@@ -361,6 +353,9 @@
 			<PilaBaldosas {pila} piso={pisoFigura ?? 91} />
 		{/if}
 		<CuerpoPersonaje {z} {figura} {movimiento} {nivel} transform={transformCuerpo} {k} />
+		{#if bastonEnPiso === 'delante'}
+			<BastonKin palo={bastonAcostado(pisoFigura ?? 91, 'delante')} />
+		{/if}
 		{#if pasoRitmo}
 			<EfectosGolpe marco={pasoRitmo} centro={centroRitmo} />
 		{/if}
@@ -391,9 +386,6 @@
 		stroke-width: 2;
 	}
 	.punto { fill: var(--color-text-primary); }
-	.baston .contorno, .baston .union { stroke: var(--color-border-strong); }
-	.baston .relleno { stroke: var(--color-baston); }
-	.baston .punta { fill: var(--color-baston); stroke: var(--color-border-strong); }
 	.tub {
 		fill: var(--color-border-strong);
 	}

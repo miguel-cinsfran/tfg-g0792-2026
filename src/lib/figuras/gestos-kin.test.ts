@@ -2,14 +2,16 @@
 // identificador, la postura y el texto que oye la persona.
 
 import { describe, it, expect } from 'vitest';
+import type { PosturaKin } from './bases-kin';
 import {
 	entradasDe, FICHAS, GESTOS_BALDOSAS, GESTOS_BASTON, GESTOS_CUERDA, GESTOS_LECTURA,
 	GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SEMANA, GESTOS_SENTADO, gestoDeId,
-	type Gesto, type PosturaKin,
+	type Gesto,
 } from './gestos-kin';
 import {
-	KIN_BASTON_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
-	KIN_PERDIDO_ID, KIN_REPOSO_ID, KIN_TRISTE_ID, POSICIONES_KIN,
+	KIN_BASTON_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_DEJA_ID, KIN_FESTEJO_ID,
+	KIN_LECTURA_ID, KIN_PERDIDO_ID, KIN_RECOGE_ID, KIN_REPOSO_ID,
+	KIN_TRISTE_ID, POSICIONES_KIN,
 } from './poses-kin';
 import { M } from '$lib/mensajes/ui';
 
@@ -68,8 +70,8 @@ describe('las fichas de los gestos de Kin', () => {
 			);
 		}
 		expect([...Object.keys(POSICIONES_KIN)].sort()).toEqual([
-			KIN_REPOSO_ID, KIN_DE_PIE_ID, KIN_BASTON_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
-			KIN_PERDIDO_ID, KIN_CUERDA_ID, KIN_TRISTE_ID,
+			KIN_REPOSO_ID, KIN_DE_PIE_ID, KIN_BASTON_ID, KIN_DEJA_ID, KIN_RECOGE_ID,
+			KIN_FESTEJO_ID, KIN_LECTURA_ID, KIN_PERDIDO_ID, KIN_CUERDA_ID, KIN_TRISTE_ID,
 			...POSTURAS.flatMap((postura) => LISTAS[postura]),
 		].sort());
 	});

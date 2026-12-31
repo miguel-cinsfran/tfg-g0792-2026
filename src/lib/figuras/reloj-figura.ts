@@ -29,8 +29,12 @@ export function nuevaMemoriaReloj(): MemoriaReloj {
 
 export function posturaDemostracion(
 	transcurrido: number,
-	figura: Pick<Figura, 'gesto' | 'quieta' | 'vuelve' | 'msVuelta'> | undefined,
+	figura: Pick<Figura, 'gesto' | 'quieta' | 'vuelve' | 'msVuelta' | 'ida'> | undefined,
 ): number | null {
+	if (figura?.ida) {
+		const t = transcurrido / msVueltaDe(figura);
+		return t >= 1 ? 1 : suave(t);
+	}
 	const gesto = figura?.gesto;
 	if (gesto !== undefined) {
 		const t = transcurrido / (msVueltaDe(figura) * gesto);

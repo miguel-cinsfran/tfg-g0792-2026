@@ -492,7 +492,7 @@ describe('Inicio - el estado de Kin', () => {
 	});
 
 	it('con una sesión completada hoy muestra a Kin en reposo', async () => {
-		const esperado = dibujoReferencia(KIN_REPOSO_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		const esperado = dibujoReferencia(KIN_REPOSO_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto', bastonEnPiso: 'delante' });
 		estadoMock.historial = [{
 			id: 'hoy',
 			fecha: Date.now(),

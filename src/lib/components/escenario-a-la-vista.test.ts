@@ -179,7 +179,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		expect(anunciarPoliteMock).not.toHaveBeenCalled();
 		await vi.advanceTimersByTimeAsync(1400 + 8000); flushSync();
 		expect(figura()).toBe(idDeGesto('lectura', 'pensar'));
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Kin se queda pensando');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Kin piensa con la mano en el mentón');
 		await vi.advanceTimersByTimeAsync(1400 + 8000); flushSync();
 		expect(sonarMock).toHaveBeenCalledWith('kin-perfil');
 	});
@@ -272,7 +272,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 			const [x, , ancho] = document.querySelector('[style*="--figura-fondo"] svg')!
 				.getAttribute('viewBox')!.split(/\s+/).map(Number);
 			expect(escena.semana ? [x, ancho, x! + ancho!] : [ancho, x! + ancho! / 2],
-				`${escena.clave} cuadro`).toEqual(escena.semana ? [1, 109, 110] : [98, 50]);
+				`${escena.clave} cuadro`).toEqual(escena.semana ? [1, 109, 110] : [expect.closeTo(98, 1), expect.closeTo(50, 1)]);
 			unmount(instancia!);
 			instancia = undefined;
 			document.body.innerHTML = '';
@@ -342,15 +342,14 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		vista(0.6);
 		montar(escenaInicio('lista', 'ej-001-push-h-flexion-pared', 'Flexión en pared'));
 		const enMano = document.querySelector('[style*="--figura-fondo"] svg g.baston line.contorno')!;
-		expect(enMano.getAttribute('x1')).not.toBe('24.00');
-		boton().click();
-		flushSync();
+		expect(enMano.getAttribute('x1')).not.toBe('77.50');
+		boton().click(); flushSync(); await vi.advanceTimersByTimeAsync(900); flushSync();
 		const enPiso = document.querySelector('[style*="--figura-fondo"] svg g.baston line.contorno')!;
-		expect(enPiso.getAttribute('x1')).toBe('24.00');
-		expect(enPiso.getAttribute('x2')).toBe('77.00');
-		await vi.advanceTimersByTimeAsync(4400); flushSync();
+		expect(enPiso.getAttribute('x1')).toBe('77.50');
+		expect(enPiso.getAttribute('x2')).toBe('17.50');
+		await vi.advanceTimersByTimeAsync(5300); flushSync();
 		const vuelto = document.querySelector('[style*="--figura-fondo"] svg g.baston line.contorno')!;
-		expect(vuelto.getAttribute('x1')).not.toBe('24.00');
+		expect(vuelto.getAttribute('x1')).not.toBe('77.50');
 	});
 
 	it('al tocar Kin para otraVez suena el bastón y a los 1050 ms la voz de la respuesta', async () => {
@@ -384,7 +383,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		expect(sonarMock).not.toHaveBeenCalledWith('kin-feliz');
 	});
 
-	it('una escena que espera sentada y demuestra un ejercicio no dibuja ningún bastón', () => {
+	it('una escena que espera sentada y demuestra un ejercicio suelta el bastón del piso', () => {
 		vista(0.6);
 		const escena: EscenaKin = {
 			clave: 'sentado-demuestra', texto: 'Texto de prueba',
@@ -393,9 +392,9 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 			respuestas: [{ texto: 'Demostración', movimiento: { tipo: 'demostrar', id: 'ej-001-push-h-flexion-pared' } }],
 		};
 		montar(escena);
-		expect(document.querySelector('g.baston')).toBeNull();
+		expect(document.querySelector('[style*="--figura-fondo"] svg g.baston line.contorno')?.getAttribute('x1')).toBe('36.00');
 		boton().click();
 		flushSync();
-		expect(document.querySelector('[style*="--figura-fondo"] svg g.baston')).toBeNull();
+		expect(document.querySelector('[style*="--figura-fondo"] svg g.baston line.contorno')?.getAttribute('x1')).not.toBe('36.00');
 	});
 });

@@ -369,7 +369,7 @@ describe('Progreso: Kin y su pila después del título', () => {
 			kin().click();
 			flushSync();
 			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
-			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin escucha a lo lejos.' : ''}`);
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin se lleva una mano a la oreja y escucha a lo lejos.' : ''}`);
 		}
 	});
 

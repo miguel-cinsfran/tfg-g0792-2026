@@ -8,7 +8,8 @@ import { sonar } from '$lib/sonido/reproducir';
 import { esqueleto, mezcla } from '$lib/figuras/esqueleto';
 import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
 import { personaje } from '$lib/figuras/personaje';
-import { BASE_BASTON, BASE_LECTURA, GESTOS_BASTON, GESTOS_CUERDA, idDeGesto } from '$lib/figuras/gestos-kin';
+import { BASE_BASTON, BASE_LECTURA } from '$lib/figuras/bases-kin';
+import { GESTOS_BASTON, GESTOS_CUERDA, idDeGesto } from '$lib/figuras/gestos-kin';
 import { KIN_BASTON_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_LECTURA_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 import { bastonAcostado, bastonDe, dedoEnHoja, esquinasHoja, LARGO_BASTON, LARGO_DEDO, MANO_HOJA, puntosBraille } from '$lib/figuras/objetos-kin';
 import type { Figura, Punto } from '$lib/figuras/figuras';
@@ -181,7 +182,7 @@ describe('el bastón de Kin', () => {
 		const grupo = svg.querySelector('g.baston');
 		expect(grupo).not.toBeNull();
 		const lineas = [...grupo!.querySelectorAll('line')];
-		expect(lineas).toHaveLength(5);
+		expect(lineas).toHaveLength(6);
 		const punta = grupo!.querySelector('circle.punta') as SVGCircleElement;
 		expect(punta).not.toBeNull();
 		const contorno = lineas[0] as SVGLineElement;
@@ -194,14 +195,14 @@ describe('el bastón de Kin', () => {
 
 	it('dibuja el bastón en la espera de Inicio y no en sentado, Progreso ni la bienvenida', () => {
 		const espera = dibujar(BASE_BASTON, 0);
-		const esperado = bastonDe(esqueleto(BASE_BASTON, 0).brazos[1]![2]!, 67);
+		const esperado = bastonDe(esqueleto(BASE_BASTON, 0).brazos[1]![2]!, 58.7, 91);
 		const palo = bastonDeSvg(espera);
 		for (const i of [0, 1]) for (const j of [0, 1]) {
 			expect(palo[i === 0 ? 'a' : 'b'][j]).toBeCloseTo(esperado[i]![j]!, 1);
 		}
 		expect(Math.hypot(palo.b[0] - palo.a[0], palo.b[1] - palo.a[1])).toBeCloseTo(LARGO_BASTON, 0);
-		expect(palo.contorno.style.strokeWidth).toBe('3.4');
-		expect(espera.querySelector('g.baston line.relleno')?.getAttribute('style')).toContain('1.8');
+		expect(palo.contorno.style.strokeWidth).toBe('3.8');
+		expect([espera.querySelector('g.baston line.relleno')?.getAttribute('style'), espera.querySelector('g.baston line.mango')?.getAttribute('style')]).toEqual([expect.stringContaining('2.2'), expect.stringContaining('3.8')]);
 		expect(palo.punta.getAttribute('r')).toBe('1.9');
 		for (const id of [KIN_REPOSO_ID, KIN_DE_PIE_ID, idDeGesto('perdido', 'girar')]) {
 			expect(dibujar(POSICIONES_KIN[id]!, 1).querySelector('g.baston'), id).toBeNull();
@@ -216,7 +217,7 @@ describe('el bastón de Kin', () => {
 	it('en la demostración dibuja el bastón acostado antes que el cuerpo y el entorno', () => {
 		if (instancia) unmount(instancia);
 		document.body.innerHTML = '';
-		instancia = mount(FiguraEjercicio, { target: document.body, props: { id: 'ej-001-push-h-flexion-pared', panel: true, bastonEnPiso: true } });
+		instancia = mount(FiguraEjercicio, { target: document.body, props: { id: 'ej-001-push-h-flexion-pared', panel: true, bastonEnPiso: 'detras' } });
 		flushSync();
 		const svg = document.querySelector('svg') as SVGElement;
 		const hijos = [...svg.children];
@@ -227,8 +228,8 @@ describe('el bastón de Kin', () => {
 		expect(indiceBaston).toBeLessThan(indiceEntorno);
 		expect(indiceBaston).toBeLessThan(indiceCuerpo);
 		const palo = bastonDeSvg(svg);
-		expect(palo.a).toEqual(bastonAcostado(91)[0]);
-		expect(palo.b).toEqual(bastonAcostado(91)[1]);
+		expect(palo.a).toEqual(bastonAcostado(91, 'detras')[0]);
+		expect(palo.b).toEqual(bastonAcostado(91, 'detras')[1]);
 	});
 
 	it('el índice del bastón sigue su ángulo y el bastón y sus gestos caben en el cuadro', () => {
@@ -236,7 +237,7 @@ describe('el bastón de Kin', () => {
 		const [vx, vy, ancho, alto] = cuadroRecortadoDe([BASE_BASTON, f]).split(/\s+/).map(Number);
 		for (const k of [0, 0.5, 1]) {
 			const z = esqueleto(f, k);
-			for (const p of bastonDe(z.brazos[1]![2]!, z.baston)) {
+			for (const p of bastonDe(z.brazos[1]![2]!, z.baston, 91)) {
 				expect(p[0], `bastón k=${k} x`).toBeGreaterThanOrEqual(vx!);
 				expect(p[0], `bastón k=${k} x`).toBeLessThanOrEqual(vx! + ancho!);
 				expect(p[1], `bastón k=${k} y`).toBeGreaterThanOrEqual(vy!);

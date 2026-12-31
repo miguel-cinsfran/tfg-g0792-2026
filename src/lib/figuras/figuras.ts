@@ -28,6 +28,8 @@ export type Postura = {
 	hombros?: number;
 	// Un brazo que viene hacia quien mira se ve más corto. 1 es entero.
 	brazo?: number | Punto;
+	// Factor por brazo para girar el codo sin el salto de cambiar codos.
+	codo?: Punto;
 	// Grados de vuelta alrededor del eje vertical; dibuja el ancho en espejo pasados 90 grados.
 	giro?: number;
 	// Bajada del punto medio de la cuerda respecto de las manos; en negativo la levanta.
@@ -58,6 +60,8 @@ export type Figura = {
 	vuelve?: number;
 	// Duración de una vuelta de un gesto; 1400 ms si no se indica.
 	msVuelta?: number;
+	// Recorre la figura una sola vez y se queda al llegar.
+	ida?: true;
 	// Dedo índice visible: sobre la hoja, recogiéndose o a lo largo del bastón.
 	indice?: 'lee' | 'recoge' | 'agarra';
 	medio?: Postura;

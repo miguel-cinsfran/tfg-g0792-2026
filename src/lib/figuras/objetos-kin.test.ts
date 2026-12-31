@@ -6,7 +6,8 @@ import {
 	esquinasHoja, FIL_BRAILLE, LARGO_BASTON, LARGO_DEDO, manoEnHoja, MANO_HOJA,
 	puntosBraille, RADIO_PUNTA, unionesBaston,
 } from './objetos-kin';
-import { BASE_BASTON, BASE_LECTURA, FICHAS } from './gestos-kin';
+import { BASE_BASTON, BASE_LECTURA } from './bases-kin';
+import { FICHAS } from './gestos-kin';
 import { esqueleto } from './esqueleto';
 import type { Punto } from './figuras';
 
@@ -25,12 +26,12 @@ function dentroDeHoja(mano: Punto, p: Punto): boolean {
 }
 
 describe('el bastón de Kin', () => {
-	it('mide 53, sobresale 7 por detrás de la mano y lleva tres uniones y punta', () => {
+	it('mide 60, sobresale 7 por detrás de la mano y lleva tres uniones y punta', () => {
 		const mano: Punto = [61, 45];
 		const [a, b] = bastonDe(mano, 67);
 		expect(norma([b[0] - a[0], b[1] - a[1]])).toBeCloseTo(LARGO_BASTON, 8);
 		expect(norma([mano[0] - a[0], mano[1] - a[1]])).toBeCloseTo(7, 8);
-		expect(norma([b[0] - mano[0], b[1] - mano[1]])).toBeCloseTo(46, 8);
+		expect(norma([b[0] - mano[0], b[1] - mano[1]])).toBeCloseTo(53, 8);
 		expect(direccionBaston(67)[1]).toBeGreaterThan(0);
 		expect(RADIO_PUNTA).toBe(1.9);
 		const uniones = unionesBaston([a, b]);
@@ -46,20 +47,20 @@ describe('el bastón de Kin', () => {
 
 	it('la punta queda en el piso en la espera y sube en toques, sin cambiar el largo', () => {
 		const mano = BASE_BASTON.inicio.manos[1]!;
-		const espera = bastonDe(mano, BASE_BASTON.inicio.baston!)[1];
+		const espera = bastonDe(mano, BASE_BASTON.inicio.baston!, 91)[1];
 		const toques = FICHAS.baston.toques;
-		const subida = bastonDe(mano, toques.medio!.baston!)[1];
-		const vuelta = bastonDe(mano, toques.llegada.baston!)[1];
-		expect(espera[1]).toBeCloseTo(87.34, 1);
+		const subida = bastonDe([61, 41], toques.medio!.baston!, 91)[1];
+		const vuelta = bastonDe(mano, toques.llegada.baston!, 91)[1];
+		expect(espera[1]).toBeCloseTo(87.29, 1);
 		expect(subida[1]).toBeLessThan(espera[1] - 2);
 		expect(vuelta[1]).toBeCloseTo(espera[1], 6);
-		expect(toques.llegada.cuello).toBe(86);
+		expect(toques.llegada.cuello).toBe(84);
 	});
 
-	it('acostado en la demostración va de x 24 a x 77 sobre el piso de la figura', () => {
-		const [a, b] = bastonAcostado(91);
-		expect(a).toEqual([24, 89]);
-		expect(b).toEqual([77, 89]);
+	it('acostado detrás en la demostración va del mango en x 77.5 a la punta en x 17.5', () => {
+		const [a, b] = bastonAcostado(91, 'detras');
+		expect(a).toEqual([77.5, 89]);
+		expect(b).toEqual([17.5, 89]);
 		expect(norma([b[0] - a[0], b[1] - a[1]])).toBe(LARGO_BASTON);
 	});
 });

@@ -115,7 +115,7 @@
 		<Card>
 			<div class="space-y-4">
 					<div>
-						<label id="etiqueta-datos-nombre" for="datos-nombre" aria-hidden="true" class="block mb-1.5">Nombre</label>
+						<label id="etiqueta-datos-nombre" for="datos-nombre" class="block mb-1.5">{M.configuracion.datos.campos.nombre}</label>
 						<input
 							type="text"
 							id="datos-nombre"
@@ -132,7 +132,7 @@
 						{/if}
 					</div>
 					<div>
-						<label id="etiqueta-datos-edad" for="datos-edad" aria-hidden="true" class="block mb-1.5">Edad</label>
+						<label id="etiqueta-datos-edad" for="datos-edad" class="block mb-1.5">{M.configuracion.datos.campos.edad}</label>
 						<input
 							type="text"
 							inputmode="numeric"
@@ -150,7 +150,7 @@
 						{/if}
 					</div>
 					<div>
-						<label id="etiqueta-datos-peso" for="datos-peso" aria-hidden="true" class="block mb-1.5">Peso</label>
+						<label id="etiqueta-datos-peso" for="datos-peso" class="block mb-1.5">{M.configuracion.datos.campos.peso}</label>
 						<div class="flex items-center gap-2">
 							<input
 								type="text"
@@ -170,7 +170,7 @@
 						{/if}
 					</div>
 					<div>
-						<label id="etiqueta-datos-altura" for="datos-altura" aria-hidden="true" class="block mb-1.5">Altura</label>
+						<label id="etiqueta-datos-altura" for="datos-altura" class="block mb-1.5">{M.configuracion.datos.campos.altura}</label>
 						<div class="flex items-center gap-2">
 							<input
 								type="text"

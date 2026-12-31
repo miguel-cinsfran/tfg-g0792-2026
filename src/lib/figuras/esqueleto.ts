@@ -2,6 +2,7 @@
 // largo: la articulación intermedia se resuelve con dos circunferencias.
 
 import type { Figura, Postura, Punto } from './figuras';
+import { ESTILO_PERSONAJE } from './estilo-personaje';
 
 export const LARGO = {
 	tronco: 26,
@@ -14,6 +15,9 @@ export const LARGO = {
 } as const;
 
 const r = (grados: number): number => (grados * Math.PI) / 180;
+// Voltear el codo en el primer cuarto del paso conserva el largo de los huesos
+// y reparte el cambio entre cuadros consecutivos.
+const VUELTA_CODO = 0.25;
 
 export function recta(pie: Punto, angulo: number, n: number): Punto {
 	return [pie[0] + n * Math.cos(r(angulo)), pie[1] - n * Math.sin(r(angulo))];
@@ -100,6 +104,56 @@ export function tramoDe(f: Figura, k: number): { inicio: Postura; llegada: Postu
 	return { inicio, llegada, paso };
 }
 
+const ladoCodoDe = (
+	inicio: Postura, llegada: Postura, paso: number, lado: number, i: number,
+): number => {
+	const a = inicio.codo?.[i] ?? 1, b = llegada.codo?.[i] ?? 1;
+	const factor = mezcla(a, b, Math.min(1, paso / VUELTA_CODO));
+	return lado * (a * b < 0 ? factor : Math.sign(factor));
+};
+
+const brazosDe = (
+	f: Figura, inicio: Postura, llegada: Postura, paso: number,
+	hombros: Punto[], centroHombro: Punto, cadera: Punto,
+	manos: Punto[], codos: number[],
+): Punto[][] => {
+	const antebrazo = LARGO.antebrazo * (f.escorzo?.antebrazo ?? 1);
+	const brazos = hombros.map((h, i) => {
+		const factor = mezcla(acortamiento(inicio, i), acortamiento(llegada, i), paso);
+		const z = doblez(h, manos[i]!, LARGO.brazo * factor, antebrazo * factor,
+			ladoCodoDe(inicio, llegada, paso, codos[i]!, i));
+		return [h, z.medio, z.fin];
+	});
+	if (f.lateral) {
+		const mano = mezcla(centroHombro, cadera, 0.6);
+		const z = doblez(centroHombro, mano, LARGO.brazo, LARGO.antebrazo, 1);
+		brazos[0] = [centroHombro, z.medio, z.fin];
+	}
+	return brazos;
+};
+
+const topePieDe = (f: Figura): number => {
+	const alturas = f.entorno.flatMap((e) =>
+		e.tipo === 'linea' && e.d.length >= 2 && e.d[0]![1] === e.d[1]![1] ? [e.d[0]![1]] : []);
+	return (alturas.length === 0 ? Infinity : Math.max(...alturas))
+		- ESTILO_PERSONAJE.miembro.zapatilla[1] - 0.5;
+};
+
+const piernasDe = (
+	f: Figura, caderas: Punto[], pies: Punto[], puntas: Punto, rodillas: number[],
+): Punto[][] => {
+	const pierna = LARGO.pierna * (f.escorzo?.pierna ?? 1);
+	const topePie = topePieDe(f);
+	return caderas.map((h, i) => {
+		const z = doblez(h, pies[i]!, LARGO.muslo, pierna, rodillas[i]!);
+		const punta = recta(z.fin, puntas[i]!, LARGO.pie);
+		return [
+			h, z.medio, z.fin,
+			f.frente ? ([z.fin[0], z.fin[1] + 2] as Punto) : ([punta[0], Math.min(punta[1], topePie)] as Punto),
+		];
+	});
+};
+
 export function esqueleto(f: Figura, k: number, otroLado = false) {
 	const L = LARGO;
 	const { inicio, llegada, paso } = tramoDe(f, k);
@@ -124,25 +178,8 @@ export function esqueleto(f: Figura, k: number, otroLado = false) {
 	const codos = f.frente
 		? (f.afuera ? [-1, 1] : [1, -1])
 		: Array.isArray(f.codos) ? f.codos : [f.codos, f.codos];
-	const antebrazo = L.antebrazo * (f.escorzo?.antebrazo ?? 1);
-	const brazos = hombros.map((h, i) => {
-		const factor = mezcla(acortamiento(inicio, i), acortamiento(llegada, i), paso);
-		const z = doblez(h, manos[i]!, L.brazo * factor, antebrazo * factor, codos[i]!);
-		return [h, z.medio, z.fin];
-	});
-	if (f.lateral) {
-		const mano = mezcla(hombro, cadera, 0.6);
-		const z = doblez(hombro, mano, L.brazo, L.antebrazo, 1);
-		brazos[0] = [hombro, z.medio, z.fin];
-	}
-	const pierna = L.pierna * (f.escorzo?.pierna ?? 1);
-	const piernas = caderas.map((h, i) => {
-		const z = doblez(h, pies[i]!, L.muslo, pierna, rodillas[i]!);
-		return [
-			h, z.medio, z.fin,
-			f.frente ? ([z.fin[0], z.fin[1] + 2] as Punto) : recta(z.fin, puntas[i]!, L.pie),
-		];
-	});
+	const brazos = brazosDe(f, inicio, llegada, paso, hombros, hombro, cadera, manos, codos);
+	const piernas = piernasDe(f, caderas, pies, puntas, rodillas);
 	return {
 		cadera, hombro, cabeza, hombros, baston,
 		brazos: otroLado ? [brazos[1]!, brazos[0]!] : brazos,

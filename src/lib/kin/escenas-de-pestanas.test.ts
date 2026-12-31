@@ -40,7 +40,7 @@ function memoria(overrides: Partial<MemoriaKin> = {}): MemoriaKin {
 
 const GESTOS_DE_LA_SEMANA = [
 	idDeGesto('semana', 'contar'), idDeGesto('pie', 'respirar'),
-	idDeGesto('pie', 'peso'), idDeGesto('pie', 'estirar'), idDeGesto('pie', 'musculos'),
+	idDeGesto('pie', 'estirar'), idDeGesto('pie', 'musculos'),
 ];
 
 function enSemana(antes: number, dia = 0): number {
@@ -70,7 +70,7 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(escena.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
 			['Hmmm… Elegiste entrenar fuerza, Ana: pocas repeticiones y descansos largos. A mí me gustan los descansos.', { tipo: 'gesto', id: idDeGesto('lectura', 'pensar') }],
 			['Conque 4 días por semana, Ana. ¡Bueno, espero verte por aquí con frecuencia, entonces!', { tipo: 'gesto', id: idDeGesto('lectura', 'asentir') }],
-			['Uy, hasta 45 minutos por sesión. A mí se me pasan volando.', { tipo: 'gesto', id: idDeGesto('lectura', 'acomodar') }],
+			['Uy, hasta 45 minutos por sesión. A mí se me pasan volando.', { tipo: 'gesto', id: idDeGesto('lectura', 'senalar') }],
 			['Sin barra no te puedo poner ejercicios de tirar. Si consigues una, avísame en Equipo.', { tipo: 'gesto', id: idDeGesto('lectura', 'recorrer') }],
 			['Hmmm… veo que tienes dolores en los hombros y las muñecas. No te pongo ejercicios que usen esas zonas, entonces.', { tipo: 'gesto', id: idDeGesto('lectura', 'rascar') }],
 			['¿Cambió algo, Ana? Corrígelo aquí mismo y lo uso desde la próxima sesión.', { tipo: 'gesto', id: idDeGesto('lectura', 'mostrar') }],
@@ -387,8 +387,7 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(trasDolor.espera).toBe(KIN_DE_PIE_ID);
 		expect(trasDolor.semana).toBeUndefined();
 		expect(trasDolor.gestos).toEqual([
-			idDeGesto('pie', 'respirar'), idDeGesto('pie', 'peso'),
-			idDeGesto('pie', 'mirar'), idDeGesto('pie', 'estirar'),
+			idDeGesto('pie', 'respirar'), idDeGesto('pie', 'estirar'),
 		]);
 		expect(trasDolor.voz).toBe('kin-inicio');
 		expect(trasDolor.alEntrar).toBe(idDeGesto('pie', 'respirar'));

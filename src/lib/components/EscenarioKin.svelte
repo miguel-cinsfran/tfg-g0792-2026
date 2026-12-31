@@ -3,7 +3,9 @@
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import { FIGURAS } from '$lib/figuras/figuras';
 	import { gestoDeId, idDeGesto, type Gesto } from '$lib/figuras/gestos-kin';
-	import { KIN_BASTON_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+	import {
+		KIN_DEJA_ID, KIN_RECOGE_ID, KIN_REPOSO_ID, POSICIONES_KIN,
+	} from '$lib/figuras/poses-kin';
 	import { preferenciaAnunciosGestos, puedeAnunciarGesto } from '$lib/kin/gestos';
 	import type { EscenaKin } from '$lib/kin/escena';
 	import { M } from '$lib/mensajes/ui';
@@ -15,8 +17,11 @@
 	import KinConGlobo from './KinConGlobo.svelte';
 	import KinVivo from './KinVivo.svelte';
 
-	const MITAD_DEMOSTRACION = 2200;
-	const DURACION_DEMOSTRACION = MITAD_DEMOSTRACION * 2;
+	const DEJAR_MS = 900;
+	const EJERCICIO_MS = 4400;
+	const INICIO_RECOGER = DEJAR_MS + EJERCICIO_MS;
+	const SEGUNDO_TOQUE = DEJAR_MS + EJERCICIO_MS / 2;
+	const DURACION_DEMOSTRACION = INICIO_RECOGER + DEJAR_MS;
 	const ANCHO_MINIMO = 98;
 	const CENTRO_KIN = 50;
 	const BORDE_IZQUIERDO_SEMANA = 18;
@@ -44,15 +49,15 @@
 	let contenedor = $state<HTMLDivElement>();
 	let aLaVista = $state(true);
 	let turno = $state(0);
-	let demostrando = $state(false);
+	let tramo = $state<'dejar' | 'ejercicio' | 'recoger' | null>(null);
 	let idDemostracion = $state('');
-	let fundidoKin = $state(false);
 	let pedido = $state<{ gesto: string; vez: number; voz?: EventoVozKin } | null>(null);
 	let gestoEnCurso = $state<Gesto | null>(null);
 	let vezPedido = 0;
 	let temporizador: ReturnType<typeof setTimeout> | null = null;
 	let segundoMovimiento: ReturnType<typeof setTimeout> | null = null;
-	let fundidoTemporizador: ReturnType<typeof setTimeout> | null = null;
+	let inicioEjercicio: ReturnType<typeof setTimeout> | null = null;
+	let inicioRecoger: ReturnType<typeof setTimeout> | null = null;
 	let ultimoAnuncio: number | null = null;
 	let gestoDelToque: Gesto | null = null;
 
@@ -61,7 +66,7 @@
 	);
 	let textoVisible = $derived(turno === 0 ? texto : escena.respuestas[turno - 1]?.texto ?? texto);
 	let cuadro = $derived.by(() => cuadroDe(cuadroRecortadoDe([
-		POSICIONES_KIN[escena.espera]!,
+		POSICIONES_KIN[escena.espera]!, POSICIONES_KIN[KIN_DEJA_ID]!,
 		...escena.gestos.map((g) => POSICIONES_KIN[g]!),
 		...escena.respuestas.flatMap((r) =>
 			r.movimiento.tipo === 'demostrar' && FIGURAS[r.movimiento.id]
@@ -106,26 +111,18 @@
 		if (aLaVista) return;
 		if (temporizador !== null) clearTimeout(temporizador);
 		if (segundoMovimiento !== null) clearTimeout(segundoMovimiento);
-		if (fundidoTemporizador !== null) clearTimeout(fundidoTemporizador);
+		if (inicioEjercicio !== null) clearTimeout(inicioEjercicio);
+		if (inicioRecoger !== null) clearTimeout(inicioRecoger);
 		temporizador = null;
 		segundoMovimiento = null;
-		fundidoTemporizador = null;
-		demostrando = false;
-		fundidoKin = false;
+		inicioEjercicio = null;
+		inicioRecoger = null;
+		tramo = null;
 	});
-
-	function mostrarFundidoKin(): void {
-		fundidoKin = true;
-		if (fundidoTemporizador !== null) clearTimeout(fundidoTemporizador);
-		fundidoTemporizador = setTimeout(() => {
-			fundidoKin = false;
-			fundidoTemporizador = null;
-		}, 200);
-	}
 
 	function activar() {
 		turno = (turno + 1) % (escena.respuestas.length + 1);
-		const mueve = aLaVista && !demostrando && gestoEnCurso === null && hayMovimiento();
+		const mueve = aLaVista && tramo === null && gestoEnCurso === null && hayMovimiento();
 		const movimientoAnunciado = mueve && preferenciaAnunciosGestos() !== 'ninguno'
 			? movimiento.tipo === 'demostrar'
 				? M.kin.demuestra
@@ -138,20 +135,27 @@
 		if (!aLaVista) return;
 		const tocaBaston = movimiento.tipo === 'gesto'
 			&& movimiento.id === idDeGesto('baston', 'toques')
-			&& !demostrando && gestoEnCurso === null && hayMovimiento();
+			&& tramo === null && gestoEnCurso === null && hayMovimiento();
 		if (!tocaBaston) sonar(sonidoPropio ?? 'kin-doble-toque-1');
-		if (demostrando || gestoEnCurso !== null || !hayMovimiento()) return;
+		if (tramo !== null || gestoEnCurso !== null || !hayMovimiento()) return;
 		if (movimiento.tipo === 'demostrar') {
-			demostrando = true;
+			tramo = 'dejar';
 			idDemostracion = movimiento.id;
+			inicioEjercicio = setTimeout(() => {
+				tramo = 'ejercicio';
+				inicioEjercicio = null;
+			}, DEJAR_MS);
+			inicioRecoger = setTimeout(() => {
+				tramo = 'recoger';
+				inicioRecoger = null;
+			}, INICIO_RECOGER);
 			segundoMovimiento = setTimeout(() => {
 				sonar('kin-doble-toque-2');
 				segundoMovimiento = null;
-			}, MITAD_DEMOSTRACION);
+			}, SEGUNDO_TOQUE);
 			temporizador = setTimeout(() => {
-				demostrando = false;
+				tramo = null;
 				temporizador = null;
-				mostrarFundidoKin();
 			}, DURACION_DEMOSTRACION);
 		} else {
 			vezPedido += 1;
@@ -180,7 +184,8 @@
 	$effect(() => () => {
 		if (temporizador !== null) clearTimeout(temporizador);
 		if (segundoMovimiento !== null) clearTimeout(segundoMovimiento);
-		if (fundidoTemporizador !== null) clearTimeout(fundidoTemporizador);
+		if (inicioEjercicio !== null) clearTimeout(inicioEjercicio);
+		if (inicioRecoger !== null) clearTimeout(inicioRecoger);
 	});
 </script>
 
@@ -195,18 +200,42 @@
 		reserva={[texto, ...escena.respuestas.map((r) => r.texto)]}
 	>
 		{#snippet kin()}
-			{#if demostrando}
-				<FiguraEjercicio
-					id={idDemostracion}
-					panel
-					animada
-					encuadrar
-					cuadroFijo={cuadro}
-					bastonEnPiso={escena.espera === KIN_BASTON_ID}
-					pila={escena.pila}
-					semana={escena.semana}
-					clase="w-full h-auto figura-entra"
-				/>
+			{#if tramo !== null}
+				{#if tramo === 'dejar'}
+					<FiguraEjercicio
+						id={KIN_DEJA_ID}
+						panel
+						animada
+						encuadrar
+						cuadroFijo={cuadro}
+						pila={escena.pila}
+						semana={escena.semana}
+						clase="w-full h-auto"
+					/>
+				{:else if tramo === 'ejercicio'}
+					<FiguraEjercicio
+						id={idDemostracion}
+						panel
+						animada
+						encuadrar
+						cuadroFijo={cuadro}
+						bastonEnPiso="detras"
+						pila={escena.pila}
+						semana={escena.semana}
+						clase="w-full h-auto figura-entra"
+					/>
+				{:else}
+					<FiguraEjercicio
+						id={KIN_RECOGE_ID}
+						panel
+						animada
+						encuadrar
+						cuadroFijo={cuadro}
+						pila={escena.pila}
+						semana={escena.semana}
+						clase="w-full h-auto figura-entra"
+					/>
+				{/if}
 			{:else}
 				<KinVivo
 					postura="pie"
@@ -215,13 +244,13 @@
 					{alGesto}
 					{cuadro}
 					{pedido}
-					fundido={fundidoKin}
 					{aLaVista}
 					voz={escena.voz}
 					vocesPropias={escena.vocesPropias}
 					alEntrar={escena.alEntrar}
 					pila={escena.pila}
 					semana={escena.semana}
+					bastonEnPiso={escena.espera === KIN_REPOSO_ID ? 'delante' : undefined}
 					fundidoEntrada={escena.alEntrar !== undefined}
 					decorativo
 				/>

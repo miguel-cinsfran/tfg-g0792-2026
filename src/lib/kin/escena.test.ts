@@ -40,7 +40,7 @@ describe('la escena de Inicio', () => {
 			{ tipo: 'gesto', id: idDeGesto('baston', 'vincha') },
 			{ tipo: 'gesto', id: idDeGesto('baston', 'anteojos') },
 			{ tipo: 'gesto', id: idDeGesto('baston', 'cintura') },
-			{ tipo: 'gesto', id: idDeGesto('baston', 'mirar') },
+			{ tipo: 'gesto', id: idDeGesto('baston', 'musculo') },
 			{ tipo: 'gesto', id: idDeGesto('baston', 'saltitos') },
 			{ tipo: 'gesto', id: idDeGesto('baston', 'toques') },
 		];
@@ -71,7 +71,7 @@ describe('la escena de Inicio', () => {
 			{ tipo: 'gesto', id: idDeGesto('sentado', 'vincha') },
 			{ tipo: 'gesto', id: idDeGesto('sentado', 'anteojos') },
 			{ tipo: 'gesto', id: idDeGesto('sentado', 'mover-pies') },
-			{ tipo: 'gesto', id: idDeGesto('sentado', 'mirar') },
+			{ tipo: 'gesto', id: idDeGesto('sentado', 'musculo') },
 			{ tipo: 'gesto', id: idDeGesto('sentado', 'atras') },
 		];
 		expect(escena.clave).toBe('descansando');

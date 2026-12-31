@@ -4,8 +4,9 @@
 import type { Figura } from './figuras';
 import {
 	BASE_BASTON, BASE_CUERDA, BASE_LECTURA, BASE_PERDIDO, BASE_PIE, BASE_SENTADO,
-	entradasDe, type PosturaKin,
-} from './gestos-kin';
+	type PosturaKin,
+} from './bases-kin';
+import { entradasDe } from './gestos-kin';
 import { esqueleto } from './esqueleto';
 import { personaje } from './personaje';
 import { ESTILO_PERSONAJE } from './estilo-personaje';
@@ -18,6 +19,30 @@ export const KIN_LECTURA_ID = 'kin-lectura';
 export const KIN_PERDIDO_ID = 'kin-perdido';
 export const KIN_TRISTE_ID = 'kin-triste';
 export const KIN_CUERDA_ID = 'kin-cuerda';
+export const KIN_DEJA_ID = 'kin-deja';
+export const KIN_RECOGE_ID = 'kin-recoge';
+
+const dejarBaston: Figura = {
+	...BASE_BASTON,
+	inicio: BASE_BASTON.inicio,
+	llegada: {
+		cadera: [43, 70.5], tronco: 24, cuello: 44,
+		manos: [[58, 71], [70.5, 89]], pies: [[55, 87], [30, 87]], baston: 180,
+	},
+	medio: {
+		cadera: [46, 59], tronco: 66, cuello: 72,
+		manos: [[60, 60], [70, 49.8]], pies: [[53, 87], [40, 86]], puntas: [0, -25], baston: 135,
+	},
+	gesto: 1,
+	msVuelta: 900,
+	ida: true,
+};
+
+const recogerBaston: Figura = {
+	...dejarBaston,
+	inicio: dejarBaston.llegada,
+	llegada: BASE_BASTON.inicio,
+};
 
 const figurasDe = (postura: PosturaKin): Record<string, Figura> =>
 	Object.fromEntries(entradasDe(postura).map(({ id, figura }) => [id, figura]));
@@ -26,6 +51,8 @@ export const POSICIONES_KIN: Record<string, Figura> = {
 	[KIN_REPOSO_ID]: BASE_SENTADO,
 	[KIN_DE_PIE_ID]: BASE_PIE,
 	[KIN_BASTON_ID]: BASE_BASTON,
+	[KIN_DEJA_ID]: dejarBaston,
+	[KIN_RECOGE_ID]: recogerBaston,
 	[KIN_LECTURA_ID]: BASE_LECTURA,
 	[KIN_PERDIDO_ID]: BASE_PERDIDO,
 	[KIN_TRISTE_ID]: {

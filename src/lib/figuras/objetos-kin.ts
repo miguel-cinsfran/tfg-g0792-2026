@@ -2,8 +2,9 @@
 
 import type { Punto } from './figuras';
 
-export const LARGO_BASTON = 53;
+export const LARGO_BASTON = 60;
 export const DETRAS_MANO = 7;
+const DESPEGUE_PISO = 2;
 export const RADIO_PUNTA = 1.9;
 export const BASE_HOJA: Punto = [60.5, 52.5];
 export const MANO_HOJA: Punto = [61.83, 52.78];
@@ -25,17 +26,18 @@ export function direccionBaston(angulo: number): Punto {
 	return [Math.cos(radianes(angulo)), Math.sin(radianes(angulo))];
 }
 
-export function bastonDe(mano: Punto, angulo: number): [Punto, Punto] {
+export function bastonDe(mano: Punto, angulo: number, piso = Infinity): [Punto, Punto] {
 	const u = direccionBaston(angulo);
-	return [
-		[mano[0] - DETRAS_MANO * u[0], mano[1] - DETRAS_MANO * u[1]],
-		[mano[0] + (LARGO_BASTON - DETRAS_MANO) * u[0], mano[1] + (LARGO_BASTON - DETRAS_MANO) * u[1]],
-	];
+	const entero = LARGO_BASTON - DETRAS_MANO;
+	const punta: Punto = [mano[0] + entero * u[0], Math.min(mano[1] + entero * u[1], piso - DESPEGUE_PISO)];
+	const dx = punta[0] - mano[0], dy = punta[1] - mano[1];
+	const largo = LARGO_BASTON / (Math.hypot(dx, dy) || 1);
+	return [[punta[0] - dx * largo, punta[1] - dy * largo], punta];
 }
 
-export function bastonAcostado(piso: number): [Punto, Punto] {
-	const y = piso - 2;
-	return [[24, y], [24 + LARGO_BASTON, y]];
+export function bastonAcostado(piso: number, lugar: 'detras' | 'delante'): [Punto, Punto] {
+	const y = piso - DESPEGUE_PISO;
+	return lugar === 'detras' ? [[77.5, y], [17.5, y]] : [[36, y], [96, y]];
 }
 
 export function unionesBaston([a, b]: [Punto, Punto]): [Punto, Punto][] {

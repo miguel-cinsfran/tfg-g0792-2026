@@ -38,7 +38,7 @@ const GESTO_DE_BASTON: Record<TemaRespuestaKin, string> = {
 	vincha: idDeGesto('baston', 'vincha'),
 	lentes: idDeGesto('baston', 'anteojos'),
 	ropa: idDeGesto('baston', 'cintura'),
-	sesiones: idDeGesto('baston', 'mirar'),
+	sesiones: idDeGesto('baston', 'musculo'),
 	cosquillas: idDeGesto('baston', 'saltitos'),
 	otraVez: idDeGesto('baston', 'toques'),
 };
@@ -48,7 +48,7 @@ const GESTO_SENTADO: Record<TemaRespuestaKin, string> = {
 	vincha: idDeGesto('sentado', 'vincha'),
 	lentes: idDeGesto('sentado', 'anteojos'),
 	ropa: idDeGesto('sentado', 'mover-pies'),
-	sesiones: idDeGesto('sentado', 'mirar'),
+	sesiones: idDeGesto('sentado', 'musculo'),
 	cosquillas: idDeGesto('sentado', 'atras'),
 	otraVez: idDeGesto('sentado', 'atras'),
 };
@@ -77,5 +77,6 @@ export function escenaDeInicio(
 		})),
 		voz: 'kin-inicio',
 		pila: 0,
+		alEntrar: sentado ? undefined : idDeGesto('baston', 'paso'),
 	};
 }

@@ -1,158 +1,65 @@
 // Qué gestos hace Kin y cómo se arma la figura de cada uno.
 
-import { dePie, type Figura, type Postura, type Punto } from './figuras';
-
-export type PosturaKin = 'pie' | 'baston' | 'sentado' | 'lectura' | 'baldosas' | 'semana' | 'perdido' | 'cuerda';
-
-const enElPiso: Postura = {
-	cadera: [52, 85.5],
-	tronco: 110,
-	cuello: 90,
-	manos: [[35.5, 87.4], [35.5, 87.4]],
-	pies: [[86, 87], [86, 87]],
-	puntas: 0,
-};
-
-export const BASE_SENTADO: Figura = {
-	cara: 'adelante',
-	entorno: [{ tipo: 'linea', d: [[4, 91], [96, 91]] }],
-	inicio: enElPiso,
-	llegada: enElPiso,
-	codos: 1,
-	quieta: true,
-};
-
-const esperaPie = dePie(50);
-const quieta: Punto = [51, 55.2];
-
-export const BASE_PIE: Figura = {
-	cara: 'adelante',
-	entorno: BASE_SENTADO.entorno,
-	inicio: esperaPie,
-	llegada: esperaPie,
-	codos: 1,
-	quieta: true,
-};
-
-const agarreBaston: Punto = [61, 45];
-const manoLectura: Punto = [61.83, 52.78];
-const esperaBaston: Postura = {
-	...esperaPie,
-	manos: [[53, 55.2], agarreBaston],
-	baston: 67,
-};
-
-export const BASE_BASTON: Figura = {
-	...BASE_PIE,
-	entorno: [...BASE_PIE.entorno, { tipo: 'baston' }],
-	inicio: esperaBaston,
-	llegada: esperaBaston,
-	indice: 'agarra',
-};
-
-const hoja: Postura = {
-	...esperaPie,
-	cuello: 98,
-	manos: [[61.67, 41.06], manoLectura],
-};
-
-export const BASE_LECTURA: Figura = {
-	...BASE_PIE,
-	entorno: [...BASE_PIE.entorno, { tipo: 'hoja' }],
-	inicio: hoja,
-	llegada: hoja,
-	indice: 'lee',
-};
-
-const perdido: Postura = {
-	...esperaPie,
-	tronco: 83,
-	cuello: 56,
-	manos: [[56, 54.5], [55, 54.5]],
-};
-
-export const BASE_PERDIDO: Figura = {
-	...BASE_PIE,
-	inicio: perdido,
-	llegada: perdido,
-};
-
-const conCuerda: Postura = {
-	cadera: [50, 54],
-	tronco: 90,
-	manos: [[66, 47], [34, 47]],
-	pies: [[55, 88], [45, 88]],
-	cuerda: 42,
-};
-
-export const BASE_CUERDA: Figura = {
-	frente: true,
-	afuera: true,
-	codos: [-1, 1],
-	entorno: [{ tipo: 'cuerda' }],
-	inicio: conCuerda,
-	llegada: conCuerda,
-};
-
-const pie = BASE_PIE.inicio.pies[0]!;
-const apoyada = enElPiso.manos[1]!;
+import type { Figura } from './figuras';
+import {
+	agarreBaston, apoyada, BASE_BASTON, BASE_CUERDA, BASE_LECTURA, BASE_PERDIDO,
+	BASE_PIE, BASE_SENTADO, gestoDe, manoLectura, pie, quieta, type PosturaKin,
+} from './bases-kin';
 
 const orejaPie = (): Figura => ({
-	...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cuello: 80, manos: [[48.5, 15], quieta], brazo: [0.62, 1] }),
+	...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, tronco: 84, cuello: 76, manos: [[55, 15.5], [55, 55]], brazo: [0.62, 1], codo: [-1, 1] }),
 	codos: [1, 1],
-});
-
-const gestoDe = (base: Figura, llegada: Postura, vueltas: 1 | 2 = 1): Figura => ({
-	...base,
-	llegada,
-	icono: 'inicio',
-	arco: 'delante',
-	gesto: vueltas,
-	quieta: false,
 });
 
 export const FICHAS = {
 	pie: {
 		anteojos: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[58.5, 17], quieta] }),
-		mirar: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cuello: 110 }), cara: 'arriba' },
 		estirar: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[58, 0.6], [56, 0.2]] }),
-		respirar: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, tronco: 94 }),
-		peso: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [53, 53.6], manos: [[56, 55], [56, 55]] }),
+		respirar: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, tronco: 96, cuello: 102, manos: [[52.5, 35], quieta], brazo: [0.75, 1] }), msVuelta: 2800 },
 		saludar: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[70, 9], quieta] }, 2), animo: 'contento', vuelve: 0.7 },
 		musculos: {
 			...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[63.9, 13.5], [36.1, 13.5]] }, 2),
 			codos: [1, -1], arco: 'abierto', vuelve: 0.7, animo: 'contento',
 		},
-		vincha: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[43, 9.5], quieta], brazo: [0.74, 1] }), codos: [1, 1] },
+		vincha: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[43, 9.5], quieta], brazo: [0.74, 1], codo: [-1, 1] }),
 		rodilla: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, pies: [[60, 71], pie], manos: [[63, 52], [61, 52]] }),
 		puntas: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [50.5, 49.4], pies: [[50, 83], [50, 83]], puntas: -42, manos: [[54, 51.2], [54, 51.2]] }),
 		sentadilla: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [43, 63], tronco: 66, cuello: 78, manos: [[81.4, 42], [79.4, 42]] }),
-		ritmo: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [50, 54.2], cuello: 68, manos: [[53, 56], [53, 56]] }, 2),
+		ritmo: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [49, 55.4], tronco: 86, cuello: 74, manos: [[64, 42], [61, 45]] }, 2), vuelve: 0.55 },
 		cintura: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[51, 49], [51, 49]] }),
 		golpe: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, tronco: 84, manos: [[80.6, 26], [62, 26]] }, 2), alterna: true },
-		saltitos: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [50, 49.4], pies: [[48, 83], [48, 83]], puntas: -35, manos: [[66, 33], [36, 44]] }, 2), alterna: true, animo: 'contento' },
+		saltitos: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [50, 49.4], pies: [[50, 83], [50, 83]], puntas: -35, manos: [[63, 3], [59, 1.5]] }, 2), animo: 'contento' },
 		oreja: orejaPie(),
 		marcha: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, pies: [[57, 73], pie], manos: [[37, 49], [67, 38]] }, 2), alterna: true },
 	},
 	baston: {
-		toques: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cuello: 86 }), medio: { ...BASE_BASTON.inicio, baston: 57 }, msVuelta: 700 },
+		toques: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cuello: 84 }), medio: { ...BASE_BASTON.inicio, manos: [[53, 55.2], [61, 41]], baston: 49 }, msVuelta: 700 },
+		explorar: {
+			...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, tronco: 92, cuello: 94, manos: [[51, 55.2], [60, 36.5]], baston: 73.4 }),
+			medio: { ...BASE_BASTON.inicio, cadera: [50, 53.6], tronco: 80, cuello: 80, manos: [[56, 55], [60.5, 48]], baston: 47.9, codo: [1, 0.45] },
+			arco: undefined, msVuelta: 2600,
+		},
+		paso: {
+			...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [55.5, 54.6], tronco: 88, manos: [[49, 56], [66.5, 43.2]], pies: [[61, 87], pie], puntas: [0, -18], baston: 56.3 }),
+			medio: { ...BASE_BASTON.inicio, cadera: [52, 53.6], tronco: 86, manos: [[50, 55.5], [63, 41]], pies: [[57, 82], pie], puntas: [12, 0], baston: 52 },
+			arco: undefined, msVuelta: 2200,
+		},
+		apoyar: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, tronco: 86, cuello: 90, manos: [[62.2, 28.5], [62.6, 35.3]], baston: 79 }), arco: undefined, msVuelta: 2800 },
 		saludar: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[70, 9], agarreBaston] }, 2), animo: 'contento', vuelve: 0.7 },
+		musculo: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[63.9, 13.5], agarreBaston] }, 2), animo: 'contento', vuelve: 0.7 },
 		anteojos: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[58.5, 17], agarreBaston] }),
-		vincha: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[43, 9.5], agarreBaston], brazo: [0.74, 1] }), codos: [1, 1] },
-		oreja: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cuello: 80, manos: [[48.5, 15], agarreBaston], brazo: [0.62, 1] }), codos: [1, 1] },
-		mirar: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cuello: 110 }), cara: 'arriba' },
-		respirar: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, tronco: 94 }),
-		ritmo: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [50, 54.2], cuello: 68, manos: [[53, 56], agarreBaston] }, 2),
-		peso: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [53, 53.6], manos: [[56, 55], agarreBaston] }),
+		vincha: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[43, 9.5], agarreBaston], brazo: [0.74, 1], codo: [-1, 1] }), codos: [1, 1] },
+		oreja: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, tronco: 84, cuello: 76, manos: [[55, 15.5], agarreBaston], brazo: [0.62, 1], codo: [-1, 1] }), codos: [1, 1] },
+		respirar: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, tronco: 96, cuello: 102, manos: [[52.5, 35], agarreBaston], brazo: [0.75, 1] }), msVuelta: 2800 },
 		cintura: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[51, 49], agarreBaston] }),
-		saltitos: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [50, 49.4], pies: [[48, 83], [48, 83]], puntas: -35, manos: [[66, 33], [61, 41]] }, 2), animo: 'contento' },
+		saltitos: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [50, 49.4], pies: [[50, 83], [50, 83]], puntas: -35, manos: [[63, 3], [63, 38]] }, 2), animo: 'contento' },
 	},
 	sentado: {
 		anteojos: gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, manos: [[51.6, 50.7], apoyada] }),
-		mirar: { ...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, cuello: 110 }), cara: 'arriba' },
 		estirar: gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, tronco: 90, cuello: 90, manos: [[60, 32.7], [58, 32.3]] }),
-		respirar: gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, tronco: 106 }),
-		vincha: { ...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, manos: [[36, 43.4], apoyada], brazo: [0.74, 1] }), codos: [1, 1] },
+		respirar: { ...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, tronco: 114, cuello: 100, manos: [[50, 69], apoyada], brazo: [0.75, 1] }), msVuelta: 2800 },
+		musculo: { ...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, manos: [[57, 47.2], apoyada] }, 2), animo: 'contento', vuelve: 0.7 },
+		vincha: { ...gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, manos: [[36, 43.4], apoyada], brazo: [0.74, 1], codo: [-1, 1] }), codos: [1, 1] },
 		pies: gestoDe(BASE_SENTADO, { ...BASE_SENTADO.inicio, tronco: 42, cuello: 50, manos: [[93.5, 83], [93.5, 83]] }),
 		rodillas: gestoDe(BASE_SENTADO, {
 			...BASE_SENTADO.inicio, tronco: 98, cuello: 88, pies: [[70, 87], [70, 87]],
@@ -194,23 +101,23 @@ export const FICHAS = {
 		},
 		pensar: {
 			...gestoDe(BASE_LECTURA, {
-				...BASE_LECTURA.inicio, cuello: 108, manos: [[58, 22.5], manoLectura],
+				...BASE_LECTURA.inicio, cuello: 100, manos: [[56.5, 21.5], manoLectura],
 			}),
 			indice: 'recoge',
 		},
 		rascar: {
 			...gestoDe(BASE_LECTURA, {
-				...BASE_LECTURA.inicio, cuello: 94, manos: [[41, 12], manoLectura], brazo: [0.66, 1],
+				...BASE_LECTURA.inicio, cuello: 94, manos: [[41, 12], manoLectura], brazo: [0.66, 1], codo: [-1, 1],
 			}, 2),
 			vuelve: 0.85,
 			codos: [1, 1],
 			indice: 'recoge',
 		},
-		asentir: gestoDe(BASE_LECTURA, { ...BASE_LECTURA.inicio, cuello: 82 }, 2),
+		asentir: gestoDe(BASE_LECTURA, { ...BASE_LECTURA.inicio, cuello: 74 }, 2),
 		mostrar: gestoDe(BASE_LECTURA, {
 			...BASE_LECTURA.inicio, manos: [[69.84, 34.28], [70, 46]],
 		}),
-		acomodar: gestoDe(BASE_LECTURA, { ...BASE_LECTURA.inicio, cadera: [54, 53.7] }),
+		senalar: { ...gestoDe(BASE_LECTURA, { ...BASE_LECTURA.inicio, manos: [[58.5, 34], manoLectura] }, 2), arco: undefined, msVuelta: 700 },
 	},
 	baldosas: {
 		lejos: orejaPie(),
@@ -279,7 +186,7 @@ export const FICHAS = {
 		},
 		rascar: {
 			...gestoDe(BASE_PERDIDO, {
-				...BASE_PERDIDO.inicio, cuello: 66, manos: [[46, 13], [55, 54.5]], brazo: [0.66, 1],
+				...BASE_PERDIDO.inicio, cuello: 66, manos: [[46, 13], [55, 54.5]], brazo: [0.66, 1], codo: [-1, 1],
 			}, 2),
 			vuelve: 0.85,
 			codos: [1, 1],

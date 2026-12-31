@@ -120,7 +120,7 @@ describe('los anuncios de EscenarioKin', () => {
 		b.focus();
 		b.click();
 		flushSync();
-		await vi.advanceTimersByTimeAsync(4500);
+		await vi.advanceTimersByTimeAsync(6500);
 		flushSync();
 		anunciarPoliteMock.mockClear();
 		b.click();
@@ -152,7 +152,7 @@ describe('los anuncios de EscenarioKin', () => {
 		b.click();
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith(fraseDelTurno(1));
-		await vi.advanceTimersByTimeAsync(4500);
+		await vi.advanceTimersByTimeAsync(6500);
 		flushSync();
 		anunciarPoliteMock.mockClear();
 		b.click();
@@ -188,7 +188,7 @@ describe('los anuncios de EscenarioKin', () => {
 	it('con otro movimiento en curso el toque dice solo la frase', async () => {
 		localStorage.setItem('kin-anunciar-gestos', 'todos');
 		montar();
-		await vi.advanceTimersByTimeAsync(8000);
+		await vi.advanceTimersByTimeAsync(11_300);
 		flushSync();
 		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura'))
 			.toBe(idDeGesto('baston', 'toques'));
@@ -204,7 +204,7 @@ describe('los anuncios de EscenarioKin', () => {
 		const tiempos: number[] = [];
 		anunciarPoliteMock.mockImplementation(() => tiempos.push(Date.now()));
 		montar();
-		await vi.advanceTimersByTimeAsync(8000);
+		await vi.advanceTimersByTimeAsync(11_300);
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(8700);
@@ -212,7 +212,7 @@ describe('los anuncios de EscenarioKin', () => {
 		expect(anunciarPoliteMock).toHaveBeenCalledTimes(2);
 		expect(anunciarPoliteMock.mock.calls.map((c) => c[0])).toEqual([
 			M.kin.gestos.toques,
-			M.kin.gestos.saludar,
+			M.kin.gestos.explorar,
 		]);
 		expect(tiempos[1]! - tiempos[0]!).toBeLessThan(30_000);
 		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
@@ -223,7 +223,7 @@ describe('los anuncios de EscenarioKin', () => {
 		montar();
 		boton().click();
 		flushSync();
-		await vi.advanceTimersByTimeAsync(4500);
+		await vi.advanceTimersByTimeAsync(6500);
 		flushSync();
 		anunciarPoliteMock.mockClear();
 		boton().click();
@@ -277,7 +277,7 @@ describe('los anuncios de EscenarioKin', () => {
 		montar();
 		boton().click();
 		flushSync();
-		await vi.advanceTimersByTimeAsync(4500);
+		await vi.advanceTimersByTimeAsync(6500);
 		flushSync();
 		boton().click();
 		flushSync();
@@ -292,7 +292,7 @@ describe('los anuncios de EscenarioKin', () => {
 
 	it('con «Algunos» anuncia cortésmente el primer gesto de espera', async () => {
 		montar();
-		await vi.advanceTimersByTimeAsync(8000);
+		await vi.advanceTimersByTimeAsync(11_300);
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith('Kin da dos toques con el bastón');
 		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
@@ -300,7 +300,7 @@ describe('los anuncios de EscenarioKin', () => {
 
 	it('con «Algunos» no anuncia otro gesto hasta que pasen treinta segundos', async () => {
 		montar();
-		await vi.advanceTimersByTimeAsync(8000);
+		await vi.advanceTimersByTimeAsync(11_300);
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(9400);
@@ -314,7 +314,7 @@ describe('los anuncios de EscenarioKin', () => {
 		document.body.append(modal);
 		localStorage.setItem('kin-anunciar-gestos', 'todos');
 		montar();
-		await vi.advanceTimersByTimeAsync(8000);
+		await vi.advanceTimersByTimeAsync(11_300);
 		flushSync();
 		expect(anunciarPoliteMock).not.toHaveBeenCalled();
 	});
@@ -322,7 +322,7 @@ describe('los anuncios de EscenarioKin', () => {
 	it('con el ajuste anterior apagado, que pasa a «Ninguno», no anuncia ningún gesto', async () => {
 		localStorage.setItem('kin-anunciar-gestos', '0');
 		montar();
-		await vi.advanceTimersByTimeAsync(8000);
+		await vi.advanceTimersByTimeAsync(11_300);
 		flushSync();
 		expect(anunciarPoliteMock).not.toHaveBeenCalled();
 	});

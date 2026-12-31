@@ -155,6 +155,18 @@ describe('Pagina de configuracion de datos personales', () => {
 		}
 	});
 
+	// SandFly omite el nombre de un campo que ya tiene texto, y aquí todos
+	// vienen llenos: si la etiqueta se oculta, se oye «70, cuadro de edición».
+	it('el lector llega al nombre visible de cada campo', () => {
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+		const leidas = [...document.body.querySelectorAll('label')]
+			.filter((etiqueta) => etiqueta.closest('[aria-hidden="true"]') === null)
+			.map((etiqueta) => etiqueta.textContent?.trim());
+		const { nombre, edad, peso, altura } = M.configuracion.datos.campos;
+		expect(leidas).toEqual([nombre, edad, peso, altura]);
+	});
+
 	it('la altura se pide en centímetros enteros con su unidad', () => {
 		instancia = mount(PaginaDatos, { target: document.body });
 		flushSync();

@@ -29,14 +29,11 @@ const GESTOS_RACHA_PERDIDA: readonly string[] = GESTOS_PERDIDO
 const GESTOS_DE_SEMANA: readonly string[] = [
 	idDeGesto('semana', 'contar'),
 	idDeGesto('pie', 'respirar'),
-	idDeGesto('pie', 'peso'),
 	idDeGesto('pie', 'estirar'),
 	idDeGesto('pie', 'musculos'),
 ];
 const GESTOS_TRAS_DOLOR: readonly string[] = [
 	idDeGesto('pie', 'respirar'),
-	idDeGesto('pie', 'peso'),
-	idDeGesto('pie', 'mirar'),
 	idDeGesto('pie', 'estirar'),
 ];
 
@@ -58,7 +55,7 @@ export function escenaDePerfil(perfil: Perfil, ahora: number): EscenaKin {
 		respuestas: [
 			{ texto: KIN_PESTANAS.perfil.objetivo(perfil.objetivo, nombre), movimiento: gesto(idDeGesto('lectura', 'pensar')) },
 			{ texto: KIN_PESTANAS.perfil.dias(perfil.dias_semana, nombre), movimiento: gesto(idDeGesto('lectura', 'asentir')) },
-			{ texto: KIN_PESTANAS.perfil.duracion(perfil.duracion_sesion_min), movimiento: gesto(idDeGesto('lectura', 'acomodar')) },
+			{ texto: KIN_PESTANAS.perfil.duracion(perfil.duracion_sesion_min), movimiento: gesto(idDeGesto('lectura', 'senalar')) },
 			{ texto: KIN_PESTANAS.perfil.anclaje(perfil.tiene_anclaje), movimiento: gesto(idDeGesto('lectura', 'recorrer')) },
 			...(perfil.zonas_dolor_preexistente.length > 0
 				? [{ texto: KIN_PESTANAS.perfil.zonas(perfil.zonas_dolor_preexistente), movimiento: gesto(idDeGesto('lectura', 'rascar')) }]
