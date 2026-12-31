@@ -103,4 +103,11 @@ export const AJUSTES = {
 		activados: interruptor('consejos-de-kin', true),
 		vistos: texto('consejos-vistos'),
 	},
+	recordatorios: {
+		activados: interruptor('recordatorios-activados', false),
+		avisarRacha: interruptor('recordatorios-avisar-racha', true),
+		dias: texto('recordatorios-dias'),
+		hora: texto('recordatorios-hora'),
+		ultimaRacha: texto('recordatorios-ultima-racha'),
+	},
 } as const;

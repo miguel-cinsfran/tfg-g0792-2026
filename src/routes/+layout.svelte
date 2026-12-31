@@ -16,6 +16,7 @@
 	import { mesa } from '$lib/sonido/mesa';
 	import { aplicarAlEntrarSesion, aplicarAlSalirSesion, transicionSesion } from '$lib/pantalla/despierta';
 	import { aplicarPreferenciaAspecto, iniciarEscuchaSistema } from '$lib/aspecto/aspecto';
+	import { iniciarRecordatorios, ponerAlDia, quitarEntregadas } from '$lib/recordatorios/poner-al-dia';
 	import { aplicarMovimiento, hayMovimiento, iniciarEscuchaMovimiento } from '$lib/aspecto/movimiento';
 	import {
 		RAICES_PESTANAS,
@@ -144,18 +145,24 @@
 	}
 
 	// Al pasar a segundo plano calla la música y duerme la mesa; al volver
-	// las dos despiertan.
+	// las dos despiertan. Los cambios hechos en la app se recalculan al
+	// pasar a segundo plano, y al volver se limpian las notificaciones
+	// entregadas y se recalcula de nuevo.
 	async function registrarPausaMusica() {
 		if (!Capacitor.isNativePlatform()) return;
 		const { App } = await import('@capacitor/app');
 		if (desmontado) return;
 		const handle = await App.addListener('appStateChange', ({ isActive }) => {
+			const enSesion = page.url.pathname === '/sesion';
 			if (isActive) {
 				reanudarMusica();
 				mesa.despertar();
+				void quitarEntregadas();
+				void ponerAlDia(enSesion);
 			} else {
 				pausarMusica();
 				mesa.dormir();
+				void ponerAlDia(enSesion);
 			}
 		});
 		if (desmontado) void handle.remove();
@@ -172,6 +179,7 @@
 			prepararArranque,
 			registrarAtrasDelSistema,
 			registrarPausaMusica,
+			iniciarRecordatorios,
 		]) {
 			if (desmontado) return;
 			try {
@@ -256,8 +264,13 @@
 		const actual = currentPath;
 		const transicion = transicionSesion(rutaAnterior, actual);
 		rutaAnterior = actual;
-		if (transicion === 'entrar') void aplicarAlEntrarSesion();
-		else if (transicion === 'salir') void aplicarAlSalirSesion();
+		if (transicion === 'entrar') {
+			void aplicarAlEntrarSesion();
+			void ponerAlDia(true);
+		} else if (transicion === 'salir') {
+			void aplicarAlSalirSesion();
+			void ponerAlDia(false);
+		}
 	});	// La barra solo se muestra en rutas "normales". Onboarding y sesión
 	// son flujos lineales: la acción de avance vive en BarraAccion al pie.
 	let mostrarBarraPestanas = $derived(esRutaConBarraDePestanas(currentPath));

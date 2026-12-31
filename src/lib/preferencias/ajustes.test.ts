@@ -16,6 +16,13 @@ import { sonidoEncendido } from '$lib/sonido/catalogo';
 import { musicaActivada, pistaFondo, volumenMusica } from '$lib/sonido/musica';
 import { sonidosActivados, temaSonidos, volumenEfectos } from '$lib/sonido/reproducir';
 import { velocidadVoz, vozActivada, volumenVoz } from '$lib/voz/ajustes-voz';
+import {
+	leerActivados,
+	leerAvisarRacha,
+	leerDias,
+	leerHora,
+	leerUltimaRacha,
+} from '$lib/recordatorios/ajustes-recordatorios';
 
 const CLAVES = [
 	'modo-sesion',
@@ -41,6 +48,11 @@ const CLAVES = [
 	'mostrar-kin',
 	'consejos-de-kin',
 	'consejos-vistos',
+	'recordatorios-activados',
+	'recordatorios-avisar-racha',
+	'recordatorios-dias',
+	'recordatorios-hora',
+	'recordatorios-ultima-racha',
 ] as const;
 
 const DE_FABRICA: Record<string, unknown> = {
@@ -67,6 +79,11 @@ const DE_FABRICA: Record<string, unknown> = {
 	'mostrar-kin': true,
 	'consejos-de-kin': true,
 	'consejos-vistos': true,
+	'recordatorios-activados': false,
+	'recordatorios-avisar-racha': true,
+	'recordatorios-dias': [1, 3, 5],
+	'recordatorios-hora': '18:00',
+	'recordatorios-ultima-racha': null,
 };
 
 const VALIDO: Record<string, string> = {
@@ -93,6 +110,11 @@ const VALIDO: Record<string, string> = {
 	'mostrar-kin': '0',
 	'consejos-de-kin': '0',
 	'consejos-vistos': '["inicio"]',
+	'recordatorios-activados': '1',
+	'recordatorios-avisar-racha': '0',
+	'recordatorios-dias': '2,4,6',
+	'recordatorios-hora': '07:30',
+	'recordatorios-ultima-racha': '100',
 };
 
 const LEIDO: Record<string, unknown> = {
@@ -119,6 +141,11 @@ const LEIDO: Record<string, unknown> = {
 	'mostrar-kin': false,
 	'consejos-de-kin': false,
 	'consejos-vistos': false,
+	'recordatorios-activados': true,
+	'recordatorios-avisar-racha': false,
+	'recordatorios-dias': [2, 4, 6],
+	'recordatorios-hora': '07:30',
+	'recordatorios-ultima-racha': 100,
 };
 
 const LECTOR: Record<string, () => unknown> = {
@@ -145,6 +172,11 @@ const LECTOR: Record<string, () => unknown> = {
 	'mostrar-kin': kinSeMuestra,
 	'consejos-de-kin': () => activados(),
 	'consejos-vistos': () => tocaMostrar('inicio'),
+	'recordatorios-activados': leerActivados,
+	'recordatorios-avisar-racha': leerAvisarRacha,
+	'recordatorios-dias': () => leerDias(3),
+	'recordatorios-hora': leerHora,
+	'recordatorios-ultima-racha': leerUltimaRacha,
 };
 
 const PERMITIDOS = new Set([
@@ -178,14 +210,14 @@ describe('declaración única de preferencias', () => {
 		const claves = Object.values(AJUSTES).flatMap((grupo) =>
 			Object.values(grupo).map((entrada) => entrada.clave)
 		);
-		expect(CLAVES).toHaveLength(23);
+		expect(CLAVES).toHaveLength(28);
 		expect(new Set(claves).size).toBe(claves.length);
 		expect(claves).toEqual([...CLAVES]);
 	});
 
 	it('cada preferencia da su valor de fábrica escrito como literal', () => {
 		for (const clave of CLAVES) {
-			expect(LECTOR[clave](), clave).toBe(DE_FABRICA[clave]);
+			expect(LECTOR[clave](), clave).toStrictEqual(DE_FABRICA[clave]);
 		}
 	});
 
@@ -193,7 +225,7 @@ describe('declaración única de preferencias', () => {
 		for (const clave of CLAVES) {
 			localStorage.clear();
 			localStorage.setItem(clave, VALIDO[clave]);
-			expect(LECTOR[clave](), clave).toBe(LEIDO[clave]);
+			expect(LECTOR[clave](), clave).toStrictEqual(LEIDO[clave]);
 		}
 	});
 
@@ -201,7 +233,7 @@ describe('declaración única de preferencias', () => {
 		for (const clave of CLAVES) {
 			localStorage.clear();
 			localStorage.setItem(clave, 'valor-ilegible');
-			expect(LECTOR[clave](), clave).toBe(DE_FABRICA[clave]);
+			expect(LECTOR[clave](), clave).toStrictEqual(DE_FABRICA[clave]);
 		}
 	});
 

@@ -547,9 +547,9 @@ describe('Direcciones de temas fusionados', () => {
 });
 
 describe('Manual de uso completo', () => {
-	it('son diecisiete temas: si el bucle siguiente pasa con cero, este lo dice', () => {
+	it('son dieciocho temas: si el bucle siguiente pasa con cero, este lo dice', () => {
 		expect(Object.keys(M.ayuda.temas).length).toBe(TOTAL_TEMAS);
-		expect(TOTAL_TEMAS).toBe(17);
+		expect(TOTAL_TEMAS).toBe(18);
 	});
 
 	it('cada tema tiene título y al menos una parte con contenido', () => {

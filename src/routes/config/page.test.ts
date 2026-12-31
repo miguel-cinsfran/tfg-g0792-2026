@@ -121,16 +121,17 @@ describe('Indice de configuracion', () => {
 		flushSync();
 
 		const lista = filas().map((b) => (b.getAttribute('aria-label') ?? '').replace(/\s+/g, ' ').trim());
-		expect(lista.length).toBe(9);
+		expect(lista.length).toBe(10);
 		expect(lista[0]).toContain(M.configuracion.indice.plan.titulo);
-		expect(lista[1]).toContain(M.configuracion.indice.sesion.titulo);
-		expect(lista[2]).toContain(M.configuracion.indice.dolor.titulo);
-		expect(lista[3]).toContain(M.configuracion.indice.sonidoYMusica.titulo);
-		expect(lista[4]).toContain(M.configuracion.indice.pantalla.titulo);
-		expect(lista[5]).toContain(M.configuracion.indice.tusDatos.titulo);
-		expect(lista[6]).toBe('Reportar un problema: Incluye los últimos errores de la app');
-		expect(lista[7]).toBe(`Buscar actualizaciones, versión ${paquete.version}, abre el navegador`);
-		expect(lista[8]).toBe('Ayuda: Cómo usar la app');
+		expect(lista[1]).toContain(M.configuracion.indice.recordatorios.titulo);
+		expect(lista[2]).toContain(M.configuracion.indice.sesion.titulo);
+		expect(lista[3]).toContain(M.configuracion.indice.dolor.titulo);
+		expect(lista[4]).toContain(M.configuracion.indice.sonidoYMusica.titulo);
+		expect(lista[5]).toContain(M.configuracion.indice.pantalla.titulo);
+		expect(lista[6]).toContain(M.configuracion.indice.tusDatos.titulo);
+		expect(lista[7]).toBe('Reportar un problema: Incluye los últimos errores de la app');
+		expect(lista[8]).toBe(`Buscar actualizaciones, versión ${paquete.version}, abre el navegador`);
+		expect(lista[9]).toBe('Ayuda: Cómo usar la app');
 		expect(lista.join(' ')).not.toContain('Acerca de');
 	});
 
@@ -139,7 +140,7 @@ describe('Indice de configuracion', () => {
 		flushSync();
 
 		const lista = filas();
-		expect(lista.length).toBe(9);
+		expect(lista.length).toBe(10);
 		for (const fila of lista) {
 			const svg = fila.querySelector('svg');
 			expect(svg, 'cada fila lleva un dibujo').not.toBeNull();
@@ -160,7 +161,7 @@ describe('Indice de configuracion', () => {
 		expect(botones.map((b) => b.getAttribute('aria-label'))).toContain(
 			'Reportar un problema: Incluye los últimos errores de la app'
 		);
-		const enlace = filas()[7] as HTMLAnchorElement;
+		const enlace = filas()[8] as HTMLAnchorElement;
 		expect(enlace.tagName).toBe('A');
 		expect(enlace.getAttribute('href')).toBe(
 			`https://miguel-cinsfran.github.io/tfg-g0792-2026/#${paquete.version}`
@@ -174,10 +175,10 @@ describe('Indice de configuracion', () => {
 		instancia = mount(IndiceConfig, { target: document.body });
 		flushSync();
 
-		(filas()[6] as HTMLButtonElement).click();
+		(filas()[7] as HTMLButtonElement).click();
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/reportar');
 		estadoMock.gotoMock.mockClear();
-		(filas()[8] as HTMLButtonElement).click();
+		(filas()[9] as HTMLButtonElement).click();
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/ayuda?de=config');
 	});
 
@@ -187,6 +188,7 @@ describe('Indice de configuracion', () => {
 
 		const texto = document.body.textContent ?? '';
 		expect(texto).toContain(M.configuracion.indice.categorias.tuPlan);
+		expect(texto).toContain(M.configuracion.indice.categorias.recordatorios);
 		expect(texto).toContain(M.configuracion.indice.categorias.sesion);
 		expect(texto).toContain(M.configuracion.indice.categorias.sonido);
 		expect(texto).toContain(M.configuracion.indice.categorias.pantalla);
@@ -235,7 +237,7 @@ describe('Indice de configuracion', () => {
 		expect(completar, 'existe completar registro').not.toBeUndefined();
 		const primeraFila = document.querySelector('button.fila-configuracion');
 		expect(completar!.compareDocumentPosition(primeraFila as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		expect(filas().length).toBe(9);
+		expect(filas().length).toBe(10);
 	});
 });
 

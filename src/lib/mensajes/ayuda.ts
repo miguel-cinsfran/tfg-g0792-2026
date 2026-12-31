@@ -2,7 +2,7 @@
 import { TEMAS_APP } from './ayuda-app';
 import { GUIA_SONIDOS, type FilaGuia } from './guia-sonidos';
 
-export const TOTAL_TEMAS = 17;
+export const TOTAL_TEMAS = 18;
 
 export type ParteAyuda = {
 	subtitulo?: string;
@@ -21,6 +21,8 @@ export const REDIRECCIONES_TEMAS: Record<string, string> = {
 	zonas: 'dolor',
 	cambiar: 'plan',
 };
+
+const { recordatorios, ...temasAppResto } = TEMAS_APP;
 
 // Manual de uso: cada cosa se explica en un solo tema, y los temas van
 // en el orden en que hacen falta.
@@ -149,6 +151,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			{ subtitulo: 'La pestaña Progreso', parrafos: ['Incluye tu racha actual y la mejor, el historial de sesiones con las series de cada ejercicio y los reportes de dolor.'] },
 		],
 	},
+	recordatorios,
 	kin: {
 		titulo: 'Kin',
 		partes: [
@@ -198,13 +201,13 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			{ subtitulo: 'Borrar todo', parrafos: ['«Borrar todo» borra tu perfil y tu historial y abre el registro. Requiere dos confirmaciones y no se puede deshacer.'] },
 		],
 	},
-	...TEMAS_APP,
+	...temasAppResto,
 };
 
 export const GRUPOS_AYUDA: readonly GrupoAyuda[] = [
 	{ id: 'entrenar', titulo: 'Entrenamiento', temas: ['sesion', 'ritmo', 'sonidos', 'como-se-hace', 'salir'] },
 	{ id: 'dolor', titulo: 'Dolor y seguridad', temas: ['dolor', 'tecnica'] },
-	{ id: 'plan', titulo: 'Tu plan y tu progreso', temas: ['plan', 'objetivos', 'revision', 'progreso'] },
+	{ id: 'plan', titulo: 'Tu plan y tu progreso', temas: ['plan', 'objetivos', 'revision', 'progreso', 'recordatorios'] },
 	{ id: 'app', titulo: 'App y datos', temas: ['kin', 'avisos', 'pantalla', 'datos', 'actualizar', 'reportar'] },
 	{ id: 'consejos', titulo: 'Consejos de Kin', temas: [] },
 ];

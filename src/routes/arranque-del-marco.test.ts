@@ -19,15 +19,23 @@ const estado = vi.hoisted(() => ({
 	pausarMusicaMock: vi.fn(),
 	mesaDormirMock: vi.fn(),
 	mesaDespertarMock: vi.fn(),
+	ponerAlDiaMock: vi.fn(),
+	quitarEntregadasMock: vi.fn(),
+	iniciarRecordatoriosMock: vi.fn(),
+	ponerRuta: null as null | ((ruta: string) => void),
 }));
 
-vi.mock('$app/state', () => ({
-	page: {
-		get url() {
-			return { get pathname() { return estado.pathname; } };
-		},
-	},
-}));
+vi.mock('$app/state', async () => {
+	const { SvelteURL } = await import('svelte/reactivity');
+	const url = new SvelteURL('http://localhost/');
+	estado.ponerRuta = (valor: string) => {
+		estado.pathname = valor;
+		url.pathname = valor;
+	};
+	return {
+		page: { get url() { return url; } },
+	};
+});
 
 vi.mock('$app/paths', () => ({ resolve: (ruta: string) => ruta }));
 
@@ -87,6 +95,12 @@ vi.mock('@capacitor/status-bar', () => ({
 
 vi.mock('virtual:pwa-register', () => ({ registerSW: () => {} }));
 
+vi.mock('$lib/recordatorios/poner-al-dia', () => ({
+	ponerAlDia: (...args: unknown[]) => estado.ponerAlDiaMock(...args),
+	quitarEntregadas: (...args: unknown[]) => estado.quitarEntregadasMock(...args),
+	iniciarRecordatorios: (...args: unknown[]) => estado.iniciarRecordatoriosMock(...args),
+}));
+
 class ResizeObserverStub {
 	observe() {}
 	unobserve() {}
@@ -119,6 +133,7 @@ describe('Arranque del marco (+layout.svelte)', () => {
 		document.body.innerHTML = '';
 		localStorage.clear();
 		estado.esPlataformaNativa = true;
+		estado.ponerRuta?.('/');
 		estado.gestorRegistrado = null;
 		estado.gestorEstado = null;
 		estado.guardarErrorMock.mockReset();
@@ -126,6 +141,9 @@ describe('Arranque del marco (+layout.svelte)', () => {
 		estado.reanudarMusicaMock.mockReset();
 		estado.mesaDormirMock.mockReset();
 		estado.mesaDespertarMock.mockReset();
+		estado.ponerAlDiaMock.mockReset();
+		estado.quitarEntregadasMock.mockReset();
+		estado.iniciarRecordatoriosMock.mockReset();
 		Object.defineProperty(navigator, 'serviceWorker', {
 			value: {
 				getRegistrations: () =>
@@ -230,6 +248,57 @@ describe('Arranque del marco (+layout.svelte)', () => {
 		} finally {
 			consola.off('jsdomError', escuchar);
 		}
+	});
+
+	it('al pasar a segundo plano y al volver pone al día los recordatorios, y al volver quita los entregados', async () => {
+		instancia = montar();
+		await vi.waitFor(() => expect(estado.gestorEstado).toBeTypeOf('function'));
+		const gestor = estado.gestorEstado as (ev: { isActive: boolean }) => void;
+
+		gestor({ isActive: false });
+		expect(estado.ponerAlDiaMock).toHaveBeenCalledOnce();
+		expect(estado.ponerAlDiaMock).toHaveBeenCalledWith(false);
+		expect(estado.quitarEntregadasMock).not.toHaveBeenCalled();
+
+		gestor({ isActive: true });
+		expect(estado.ponerAlDiaMock).toHaveBeenCalledTimes(2);
+		expect(estado.quitarEntregadasMock).toHaveBeenCalledOnce();
+	});
+
+	it('estando en /sesion, al pasar a segundo plano y al volver recibe true', async () => {
+		estado.ponerRuta?.('/sesion');
+		instancia = montar();
+		await vi.waitFor(() => expect(estado.gestorEstado).toBeTypeOf('function'));
+		const gestor = estado.gestorEstado as (ev: { isActive: boolean }) => void;
+		estado.ponerAlDiaMock.mockClear();
+
+		gestor({ isActive: false });
+		expect(estado.ponerAlDiaMock).toHaveBeenCalledWith(true);
+
+		gestor({ isActive: true });
+		expect(estado.ponerAlDiaMock).toHaveBeenCalledTimes(2);
+		expect(estado.ponerAlDiaMock).toHaveBeenLastCalledWith(true);
+	});
+
+	it('al entrar en /sesion y al salir pone al día con true y false', async () => {
+		instancia = montar();
+		flushSync();
+		estado.ponerAlDiaMock.mockClear();
+
+		estado.ponerRuta?.('/sesion');
+		flushSync();
+		expect(estado.ponerAlDiaMock).toHaveBeenCalledOnce();
+		expect(estado.ponerAlDiaMock).toHaveBeenCalledWith(true);
+
+		estado.ponerRuta?.('/');
+		flushSync();
+		expect(estado.ponerAlDiaMock).toHaveBeenCalledTimes(2);
+		expect(estado.ponerAlDiaMock).toHaveBeenLastCalledWith(false);
+	});
+
+	it('al montar el marco ejecuta iniciarRecordatorios', async () => {
+		instancia = montar();
+		await vi.waitFor(() => expect(estado.iniciarRecordatoriosMock).toHaveBeenCalledOnce());
 	});
 
 	it('si el marco se desmonta antes de terminar, no quedan gestores registrados', async () => {

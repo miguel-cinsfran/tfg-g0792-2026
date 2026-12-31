@@ -1,7 +1,10 @@
 package com.miguelinsfran.kinalan;
 
 import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
@@ -18,6 +21,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(LectorDePantalla.class);
+        registerPlugin(AjustesDeNotificaciones.class);
         super.onCreate(savedInstanceState);
         getBridge().getWebView().setOnHoverListener((vista, evento) -> {
             if (evento.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT) {
@@ -60,6 +64,27 @@ public class MainActivity extends BridgeActivity {
                 JSObject ret = new JSObject();
                 ret.put("activo", manager != null && manager.isTouchExplorationEnabled());
                 call.resolve(ret);
+            });
+        }
+    }
+
+    @CapacitorPlugin(name = "AjustesDeNotificaciones")
+    public static class AjustesDeNotificaciones extends Plugin {
+        @PluginMethod
+        public void abrir(PluginCall call) {
+            getActivity().runOnUiThread(() -> {
+                String canal = call.getString("canal");
+                Intent intent;
+                if (canal != null && !canal.isEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    intent = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, getActivity().getPackageName())
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, canal);
+                } else {
+                    intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, getActivity().getPackageName());
+                }
+                getActivity().startActivity(intent);
+                call.resolve();
             });
         }
     }

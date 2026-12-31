@@ -52,22 +52,23 @@ La carpeta `android/` no está en el repositorio. Se necesita el SDK de Android 
 1. Se arma el sitio con `npm run build`.
 2. Se genera el proyecto nativo con `npx cap add android`.
 3. Se copia el sitio al proyecto con `npx cap sync android`.
-4. Se ajusta el manifiesto con `node scripts/ajustar-manifiesto.mjs android/app/src/main/AndroidManifest.xml` y se coloca la actividad con `node scripts/poner-actividad.mjs android/`.
+4. Se ajusta el manifiesto con `node scripts/ajustar-manifiesto.mjs android/app/src/main/AndroidManifest.xml`, se coloca la actividad con `node scripts/poner-actividad.mjs android/` y se copian los sonidos y el ícono de los recordatorios con `node scripts/poner-avisos.mjs android/`.
 5. Se compila el APK con `./gradlew assembleDebug`, dentro de la carpeta `android/`.
 
 El APK de prueba queda en `android/app/build/outputs/apk/debug/app-debug.apk`. La versión para distribuir se firma con una clave propia, que no está en el repositorio.
 
-El guion `scripts/ajustar-manifiesto.mjs` quita el permiso de internet y desactiva la copia automática de Android. El guion `scripts/poner-actividad.mjs` pone en la actividad el aviso de fin de exploración, para que el doble toque hecho enseguida active el control que estaba bajo el dedo.
+El guion `scripts/ajustar-manifiesto.mjs` quita el permiso de internet y el de alarmas exactas, y desactiva la copia automática de Android. Los recordatorios los programa el propio teléfono, sin conexión. El guion `scripts/poner-actividad.mjs` pone en la actividad el aviso de fin de exploración, para que el doble toque hecho enseguida active el control que estaba bajo el dedo.
 
 ## Estructura
 
 - `src/`: pantallas, componentes, motor de reglas, base de datos local y accesibilidad.
 - `motor/schema.ts`: el modelo de datos del dominio.
 - `static/`: catálogo de ejercicios, reglas, música y sonidos.
-- `assets/`: el dibujo original del ícono y el logotipo.
+- `assets/`: el dibujo original del ícono, el logotipo y los sonidos de los recordatorios.
 - `tests/`: recorridos en navegador y datos compartidos por las pruebas.
 - `scripts/ajustar-manifiesto.mjs`: ajuste del manifiesto de Android.
 - `scripts/poner-actividad.mjs`: actividad con el aviso de fin de exploración.
+- `scripts/poner-avisos.mjs`: sonidos e ícono de los recordatorios.
 - `docs/`: la página que abre "Buscar actualizaciones".
 
 ## Condiciones de uso

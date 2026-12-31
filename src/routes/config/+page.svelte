@@ -12,6 +12,7 @@
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Calendario from '$lib/components/iconos/Calendario.svelte';
+	import Campana from '$lib/components/iconos/Campana.svelte';
 	import Cronometro from '$lib/components/iconos/Cronometro.svelte';
 	import Botiquin from '$lib/components/iconos/Botiquin.svelte';
 	import Altavoz from '$lib/components/iconos/Altavoz.svelte';
@@ -91,6 +92,13 @@
 			etiqueta={`${M.configuracion.indice.plan.titulo}: ${M.configuracion.indice.categorias.tuPlan}`}
 			detalle={M.configuracion.indice.categorias.tuPlan}
 			onclick={() => goto(resolve('/config/plan'))}
+		/>
+		<FilaEnlace
+			icono={Campana}
+			titulo={M.configuracion.indice.recordatorios.titulo}
+			etiqueta={`${M.configuracion.indice.recordatorios.titulo}: ${M.configuracion.indice.categorias.recordatorios}`}
+			detalle={M.configuracion.indice.categorias.recordatorios}
+			onclick={() => goto(resolve('/config/recordatorios'))}
 		/>
 		<FilaEnlace
 			icono={Cronometro}

@@ -131,12 +131,12 @@ describe('Índice de ayuda', () => {
 		expect(h1s[0].textContent).toBe(M.ayuda.titulo);
 	});
 
-	it('diecisiete filas, una por tema del manual', () => {
+	it('dieciocho filas, una por tema del manual', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
 		expect(filasDeTemas().length).toBe(TOTAL_TEMAS);
-		expect(TOTAL_TEMAS).toBe(17);
+		expect(TOTAL_TEMAS).toBe(18);
 	});
 
 	it('abre con Kin en su tarima y el globo que presenta la Ayuda', () => {

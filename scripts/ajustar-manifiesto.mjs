@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const porDefecto = resolve(raiz, 'android/app/src/main/AndroidManifest.xml');
 const previo = 'Ejecuta npx cap add android (o npx cap sync android) y vuelve a intentarlo.';
+const ESPACIO_TOOLS = 'xmlns:tools="http://schemas.android.com/tools"';
+const PERMISO_EXACTO = '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />';
 
 // Capacitor regenera este archivo: se edita como texto para no reordenar
 // ni reformatear lo que no tiene que cambiar.
@@ -21,9 +23,16 @@ function ajustar(contenido) {
     apertura = apertura.replace(/<application/, '<application android:allowBackup="false"');
   }
 
-  return contenido
-    .replace(original, apertura)
-    .replace(/^[ \t]*<uses-permission(?=[\s/>])[^>]*android:name\s*=\s*"android\.permission\.INTERNET"[^>]*>(?:\s*<\/uses-permission>)?[ \t]*(?:\r?\n)?/gm, '');
+  let manifiesto = contenido.replace(original, apertura);
+  if (!/xmlns:tools\s*=/.test(manifiesto)) {
+    manifiesto = manifiesto.replace(/<manifest(?=[\s/>])[^>]*>/, (aperturaManifest) =>
+      aperturaManifest.replace(/>$/, ` ${ESPACIO_TOOLS}>`));
+  }
+  manifiesto = manifiesto.replace(
+    /^[ \t]*<uses-permission(?=[\s/>])[^>]*android:name\s*=\s*"(?:android\.permission\.INTERNET|android\.permission\.SCHEDULE_EXACT_ALARM)"[^>]*>(?:\s*<\/uses-permission>)?[ \t]*(?:\r?\n)?/gm,
+    '',
+  );
+  return manifiesto.replace(/<\/manifest>/, `    ${PERMISO_EXACTO}\n</manifest>`);
 }
 
 function ajustarArchivo(ruta) {

@@ -17,6 +17,10 @@ const config: CapacitorConfig = {
       // WebView completa redimensionada con el teclado: la barra fixed
       // del pie queda visible por encima, sin JS propio de resize.
       resize: 'native'
+    },
+    LocalNotifications: {
+      smallIcon: 'ic_stat_kinalan',
+      iconColor: '#3F5B3A'
     }
   }
 };

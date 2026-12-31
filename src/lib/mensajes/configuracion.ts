@@ -39,6 +39,9 @@ export const configuracion = {
 			equipoValor: (tieneAnclaje: boolean) =>
 				tieneAnclaje ? 'Con barra o anclaje' : 'Sin barra ni anclaje'
 		},
+		recordatorios: {
+			titulo: 'Recordatorios'
+		},
 		sonidoYMusica: {
 			titulo: 'Sonido y música'
 		},
@@ -78,6 +81,7 @@ export const configuracion = {
 		// Resúmenes de las categorías, en el orden del índice.
 		categorias: {
 			tuPlan: 'Objetivo, días, duración, equipo y evaluación',
+			recordatorios: 'Días y hora de entrenar',
 			sesion: 'Modo, tiempos y pantalla encendida',
 			sonido: 'Música, efectos y voces',
 			pantalla: 'Aspecto, animaciones y Kin',

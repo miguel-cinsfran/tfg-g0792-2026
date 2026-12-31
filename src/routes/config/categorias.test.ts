@@ -95,37 +95,39 @@ describe('Indice de configuracion por categorias', () => {
 		flushSync();
 
 		const lista = nombres();
-		expect(lista.length).toBe(9);
+		expect(lista.length).toBe(10);
 		expect(lista[0]).toContain(M.configuracion.indice.plan.titulo);
 		expect(lista[0]).toContain(M.configuracion.indice.categorias.tuPlan);
-		expect(lista[1]).toContain(M.configuracion.indice.sesion.titulo);
-		expect(lista[1]).toContain(M.configuracion.indice.categorias.sesion);
-		expect(lista[2]).toContain(M.configuracion.indice.dolor.titulo);
-		expect(lista[3]).toContain(M.configuracion.indice.sonidoYMusica.titulo);
-		expect(lista[3]).toContain(M.configuracion.indice.categorias.sonido);
-		expect(lista[3]).toContain('Música, efectos y voces');
-		expect(lista[4]).toContain(M.configuracion.indice.pantalla.titulo);
-		expect(lista[4]).toContain(M.configuracion.indice.categorias.pantalla);
-		expect(lista[5]).toContain(M.configuracion.indice.tusDatos.titulo);
-		expect(lista[5]).toContain(M.configuracion.indice.categorias.tusDatos);
-		expect(lista[6]).toBe('Reportar un problema: Incluye los últimos errores de la app');
-		expect(lista[7]).toBe(`Buscar actualizaciones, versión ${paquete.version}, abre el navegador`);
-		expect(lista[8]).toBe('Ayuda: Cómo usar la app');
+		expect(lista[1]).toContain(M.configuracion.indice.recordatorios.titulo);
+		expect(lista[1]).toContain(M.configuracion.indice.categorias.recordatorios);
+		expect(lista[2]).toContain(M.configuracion.indice.sesion.titulo);
+		expect(lista[2]).toContain(M.configuracion.indice.categorias.sesion);
+		expect(lista[3]).toContain(M.configuracion.indice.dolor.titulo);
+		expect(lista[4]).toContain(M.configuracion.indice.sonidoYMusica.titulo);
+		expect(lista[4]).toContain(M.configuracion.indice.categorias.sonido);
+		expect(lista[4]).toContain('Música, efectos y voces');
+		expect(lista[5]).toContain(M.configuracion.indice.pantalla.titulo);
+		expect(lista[5]).toContain(M.configuracion.indice.categorias.pantalla);
+		expect(lista[6]).toContain(M.configuracion.indice.tusDatos.titulo);
+		expect(lista[6]).toContain(M.configuracion.indice.categorias.tusDatos);
+		expect(lista[7]).toBe('Reportar un problema: Incluye los últimos errores de la app');
+		expect(lista[8]).toBe(`Buscar actualizaciones, versión ${paquete.version}, abre el navegador`);
+		expect(lista[9]).toBe('Ayuda: Cómo usar la app');
 	});
 
 	it('cada botón abre su categoria y el enlace de actualizaciones lleva la versión', () => {
 		instancia = mount(IndiceConfig, { target: document.body });
 		flushSync();
 
-		const destinos = ['/config/plan', '/config/sesion', '/config/dolor', '/config/audio', '/config/pantalla', '/config/tus-datos', '/config/reportar', '/ayuda?de=config'];
+		const destinos = ['/config/plan', '/config/recordatorios', '/config/sesion', '/config/dolor', '/config/audio', '/config/pantalla', '/config/tus-datos', '/config/reportar', '/ayuda?de=config'];
 		const botones = filas().filter((f) => f.tagName === 'BUTTON') as HTMLButtonElement[];
-		expect(botones.length).toBe(8);
+		expect(botones.length).toBe(9);
 		for (const [i, boton] of botones.entries()) {
 			estadoMock.gotoMock.mockClear();
 			boton.click();
 			expect(estadoMock.gotoMock).toHaveBeenCalledWith(destinos[i]);
 		}
-		const enlace = filas()[7] as HTMLAnchorElement;
+		const enlace = filas()[8] as HTMLAnchorElement;
 		expect(enlace.getAttribute('href')).toBe(`https://miguel-cinsfran.github.io/tfg-g0792-2026/#${paquete.version}`);
 	});
 
@@ -134,7 +136,7 @@ describe('Indice de configuracion por categorias', () => {
 		instancia = mount(IndiceConfig, { target: document.body });
 		flushSync();
 
-		expect(nombres()[2]).toContain('muñecas');
+		expect(nombres()[3]).toContain('muñecas');
 	});
 
 	it('sin perfil la fila de completar registro sigue arriba de la lista', () => {

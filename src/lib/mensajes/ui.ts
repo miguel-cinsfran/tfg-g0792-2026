@@ -24,6 +24,7 @@ import {
 	formatearTiempo
 } from './formato';
 import { onboarding } from './onboarding';
+import { recordatorios } from './recordatorios';
 import { sesion } from './sesion';
 
 export {
@@ -246,6 +247,8 @@ export const M = {
 	consejos,
 
 	configuracion,
+
+	recordatorios,
 
 	perfil: {
 		titulo: 'Perfil',
