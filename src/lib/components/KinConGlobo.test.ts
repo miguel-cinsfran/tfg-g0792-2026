@@ -139,6 +139,20 @@ describe('KinConGlobo', () => {
 		expect(contenedor.lastElementChild).toBe(burbuja);
 	});
 
+	it('la punta no baja del globo que se ve aunque la reserva sea más alta', () => {
+		const kin = createRawSnippet(() => ({ render: () => '<svg><circle class="cab"></circle></svg>' }));
+		montar({ kin, reserva: ['Una frase mucho más larga.'] });
+		const caja = (top: number, height: number) => () => ({ top, height, bottom: top + height }) as DOMRect;
+		document.querySelector('.figura')!.getBoundingClientRect = caja(0, 300);
+		document.querySelector('.burbuja')!.getBoundingClientRect = caja(0, 250);
+		document.querySelector('.globo')!.getBoundingClientRect = caja(0, 100);
+		document.querySelector('circle.cab')!.getBoundingClientRect = caja(120, 40);
+		medir!([] as ResizeObserverEntry[], {} as ResizeObserver);
+		flushSync();
+		// 100 de alto menos los 24 del borde redondeado y los 7 de media punta.
+		expect((document.querySelector('.globo .cola') as HTMLElement).style.top).toBe('69px');
+	});
+
 	it('con «Algunos» los gestos de Kin no se anuncian', async () => {
 		localStorage.setItem('kin-anunciar-gestos', 'algunos');
 		montar();

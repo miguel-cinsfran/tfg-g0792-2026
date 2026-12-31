@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { goto, onNavigate } from '$app/navigation';
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, type Component } from 'svelte';
 	import { Capacitor } from '@capacitor/core';
 	import RouteAnnouncer from '$lib/a11y/RouteAnnouncer.svelte';
 	import AvisoVisible from '$lib/a11y/AvisoVisible.svelte';
@@ -34,7 +34,6 @@
 	import Persona from '$lib/components/iconos/Persona.svelte';
 	import GraficoBarras from '$lib/components/iconos/GraficoBarras.svelte';
 	import CirculoUsuario from '$lib/components/iconos/CirculoUsuario.svelte';
-	import type { Component } from 'svelte';
 
 	let { data, children } = $props();
 

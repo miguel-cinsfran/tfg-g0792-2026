@@ -45,7 +45,8 @@
 		const medir = () => {
 			apilado = globoActual.getBoundingClientRect().bottom <= kinActual.getBoundingClientRect().top + 2;
 			const cabeza = kinActual.querySelector('circle.cab')?.getBoundingClientRect();
-			const globo = globoActual.getBoundingClientRect();
+			// La burbuja incluye la reserva invisible, que puede ser más alta.
+			const globo = (globoActual.querySelector('.globo') ?? globoActual).getBoundingClientRect();
 			alturaCola = cabeza
 				? Math.min(globo.height - 24, Math.max(24, cabeza.top + cabeza.height / 2 - globo.top))
 				: null;

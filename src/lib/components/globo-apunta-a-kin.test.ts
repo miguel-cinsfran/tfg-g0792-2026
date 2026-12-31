@@ -62,6 +62,7 @@ describe('la cola del globo apunta a Kin', () => {
 	function medirCon(globoTop: number, globoBottom: number, cabezaTop: number, cabezaBottom: number, figuraTop = 100): void {
 		rect(document.querySelector('.figura')!, figuraTop, figuraTop + 100);
 		rect(document.querySelector('.burbuja')!, globoTop, globoBottom);
+		rect(document.querySelector('.globo')!, globoTop, globoBottom);
 		rect(document.querySelector('circle.cab')!, cabezaTop, cabezaBottom);
 		medir!([] as ResizeObserverEntry[], {} as ResizeObserver);
 		flushSync();
