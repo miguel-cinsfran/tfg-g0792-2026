@@ -7,9 +7,9 @@ export const ESTILO_PERSONAJE = {
 	detalle: {
 		umbralMediano: 72,
 		umbralGrande: 160,
-		chico: { reflejo: false, patilla: false, cintas: 1, sonrisa: false },
-		mediano: { reflejo: false, patilla: true, cintas: 2, sonrisa: true },
-		grande: { reflejo: true, patilla: true, cintas: 2, sonrisa: true },
+		chico: { reflejo: false, patilla: false, cintas: 1, boca: false },
+		mediano: { reflejo: false, patilla: true, cintas: 2, boca: true },
+		grande: { reflejo: true, patilla: true, cintas: 2, boca: true },
 	},
 
 	// Radios de los miembros, en el orden hombro, codo, muñeca y mano.
@@ -114,16 +114,20 @@ export const ESTILO_PERSONAJE = {
 		opacidadReflejo: 0.85,
 	},
 
-	// La sonrisa del festejo: inicio, control y fin en el marco de la
-	// cabeza, como fracciones del radio.
-	sonrisa: {
-		inicio: [-0.34, -0.48],
-		control: [0, -0.86],
-		fin: [0.34, -0.48],
-		perfil: {
-			inicio: [0.30, -0.50],
-			control: [0.56, -0.78],
-			fin: [0.80, -0.42],
+	// La boca: inicio, control y fin en el marco de la cabeza, como
+	// fracciones del radio. Triste es una línea corta: curvada parece un bigote.
+	boca: {
+		contento: {
+			frente: [[-0.34, -0.48], [0, -0.86], [0.34, -0.48]],
+			perfil: [[0.30, -0.50], [0.56, -0.78], [0.80, -0.42]],
+		},
+		tranquila: {
+			frente: [[-0.2, -0.56], [0, -0.7], [0.2, -0.56]],
+			perfil: [[0.36, -0.56], [0.56, -0.74], [0.74, -0.54]],
+		},
+		triste: {
+			frente: [[-0.18, -0.6], [0, -0.6], [0.18, -0.6]],
+			perfil: [[0.42, -0.60], [0.57, -0.61], [0.72, -0.59]],
 		},
 		grosor: 1.2,
 	},

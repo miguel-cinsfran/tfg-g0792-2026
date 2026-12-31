@@ -158,7 +158,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 		partes: [
 			{ parrafos: ['Kin es el personaje de la app y hace los ejercicios en los dibujos. No ve, lee en braille y usa un bastón blanco, que deja a un lado para entrenar. Lleva vincha deportiva y lentes oscuros.'] },
 			{ subtitulo: 'En Inicio', parrafos: ['Kin y su globo son un solo botón. Cada vez que tocas a Kin dice algo distinto: primero muestra el ejercicio con el que empieza tu próxima sesión y después responde sobre su aspecto y sobre lo que entrenaron. Si ya entrenaste hoy, descansa.'] },
-			{ subtitulo: 'En las otras pestañas', parrafos: ['En Ejercicios, Kin salta la cuerda y dice en qué variante estás de cada movimiento. En Progreso arma la baldosa de la semana, con un lugar por cada día de tu plan. Cuando se llena, la suma a la pila y se sube. En Perfil lee tu ficha en braille. Al tocar a Kin, en todas dice algo más.'] },
+			{ subtitulo: 'En las otras pestañas', parrafos: ['En Ejercicios, Kin salta la cuerda y dice en qué variante estás de cada movimiento. En Progreso construye un escalón por semana, con un bloque por cada día de tu plan. Cuando lo termina, se sube. En Perfil lee tu ficha en braille. Al tocar a Kin, en todas dice algo más.'] },
 			{ subtitulo: 'Sus movimientos', parrafos: [
 				'Mientras espera, Kin se mueve y a veces hace un sonido. El lector de pantalla dice algunos de esos movimientos.',
 				'Cuando Kin no está a la vista, no se mueve ni suena.',

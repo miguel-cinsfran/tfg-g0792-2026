@@ -56,7 +56,7 @@ function frasesDeKinEnProgreso(): Entrada[] {
 	const n = p.sinSesiones;
 	const d = p.trasDolor;
 	return [
-		{ clave: 'M.kin.progreso.baldosaNoLlega', valor: p.baldosaNoLlega('Ana') },
+		{ clave: 'M.kin.progreso.escalonNoLlega', valor: p.escalonNoLlega('Ana') },
 		{ clave: 'M.kin.progreso.conRacha.saludo(1)', valor: c.saludo(1, 'Ana') },
 		{ clave: 'M.kin.progreso.conRacha.saludo(3)', valor: c.saludo(3, 'Ana') },
 		{ clave: 'M.kin.progreso.conRacha.saludo(9)', valor: c.saludo(9, 'Ana') },

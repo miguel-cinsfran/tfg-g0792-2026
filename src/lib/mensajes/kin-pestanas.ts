@@ -16,8 +16,8 @@ const ARTICULO_ZONA: Record<Zona, string> = {
 	tobillos: 'los tobillos',
 };
 
-const baldosaNoLlega = (nombre: string): string =>
-	`Esta semana ya no se llena${conNombre(nombre)}. El lunes traigo una baldosa nueva.`;
+const escalonNoLlega = (nombre: string): string =>
+	`El escalón de esta semana ya no se completa${conNombre(nombre)}. El lunes empezamos otro.`;
 
 export const KIN_PESTANAS = {
 	perfil: {
@@ -73,16 +73,16 @@ export const KIN_PESTANAS = {
 		},
 	},
 	progreso: {
-		baldosaNoLlega,
+		escalonNoLlega,
 		conRacha: {
 			saludo: (racha: number, nombre: string): string => racha === 1
-				? `¡Primera semana completa${conNombre(nombre)}! Por cada una pongo una baldosa y me subo.`
+				? `¡Primera semana completa${conNombre(nombre)}! Por cada una pongo un escalón y me subo.`
 				: racha <= 6
-					? `¡Ya van ${racha} semanas seguidas${conNombre(nombre)}! Tengo una baldosa por cada una.`
-					: `¡${racha} semanas seguidas${conNombre(nombre)}! No entran más baldosas, y ya me da un poco de vértigo. ¡Qué bueno!`,
+					? `¡Ya van ${racha} semanas seguidas${conNombre(nombre)}! Tengo un escalón por cada una.`
+					: `¡${racha} semanas seguidas${conNombre(nombre)}! No entran más escalones, y ya me da un poco de vértigo. ¡Qué bueno!`,
 			semana: (hechas: number, meta: number, nombre: string): string => hechas === 0
-				? `La baldosa de esta semana todavía está vacía${conNombre(nombre)}.`
-				: `La baldosa de esta semana lleva ${hechas} de ${formatearDias(meta)}${conNombre(nombre)}.`,
+				? `El escalón de esta semana está sin empezar${conNombre(nombre)}.`
+				: `El escalón de esta semana lleva ${hechas} de ${formatearDias(meta)}${conNombre(nombre)}.`,
 			lejos: (tiempo: string, nombre: string): string =>
 				`¡Hey${conNombre(nombre)}! ¿Sabías que llevamos ${tiempo} entre todas las sesiones?`,
 			tantear: (meta: number): string =>
@@ -98,8 +98,8 @@ export const KIN_PESTANAS = {
 		},
 		rachaPerdida: {
 			saludo: (nombre: string): string => nombre.trim() === ''
-				? '¿Viste mis baldosas? Juraría que las dejé aquí.'
-				: `${nombre.trim()}, ¿viste mis baldosas? Juraría que las dejé aquí.`,
+				? '¿Viste mis escalones? Juraría que los dejé aquí.'
+				: `${nombre.trim()}, ¿viste mis escalones? Juraría que los dejé aquí.`,
 			suspirar: (semanas: number): string => `Ah, ya me acordé: ${
 				semanas === 1 ? 'la semana pasada' : `hace ${semanas} semanas`
 			} no llegamos y se cortó la racha.`,
@@ -108,24 +108,24 @@ export const KIN_PESTANAS = {
 			animarse: (faltan: number, diasRestantes: number, nombre: string): string =>
 				faltan > diasRestantes
 					? `Esta semana ya no llegamos${conNombre(nombre)}. El lunes empezamos otra.`
-					: `Con ${faltan === 1 ? 'un día' : `${faltan} días`} más esta semana pongo la primera baldosa.`,
+					: `Con ${faltan === 1 ? 'un día' : `${faltan} días`} más esta semana pongo el primer escalón.`,
 		},
 		retomando: {
 			saludo: (hechas: number, meta: number, alcanzan: boolean, nombre: string): string =>
 				alcanzan
-					? `Empezamos una baldosa nueva${conNombre(nombre)}. Ya lleva ${hechas} de ${formatearDias(meta)}.`
-					: baldosaNoLlega(nombre),
+					? `Empezamos un escalón nuevo${conNombre(nombre)}. Ya lleva ${hechas} de ${formatearDias(meta)}.`
+					: escalonNoLlega(nombre),
 			contar: (mejorRacha: number): string => mejorRacha === 1
-				? 'Cuando la llenemos, me subo. Una vez ya completamos una semana.'
-				: `Cuando la llenemos, me subo. Nuestro récord es de ${mejorRacha} semanas seguidas.`,
+				? 'Cuando lo terminemos, me subo. Una vez ya completamos una semana.'
+				: `Cuando lo terminemos, me subo. Nuestro récord es de ${mejorRacha} semanas seguidas.`,
 			sesiones: (sesiones: number, nombre: string): string =>
 				`Las ${sesiones} sesiones que hicimos siguen aquí${conNombre(nombre)}. Esas no se borran.`,
 		},
 		sinRachaAun: {
 			saludo: (alcanzan: boolean, nombre: string): string =>
 				alcanzan
-					? `Esta baldosa es la de esta semana${conNombre(nombre)}. Cuando la llenemos, me subo.`
-					: baldosaNoLlega(nombre),
+					? `Este escalón es el de esta semana${conNombre(nombre)}. Cuando lo terminemos, me subo.`
+					: escalonNoLlega(nombre),
 			contar: (hechas: number, meta: number, nombre: string): string =>
 				`Esta semana llevamos ${hechas} de ${formatearDias(meta)}${conNombre(nombre)}.`,
 			rascar: (tiempo: string): string =>
@@ -133,16 +133,16 @@ export const KIN_PESTANAS = {
 		},
 		sinSesiones: {
 			saludo: (nombre: string): string =>
-				`Aquí está nuestra primera baldosa${conNombre(nombre)}. Se llena con los días que entrenemos.`,
+				`Este es nuestro primer escalón${conNombre(nombre)}. Se construye con los días que entrenemos.`,
 			contar: (meta: number): string => meta === 1
-				? 'Tiene un solo lugar, porque tu plan es de un día por semana. Por ahora está vacío.'
-				: `Tiene ${meta} lugares, uno por cada día de tu plan. Por ahora están vacíos.`,
+				? 'Lleva un solo bloque, porque tu plan es de un día por semana. Todavía no lo pusimos.'
+				: `Lleva ${meta} bloques, uno por cada día de tu plan. Todavía no pusimos ninguno.`,
 			animarse: (nombre: string): string =>
 				`¿Hacemos la primera sesión${conNombre(nombre)}? El botón está justo después de mí.`,
 		},
 		trasDolor: {
 			saludo: (nombre: string): string =>
-				`Las baldosas pueden esperar${conNombre(nombre)}. Primero, que se te pase el dolor.`,
+				`Los escalones pueden esperar${conNombre(nombre)}. Primero, que se te pase el dolor.`,
 			saludar: 'Seguimos cuando puedas. Si el dolor no se va, consulta a un profesional.',
 		},
 	},

@@ -151,9 +151,11 @@ export const FICHAS = {
 		},
 	},
 	perdido: {
-		girar: gestoDe(BASE_PERDIDO, {
-			...BASE_PERDIDO.inicio, giro: 180, tronco: 88, cuello: 84,
-		}, 2),
+		girar: {
+			...gestoDe(BASE_PERDIDO, {
+				...BASE_PERDIDO.inicio, giro: 180, tronco: 88, cuello: 84,
+			}, 2), animo: 'triste',
+		},
 		tambalear: {
 			...gestoDe(BASE_PERDIDO, {
 				...BASE_PERDIDO.inicio, cadera: [47, 53.8], tronco: 102, cuello: 88,
@@ -182,14 +184,14 @@ export const FICHAS = {
 			medio: {
 				...BASE_PERDIDO.inicio, cadera: [47, 55.5], tronco: 70, cuello: 60,
 				manos: [[60, 60], [58, 60]],
-			},
+			}, animo: 'triste',
 		},
 		rascar: {
 			...gestoDe(BASE_PERDIDO, {
 				...BASE_PERDIDO.inicio, cuello: 66, manos: [[46, 13], [55, 54.5]], brazo: [0.66, 1], codo: [-1, 1],
 			}, 2),
 			vuelve: 0.85,
-			codos: [1, 1],
+			codos: [1, 1], animo: 'triste',
 		},
 		patear: {
 			...gestoDe(BASE_PERDIDO, {

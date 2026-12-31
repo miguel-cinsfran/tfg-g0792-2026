@@ -163,15 +163,14 @@ describe('la mezcla compartida de la cabeza y el cuerpo', () => {
 	});
 });
 
-describe('la sonrisa de Kin al celebrar', () => {
-	it('es la única boca y sale solo en la pose de festejo', () => {
+describe('la boca de Kin al celebrar', () => {
+	it('solo Kin lleva ánimo, y colgado de la barra tiene la boca tranquila', () => {
 		const festejo = POSICIONES_KIN[KIN_FESTEJO_ID]!;
 		for (const figura of [...Object.values(FIGURAS), ...Object.values(POSICIONES_KIN)]) {
 			if (figura !== festejo) expect([undefined, 'contento', 'triste']).toContain(figura.animo);
 		}
 		expect(festejo.animo).toBe('contento');
-		expect(document.querySelector('.sonrisa')).toBeNull();
-		expect(dibujo({ id: 'ej-030-pull-v-dead-hang', panel: true })).not.toContain('sonrisa');
+		expect(dibujo({ id: 'ej-030-pull-v-dead-hang', panel: true })).toContain('class="boca');
 	});
 
 	it('de frente y en los niveles mediano y grande, dibuja la curva con el fondo de la figura', () => {
@@ -183,10 +182,10 @@ describe('la sonrisa de Kin al celebrar', () => {
 				props: { z: esqueleto(figura, 1), f: figura, movimiento: false, nivel },
 			});
 			flushSync();
-			const sonrisa = document.querySelector<SVGPathElement>('path.sonrisa');
-			expect(sonrisa, nivel).not.toBeNull();
-			expect(sonrisa?.getAttribute('d')).toBe('M46.7 18.8Q50 22.5 53.3 18.8');
-			expect(sonrisa?.getAttribute('style')).toContain('stroke-width: 1.2');
+			const boca = document.querySelector<SVGPathElement>('path.boca');
+			expect(boca, nivel).not.toBeNull();
+			expect(boca?.getAttribute('d')).toBe('M46.7 18.8Q50 22.5 53.3 18.8');
+			expect(boca?.getAttribute('style')).toContain('stroke-width: 1.2');
 			unmount(instancia);
 		}
 	});

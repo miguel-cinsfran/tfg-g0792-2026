@@ -220,8 +220,7 @@ export const M = {
 		historialTitulo: 'Historial de sesiones',
 		nombreSemana: nombreDeSemana, tituloSemana: tituloDeSemana,
 		tituloFilaConHora: (fecha: string, hora: string) => `${fecha}, ${hora}`,
-		botonSemanasAnteriores: 'Ver semanas anteriores',
-		reportesDolorTitulo: 'Reportes de dolor',
+		botonSemanasAnteriores: 'Ver semanas anteriores', reportesDolorTitulo: 'Reportes de dolor',
 		botonIniciarPrimeraSesion: 'Iniciar primera sesión',
 		sinSesiones: 'Todavía no hay sesiones.',
 		// Un reporte se lee entero en una parada. Sin zonas no hay dos

@@ -66,7 +66,7 @@ describe('la capa de la celebración', () => {
 		flushSync();
 		const grande = anchoFigura();
 		expect(grande).toBeGreaterThan(chico * 2);
-		expect(document.querySelector('.sonrisa')).not.toBeNull();
+		expect(document.querySelector('.boca')).not.toBeNull();
 
 		await vi.advanceTimersByTimeAsync(1000);
 		flushSync();

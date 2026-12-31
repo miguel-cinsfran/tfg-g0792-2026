@@ -58,10 +58,10 @@ describe('las frases de Kin en las pestañas', () => {
 
 	it('en Progreso con racha dice el tiempo, la meta y el récord', () => {
 		const frase = KIN_PESTANAS.progreso.conRacha;
-		expect(frase.saludo(1, 'Ana')).toBe('¡Primera semana completa, Ana! Por cada una pongo una baldosa y me subo.');
-		expect(frase.saludo(3, 'Ana')).toBe('¡Ya van 3 semanas seguidas, Ana! Tengo una baldosa por cada una.');
+		expect(frase.saludo(1, 'Ana')).toBe('¡Primera semana completa, Ana! Por cada una pongo un escalón y me subo.');
+		expect(frase.saludo(3, 'Ana')).toBe('¡Ya van 3 semanas seguidas, Ana! Tengo un escalón por cada una.');
 		expect(frase.saludo(9, 'Ana')).toBe(
-			'¡9 semanas seguidas, Ana! No entran más baldosas, y ya me da un poco de vértigo. ¡Qué bueno!',
+			'¡9 semanas seguidas, Ana! No entran más escalones, y ya me da un poco de vértigo. ¡Qué bueno!',
 		);
 		expect(frase.lejos('2 horas y 5 minutos', 'Ana')).toBe('¡Hey, Ana! ¿Sabías que llevamos 2 horas y 5 minutos entre todas las sesiones?');
 		expect(frase.tantear(3)).toBe('Si una semana no llegamos a 3 días, me voy a tener que bajar y empezar otra vez.');
@@ -72,67 +72,67 @@ describe('las frases de Kin en las pestañas', () => {
 
 	it('en Progreso con la racha cortada no culpa a la persona y dice los días que quedan', () => {
 		const frase = KIN_PESTANAS.progreso.rachaPerdida;
-		expect(frase.saludo('Ana')).toBe('Ana, ¿viste mis baldosas? Juraría que las dejé aquí.');
-		expect(frase.saludo('')).toBe('¿Viste mis baldosas? Juraría que las dejé aquí.');
+		expect(frase.saludo('Ana')).toBe('Ana, ¿viste mis escalones? Juraría que los dejé aquí.');
+		expect(frase.saludo('')).toBe('¿Viste mis escalones? Juraría que los dejé aquí.');
 		expect(frase.suspirar(1)).toBe('Ah, ya me acordé: la semana pasada no llegamos y se cortó la racha.');
 		expect(frase.suspirar(5)).toBe('Ah, ya me acordé: hace 5 semanas no llegamos y se cortó la racha.');
 		expect(frase.buscar(8, 'Ana')).toBe(
 			'Las 8 sesiones que hicimos siguen aquí, Ana. Esas no se borran. Eso sí, un poco de polvo sí que tienen…',
 		);
-		expect(frase.animarse(2, 3, 'Ana')).toBe('Con 2 días más esta semana pongo la primera baldosa.');
-		expect(frase.animarse(1, 2, 'Ana')).toBe('Con un día más esta semana pongo la primera baldosa.');
+		expect(frase.animarse(2, 3, 'Ana')).toBe('Con 2 días más esta semana pongo el primer escalón.');
+		expect(frase.animarse(1, 2, 'Ana')).toBe('Con un día más esta semana pongo el primer escalón.');
 		expect(frase.animarse(3, 1, 'Ana')).toBe('Esta semana ya no llegamos, Ana. El lunes empezamos otra.');
 	});
 
-	it('en Progreso con racha cuenta la baldosa de la semana', () => {
+	it('en Progreso con racha cuenta el escalón de la semana', () => {
 		const frase = KIN_PESTANAS.progreso.conRacha;
-		expect(frase.semana(1, 3, 'Ana')).toBe('La baldosa de esta semana lleva 1 de 3 días, Ana.');
-		expect(frase.semana(0, 3, '')).toBe('La baldosa de esta semana todavía está vacía.');
+		expect(frase.semana(1, 3, 'Ana')).toBe('El escalón de esta semana lleva 1 de 3 días, Ana.');
+		expect(frase.semana(0, 3, '')).toBe('El escalón de esta semana está sin empezar.');
 	});
 
-	it('sin racha todavía, sin sesiones, retomando y tras dolor explican la baldosa', () => {
+	it('sin racha todavía, sin sesiones, retomando y tras dolor explican el escalón', () => {
 		const p = KIN_PESTANAS.progreso;
-		expect(p.baldosaNoLlega('Ana')).toBe(
-			'Esta semana ya no se llena, Ana. El lunes traigo una baldosa nueva.',
+		expect(p.escalonNoLlega('Ana')).toBe(
+			'El escalón de esta semana ya no se completa, Ana. El lunes empezamos otro.',
 		);
-		expect(p.baldosaNoLlega('')).toBe(
-			'Esta semana ya no se llena. El lunes traigo una baldosa nueva.',
+		expect(p.escalonNoLlega('')).toBe(
+			'El escalón de esta semana ya no se completa. El lunes empezamos otro.',
 		);
 		expect(p.sinRachaAun.saludo(true, 'Ana')).toBe(
-			'Esta baldosa es la de esta semana, Ana. Cuando la llenemos, me subo.',
+			'Este escalón es el de esta semana, Ana. Cuando lo terminemos, me subo.',
 		);
-		expect(p.sinRachaAun.saludo(false, 'Ana')).toBe(p.baldosaNoLlega('Ana'));
+		expect(p.sinRachaAun.saludo(false, 'Ana')).toBe(p.escalonNoLlega('Ana'));
 		expect(p.sinRachaAun.contar(1, 2, 'Ana')).toBe('Esta semana llevamos 1 de 2 días, Ana.');
 		expect(p.sinRachaAun.rascar('45 minutos')).toBe(
 			'Vaya, hasta ahora sumamos… hmm… ¡45 minutos de entrenamiento!',
 		);
 		expect(p.sinSesiones.saludo('Ana')).toBe(
-			'Aquí está nuestra primera baldosa, Ana. Se llena con los días que entrenemos.',
+			'Este es nuestro primer escalón, Ana. Se construye con los días que entrenemos.',
 		);
 		expect(p.sinSesiones.contar(3)).toBe(
-			'Tiene 3 lugares, uno por cada día de tu plan. Por ahora están vacíos.',
+			'Lleva 3 bloques, uno por cada día de tu plan. Todavía no pusimos ninguno.',
 		);
 		expect(p.sinSesiones.contar(1)).toBe(
-			'Tiene un solo lugar, porque tu plan es de un día por semana. Por ahora está vacío.',
+			'Lleva un solo bloque, porque tu plan es de un día por semana. Todavía no lo pusimos.',
 		);
 		expect(p.sinSesiones.animarse('Ana')).toBe(
 			'¿Hacemos la primera sesión, Ana? El botón está justo después de mí.',
 		);
 		expect(p.retomando.saludo(1, 3, true, 'Ana')).toBe(
-			'Empezamos una baldosa nueva, Ana. Ya lleva 1 de 3 días.',
+			'Empezamos un escalón nuevo, Ana. Ya lleva 1 de 3 días.',
 		);
-		expect(p.retomando.saludo(1, 3, false, 'Ana')).toBe(p.baldosaNoLlega('Ana'));
+		expect(p.retomando.saludo(1, 3, false, 'Ana')).toBe(p.escalonNoLlega('Ana'));
 		expect(p.retomando.contar(4)).toBe(
-			'Cuando la llenemos, me subo. Nuestro récord es de 4 semanas seguidas.',
+			'Cuando lo terminemos, me subo. Nuestro récord es de 4 semanas seguidas.',
 		);
 		expect(p.retomando.contar(1)).toBe(
-			'Cuando la llenemos, me subo. Una vez ya completamos una semana.',
+			'Cuando lo terminemos, me subo. Una vez ya completamos una semana.',
 		);
 		expect(p.retomando.sesiones(12, 'Ana')).toBe(
 			'Las 12 sesiones que hicimos siguen aquí, Ana. Esas no se borran.',
 		);
 		expect(p.trasDolor.saludo('Ana')).toBe(
-			'Las baldosas pueden esperar, Ana. Primero, que se te pase el dolor.',
+			'Los escalones pueden esperar, Ana. Primero, que se te pase el dolor.',
 		);
 		expect(p.trasDolor.saludar).toBe(
 			'Seguimos cuando puedas. Si el dolor no se va, consulta a un profesional.',

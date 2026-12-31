@@ -80,21 +80,16 @@
 	let reflejo = $derived(lentePerfil
 		? ESTILO_PERSONAJE.lentePerfil.reflejo
 		: ESTILO_PERSONAJE.lenteFrente.reflejo);
-	let dSonrisa = $derived.by(() => {
-		if (f.animo !== 'contento') return '';
-		const s = lenteFrente && banderas.sonrisa
-			? ESTILO_PERSONAJE.sonrisa
-			: lentePerfil && nivel === 'grande'
-				? ESTILO_PERSONAJE.sonrisa.perfil
-				: null;
-		if (!s) return '';
+	let dBoca = $derived.by(() => {
+		if (!banderas.boca) return '';
+		const [inicio, control, fin] = ESTILO_PERSONAJE.boca[f.animo ?? 'tranquila'][lentePerfil ? 'perfil' : 'frente'];
 		const p = personajeActual;
 		const radio = ESTILO_PERSONAJE.radioCabeza;
 		const punto = (frag: readonly [number, number]): Punto => [
 			p.centro[0] + (frag[0] * p.adelante[0] + frag[1] * p.arriba[0]) * radio,
 			p.centro[1] + (frag[0] * p.adelante[1] + frag[1] * p.arriba[1]) * radio,
 		];
-		return `M${par(punto(s.inicio))}Q${par(punto(s.control))} ${par(punto(s.fin))}`;
+		return `M${par(punto(inicio))}Q${par(punto(control))} ${par(punto(fin))}`;
 	});
 
 	function transformacion(centro: Punto, angulo: number, espejo: number): string {
@@ -163,8 +158,8 @@
 		cy={personajeActual.centro[1].toFixed(1)}
 		r={ESTILO_PERSONAJE.radioCabeza}
 	/>
-	{#if dSonrisa}
-		<path class="sonrisa" d={dSonrisa} style:stroke-width={ESTILO_PERSONAJE.sonrisa.grosor} />
+	{#if dBoca}
+		<path class="boca" d={dBoca} style:stroke-width={ESTILO_PERSONAJE.boca.grosor} />
 	{/if}
 	{#if lentePerfil && banderas.patilla}
 		<path
@@ -246,8 +241,9 @@
 	.cab {
 		fill: var(--color-text-primary);
 	}
-	.sonrisa {
+	.boca {
 		fill: none;
+		stroke-linecap: round;
 		stroke: var(--personaje-color-fondo);
 	}
 	.cinta {

@@ -37,9 +37,9 @@ export const kin = {
 		mostrar: 'Kin te muestra la ficha',
 		senalar: 'Kin da golpecitos en la ficha con el dedo',
 		lejos: 'Kin se lleva una mano a la oreja y escucha a lo lejos',
-		tantear: 'Kin prueba las baldosas con el pie',
-		abajo: 'Kin se inclina hacia las baldosas',
-		contar: 'Kin cuenta los días de la baldosa con los dedos',
+		tantear: 'Kin prueba el escalón con el pie',
+		abajo: 'Kin se inclina hacia los escalones',
+		contar: 'Kin cuenta los días de la semana con los dedos',
 		festejar: 'Kin festeja',
 		girar: 'Kin se da vuelta de un lado al otro',
 		tambalear: 'Kin se tambalea',
@@ -90,7 +90,7 @@ export const kin = {
 		pagina: (actual: number, total: number) => `Página ${actual} de ${total}`,
 		bienvenida: {
 			pagina1:
-				'¡Te doy la bienvenida a Kinalan! Yo armo tus entrenamientos con el peso del cuerpo, sin máquinas, y te guío con sonidos y voz. La app está pensada para usarse con un lector de pantalla, ¡y si no usas uno, también funciona!',
+				'¡Te doy la bienvenida a Kinalan! Yo construyo tus entrenamientos con el peso del cuerpo, sin máquinas, y te guío con sonidos y voz. La app está pensada para usarse con un lector de pantalla, ¡y si no usas uno, también funciona!',
 			pagina2:
 				'Primero quiero conocerte. Te hago unas preguntas y después cuatro pruebas cortas para saber tu nivel. Son unos diez minutos. ¿Empezamos?'
 		}

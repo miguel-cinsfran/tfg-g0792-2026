@@ -185,59 +185,61 @@ describe('la boca de Kin', () => {
 		flushSync();
 	}
 
-	function sonrisa(): SVGPathElement | null {
-		return document.querySelector('path.sonrisa');
+	function boca(): SVGPathElement | null {
+		return document.querySelector('path.boca');
 	}
 
 	function par(p: Punto): string {
 		return `${+p[0].toFixed(1)} ${+p[1].toFixed(1)}`;
 	}
 
-	function dSonrisaEsperada(f: Figura, perfil: boolean): string {
+	function esperada(f: Figura, cual: 'contento' | 'tranquila' | 'triste', lado: 'frente' | 'perfil'): string {
 		const p = personaje(esqueleto(f, 1), f);
-		const s = perfil ? ESTILO_PERSONAJE.sonrisa.perfil : ESTILO_PERSONAJE.sonrisa;
 		const punto = (frag: readonly [number, number]): Punto => [
 			p.centro[0] + (frag[0] * p.adelante[0] + frag[1] * p.arriba[0]) * radio,
 			p.centro[1] + (frag[0] * p.adelante[1] + frag[1] * p.arriba[1]) * radio,
 		];
-		return `M${par(punto(s.inicio))}Q${par(punto(s.control))} ${par(punto(s.fin))}`;
+		const [inicio, control, fin] = ESTILO_PERSONAJE.boca[cual][lado];
+		return `M${par(punto(inicio))}Q${par(punto(control))} ${par(punto(fin))}`;
 	}
 
-	it('de perfil y en grande, contento sonríe con las medidas del estilo', () => {
-		const f: Figura = { ...POSICIONES_KIN[KIN_DE_PIE_ID]!, animo: 'contento' };
-		dibujar(f, 'grande');
-		const d = sonrisa()?.getAttribute('d');
-		expect(d).toBe(dSonrisaEsperada(f, true));
-		expect(sonrisa()?.style.strokeWidth).toBe(String(ESTILO_PERSONAJE.sonrisa.grosor));
+	it('de perfil, cada ánimo tiene su boca y las tres son distintas', () => {
+		const dibujos = new Set<string>();
+		for (const [animo, cual] of [['contento', 'contento'], [undefined, 'tranquila'], ['triste', 'triste']] as const) {
+			const f: Figura = { ...POSICIONES_KIN[KIN_DE_PIE_ID]!, animo };
+			for (const nivel of ['mediano', 'grande'] as const) {
+				dibujar(f, nivel);
+				expect(boca()?.getAttribute('d'), `${cual} ${nivel}`).toBe(esperada(f, cual, 'perfil'));
+				expect(boca()?.style.strokeWidth).toBe(String(ESTILO_PERSONAJE.boca.grosor));
+				unmount(instancia!);
+				instancia = undefined;
+			}
+			dibujos.add(esperada(f, cual, 'perfil'));
+		}
+		expect(dibujos.size).toBe(3);
 	});
 
-	it('la sonrisa de perfil sale solo en el nivel grande', () => {
-		const f: Figura = { ...POSICIONES_KIN[KIN_DE_PIE_ID]!, animo: 'contento' };
-		dibujar(f, 'mediano');
-		expect(sonrisa()).toBeNull();
+	it('de frente sonríe al festejar y sin ánimo queda tranquila', () => {
+		const festejo = POSICIONES_KIN[KIN_FESTEJO_ID]!;
+		dibujar(festejo, 'grande');
+		expect(boca()?.getAttribute('d')).toBe(esperada(festejo, 'contento', 'frente'));
 		unmount(instancia!);
-		instancia = undefined;
-		dibujar(f, 'chico');
-		expect(sonrisa()).toBeNull();
+		const quieto: Figura = { ...festejo, animo: undefined };
+		dibujar(quieto, 'grande');
+		expect(boca()?.getAttribute('d')).toBe(esperada(quieto, 'tranquila', 'frente'));
 	});
 
-	it('triste y sin ánimo no tienen boca de perfil', () => {
-		dibujar(POSICIONES_KIN[KIN_TRISTE_ID]!, 'grande');
-		expect(sonrisa()).toBeNull();
-		unmount(instancia!);
-		instancia = undefined;
-		dibujar(POSICIONES_KIN[KIN_DE_PIE_ID]!, 'grande');
-		expect(sonrisa()).toBeNull();
-	});
-
-	it('la sonrisa de frente del festejo no cambia', () => {
-		const f = POSICIONES_KIN[KIN_FESTEJO_ID]!;
-		dibujar(f, 'grande');
-		expect(sonrisa()?.getAttribute('d')).toBe(dSonrisaEsperada(f, false));
-		unmount(instancia!);
-		instancia = undefined;
-		dibujar(f, 'mediano');
-		expect(sonrisa()).not.toBeNull();
+	it('todos los gestos y esperas de Kin tienen boca en grande, y en chico ninguno', () => {
+		const figuras = Object.entries(POSICIONES_KIN);
+		expect(figuras.length).toBeGreaterThan(20);
+		for (const [id, f] of figuras) {
+			for (const [nivel, hay] of [['grande', true], ['chico', false]] as const) {
+				dibujar(f, nivel);
+				expect(boca() !== null, `${id} ${nivel}`).toBe(hay);
+				unmount(instancia!);
+				instancia = undefined;
+			}
+		}
 	});
 });
 
@@ -251,6 +253,7 @@ describe('el ánimo de los gestos y de la espera', () => {
 		];
 		const tristes = [
 			'kin-perdido-suspirar', 'kin-perdido-tambalear', 'kin-perdido-patear',
+			'kin-perdido-girar', 'kin-perdido-buscar', 'kin-perdido-rascar',
 		];
 		const conAnimo = Object.entries(POSICIONES_KIN)
 			.filter(([, f]) => f.animo !== undefined)
@@ -306,7 +309,7 @@ describe('lo que oye quien usa lector', () => {
 		expect(M.kin.gestos.saludar).toBe('Kin saluda con una sonrisa');
 		expect(M.kin.gestos.saltitos).toBe('Kin da dos saltitos de alegría');
 		expect(M.kin.gestos.musculos).toBe('Kin muestra los músculos con orgullo');
-		expect(M.kin.gestos.contar).toBe('Kin cuenta los días de la baldosa con los dedos');
+		expect(M.kin.gestos.contar).toBe('Kin cuenta los días de la semana con los dedos');
 		expect(M.kin.gestos.animarse).toBe('Kin levanta los brazos y sonríe');
 		expect(M.kin.triste).toBe('Kin, de pie, con la cabeza baja');
 	});

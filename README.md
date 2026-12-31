@@ -1,10 +1,10 @@
 # Kinalan
 
-Aplicación móvil de entrenamiento con peso corporal pensada para personas con discapacidad visual. Se usa con el lector de pantalla del teléfono encendido, como TalkBack, que lee los textos y los avisos, y también sirve a personas con baja visión que no lo usan. Evalúa la condición física de quien la usa, arma un plan a medida y guía cada sesión con descripciones que se pueden seguir sin mirar una imagen.
+Aplicación móvil de entrenamiento con peso corporal pensada para personas con discapacidad visual. Se usa con el lector de pantalla del teléfono encendido, como TalkBack, que lee los textos y los avisos, y también sirve a personas con baja visión que no lo usan. Evalúa la condición física de quien la usa, prepara un plan a medida y guía cada sesión con descripciones que se pueden seguir sin mirar una imagen.
 
 ## Qué hace
 
-La evaluación inicial mide cuatro grupos de ejercicios: empujar, tirar, piernas y abdomen. Con esos resultados, el objetivo, los días disponibles y la duración elegida, el motor arma el plan de sesiones. Cada ejercicio se describe con la posición inicial, la ejecución, las referencias para sentir el movimiento y los errores frecuentes. Durante la sesión también se puede abrir el motivo por el que se eligió ese ejercicio.
+La evaluación inicial mide cuatro grupos de ejercicios: empujar, tirar, piernas y abdomen. Con esos resultados, el objetivo, los días disponibles y la duración elegida, el motor prepara el plan de sesiones. Cada ejercicio se describe con la posición inicial, la ejecución, las referencias para sentir el movimiento y los errores frecuentes. Durante la sesión también se puede abrir el motivo por el que se eligió ese ejercicio.
 
 La sesión avanza en dos modos. En el manual, la persona marca el final de cada serie e inicia los ejercicios por tiempo. En el automático, la aplicación da tiempo para prepararse, cuenta las repeticiones al ritmo elegido y pasa sola a lo que sigue. En los dos se puede cambiar u omitir un ejercicio solo por ese día. Desde Ejercicios se elige otra variante para el plan o se deja fuera un movimiento.
 
@@ -42,16 +42,16 @@ Se necesita Node 22 o superior. Los comandos se ejecutan desde la carpeta de la 
 - `npm run check` comprueba los tipos de Svelte y TypeScript.
 - `npm run lint` revisa el código con ESLint.
 - `npx vitest run` corre las pruebas en una sola pasada. Con `npm test`, las pruebas vuelven a correr cuando cambian los archivos.
-- `npm run e2e` arma el sitio y recorre la aplicación en navegador.
+- `npm run e2e` compila el sitio y recorre la aplicación en navegador.
 - `npm run qa` corre los tipos, el linter, las pruebas y el recorrido, en ese orden.
 
 El recorrido usa Chromium. Se instala con `npx playwright-core install chromium`.
 
-## Cómo armar el instalable
+## Cómo generar el instalable
 
 La carpeta `android/` no está en el repositorio. Se necesita el SDK de Android y un JDK 21.
 
-1. Se arma el sitio con `npm run build`.
+1. Se compila el sitio con `npm run build`.
 2. Se genera el proyecto nativo con `npx cap add android`.
 3. Se copia el sitio al proyecto con `npx cap sync android`.
 4. Se ajusta el manifiesto con `node scripts/ajustar-manifiesto.mjs android/app/src/main/AndroidManifest.xml`, se coloca la actividad con `node scripts/poner-actividad.mjs android/` y se copian los sonidos y el ícono de los recordatorios con `node scripts/poner-avisos.mjs android/`.

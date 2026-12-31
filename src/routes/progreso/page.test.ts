@@ -157,7 +157,7 @@ describe('Progreso - historial como filas', () => {
 	it('sin sesiones ni dolor muestra solo la frase y el botón', async () => {
 		instancia = mount(PaginaProgreso, { target: document.body });
 		flushSync();
-		await vi.waitFor(() => expect(texto()).toContain('Aquí está nuestra primera baldosa, Persona de prueba. Se llena con los días que entrenemos.'));
+		await vi.waitFor(() => expect(texto()).toContain('Este es nuestro primer escalón, Persona de prueba. Se construye con los días que entrenemos.'));
 		expect(texto()).toContain('Iniciar primera sesión');
 		expect(document.body.querySelector('h2')).toBeNull();
 	});
@@ -388,19 +388,19 @@ describe('Progreso: Kin y su pila después del título', () => {
 		expect(kin().getAttribute('aria-label')).toContain('Ana');
 		expect(document.querySelector('.globo')?.textContent).toContain('Ana');
 		const frases = [
-			'Tiene 3 lugares, uno por cada día de tu plan. Por ahora están vacíos.',
+			'Lleva 3 bloques, uno por cada día de tu plan. Todavía no pusimos ninguno.',
 			'¿Hacemos la primera sesión, Ana? El botón está justo después de mí.',
-			'Aquí está nuestra primera baldosa, Ana. Se llena con los días que entrenemos.',
+			'Este es nuestro primer escalón, Ana. Se construye con los días que entrenemos.',
 		];
 		for (const [i, frase] of frases.entries()) {
 			kin().click();
 			flushSync();
 			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
-			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin cuenta los días de la baldosa con los dedos.' : ''}`);
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin cuenta los días de la semana con los dedos.' : ''}`);
 			vi.advanceTimersByTime(500);
 		}
 	});
-	it('con racha de 3 sube a tres baldosas y dice las frases en orden', async () => {
+	it('con racha de 3 sube a tres escalones y dice las frases en orden', async () => {
 		estadoMock.perfil = perfilBase({ nombre: 'Ana', dias_semana: 3 });
 		const lunes = new Date(inicioSemana(Date.now()));
 		const fechas = Array.from({ length: 9 }, (_, i) => {
@@ -411,12 +411,12 @@ describe('Progreso: Kin y su pila después del título', () => {
 		instancia = mount(PaginaProgreso, { target: document.body });
 		flushSync();
 		await vi.waitFor(() => expect(kin().getAttribute('aria-label')).toContain('3 semanas seguidas'));
-		expect(document.querySelectorAll('rect.baldosa')).toHaveLength(3);
+		expect(document.querySelectorAll('g.escalon')).toHaveLength(3);
 		const frases = [
 			'¡Hey, Ana! ¿Sabías que llevamos 4 horas y 39 minutos entre todas las sesiones?',
 			'Si una semana no llegamos a 3 días, me voy a tener que bajar y empezar otra vez.',
 			'Este es nuestro récord, Ana. ¿Lo pasamos la semana que viene?',
-			'¡Ya van 3 semanas seguidas, Ana! Tengo una baldosa por cada una.',
+			'¡Ya van 3 semanas seguidas, Ana! Tengo un escalón por cada una.',
 		];
 		for (const [i, frase] of frases.entries()) {
 			kin().click();
@@ -427,7 +427,7 @@ describe('Progreso: Kin y su pila después del título', () => {
 		}
 	});
 
-	it('una semana en curso dibuja la baldosa con los días del historial, y una completa no', async () => {
+	it('una semana en curso dibuja el escalón con los días del historial, y una completa no', async () => {
 		estadoMock.perfil = perfilBase({ nombre: 'Ana', dias_semana: 3 });
 		const lunes = new Date(inicioSemana(Date.now()));
 		const dia = (n: number): number => {
@@ -439,15 +439,15 @@ describe('Progreso: Kin y su pila después del título', () => {
 		instancia = mount(PaginaProgreso, { target: document.body });
 		flushSync();
 		await vi.waitFor(() => expect(kin()).not.toBeNull());
-		expect(document.querySelectorAll('polygon.marco-semana')).toHaveLength(1);
-		expect(document.querySelectorAll('rect.lugar-semana')).toHaveLength(3);
-		expect(document.querySelectorAll('rect.lugar-semana.hecho')).toHaveLength(1);
+		expect(document.querySelectorAll('path.faltan')).toHaveLength(1);
+		expect(document.querySelectorAll('g.bloque')).toHaveLength(1);
+		expect(document.querySelectorAll('rect.franja')).toHaveLength(1);
 		unmount(instancia);
 		estadoMock.historial = [0, 1, 2].map((n) => sesion(dia(n), []));
 		instancia = mount(PaginaProgreso, { target: document.body });
 		flushSync();
 		await vi.waitFor(() => expect(kin().getAttribute('aria-label')).toContain('Primera semana completa'));
-		expect(document.querySelectorAll('polygon.marco-semana')).toHaveLength(0);
-		expect(document.querySelectorAll('rect.lugar-semana')).toHaveLength(0);
+		expect(document.querySelectorAll('path.faltan')).toHaveLength(0);
+		expect(document.querySelectorAll('g.bloque')).toHaveLength(0);
 	});
 });

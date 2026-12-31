@@ -28,15 +28,26 @@
 	const BORDE_IZQUIERDO_SEMANA = 18;
 	const BORDE_DERECHO_SEMANA = 110;
 
-	function cuadroDe(cuadro: string, conSemana: boolean): string {
+	function cuadroDe(cuadro: string, conSemana: boolean, pila = 0): string {
 		const [x, y, ancho, alto] = cuadro.split(/\s+/).map(Number);
+		const n = Math.min(Math.max(pila, 0), 6);
+		const limite = Math.min(
+			x!,
+			BORDE_IZQUIERDO_SEMANA,
+			n > 0 ? 32 - 5 * (n - 1) : Infinity,
+		);
 		if (conSemana) {
-			const izquierda = Math.min(x!, BORDE_IZQUIERDO_SEMANA);
-			return `${izquierda} ${y} ${BORDE_DERECHO_SEMANA - izquierda} ${alto}`;
+			return `${limite} ${y} ${BORDE_DERECHO_SEMANA - limite} ${alto}`;
 		}
-		return ancho! >= ANCHO_MINIMO
-			? cuadro
-			: `${CENTRO_KIN - ANCHO_MINIMO / 2} ${y} ${ANCHO_MINIMO} ${alto}`;
+		const izquierda = ancho! >= ANCHO_MINIMO ? x! : CENTRO_KIN - ANCHO_MINIMO / 2;
+		if (izquierda <= limite) {
+			return ancho! >= ANCHO_MINIMO
+				? cuadro
+				: `${CENTRO_KIN - ANCHO_MINIMO / 2} ${y} ${ANCHO_MINIMO} ${alto}`;
+		}
+		const extra = izquierda - limite;
+		const anchoBase = ancho! >= ANCHO_MINIMO ? ancho! : ANCHO_MINIMO;
+		return `${limite} ${y} ${anchoBase + 2 * extra} ${alto}`;
 	}
 
 	let {
@@ -76,7 +87,7 @@
 			r.movimiento.tipo === 'demostrar' && FIGURAS[r.movimiento.id]
 				? [FIGURAS[r.movimiento.id]!]
 				: []),
-	]), escena.semana !== undefined));
+	]), escena.semana !== undefined, escena.pila));
 
 	let sonidoPropio = $derived(escena.respuestas[turno - 1]?.sonido);
 	let clave = $derived(`${escena.clave}|${texto}`);

@@ -255,7 +255,7 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(sinPlan.respuestas[1]!.texto).toMatch(/^(Para|En) /);
 	});
 
-	it('Progreso con racha dice las baldosas, el tiempo, el meta y el récord', () => {
+	it('Progreso con racha dice los escalones, el tiempo, el meta y el récord', () => {
 		const m = memoria({ racha: 3, mejorRacha: 5, tiempoMinutos: 125, sesiones: 12, meta: 3, hechasSemana: 3, faltanSemana: 0, semanaCompleta: true });
 		const escena = escenaDeProgreso('conRacha', m);
 		expect(escena.clave).toBe('conRacha');
@@ -267,7 +267,7 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(escena.voz).toBe('kin-progreso');
 		expect(escena.pila).toBe(3);
 		expect(escena.alEntrar).toBe(idDeGesto('baldosas', 'festejar'));
-		expect(escena.texto).toBe('¡Ya van 3 semanas seguidas, Ana! Tengo una baldosa por cada una.');
+		expect(escena.texto).toBe('¡Ya van 3 semanas seguidas, Ana! Tengo un escalón por cada una.');
 		expect(escena.saludo).toEqual({ tipo: 'gesto', id: idDeGesto('baldosas', 'festejar') });
 		expect(escena.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
 			['¡Hey, Ana! ¿Sabías que llevamos 2 horas y 5 minutos entre todas las sesiones?', { tipo: 'gesto', id: idDeGesto('baldosas', 'lejos') }],
@@ -278,15 +278,15 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(enCurso.semana).toEqual({ hechas: 1, meta: 3 });
 		expect(enCurso.alEntrar).toBe(idDeGesto('baldosas', 'tantear'));
 		expect(enCurso.respuestas[0]).toEqual({
-			texto: 'La baldosa de esta semana lleva 1 de 3 días, Ana.',
+			texto: 'El escalón de esta semana lleva 1 de 3 días, Ana.',
 			movimiento: { tipo: 'gesto', id: idDeGesto('baldosas', 'abajo') },
 		});
 		expect(escenaDeProgreso('conRacha', memoria({ racha: 3, hechasSemana: 0, semanaCompleta: false })).respuestas[0]!.texto)
-			.toBe('La baldosa de esta semana todavía está vacía, Ana.');
+			.toBe('El escalón de esta semana está sin empezar, Ana.');
 		expect(escenaDeProgreso('conRacha', memoria({ racha: 1, mejorRacha: 1 })).texto)
-			.toBe('¡Primera semana completa, Ana! Por cada una pongo una baldosa y me subo.');
+			.toBe('¡Primera semana completa, Ana! Por cada una pongo un escalón y me subo.');
 		expect(escenaDeProgreso('conRacha', memoria({ racha: 9, mejorRacha: 9, semanaCompleta: false })).texto)
-			.toBe('¡9 semanas seguidas, Ana! No entran más baldosas, y ya me da un poco de vértigo. ¡Qué bueno!');
+			.toBe('¡9 semanas seguidas, Ana! No entran más escalones, y ya me da un poco de vértigo. ¡Qué bueno!');
 		expect(escenaDeProgreso('conRacha', memoria({ racha: 9, mejorRacha: 9, semanaCompleta: false })).respuestas[2]!.texto)
 			.toBe('Este es nuestro récord, Ana. ¿Lo pasamos esta semana?');
 		expect(escenaDeProgreso('conRacha', memoria({ racha: 3, mejorRacha: 3, semanaCompleta: true })).respuestas[2]!.texto)
@@ -305,17 +305,17 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(escena.voz).toBe('kin-triste');
 		expect(escena.pila).toBe(0);
 		expect(escena.alEntrar).toBe(idDeGesto('perdido', 'girar'));
-		expect(escena.texto).toBe('Ana, ¿viste mis baldosas? Juraría que las dejé aquí.');
+		expect(escena.texto).toBe('Ana, ¿viste mis escalones? Juraría que los dejé aquí.');
 		expect(escena.saludo).toEqual({ tipo: 'gesto', id: idDeGesto('perdido', 'girar') });
 		expect(escena.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
 			['Ah, ya me acordé: la semana pasada no llegamos y se cortó la racha.', { tipo: 'gesto', id: idDeGesto('perdido', 'rascar') }],
 			['Las 8 sesiones que hicimos siguen aquí, Ana. Esas no se borran. Eso sí, un poco de polvo sí que tienen…', { tipo: 'gesto', id: idDeGesto('perdido', 'buscar') }],
-			['Con 2 días más esta semana pongo la primera baldosa.', { tipo: 'gesto', id: idDeGesto('perdido', 'animarse') }],
+			['Con 2 días más esta semana pongo el primer escalón.', { tipo: 'gesto', id: idDeGesto('perdido', 'animarse') }],
 		]);
 		expect(escenaDeProgreso('rachaPerdida', memoria({ semanasDesdeCorte: 5 })).respuestas[0]!.texto)
 			.toBe('Ah, ya me acordé: hace 5 semanas no llegamos y se cortó la racha.');
 		expect(escenaDeProgreso('rachaPerdida', memoria({ faltanSemana: 1, diasRestantes: 2 })).respuestas[2]!.texto)
-			.toBe('Con un día más esta semana pongo la primera baldosa.');
+			.toBe('Con un día más esta semana pongo el primer escalón.');
 		const noAlcanza = escenaDeProgreso('rachaPerdida', memoria({ faltanSemana: 3, diasRestantes: 1 }));
 		expect(noAlcanza.respuestas[2]!.texto)
 			.toBe('Esta semana ya no llegamos, Ana. El lunes empezamos otra.');
@@ -323,7 +323,7 @@ describe('las escenas de Kin en las pestañas', () => {
 			.toEqual({ tipo: 'gesto', id: idDeGesto('perdido', 'suspirar') });
 	});
 
-	it('Progreso sin racha todavía cuenta la baldosa de la semana', () => {
+	it('Progreso sin racha todavía cuenta el escalón de la semana', () => {
 		const sinRacha = escenaDeProgreso('sinRachaAun', memoria({
 			hechasSemana: 1, meta: 3, sesiones: 4, tiempoMinutos: 45,
 			faltanSemana: 2, diasRestantes: 3,
@@ -335,30 +335,30 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(sinRacha.voz).toBe('kin-inicio');
 		expect(sinRacha.pila).toBe(0);
 		expect(sinRacha.gestos).toEqual(GESTOS_DE_LA_SEMANA);
-		expect(sinRacha.texto).toBe('Esta baldosa es la de esta semana, Ana. Cuando la llenemos, me subo.');
+		expect(sinRacha.texto).toBe('Este escalón es el de esta semana, Ana. Cuando lo terminemos, me subo.');
 		expect(sinRacha.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
 			['Esta semana llevamos 1 de 3 días, Ana.', { tipo: 'gesto', id: idDeGesto('semana', 'contar') }],
 			['Vaya, hasta ahora sumamos… hmm… ¡45 minutos de entrenamiento!', { tipo: 'gesto', id: idDeGesto('pie', 'musculos') }],
 		]);
 		expect(escenaDeProgreso('sinRachaAun', memoria({ sesiones: 0 })).respuestas).toHaveLength(1);
 		expect(escenaDeProgreso('sinRachaAun', memoria({ faltanSemana: 3, diasRestantes: 1 })).texto)
-			.toBe('Esta semana ya no se llena, Ana. El lunes traigo una baldosa nueva.');
+			.toBe('El escalón de esta semana ya no se completa, Ana. El lunes empezamos otro.');
 	});
 
-	it('Progreso sin sesiones y retomando arman la baldosa sin tristeza', () => {
+	it('Progreso sin sesiones y retomando arman el escalón sin tristeza', () => {
 		const sinSesiones = escenaDeProgreso('sinSesiones', memoria({ sesiones: 0, hechasSemana: 0 }));
 		expect(sinSesiones.espera).toBe(KIN_DE_PIE_ID);
 		expect(sinSesiones.semana).toEqual({ hechas: 0, meta: 3 });
 		expect(sinSesiones.alEntrar).toBe(idDeGesto('semana', 'contar'));
 		expect(sinSesiones.saludo).toEqual({ tipo: 'gesto', id: idDeGesto('semana', 'contar') });
 		expect(sinSesiones.gestos).toEqual(GESTOS_DE_LA_SEMANA);
-		expect(sinSesiones.texto).toBe('Aquí está nuestra primera baldosa, Ana. Se llena con los días que entrenemos.');
+		expect(sinSesiones.texto).toBe('Este es nuestro primer escalón, Ana. Se construye con los días que entrenemos.');
 		expect(sinSesiones.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
-			['Tiene 3 lugares, uno por cada día de tu plan. Por ahora están vacíos.', { tipo: 'gesto', id: idDeGesto('semana', 'contar') }],
+			['Lleva 3 bloques, uno por cada día de tu plan. Todavía no pusimos ninguno.', { tipo: 'gesto', id: idDeGesto('semana', 'contar') }],
 			['¿Hacemos la primera sesión, Ana? El botón está justo después de mí.', { tipo: 'gesto', id: idDeGesto('pie', 'musculos') }],
 		]);
 		expect(escenaDeProgreso('sinSesiones', memoria({ sesiones: 0, meta: 1 })).respuestas[0]!.texto)
-			.toBe('Tiene un solo lugar, porque tu plan es de un día por semana. Por ahora está vacío.');
+			.toBe('Lleva un solo bloque, porque tu plan es de un día por semana. Todavía no lo pusimos.');
 
 		const retomando = escenaDeProgreso('retomando', memoria({
 			hechasSemana: 1, meta: 3, sesiones: 12, mejorRacha: 4,
@@ -371,18 +371,18 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(retomando.gestos).toBe(sinSesiones.gestos);
 		expect(retomando.voz).toBe('kin-inicio');
 		expect(retomando.pila).toBe(0);
-		expect(retomando.texto).toBe('Empezamos una baldosa nueva, Ana. Ya lleva 1 de 3 días.');
+		expect(retomando.texto).toBe('Empezamos un escalón nuevo, Ana. Ya lleva 1 de 3 días.');
 		expect(retomando.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
-			['Cuando la llenemos, me subo. Nuestro récord es de 4 semanas seguidas.', { tipo: 'gesto', id: idDeGesto('semana', 'contar') }],
+			['Cuando lo terminemos, me subo. Nuestro récord es de 4 semanas seguidas.', { tipo: 'gesto', id: idDeGesto('semana', 'contar') }],
 			['Las 12 sesiones que hicimos siguen aquí, Ana. Esas no se borran.', { tipo: 'gesto', id: idDeGesto('pie', 'musculos') }],
 		]);
 		expect(escenaDeProgreso('retomando', memoria({ mejorRacha: 1 })).respuestas[0]!.texto)
-			.toBe('Cuando la llenemos, me subo. Una vez ya completamos una semana.');
+			.toBe('Cuando lo terminemos, me subo. Una vez ya completamos una semana.');
 		expect(escenaDeProgreso('retomando', memoria({ faltanSemana: 3, diasRestantes: 1 })).texto)
-			.toBe('Esta semana ya no se llena, Ana. El lunes traigo una baldosa nueva.');
+			.toBe('El escalón de esta semana ya no se completa, Ana. El lunes empezamos otro.');
 	});
 
-	it('Progreso tras dolor espera sin apurar ni dibujar baldosa a medias', () => {
+	it('Progreso tras dolor espera sin apurar ni dibujar escalón a medias', () => {
 		const trasDolor = escenaDeProgreso('trasDolor', memoria());
 		expect(trasDolor.espera).toBe(KIN_DE_PIE_ID);
 		expect(trasDolor.semana).toBeUndefined();
@@ -391,7 +391,7 @@ describe('las escenas de Kin en las pestañas', () => {
 		]);
 		expect(trasDolor.voz).toBe('kin-inicio');
 		expect(trasDolor.alEntrar).toBe(idDeGesto('pie', 'respirar'));
-		expect(trasDolor.texto).toBe('Las baldosas pueden esperar, Ana. Primero, que se te pase el dolor.');
+		expect(trasDolor.texto).toBe('Los escalones pueden esperar, Ana. Primero, que se te pase el dolor.');
 		expect(trasDolor.respuestas.map((r) => r.texto)).toEqual([
 			'Seguimos cuando puedas. Si el dolor no se va, consulta a un profesional.',
 		]);

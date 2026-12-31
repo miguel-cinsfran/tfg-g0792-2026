@@ -155,8 +155,7 @@
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import CuerpoPersonaje from './CuerpoPersonaje.svelte';
 	import EfectosGolpe from './EfectosGolpe.svelte';
-	import PilaBaldosas, { recortarAlPiso } from './PilaBaldosas.svelte';
-	import BaldosaSemana from './BaldosaSemana.svelte';
+	import Escalones, { recortarAlPiso } from './Escalones.svelte';
 	import BastonKin from './BastonKin.svelte';
 
 	let {
@@ -346,11 +345,8 @@
 				<path class={e.tipo === 'silla' || e.tipo === 'barra' || e.tipo === 'pausa' ? 'ent g' : 'ent'} d={trazoEntorno(e, z, cuerdaActual)} />
 			{/if}
 		{/each}
-		{#if semana}
-			<BaldosaSemana hechas={semana.hechas} meta={semana.meta} suelo={(pisoFigura ?? 91) + 6 * Math.min(Math.max(pila, 0), 6)} />
-		{/if}
-		{#if pila > 0}
-			<PilaBaldosas {pila} piso={pisoFigura ?? 91} />
+		{#if semana || pila > 0}
+			<Escalones {pila} {semana} piso={pisoFigura ?? 91} />
 		{/if}
 		<CuerpoPersonaje {z} {figura} {movimiento} {nivel} transform={transformCuerpo} {k} />
 		{#if bastonEnPiso === 'delante'}
