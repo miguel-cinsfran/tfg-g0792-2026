@@ -198,9 +198,11 @@ describe('cambiar u omitir en /sesion', () => {
 		await montar([slot(ACTUAL, 3)]);
 		tocar(M.sesion.botonCambiarUOmitir);
 		tocar(M.sesion.botonCambiarPor(nombreDe(VARIANTE)));
-		await asentar();
-		const respaldo = await db.sesion_en_curso.get(1);
-		expect(respaldo?.sesion.plan[0].ejercicio_id).toBe(VARIANTE);
+		const respaldo = await vi.waitFor(async () => {
+			const guardada = await db.sesion_en_curso.get(1);
+			expect(guardada?.sesion.plan[0].ejercicio_id).toBe(VARIANTE);
+			return guardada;
+		});
 		if (instancia) unmount(instancia);
 		instancia = undefined;
 		descartar();
@@ -208,8 +210,7 @@ describe('cambiar u omitir en /sesion', () => {
 		await db.sesion_en_curso.put(respaldo!);
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
-		await asentar();
-		expect(obtenerSesion()?.plan[0].ejercicio_id).toBe(VARIANTE);
+		await vi.waitFor(() => expect(obtenerSesion()?.plan[0].ejercicio_id).toBe(VARIANTE));
 		expect(obtenerSesion()?.plan[0].motivos).toContain('R-ELE-11');
 		expect(obtenerSesion()?.plan[0].series).toBe(3);
 		expect(obtenerSesion()?.ejecutados).toEqual([]);
