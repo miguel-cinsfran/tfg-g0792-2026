@@ -17,6 +17,7 @@
 	import Dato from '$lib/components/Dato.svelte';
 	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
+	import { kinSeMuestra } from '$lib/kin/presencia';
 	import { escenaDePerfil } from '$lib/kin/escenas-de-pestanas';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import CirculoUsuario from '$lib/components/iconos/CirculoUsuario.svelte';
@@ -28,6 +29,7 @@
 	import Botiquin from '$lib/components/iconos/Botiquin.svelte';
 	import Engranaje from '$lib/components/iconos/Engranaje.svelte';
 
+	let conKin = $state(kinSeMuestra());
 	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
@@ -113,7 +115,7 @@
 		</button>
 	{/if}
 </header>
-{#if errorLectura === null && perfil !== undefined && perfil !== null}
+{#if errorLectura === null && perfil !== undefined && perfil !== null && conKin}
 	<EscenarioKin escena={escenaDePerfil(perfil, Date.now())} />
 {/if}
 {#if errorLectura !== null || perfil === undefined}

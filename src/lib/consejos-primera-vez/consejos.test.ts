@@ -8,6 +8,7 @@ import {
 	marcarVisto,
 	olvidarVistos
 } from './consejos';
+import { establecerKinSeMuestra } from '$lib/kin/presencia';
 
 describe('consejos de Kin', () => {
 	beforeEach(() => {
@@ -57,5 +58,17 @@ describe('consejos de Kin', () => {
 
 		expect(localStorage.getItem('consejos-mostrados')).toBe('inicio');
 		expect(localStorage.getItem('consejos-arranques')).toBe('1');
+	});
+
+	it('sin Kin no toca mostrar ningún consejo y reactivarlo los devuelve', () => {
+		activar(true);
+		establecerKinSeMuestra(false);
+		expect(tocaMostrar('inicio', false)).toBe(false);
+		expect(tocaMostrar('primer-entrenamiento', true)).toBe(false);
+		expect(localStorage.getItem('consejos-vistos')).toBeNull();
+
+		establecerKinSeMuestra(true);
+		expect(tocaMostrar('inicio', false)).toBe(true);
+		expect(tocaMostrar('primer-entrenamiento', true)).toBe(true);
 	});
 });

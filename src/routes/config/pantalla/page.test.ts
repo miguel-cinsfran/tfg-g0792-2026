@@ -8,7 +8,10 @@ import { mount, unmount, flushSync } from 'svelte';
 import PaginaPantalla from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 
-const navegar = vi.hoisted(() => vi.fn());
+const { navegar, avisar } = vi.hoisted(() => ({
+	navegar: vi.fn(),
+	avisar: vi.fn()
+}));
 
 vi.mock('$app/navigation', () => ({
 	goto: navegar
@@ -20,6 +23,10 @@ vi.mock('$app/paths', () => ({
 
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: () => {}
+}));
+
+vi.mock('$lib/a11y/avisar.svelte', () => ({
+	avisar: (...args: unknown[]) => avisar(...args)
 }));
 
 function instalarRegiones(): void {
@@ -36,6 +43,7 @@ describe('Pagina Pantalla', () => {
 		instalarRegiones();
 		localStorage.clear();
 		navegar.mockReset();
+		avisar.mockReset();
 	});
 
 	afterEach(() => {
@@ -50,7 +58,7 @@ describe('Pagina Pantalla', () => {
 		return encontrada as HTMLButtonElement;
 	}
 
-	it('tiene h1 Pantalla, Aspecto y Animaciones, en ese orden', () => {
+	it('tiene h1 Pantalla, Aspecto, Animaciones y el interruptor de Kin, en ese orden', () => {
 		instancia = mount(PaginaPantalla, { target: document.body });
 		flushSync();
 
@@ -59,7 +67,8 @@ describe('Pagina Pantalla', () => {
 			.map((b) => b.querySelector('span')?.textContent ?? '');
 		expect(filas).toEqual([
 			M.configuracion.aspecto.titulo,
-			M.configuracion.animaciones.titulo
+			M.configuracion.animaciones.titulo,
+			M.configuracion.pantalla.mostrarKin
 		]);
 		expect(document.body.textContent).not.toContain(M.kin.anunciosGestos);
 	});
@@ -104,5 +113,34 @@ describe('Pagina Pantalla', () => {
 
 		expect(navegar).toHaveBeenCalledWith('/config/animaciones');
 		expect(localStorage.getItem('animaciones')).toBeNull();
+	});
+
+	it('«Mostrar a Kin» es un interruptor activado de fábrica que avisa al cambiar sin mover el foco', () => {
+		instancia = mount(PaginaPantalla, { target: document.body });
+		flushSync();
+
+		const interruptor = document.querySelector<HTMLButtonElement>('[role="switch"]');
+		expect(interruptor?.textContent).toContain(M.configuracion.pantalla.mostrarKin);
+		expect(interruptor?.getAttribute('aria-checked')).toBe('true');
+		expect(interruptor?.querySelector('.text-text-secondary')?.textContent?.trim()).toBe('Activado');
+		const focoInicial = document.activeElement;
+
+		interruptor?.click();
+		flushSync();
+
+		expect(interruptor?.getAttribute('aria-checked')).toBe('false');
+		expect(interruptor?.querySelector('.text-text-secondary')?.textContent?.trim()).toBe('Desactivado');
+		expect(localStorage.getItem('mostrar-kin')).toBe('0');
+		expect(avisar).toHaveBeenCalledTimes(1);
+		expect(avisar).toHaveBeenCalledWith('Kin ya no se muestra en la app', 'exito');
+		expect(document.activeElement).toBe(focoInicial);
+
+		interruptor?.click();
+		flushSync();
+
+		expect(interruptor?.getAttribute('aria-checked')).toBe('true');
+		expect(localStorage.getItem('mostrar-kin')).toBe('1');
+		expect(avisar).toHaveBeenCalledTimes(2);
+		expect(avisar).toHaveBeenLastCalledWith('Kin se muestra en la app', 'exito');
 	});
 });

@@ -264,8 +264,8 @@
 		class:dialogo-entrada={!cerrando}
 		class:dialogo-salida={cerrando}
 	>
-		<div class="flex items-start justify-between gap-2 px-6 pt-6 pb-4" bind:this={cabecera}>
-			<h2 id={tituloId} tabindex="-1" class="text-xl font-semibold text-text-primary m-0 min-w-0 break-words">
+		<div class="flex flex-wrap items-start justify-between gap-[8px] px-6 pt-6 pb-4" bind:this={cabecera}>
+			<h2 id={tituloId} tabindex="-1" class="text-xl font-semibold text-text-primary m-0 grow shrink-0 basis-[min-content] min-w-0 max-w-[calc(100%+1rem)] break-words">
 				{titulo}
 			</h2>
 			<!-- Cierre del encabezado: nombre accesible distinto del "Volver"
@@ -274,7 +274,7 @@
 				type="button"
 				aria-label={M.modal.cerrar}
 				onclick={alCerrar}
-				class="min-h-12 min-w-12 shrink-0 flex items-center justify-center rounded-lg bg-surface-alt border border-border-strong text-text-primary hundirse active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 touch-manipulation"
+				class="min-h-[min(3rem,64px)] min-w-[min(3rem,64px)] shrink-0 ml-auto flex items-center justify-center rounded-lg bg-surface-alt border border-border-strong text-text-primary hundirse active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 touch-manipulation"
 			>
 				<Equis tamano="1.25em" />
 			</button>

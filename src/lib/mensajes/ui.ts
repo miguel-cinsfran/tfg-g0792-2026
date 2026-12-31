@@ -68,6 +68,7 @@ export const M = {
 			caja: 'Escuchar la caja',
 			bombo: 'Escuchar el bombo'
 		},
+		escucharDosRepeticiones: 'Escuchar dos repeticiones',
 		autoria: 'Desarrollada por Miguel Ángel Insfrán Caballero',
 		noEncontradoTitulo: 'Tema no encontrado',
 		noEncontradoTexto:
@@ -170,6 +171,7 @@ export const M = {
 		historialTitulo: 'Historial de sesiones',
 		reportesDolorTitulo: 'Reportes de dolor',
 		botonIniciarPrimeraSesion: 'Iniciar primera sesión',
+		sinSesiones: 'Todavía no hay sesiones.',
 		// Un reporte se lee entero en una parada. Sin zonas no hay dos
 		// puntos ni texto de respaldo.
 		reporteDolor: (fecha: string, nombre: string, zonas: string[], enPausa: boolean) => {

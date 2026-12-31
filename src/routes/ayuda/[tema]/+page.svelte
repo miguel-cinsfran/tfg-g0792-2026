@@ -4,12 +4,24 @@
 	import { page } from '$app/state';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { REDIRECCIONES_TEMAS } from '$lib/mensajes/ayuda';
+	import { kinSeMuestra } from '$lib/kin/presencia';
 	import { M } from '$lib/mensajes/ui';
+	import type { FilaGuia } from '$lib/mensajes/guia-sonidos';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
-	import { sonarGolpe, type GolpeMuestra } from '$lib/sonido/reproducir';
+	import FilaMuestra from '$lib/components/FilaMuestra.svelte';
+	import { vibrar } from '$lib/haptica/vibrar';
+	import { entradaDe, muestraDe } from '$lib/sonido/catalogo';
+	import {
+		precargar,
+		sonarGolpe,
+		sonarMuestra,
+		type GolpeMuestra
+	} from '$lib/sonido/reproducir';
+	import { escucharDosRepeticiones } from '$lib/sonido/muestra-de-ritmo';
 
 	let heading = $state<HTMLElement>();
+	let cancelarMuestra: (() => void) | null = null;
 
 	$effect(() => {
 		enfocarPrincipal(heading);
@@ -23,13 +35,57 @@
 		if (golpe !== undefined) sonarGolpe(golpe);
 	}
 
-	// Vuelve siempre al índice, no al historial: el tema solo se abre
-	// desde ahí. Conserva el origen del índice para no cortar su
-	// propio camino de vuelta a Configuración.
+	function activar(fila: FilaGuia): void {
+		if (fila.vibracion !== undefined) {
+			vibrar(fila.vibracion);
+		} else if (fila.golpe !== undefined) {
+			sonarGolpe(fila.golpe);
+		} else if (fila.entrada !== undefined) {
+			const entrada = entradaDe(fila.entrada);
+			if (entrada !== undefined) sonarMuestra(muestraDe(entrada));
+		}
+	}
+
+	function precargarFila(fila: FilaGuia): void {
+		if (fila.golpe !== undefined) {
+			precargar(fila.golpe);
+		} else if (fila.vibracion === undefined && fila.entrada !== undefined) {
+			const entrada = entradaDe(fila.entrada);
+			if (entrada !== undefined) precargar(muestraDe(entrada));
+		}
+	}
+
+	$effect(() => {
+		const actual = id;
+		if (actual === 'sonidos') {
+			for (const parte of M.ayuda.temas.sonidos.partes) {
+				for (const fila of parte.filas ?? []) precargarFila(fila);
+			}
+		} else if (actual === 'ritmo') {
+			precargar('caja');
+			precargar('bombo');
+		}
+		return () => {
+			cancelarMuestra?.();
+			cancelarMuestra = null;
+		};
+	});
+
+	function escucharDos() {
+		cancelarMuestra = escucharDosRepeticiones();
+	}
+
+	// Vuelve al índice, a la pantalla de origen cuando el tema se abrió
+	// desde Configuración, o al índice si el origen es desconocido.
 	function volver() {
-		if (page.url.searchParams.get('de') === 'config') {
+		const de = page.url.searchParams.get('de');
+		if (de === 'config') {
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- ruta interna resuelta, solo se conserva el origen
 			goto(`${resolve('/ayuda')}?de=config`);
+		} else if (de === 'efectos') {
+			goto(resolve('/config/audio/efectos'));
+		} else if (de === 'sonidos') {
+			goto(resolve('/config/audio/sonidos'));
 		} else {
 			goto(resolve('/ayuda'));
 		}
@@ -42,10 +98,10 @@
 	<Cabecera onclick={volver}>
 		<h1 tabindex="-1" bind:this={heading}>{tema.titulo}</h1>
 	</Cabecera>
-	{#each tema.partes as parte, j (j)}
-		<section class={j === 0 ? '' : 'mt-7'}>
+	{#each tema.partes.filter((parte) => kinSeMuestra() || parte.subtitulo !== M.configuracion.audio.vozKin) as parte, j (j)}
+		<section aria-labelledby={parte.subtitulo ? `parte-${j}` : undefined} class={j === 0 ? '' : 'mt-7'}>
 			{#if parte.subtitulo}
-				<h2 class="text-xl font-semibold">{parte.subtitulo}</h2>
+				<h2 id={`parte-${j}`} class="text-xl font-semibold">{parte.subtitulo}</h2>
 			{/if}
 			{#each parte.parrafos as parrafo, k (k)}
 				<p
@@ -72,6 +128,25 @@
 							{M.ayuda.muestras.bombo}
 						{/if}
 					</Boton>
+				</div>
+			{/if}
+			{#if parte.escucharDosRepeticiones}
+				<div class="mt-3.5">
+					<Boton variante="secundario" enLinea silencioso onclick={escucharDos}>
+						{M.ayuda.escucharDosRepeticiones}
+					</Boton>
+				</div>
+			{/if}
+			{#if parte.filas}
+				<div class="grupo-filas mt-3.5">
+					{#each parte.filas as fila (fila.nombre)}
+						<FilaMuestra
+							nombre={fila.nombre}
+							detalle={fila.cuando}
+							icono={fila.vibracion === undefined}
+							onclick={() => activar(fila)}
+						/>
+					{/each}
 				</div>
 			{/if}
 		</section>

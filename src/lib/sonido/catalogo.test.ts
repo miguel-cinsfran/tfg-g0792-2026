@@ -65,11 +65,10 @@ describe('catálogo de sonidos', () => {
 		expect(entradaDe('kin-doble-toque-1')?.clave).toBe('kin-doble-toque');
 	});
 
-	it('cada entrada tiene nombre, familia y motivo no vacíos', () => {
+	it('cada entrada tiene nombre y familia no vacíos', () => {
 		expect(CATALOGO_SONIDOS.length).toBeGreaterThan(0);
 		for (const entrada of CATALOGO_SONIDOS) {
 			expect(entrada.nombre.trim().length, `nombre de ${entrada.clave}`).toBeGreaterThan(0);
-			expect(entrada.motivo.trim().length, `motivo de ${entrada.clave}`).toBeGreaterThan(0);
 			const familia = entrada.familia === 'kin'
 				? kin.sonidos.cuandoSeOye
 				: configuracion.audio.familias[entrada.familia];

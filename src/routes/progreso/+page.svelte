@@ -14,6 +14,7 @@
 		limpiarOrigenDetalle,
 	} from '$lib/a11y/origen-detalle.svelte';
 	import { calcularRacha, calcularMejorRacha } from '$lib/motor/racha';
+	import { kinSeMuestra } from '$lib/kin/presencia';
 	import { situacionProgreso } from '$lib/kin/situacion-progreso';
 	import { escenaDeProgreso } from '$lib/kin/escenas-de-pestanas';
 	import { memoriaDeKin } from '$lib/kin/memoria';
@@ -36,6 +37,7 @@
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
 	let paginasConsejo = $state<{ texto: string; gesto?: string }[]>([]);
 
+	let conKin = $state(kinSeMuestra());
 	let heading = $state<HTMLElement>();
 	let errorLectura = $state<string | null>(null);
 
@@ -149,11 +151,14 @@
 {#if errorLectura !== null || perfil === undefined || historial === undefined || eventosDolor === undefined}
 	<EstadoLectura error={errorLectura} cargando={M.progreso.cargando} />
 {:else}
-	{#if escenaKin}
+	{#if conKin && escenaKin}
 		<EscenarioKin escena={escenaKin} />
 	{/if}
 	<div class="space-y-4">
 		{#if historial.length === 0}
+			{#if !conKin}
+				<p>{M.progreso.sinSesiones}</p>
+			{/if}
 			<Boton variante="primario" tamano="grande" onclick={() => goto(resolve('/sesion'))}>{M.progreso.botonIniciarPrimeraSesion}</Boton>
 		{:else}
 			<Card>

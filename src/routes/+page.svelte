@@ -23,6 +23,7 @@
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { etiquetaTipoSesion, etiquetaPatron } from '$lib/catalogo/etiquetas';
 	import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
+	import { kinSeMuestra } from '$lib/kin/presencia';
 	import { escenaDeInicio } from '$lib/kin/escena';
 	import { memoriaDeKin } from '$lib/kin/memoria';
 	import { entrenoHoy, fraseDeKin, situacionDeKin } from '$lib/kin/situacion';
@@ -45,6 +46,7 @@
 	import type { Perfil, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
 	import { numeroSemana } from './semana';
 
+	let conKin = $state(kinSeMuestra());
 	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let estados = $state<EstadoEjercicio[] | undefined>(undefined);
@@ -284,7 +286,9 @@
 			</Boton>
 			{#if vistaPrevia}
 				{@const minutos = redondearMinutos(vistaPrevia.duracionEstimadaSeg)}
-				<EscenarioKin escena={escenaKin} texto={frase} />
+				{#if conKin}
+					<EscenarioKin escena={escenaKin} texto={frase} />
+				{/if}
 				<section>
 					<h2 class="font-semibold text-text-primary mt-0 mb-2">{M.inicio.proximaSesionTitulo}</h2>
 					<p class="m-0">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}</p>

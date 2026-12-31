@@ -2,6 +2,7 @@ import { LLEGADA_MS } from '$lib/figuras/celebracion';
 import { sonidoEncendido } from '$lib/sonido/catalogo';
 import { sonar } from '$lib/sonido/reproducir';
 import { elegirToma } from '$lib/sonido/voces-kin';
+import { kinSeMuestra } from '$lib/kin/presencia';
 import type { SesionCompletada } from '$lib/motor/schema';
 import type { SonidoDeCierre } from './datos-de-cierre';
 
@@ -27,7 +28,7 @@ export function sonidoDeCierre() {
 		if (celebra && inicioCelebracion === null) inicioCelebracion = performance.now();
 		const comienzo = inicioCelebracion ?? montaje;
 		if (tomaCelebracion === undefined && completada !== null) {
-			tomaCelebracion = completo && sonidoEncendido('kin-celebra-sesion')
+			tomaCelebracion = completo && kinSeMuestra() && sonidoEncendido('kin-celebra-sesion')
 				? elegirToma('kin-celebra-sesion')
 				: null;
 			const toma = tomaCelebracion;

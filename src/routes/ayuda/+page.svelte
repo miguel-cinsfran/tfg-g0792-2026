@@ -6,6 +6,7 @@
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { suscribirPerfil } from '$lib/db/consultas';
 	import { activar, activados, olvidarVistos } from '$lib/consejos-primera-vez/consejos';
+	import { kinSeMuestra } from '$lib/kin/presencia';
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
@@ -13,6 +14,7 @@
 	import KinConGlobo from '$lib/components/KinConGlobo.svelte';
 	import Tarima from '$lib/components/Tarima.svelte';
 
+	let conKin = $state(kinSeMuestra());
 	let heading = $state<HTMLElement>();
 	let nombre = $state('');
 	let consejosActivos = $state(activados(true));
@@ -76,13 +78,15 @@
 	<h1 tabindex="-1" bind:this={heading}>{M.ayuda.titulo}</h1>
 </Cabecera>
 
-<Tarima>
-	<KinConGlobo texto={M.ayuda.globo(nombre)} />
-</Tarima>
+{#if conKin}
+	<Tarima>
+		<KinConGlobo texto={M.ayuda.globo(nombre)} />
+	</Tarima>
+{/if}
 
 <!-- Índice por grupos: cada tema es una fila que lleva a su pantalla.
      El último grupo reúne los consejos de Kin. -->
-{#each M.ayuda.grupos as grupo, i (grupo.id)}
+{#each M.ayuda.grupos.filter((grupo) => conKin || grupo.id !== 'consejos') as grupo, i (grupo.id)}
 	<section aria-labelledby={grupo.id} class={i === 0 ? 'mt-4' : 'mt-6'}>
 		<h2 id={grupo.id}>{grupo.titulo}</h2>
 		<div class="grupo-filas">

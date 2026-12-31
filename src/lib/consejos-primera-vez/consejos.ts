@@ -3,6 +3,7 @@
 // de si hay perfil: con perfil los consejos arrancan apagados.
 
 import { AJUSTES } from '$lib/preferencias/ajustes';
+import { kinSeMuestra } from '$lib/kin/presencia';
 
 export type IdConsejo =
 	| 'inicio'
@@ -32,7 +33,7 @@ export function activar(encendidos: boolean): void {
 }
 
 export function tocaMostrar(id: IdConsejo, hayPerfil = false): boolean {
-	return activados(hayPerfil) && !vistos().includes(id);
+	return kinSeMuestra() && activados(hayPerfil) && !vistos().includes(id);
 }
 
 export function marcarVisto(id: IdConsejo): void {

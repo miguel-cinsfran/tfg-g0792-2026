@@ -1,13 +1,16 @@
 // Textos de la ayuda: temas y grupos del manual de uso.
 import { TEMAS_APP } from './ayuda-app';
+import { GUIA_SONIDOS, type FilaGuia } from './guia-sonidos';
 
-export const TOTAL_TEMAS = 16;
+export const TOTAL_TEMAS = 17;
 
 export type ParteAyuda = {
 	subtitulo?: string;
 	parrafos: readonly string[];
 	destacado?: boolean;
 	muestra?: 'caja' | 'bombo';
+	filas?: readonly FilaGuia[];
+	escucharDosRepeticiones?: boolean;
 };
 export type TemaAyuda = { titulo: string; partes: readonly ParteAyuda[] };
 export type GrupoAyuda = { id: string; titulo: string; temas: readonly string[] };
@@ -43,7 +46,18 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			{ subtitulo: 'La caja', parrafos: ['Marca la mitad de la repetición, cuando cambias de dirección.'], muestra: 'caja' },
 			{ subtitulo: 'El bombo', parrafos: ['Marca el final, cuando la repetición suma.'], muestra: 'bombo' },
 			{ subtitulo: 'Ejercicios por tiempo', parrafos: ['La caja marca los segundos, y el bombo, los últimos cinco.'] },
-			{ subtitulo: 'Velocidad', parrafos: ['Cada repetición dura 2 segundos en rápido, 3 en normal y 4 en lento. Se cambia en Configuración, Sesión.'] },
+			{ subtitulo: 'Velocidad', parrafos: ['Cada repetición dura 2 segundos en rápido, 3 en normal y 4 en lento. Se cambia en Configuración, Sesión.'], escucharDosRepeticiones: true },
+		],
+	},
+	sonidos: {
+		titulo: 'Qué significa cada sonido',
+		partes: [
+			{ parrafos: ['Toca un sonido para escucharlo. Suena aunque esté desactivado.'] },
+			...GUIA_SONIDOS.map((grupo) => ({
+				subtitulo: grupo.titulo,
+				parrafos: [],
+				filas: grupo.filas
+			})),
 		],
 	},
 	'como-se-hace': {
@@ -143,20 +157,24 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				'Cuando Kin no está a la vista, no se mueve ni suena.',
 				'Los anuncios y los sonidos se cambian en Configuración, Sonido y música, Voz de Kin.'
 			] },
+			{ subtitulo: 'Entrenar sin Kin', parrafos: ['En Configuración, Pantalla, desactiva «Mostrar a Kin». Se quitan su figura, su voz, sus consejos y su festejo. Los dibujos de los ejercicios y los sonidos de la sesión siguen igual.'] },
 		],
 	},
 	avisos: {
 		titulo: 'Sonidos, música y vibraciones',
 		partes: [
 			{ subtitulo: 'Sonidos', parrafos: [
-				'Indican el inicio y el final de cada serie, la cuenta regresiva y el final de la sesión. A la mitad del descanso se oye a Kin.',
-				'En Configuración, Sonido y música, Efectos de sonido, «Elegir sonidos» activa o desactiva cada uno. Al activarlo, se oye una muestra.'
+				'Indican cada paso de la sesión y las acciones en la app. En «Qué significa cada sonido», en esta Ayuda, puedes escucharlos uno por uno.',
+				'En Configuración, Sonido y música, Efectos de sonido, «Elegir sonidos» activa o desactiva cada uno.'
 			] },
 			{ subtitulo: 'Música', parrafos: ['Está activada de forma predeterminada. Se puede desactivar durante la sesión, y su volumen está en Configuración, Sonido y música, Música.'] },
 			{ subtitulo: 'Voz', parrafos: ['Si no hay un lector de pantalla activado, una voz dice las repeticiones y los avisos de la sesión automática. Su velocidad y su volumen están en Configuración, Sonido y música, Voz de la sesión.'] },
 			{ subtitulo: 'Voz de Kin', parrafos: ['En Configuración, Sonido y música, Voz de Kin, puedes elegir cuándo se oye. Ahí también está «Anuncios de los gestos de Kin»: con ese ajuste activado, el lector de pantalla dice qué hace Kin mientras se mueve.'] },
-			{ subtitulo: 'Vibraciones', parrafos: ['Una vibración larga indica un cambio. Tres vibraciones cortas indican que faltan 3 segundos de descanso.'] },
-			{ subtitulo: 'Créditos', parrafos: ['Efectos de sonido de ElevenLabs (elevenlabs.io) y de Mixkit (mixkit.co).'] },
+			{ subtitulo: 'Vibraciones', parrafos: ['Una vibración larga indica un cambio. Tres vibraciones cortas indican que faltan 3 segundos de descanso. También están en «Qué significa cada sonido».'] },
+			{ subtitulo: 'Créditos', parrafos: [
+				'Efectos de sonido de ElevenLabs (elevenlabs.io) y de Mixkit (mixkit.co).',
+				'El sonido de volver es whoosh.soft, de junggle (freesound.org/s/73263), con licencia CC BY 4.0 (creativecommons.org/licenses/by/4.0). Se recortó y se bajó su volumen.'
+			] },
 		],
 	},
 	pantalla: {
@@ -181,7 +199,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 };
 
 export const GRUPOS_AYUDA: readonly GrupoAyuda[] = [
-	{ id: 'entrenar', titulo: 'Entrenamiento', temas: ['sesion', 'ritmo', 'como-se-hace', 'salir'] },
+	{ id: 'entrenar', titulo: 'Entrenamiento', temas: ['sesion', 'ritmo', 'sonidos', 'como-se-hace', 'salir'] },
 	{ id: 'dolor', titulo: 'Dolor y seguridad', temas: ['dolor', 'tecnica'] },
 	{ id: 'plan', titulo: 'Tu plan y tu progreso', temas: ['plan', 'objetivos', 'revision', 'progreso'] },
 	{ id: 'app', titulo: 'App y datos', temas: ['kin', 'avisos', 'pantalla', 'datos', 'actualizar', 'reportar'] },

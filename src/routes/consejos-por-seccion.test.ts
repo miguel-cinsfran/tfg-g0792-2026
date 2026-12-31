@@ -182,3 +182,38 @@ describe.each(CASOS)('consejo de $id', (caso) => {
 		expect(dialogo()).toBeNull();
 	});
 });
+
+describe('el consejo de Configuración cuenta que Kin se puede quitar', () => {
+	let instancia: ReturnType<typeof mount> | undefined;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		localStorage.clear();
+		localStorage.setItem('consejos-de-kin', '1');
+		localStorage.setItem('consejos-vistos', '[]');
+		localStorage.setItem('animaciones', 'desactivadas');
+		estadoMock.perfil = perfilBase();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('la segunda página dice que se puede quitar a Kin desde Configuración', async () => {
+		instancia = mount(PaginaConfiguracion, { target: document.body });
+		flushSync();
+		await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull());
+
+		const siguiente = [...document.querySelectorAll('button')].find(
+			(b) => b.textContent?.trim() === M.kin.dialogo.siguiente,
+		);
+		siguiente?.click();
+		flushSync();
+		await tick();
+		await tick();
+
+		expect(document.querySelector('[data-globo]')?.textContent).toContain(
+			'Si prefieres entrenar sin mí, en Configuración puedes quitarme de la pantalla. Yo no me enojo.',
+		);
+	});
+});

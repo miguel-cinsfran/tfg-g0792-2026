@@ -39,6 +39,7 @@ function programar(
 
 describe('el momento en que suena el cierre', () => {
 	beforeEach(() => {
+		localStorage.clear();
 		vi.useFakeTimers();
 		vi.setSystemTime(0);
 		señales.vozActiva = true;
@@ -79,6 +80,17 @@ describe('el momento en que suena el cierre', () => {
 		await vi.advanceTimersByTimeAsync(0);
 
 		expect(señales.llamadas.map((c) => c.evento)).toEqual(['sesion-completada']);
+	});
+
+	it('sin Kin el cierre suena al instante y no elige la voz de celebración', async () => {
+		localStorage.setItem('mostrar-kin', '0');
+		const programador = sonidoDeCierre();
+		programar(programador, false);
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(señales.llamadas.map((c) => [c.evento, c.ms])).toEqual([
+			['sesion-completada', 0],
+		]);
 	});
 
 	it('cada sonido se programa una sola vez aunque vuelva la actualización', async () => {

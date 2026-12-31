@@ -34,7 +34,10 @@ describe('índice de la ayuda', () => {
 			expect(tema.titulo.trim().length, `título de ${id}`).toBeGreaterThan(0);
 			expect(tema.partes.length, `partes de ${id}`).toBeGreaterThan(0);
 			for (const parte of tema.partes) {
-				expect(parte.parrafos.length, `párrafos de ${id}`).toBeGreaterThan(0);
+				expect(
+					parte.parrafos.length + (parte.filas?.length ?? 0),
+					`contenido de ${id}`
+				).toBeGreaterThan(0);
 				for (const parrafo of parte.parrafos) {
 					expect(parrafo.trim().length, `párrafo de ${id}`).toBeGreaterThan(0);
 				}
@@ -134,5 +137,57 @@ describe('ayuda del tema Kin', () => {
 			'En Ejercicios, Kin salta la cuerda y dice en qué variante estás de cada movimiento. En Progreso se sube a una pila con una baldosa por cada semana de tu racha. En Perfil repasa tu ficha. Al tocar a Kin, en todas dice algo más.',
 		]);
 		expect(textoDe('kin')).toContain('Cuando Kin no está a la vista, no se mueve ni suena.');
+	});
+});
+
+describe('guía de sonidos en la Ayuda', () => {
+	it('está en Entrenamiento después de El ritmo de las repeticiones', () => {
+		const entrenamiento = GRUPOS_AYUDA.find((g) => g.id === 'entrenar');
+		expect(entrenamiento?.temas).toContain('sonidos');
+		expect(entrenamiento?.temas.indexOf('sonidos')).toBe(
+			(entrenamiento?.temas.indexOf('ritmo') ?? -1) + 1
+		);
+		expect(TEMAS_AYUDA.sonidos.titulo).toBe('Qué significa cada sonido');
+		expect(TEMAS_AYUDA.sonidos.partes[0].parrafos).toEqual([
+			'Toca un sonido para escucharlo. Suena aunque esté desactivado.'
+		]);
+	});
+
+	it('cada grupo de la guía tiene encabezado de nivel 2 y sus filas', () => {
+		const partes = TEMAS_AYUDA.sonidos.partes.slice(1);
+		expect(partes.map((p) => p.subtitulo)).toEqual([
+			'Antes de empezar',
+			'Durante la serie',
+			'En el descanso',
+			'Al terminar',
+			'Dolor y avisos',
+			'En la app',
+			'Voz de Kin',
+			'Vibraciones'
+		]);
+		for (const parte of partes) {
+			expect(parte.parrafos).toEqual([]);
+			expect(parte.filas?.length).toBeGreaterThan(0);
+		}
+	});
+
+	it('el tema de ritmo lleva el botón de dos repeticiones en Velocidad', () => {
+		const velocidad = TEMAS_AYUDA.ritmo.partes.find((p) => p.subtitulo === 'Velocidad');
+		expect(velocidad?.escucharDosRepeticiones).toBe(true);
+	});
+
+	it('Sonidos, música y vibraciones manda a la guía y nombra el sonido de volver', () => {
+		expect(TEMAS_AYUDA.avisos.partes.find((p) => p.subtitulo === 'Sonidos')?.parrafos).toEqual([
+			'Indican cada paso de la sesión y las acciones en la app. En «Qué significa cada sonido», en esta Ayuda, puedes escucharlos uno por uno.',
+			'En Configuración, Sonido y música, Efectos de sonido, «Elegir sonidos» activa o desactiva cada uno.'
+		]);
+		expect(TEMAS_AYUDA.avisos.partes.find((p) => p.subtitulo === 'Vibraciones')?.parrafos).toEqual([
+			'Una vibración larga indica un cambio. Tres vibraciones cortas indican que faltan 3 segundos de descanso. También están en «Qué significa cada sonido».'
+		]);
+		const creditos = TEMAS_AYUDA.avisos.partes.find((p) => p.subtitulo === 'Créditos')?.parrafos;
+		expect(creditos).toEqual([
+			'Efectos de sonido de ElevenLabs (elevenlabs.io) y de Mixkit (mixkit.co).',
+			'El sonido de volver es whoosh.soft, de junggle (freesound.org/s/73263), con licencia CC BY 4.0 (creativecommons.org/licenses/by/4.0). Se recortó y se bajó su volumen.'
+		]);
 	});
 });

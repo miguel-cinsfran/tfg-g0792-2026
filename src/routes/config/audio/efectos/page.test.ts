@@ -20,7 +20,10 @@ vi.mock('$app/navigation', () => ({
 }));
 
 vi.mock('$app/paths', () => ({
-	resolve: (ruta: string) => ruta,
+	resolve: (ruta: string, params?: Record<string, string>) => {
+		if (!params) return ruta;
+		return ruta.replace('[tema]', params.tema ?? '');
+	},
 	base: ''
 }));
 
@@ -43,6 +46,7 @@ function controles(): {
 	deslizador: HTMLInputElement;
 	grupo: HTMLFieldSetElement;
 	elegir: HTMLButtonElement;
+	guia: HTMLButtonElement;
 } {
 	const interruptor = document.body.querySelector('button.fila-configuracion') as HTMLButtonElement;
 	const deslizador = document.body.querySelector('input[type="range"]') as HTMLInputElement;
@@ -50,10 +54,13 @@ function controles(): {
 	const elegir = [...document.body.querySelectorAll('button.fila-configuracion')].find(
 		(b) => b.textContent?.trim() === M.configuracion.audio.elegirSonidos
 	) as HTMLButtonElement;
-	for (const [nombre, el] of Object.entries({ interruptor, deslizador, grupo, elegir })) {
+	const guia = [...document.body.querySelectorAll('button.fila-configuracion')].find(
+		(b) => b.textContent?.trim() === M.ayuda.temas.sonidos.titulo
+	) as HTMLButtonElement;
+	for (const [nombre, el] of Object.entries({ interruptor, deslizador, grupo, elegir, guia })) {
 		expect(el, `existe ${nombre}`).not.toBeNull();
 	}
-	return { interruptor, deslizador, grupo, elegir };
+	return { interruptor, deslizador, grupo, elegir, guia };
 }
 
 describe('página de Efectos de sonido', () => {
@@ -82,7 +89,7 @@ describe('página de Efectos de sonido', () => {
 		expect(document.activeElement).toBe(h1);
 		expect(document.body.querySelectorAll('h2')).toHaveLength(0);
 
-		const { interruptor, deslizador, grupo, elegir } = controles();
+		const { interruptor, deslizador, grupo, elegir, guia } = controles();
 		expect(interruptor.getAttribute('role')).toBe('switch');
 		expect(interruptor.getAttribute('aria-checked')).toBe('true');
 		expect(interruptor.textContent).toContain(M.configuracion.audio.efectosDeSonido);
@@ -91,7 +98,8 @@ describe('página de Efectos de sonido', () => {
 		for (const [anterior, siguiente] of [
 			[interruptor, deslizador],
 			[deslizador, grupo],
-			[grupo, elegir]
+			[grupo, elegir],
+			[elegir, guia]
 		] as const) {
 			expect(anterior.compareDocumentPosition(siguiente) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		}
@@ -126,10 +134,14 @@ describe('página de Efectos de sonido', () => {
 		expect(temaSonidos()).toBe('tonos');
 		expect(muestraMock).toHaveBeenCalledWith('listo', 'tonos');
 
-		const { elegir } = controles();
+		const { elegir, guia } = controles();
 		elegir.click();
 		flushSync();
 		expect(gotoMock).toHaveBeenCalledWith('/config/audio/sonidos');
+
+		guia.click();
+		flushSync();
+		expect(gotoMock).toHaveBeenCalledWith('/ayuda/sonidos?de=efectos');
 	});
 
 	it('el botón Atrás vuelve a Sonido y música', () => {

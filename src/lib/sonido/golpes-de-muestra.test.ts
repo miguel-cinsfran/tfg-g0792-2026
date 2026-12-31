@@ -119,4 +119,17 @@ describe('muestras de los golpes en la Ayuda', () => {
 		expect(peticiones).toHaveLength(1);
 		expect(contexto.fuentes[0].inicios).toHaveLength(1);
 	});
+
+	it('precargar la caja y el bombo pide los archivos sin hacerlos sonar', async () => {
+		const { precargar } = await reproducir();
+		precargar('caja');
+		precargar('bombo');
+		await listo();
+
+		expect(peticiones).toEqual([
+			expect.stringContaining('/sonidos/golpes/caja.ogg'),
+			expect.stringContaining('/sonidos/golpes/bombo.ogg')
+		]);
+		expect(contexto.fuentes).toHaveLength(0);
+	});
 });

@@ -55,6 +55,11 @@
 	function irAElegirSonidos() {
 		goto(resolve('/config/audio/sonidos'));
 	}
+
+	function irAGuia() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- ruta interna resuelta, solo se conserva el origen
+		goto(`${resolve('/ayuda/[tema]', { tema: 'sonidos' })}?de=efectos`);
+	}
 </script>
 
 <PantallaConfig titulo={M.configuracion.audio.efectosDeSonido} volverA="/config/audio">
@@ -85,5 +90,6 @@
 		bind:valor={tema}
 	/>
 	<FilaEnlace titulo={M.configuracion.audio.elegirSonidos} onclick={irAElegirSonidos} />
+	<FilaEnlace titulo={M.ayuda.temas.sonidos.titulo} onclick={irAGuia} />
 </div>
 </PantallaConfig>

@@ -87,6 +87,7 @@ export const AJUSTES = {
 	pantalla: {
 		aspecto: opcion('aspecto', ['sistema', 'claro', 'oscuro', 'contraste'], 'sistema'),
 		animaciones: opcion('animaciones', ['sistema', 'activadas', 'desactivadas'], 'activadas'),
+		mostrarKin: interruptor('mostrar-kin', true),
 	},
 	consejos: {
 		activados: interruptor('consejos-de-kin', true),

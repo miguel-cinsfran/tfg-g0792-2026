@@ -126,6 +126,7 @@ const ORDEN: readonly Categoria[] = ['interruptor', 'valor', 'opciones', 'enlace
 // después de las opciones de modo y velocidad.
 const EXCEPCIONES: Record<string, readonly Categoria[]> = {
 	'sesion': ['interruptor', 'opciones', 'valor'],
+	'pantalla': ['enlace', 'interruptor'],
 };
 
 function categoriaDe(el: Element): Categoria | null {

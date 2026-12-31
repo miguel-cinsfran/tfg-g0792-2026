@@ -204,4 +204,24 @@ describe('Kin durante el descanso', () => {
 		expect(GESTOS_SENTADO).toContain(figuraMostrada());
 		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(false);
 	});
+
+	it('sin Kin muestra siempre la figura del ejercicio que sigue, con el mismo cuadro y sin fundido', () => {
+		localStorage.setItem('mostrar-kin', '0');
+		const esperado = cuadroRecortadoDe([
+			POSICIONES_KIN[KIN_REPOSO_ID]!,
+			...GESTOS_SENTADO.map((g) => POSICIONES_KIN[g]!),
+			FIGURAS[ID_SIGUIENTE]!,
+		]);
+		const datos = entrantes(30);
+		montar(datos);
+		expect(figuraMostrada()).toBe(ID_SIGUIENTE);
+		expect(document.querySelector('svg')?.getAttribute('viewBox')).toBe(esperado);
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(false);
+
+		datos.valores.set('restantes', 5);
+		flushSync();
+		expect(figuraMostrada()).toBe(ID_SIGUIENTE);
+		expect(document.querySelector('svg')?.getAttribute('viewBox')).toBe(esperado);
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(false);
+	});
 });

@@ -30,7 +30,8 @@ export const consejos = {
 			'Si algo cambia, toca el botón Configuración. En la próxima sesión ya lo aplico.'
 		],
 		configuracion: (nombre: string): string[] => [
-			`Aquí puedes cambiar tu plan, la sesión, el sonido, la pantalla y tus datos. Todo se guarda en el momento${conNombre(nombre)}.`
+			`Aquí puedes cambiar tu plan, la sesión, el sonido, la pantalla y tus datos. Todo se guarda en el momento${conNombre(nombre)}.`,
+			'Si prefieres entrenar sin mí, en Configuración puedes quitarme de la pantalla. Yo no me enojo.'
 		],
 		primerEntrenamiento: (nombre: string): string[] => [
 			`¡Bueno${conNombre(nombre)}, llegó la hora! Antes de comenzar, te explico cómo funciona la sesión.`,

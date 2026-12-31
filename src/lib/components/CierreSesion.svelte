@@ -23,7 +23,8 @@
 	import { aplicarSugerencia } from '$lib/sesion/aplicar-sugerencia';
 	import { sonidoDeCierre } from '$lib/sesion/sonido-de-cierre';
 	import { avisarSesion } from '$lib/sesion/aviso-de-sesion';
-	import { anunciosDeGestosActivados } from '$lib/kin/gestos';
+	import { anunciosDeGestosHabilitados } from '$lib/kin/gestos';
+	import { kinSeMuestra } from '$lib/kin/presencia';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import { completoTodo } from '$lib/figuras/celebracion';
 	import { KIN_FESTEJO_ID, CUADRO_FESTEJO } from '$lib/figuras/poses-kin';
@@ -67,10 +68,11 @@
 	let refTituloSugerencia = $state<HTMLElement>();
 	let refCierre = $state<HTMLElement>();
 
+	let conKin = $state(kinSeMuestra());
 	let completo = $derived(
 		completada !== null && recorrido !== null && completoTodo(completada, recorrido),
 	);
-	let celebra = $derived(completo && hayMovimiento());
+	let celebra = $derived(completo && conKin && hayMovimiento());
 	let celebrando = $state(false);
 	let avisoFestejo = false;
 
@@ -81,7 +83,7 @@
 	$effect(() => {
 		if (sugerencias === null || sugerencias === undefined || avisoFestejo) return;
 		avisoFestejo = true;
-		if (!completo || !anunciosDeGestosActivados() || sugerencias.length > 0) return;
+		if (!completo || !anunciosDeGestosHabilitados() || sugerencias.length > 0) return;
 		avisarSesion(M.kin.festeja, { turno: 'espera' });
 	});
 
@@ -203,7 +205,7 @@
 	</h1>
 	{#if completadaLograda && recorrido !== null}
 		<Tarima piso={false}>
-			{#if completo}
+			{#if completo && conKin}
 				<div
 					class="kin-cierre"
 					data-kin-cierre="festejo"

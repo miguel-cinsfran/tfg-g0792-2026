@@ -21,6 +21,17 @@ function abrirConTitulo(titulo: string): void {
 	flushSync();
 }
 
+function partesVisibles() {
+	const dialogo = document.body.querySelector('[role="dialog"]') as HTMLElement;
+	const cabecera = dialogo.children[0] as HTMLElement;
+	const contenido = cabecera.nextElementSibling as HTMLElement;
+	const h2 = cabecera.querySelector('h2') as HTMLElement;
+	const cerrar = [...cabecera.querySelectorAll('button')].find(
+		(b) => b.getAttribute('aria-label') === M.modal.cerrar,
+	) as HTMLButtonElement;
+	return { cabecera, h2, cerrar, contenido };
+}
+
 let instancia: ReturnType<typeof mount>;
 
 describe('Modal con la letra grande', () => {
@@ -32,20 +43,65 @@ describe('Modal con la letra grande', () => {
 		if (instancia) unmount(instancia);
 	});
 
-	it('el título cede y parte la palabra larga, el cierre nunca se encoge', () => {
-		const titulo = fuente.match(/<h2[^>]*>/)?.[0] ?? '';
-		const cierre = fuente.match(/<button[^>]*aria-label=\{M\.modal\.cerrar\}[\s\S]*?>/)?.[0] ?? '';
+	it('con la letra al 200 % y 412 px, el título mantiene sus palabras y el cierre queda a su derecha', () => {
+		abrirConTitulo('¿Finalizar sesión ahora?');
+		const { cabecera, h2, cerrar } = partesVisibles();
 
-		expect(titulo).toMatch(/\bmin-w-0\b/);
-		expect(titulo).toMatch(/\bbreak-words\b/);
-		expect(cierre).toMatch(/\bshrink-0\b/);
+		expect(h2.textContent?.trim()).toBe('¿Finalizar sesión ahora?');
+		expect(cabecera.classList.contains('flex-wrap')).toBe(true);
+		expect(cabecera.classList.contains('gap-[8px]')).toBe(true);
+		expect(cabecera.classList.contains('gap-2')).toBe(false);
+		expect(h2.classList.contains('grow')).toBe(true);
+		expect(h2.classList.contains('shrink-0')).toBe(true);
+		expect(h2.classList.contains('basis-[min-content]')).toBe(true);
+		expect(h2.classList.contains('min-w-0')).toBe(true);
+		expect(h2.classList.contains('max-w-[calc(100%+1rem)]')).toBe(true);
+		expect(h2.classList.contains('break-words')).toBe(true);
+		expect(h2.classList.contains('flex-1')).toBe(false);
+		expect(h2.classList.contains('min-w-min')).toBe(false);
+		expect(h2.classList.contains('shrink')).toBe(false);
+		expect(h2.classList.contains('max-w-full')).toBe(false);
+		expect(h2.classList.contains('max-w-[calc(100%+8px)]')).toBe(false);
+		expect(cerrar.classList.contains('ml-auto')).toBe(true);
+		expect(cerrar.classList.contains('shrink-0')).toBe(true);
 	});
 
-	it('el texto que entra no se parte a mitad de palabra', () => {
-		const titulo = fuente.match(/<h2[^>]*>/)?.[0] ?? '';
+	it('si la palabra más larga no entra al lado del cierre, este baja a la derecha y la palabra sigue entera', () => {
+		abrirConTitulo('Configuración');
+		const { cabecera, h2, cerrar } = partesVisibles();
 
-		expect(titulo).not.toMatch(/break-all/);
+		expect(cabecera.classList.contains('flex-wrap')).toBe(true);
+		expect(cabecera.classList.contains('gap-[8px]')).toBe(true);
+		expect(cabecera.firstElementChild).toBe(h2);
+		expect(cabecera.lastElementChild).toBe(cerrar);
+		expect(h2.classList.contains('grow')).toBe(true);
+		expect(h2.classList.contains('shrink-0')).toBe(true);
+		expect(h2.classList.contains('basis-[min-content]')).toBe(true);
+		expect(h2.classList.contains('min-w-0')).toBe(true);
+		expect(h2.classList.contains('max-w-[calc(100%+1rem)]')).toBe(true);
+		expect(h2.classList.contains('break-words')).toBe(true);
+		expect(h2.classList.contains('break-all')).toBe(false);
+		expect(h2.classList.contains('min-w-min')).toBe(false);
+		expect(cerrar.classList.contains('ml-auto')).toBe(true);
+		expect(cerrar.classList.contains('shrink-0')).toBe(true);
 		expect(fuente).not.toMatch(/word-break:\s*break-all|hyphens:\s*auto/);
+	});
+
+	it('con la letra al 100 % el cierre mide al menos 48 px y no cambia el relleno ni el orden', () => {
+		abrirConTitulo('Confirmar');
+		const { cabecera, h2, cerrar, contenido } = partesVisibles();
+
+		expect(cerrar.classList.contains('min-h-[min(3rem,64px)]')).toBe(true);
+		expect(cerrar.classList.contains('min-w-[min(3rem,64px)]')).toBe(true);
+		expect(cerrar.classList.contains('min-h-12')).toBe(false);
+		expect(cerrar.classList.contains('min-w-12')).toBe(false);
+		expect(cerrar.classList.contains('shrink-0')).toBe(true);
+		expect(cabecera.className).toContain('px-6 pt-6 pb-4');
+		expect(cabecera.classList.contains('gap-[8px]')).toBe(true);
+		expect(cabecera.firstElementChild).toBe(h2);
+		expect(cabecera.lastElementChild).toBe(cerrar);
+		expect(cabecera.nextElementSibling).toBe(contenido);
+		expect(document.activeElement).toBe(h2);
 	});
 
 	it('con una palabra larga, el cierre sigue con su nombre y el foco va al título', () => {

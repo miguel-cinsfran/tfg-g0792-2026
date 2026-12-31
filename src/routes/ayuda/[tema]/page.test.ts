@@ -2,13 +2,19 @@
 //
 // Pantalla /ayuda/[tema]: h1 con el título del tema y su cuerpo por
 // partes, con un h2 por subtítulo. Un id desconocido rinde el aviso;
-// el Atrás vuelve siempre al índice, conservando ?de=config cuando lo había.
+// el Atrás vuelve al índice, a la pantalla de origen cuando hay ?de,
+// o al índice si el origen es desconocido.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaTema from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { TOTAL_TEMAS } from '$lib/mensajes/ayuda';
+import { GUIA_SONIDOS } from '$lib/mensajes/guia-sonidos';
+import { configuracion } from '$lib/mensajes/configuracion';
+import { CATALOGO_SONIDOS, entradaDe, muestraDe } from '$lib/sonido/catalogo';
+import { establecerSonidos, establecerTemaSonidos } from '$lib/sonido/reproducir';
+import { establecerVozKin } from '$lib/sonido/ajustes-kin';
 
 const estadoMock = vi.hoisted(() => ({
 	tema: 'progreso',
@@ -16,6 +22,14 @@ const estadoMock = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
 	sonarMock: vi.fn(),
 	sonarGolpeMock: vi.fn(),
+	sonarMuestraMock: vi.fn(),
+	precargarMock: vi.fn(),
+	vibrarMock: vi.fn(),
+	escucharDosRepeticionesMock: vi.fn(),
+	avisarMock: vi.fn(),
+	anunciarPoliteMock: vi.fn(),
+	peticiones: [] as string[],
+	cancelarMuestraMock: vi.fn(),
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -24,6 +38,7 @@ vi.mock('$app/navigation', () => ({
 
 vi.mock('$app/paths', () => ({
 	resolve: (ruta: string) => ruta,
+	base: '',
 }));
 
 vi.mock('$app/state', () => ({
@@ -39,14 +54,80 @@ vi.mock('$app/state', () => ({
 	},
 }));
 
-// BotonVolver suena al interactuar; silenciar en tests.
-vi.mock('$lib/sonido/reproducir', () => ({
-	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
-	sonarGolpe: (...args: unknown[]) => estadoMock.sonarGolpeMock(...args),
+vi.mock('$lib/a11y/avisar.svelte', () => ({
+	avisar: (...args: unknown[]) => estadoMock.avisarMock(...args),
 }));
+
+vi.mock('$lib/a11y/live-region', () => ({
+	anunciarPolite: (...args: unknown[]) => estadoMock.anunciarPoliteMock(...args),
+	anunciarAssertive: vi.fn(),
+}));
+
+vi.mock('$lib/haptica/vibrar', () => ({
+	vibrar: (...args: unknown[]) => estadoMock.vibrarMock(...args),
+}));
+
+vi.mock('$lib/sonido/muestra-de-ritmo', () => ({
+	escucharDosRepeticiones: (...args: unknown[]) => {
+		estadoMock.escucharDosRepeticionesMock(...args);
+		return estadoMock.cancelarMuestraMock;
+	},
+}));
+
+// BotonVolver suena al interactuar; silenciar en tests. La muestra pasa
+// por el módulo real para poder comprobar qué archivo pide cada tema.
+vi.mock('$lib/sonido/reproducir', async (importOriginal) => {
+	const mod = await importOriginal<typeof import('$lib/sonido/reproducir')>();
+	return {
+		...mod,
+		sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
+		sonarGolpe: (...args: unknown[]) => estadoMock.sonarGolpeMock(...args),
+		sonarMuestra: (...args: unknown[]) => {
+			estadoMock.sonarMuestraMock(...args);
+			return mod.sonarMuestra(...(args as Parameters<typeof mod.sonarMuestra>));
+		},
+		precargar: (...args: unknown[]) => estadoMock.precargarMock(...args),
+	};
+});
+
+class GananciaFalsa {
+	gain = { value: 1 };
+	connect(): this {
+		return this;
+	}
+}
+
+class FuenteFalsa {
+	connect(): this {
+		return this;
+	}
+	start(): void {}
+	stop(): void {}
+}
+
+class ContextoFalso {
+	destination = {};
+	state: AudioContextState = 'running';
+	createBufferSource(): FuenteFalsa {
+		return new FuenteFalsa();
+	}
+	createGain(): GananciaFalsa {
+		return new GananciaFalsa();
+	}
+	resume(): Promise<void> {
+		return Promise.resolve();
+	}
+	decodeAudioData(): Promise<AudioBuffer> {
+		return Promise.resolve({} as AudioBuffer);
+	}
+}
 
 function textoDeTema(id: string): string {
 	return M.ayuda.temas[id].partes.flatMap((parte) => parte.parrafos).join(' ');
+}
+
+async function listo(): Promise<void> {
+	await new Promise((resolver) => setTimeout(resolver, 0));
 }
 
 describe('Pantalla de tema de ayuda', () => {
@@ -55,13 +136,35 @@ describe('Pantalla de tema de ayuda', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		estadoMock.gotoMock.mockReset();
+		estadoMock.sonarMock.mockReset();
 		estadoMock.sonarGolpeMock.mockReset();
+		estadoMock.sonarMuestraMock.mockReset();
+		estadoMock.precargarMock.mockReset();
+		estadoMock.vibrarMock.mockReset();
+		estadoMock.escucharDosRepeticionesMock.mockReset();
+		estadoMock.cancelarMuestraMock.mockReset();
+		estadoMock.avisarMock.mockReset();
+		estadoMock.anunciarPoliteMock.mockReset();
+		estadoMock.peticiones = [];
 		estadoMock.tema = 'progreso';
 		estadoMock.de = null;
+		localStorage.clear();
+		establecerTemaSonidos('efectos');
+		vi.stubGlobal('AudioContext', function () {
+			return new ContextoFalso();
+		});
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) => {
+				estadoMock.peticiones.push(String(url));
+				return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
+			})
+		);
 	});
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
+		vi.unstubAllGlobals();
 	});
 
 	function clickAtras(): void {
@@ -110,6 +213,23 @@ describe('Pantalla de tema de ayuda', () => {
 		const destino = estadoMock.gotoMock.mock.calls[0]?.[0] as string;
 		expect(destino).toContain('/ayuda');
 		expect(destino).toContain('de=config');
+	});
+
+	it.each([
+		['efectos', '/config/audio/efectos'],
+		['sonidos', '/config/audio/sonidos'],
+		['config', '/ayuda?de=config'],
+		['inventado', '/ayuda'],
+		[null, '/ayuda'],
+	])('con ?de=%s el Atrás vuelve a %s', (de, destino) => {
+		estadoMock.de = de;
+		estadoMock.tema = 'sonidos';
+		instancia = mount(PaginaTema, { target: document.body });
+		flushSync();
+
+		clickAtras();
+
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith(destino);
 	});
 
 	it('rinde el texto de cada parte del tema, no solo la primera', () => {
@@ -211,6 +331,9 @@ describe('Golpes de muestra en El ritmo de las repeticiones', () => {
 		document.body.innerHTML = '';
 		estadoMock.tema = 'ritmo';
 		estadoMock.sonarGolpeMock.mockReset();
+		estadoMock.precargarMock.mockReset();
+		estadoMock.escucharDosRepeticionesMock.mockReset();
+		estadoMock.cancelarMuestraMock.mockReset();
 	});
 
 	afterEach(() => {
@@ -234,6 +357,171 @@ describe('Golpes de muestra en El ritmo de las repeticiones', () => {
 
 		expect(estadoMock.sonarGolpeMock).toHaveBeenCalledWith('caja');
 		expect(estadoMock.sonarGolpeMock).toHaveBeenCalledWith('bombo');
+	});
+
+	it('abre precargando los dos golpes sin hacerlos sonar', () => {
+		instancia = mount(PaginaTema, { target: document.body });
+		flushSync();
+
+		expect(estadoMock.precargarMock).toHaveBeenCalledWith('caja');
+		expect(estadoMock.precargarMock).toHaveBeenCalledWith('bombo');
+		expect(estadoMock.sonarGolpeMock).not.toHaveBeenCalled();
+		expect(estadoMock.sonarMuestraMock).not.toHaveBeenCalled();
+	});
+
+	it('«Escuchar dos repeticiones» va en Velocidad y se corta al salir', () => {
+		instancia = mount(PaginaTema, { target: document.body });
+		flushSync();
+
+		const velocidad = [...document.body.querySelectorAll('h2')].find((h) => h.textContent === 'Velocidad');
+		const parte = velocidad?.closest('section');
+		const boton = [...(parte?.querySelectorAll('button') ?? [])].find(
+			(b) => b.textContent?.trim() === 'Escuchar dos repeticiones'
+		);
+		expect(boton, 'botón en la parte Velocidad').toBeTruthy();
+		expect((velocidad as Element).compareDocumentPosition(boton as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+		boton?.click();
+		flushSync();
+		expect(estadoMock.escucharDosRepeticionesMock).toHaveBeenCalledTimes(1);
+
+		unmount(instancia);
+		expect(estadoMock.cancelarMuestraMock).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('Guía «Qué significa cada sonido»', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function fila(nombre: string, cuando: string): HTMLButtonElement | undefined {
+		return [...document.body.querySelectorAll<HTMLButtonElement>('button.fila-configuracion')].find(
+			(b) => b.getAttribute('aria-label') === configuracion.audio.etiquetaFila(nombre, cuando)
+		);
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.tema = 'sonidos';
+		estadoMock.de = null;
+		estadoMock.sonarMock.mockReset();
+		estadoMock.sonarGolpeMock.mockReset();
+		estadoMock.sonarMuestraMock.mockReset();
+		estadoMock.precargarMock.mockReset();
+		estadoMock.vibrarMock.mockReset();
+		estadoMock.avisarMock.mockReset();
+		estadoMock.anunciarPoliteMock.mockReset();
+		estadoMock.peticiones = [];
+		localStorage.clear();
+		establecerSonidos(false);
+		establecerVozKin(false);
+		establecerTemaSonidos('efectos');
+		vi.stubGlobal('AudioContext', function () {
+			return new ContextoFalso();
+		});
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) => {
+				estadoMock.peticiones.push(String(url));
+				return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
+			})
+		);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		vi.unstubAllGlobals();
+	});
+
+	it('el párrafo inicial, los encabezados de nivel 2 y sus filas van en ese orden', () => {
+		instancia = mount(PaginaTema, { target: document.body });
+		flushSync();
+
+		expect(document.body.querySelector('h1')?.textContent).toBe('Qué significa cada sonido');
+		expect(document.body.querySelector('p')?.textContent).toBe(
+			'Toca un sonido para escucharlo. Suena aunque esté desactivado.'
+		);
+		const h2s = [...document.body.querySelectorAll('h2')];
+		expect(h2s.map((h) => h.textContent)).toEqual(GUIA_SONIDOS.map((g) => g.titulo));
+		for (const h2 of h2s) {
+			const seccion = h2.closest('section');
+			expect(seccion?.getAttribute('aria-labelledby')).toBe(h2.id);
+			expect(seccion?.querySelectorAll('.grupo-filas button.fila-configuracion').length)
+				.toBe(GUIA_SONIDOS.find((g) => g.titulo === h2.textContent)?.filas.length);
+		}
+		const primero = document.body.querySelector('p');
+		expect((primero as Element).compareDocumentPosition(h2s[0] as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('tocar cada fila hace sonar o vibrar lo que corresponde, sin toque ni anuncio', () => {
+		instancia = mount(PaginaTema, { target: document.body });
+		flushSync();
+
+		const h1 = document.body.querySelector('h1');
+		for (const grupo of GUIA_SONIDOS) {
+			for (const entrada of grupo.filas) {
+				const boton = fila(entrada.nombre, entrada.cuando);
+				expect(boton, `fila de ${entrada.nombre}`).toBeTruthy();
+				expect(boton?.textContent).toContain(entrada.nombre);
+				expect(boton?.textContent).toContain(entrada.cuando);
+				expect(boton?.getAttribute('aria-pressed')).toBeNull();
+
+				boton?.click();
+				flushSync();
+
+				if (entrada.vibracion !== undefined) {
+					expect(estadoMock.vibrarMock).toHaveBeenCalledWith(entrada.vibracion);
+					expect(boton?.querySelector('svg')).toBeNull();
+				} else if (entrada.golpe !== undefined) {
+					expect(estadoMock.sonarGolpeMock).toHaveBeenCalledWith(entrada.golpe);
+					expect(boton?.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+				} else if (entrada.entrada !== undefined) {
+					expect(estadoMock.sonarMuestraMock).toHaveBeenCalledWith(
+						muestraDe(entradaDe(entrada.entrada)!)
+					);
+				}
+				expect(document.activeElement).toBe(h1);
+			}
+		}
+
+		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('seleccion');
+		expect(estadoMock.avisarMock).not.toHaveBeenCalled();
+		expect(estadoMock.anunciarPoliteMock).not.toHaveBeenCalled();
+		expect(estadoMock.vibrarMock).toHaveBeenCalledTimes(3);
+		expect(estadoMock.sonarGolpeMock).toHaveBeenCalledTimes(2);
+		expect(estadoMock.sonarMuestraMock).toHaveBeenCalledTimes(
+			CATALOGO_SONIDOS.length - 1
+		);
+	});
+
+	it('con el tema tonos elegido, la fila de volver pide el archivo de tonos', async () => {
+		establecerTemaSonidos('tonos');
+		instancia = mount(PaginaTema, { target: document.body });
+		flushSync();
+
+		const nombre = configuracion.audio.nombres.navegacionAtras;
+		const cuando = 'Volviste a la pantalla anterior o cerraste una ventana.';
+		fila(nombre, cuando)?.click();
+		flushSync();
+		await listo();
+
+		expect(estadoMock.peticiones).toContain('/sonidos/tonos/navegacion-atras.mp3');
+	});
+
+	it('al abrir el tema precarga todos sus sonidos sin hacerlos sonar', () => {
+		instancia = mount(PaginaTema, { target: document.body });
+		flushSync();
+
+		const esperados = GUIA_SONIDOS.flatMap((g) => g.filas).flatMap((f) => {
+			if (f.vibracion !== undefined) return [];
+			if (f.golpe !== undefined) return [f.golpe];
+			return [muestraDe(entradaDe(f.entrada!)!)];
+		});
+		for (const evento of esperados) {
+			expect(estadoMock.precargarMock, `precarga de ${evento}`).toHaveBeenCalledWith(evento);
+		}
+		expect(estadoMock.precargarMock).toHaveBeenCalledTimes(esperados.length);
+		expect(estadoMock.sonarMuestraMock).not.toHaveBeenCalled();
+		expect(estadoMock.sonarGolpeMock).not.toHaveBeenCalled();
 	});
 });
 
@@ -259,17 +547,20 @@ describe('Direcciones de temas fusionados', () => {
 });
 
 describe('Manual de uso completo', () => {
-	it('son dieciséis temas: si el bucle siguiente pasa con cero, este lo dice', () => {
+	it('son diecisiete temas: si el bucle siguiente pasa con cero, este lo dice', () => {
 		expect(Object.keys(M.ayuda.temas).length).toBe(TOTAL_TEMAS);
-		expect(TOTAL_TEMAS).toBe(16);
+		expect(TOTAL_TEMAS).toBe(17);
 	});
 
-	it('cada tema tiene título y al menos una parte no vacía', () => {
+	it('cada tema tiene título y al menos una parte con contenido', () => {
 		for (const [id, tema] of Object.entries(M.ayuda.temas)) {
 			expect(tema.titulo.trim().length, `título de ${id}`).toBeGreaterThan(0);
 			expect(tema.partes.length, `partes de ${id}`).toBeGreaterThan(0);
 			for (const parte of tema.partes) {
-				expect(parte.parrafos.length, `párrafos de ${id}`).toBeGreaterThan(0);
+				expect(
+					parte.parrafos.length + (parte.filas?.length ?? 0),
+					`contenido de ${id}`
+				).toBeGreaterThan(0);
 				for (const parrafo of parte.parrafos) {
 					expect(parrafo.trim().length, `párrafo de ${id}`).toBeGreaterThan(0);
 				}

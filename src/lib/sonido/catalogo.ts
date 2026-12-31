@@ -1,6 +1,6 @@
 // Catálogo único de sonidos: cada sonido sale de acá con su familia,
-// su nombre llano, su motivo y si viene encendido de fábrica. Los
-// nombres de familia y de sonido viven en lib/mensajes/ (textos de
+// su nombre llano y si viene encendido de fábrica. Los nombres de
+// familia y de sonido viven en lib/mensajes/ (textos de
 // Configuración): este módulo los cita, no los repite.
 //
 // tic y tac comparten la entrada reloj: son un solo interruptor en
@@ -69,43 +69,42 @@ export interface EntradaSonido {
 	clave: ClaveEntrada;
 	nombre: string;
 	familia: FamiliaSonido;
-	motivo: string;
 	encendidaPorDefecto: boolean;
 }
 
 const NOMBRES = configuracion.audio.nombres;
 
 export const CATALOGO_SONIDOS: readonly EntradaSonido[] = [
-	{ clave: 'inicio-serie', nombre: NOMBRES.inicioSerie, familia: 'entrenamiento', motivo: 'Avisa que empieza una serie para tomar posición.', encendidaPorDefecto: true },
-	{ clave: 'serie-completada', nombre: NOMBRES.serieCompletada, familia: 'entrenamiento', motivo: 'Confirma que la serie quedó registrada.', encendidaPorDefecto: true },
-	{ clave: 'aviso-descanso', nombre: NOMBRES.avisoDescanso, familia: 'entrenamiento', motivo: 'Anticipa que el descanso termina para retomar el ejercicio.', encendidaPorDefecto: true },
-	{ clave: 'fin-descanso', nombre: NOMBRES.finDescanso, familia: 'entrenamiento', motivo: 'Avisa que el descanso terminó.', encendidaPorDefecto: true },
-	{ clave: 'reloj', nombre: NOMBRES.reloj, familia: 'entrenamiento', motivo: 'Marca cada segundo para sostener el ritmo sin mirar.', encendidaPorDefecto: true },
-	{ clave: 'mitad-tiempo', nombre: NOMBRES.mitadTiempo, familia: 'entrenamiento', motivo: 'Avisa la mitad del esfuerzo en ejercicios por tiempo.', encendidaPorDefecto: true },
-	{ clave: 'inicio-preparacion', nombre: NOMBRES.inicioPreparacion, familia: 'entrenamiento', motivo: 'Avisa el tiempo de preparación antes de un ejercicio.', encendidaPorDefecto: true },
-	{ clave: 'cuenta-largada', nombre: NOMBRES.cuentaLargada, familia: 'entrenamiento', motivo: 'Marca cada segundo final antes de que empiece el ejercicio.', encendidaPorDefecto: true },
-	{ clave: 'largada', nombre: NOMBRES.largada, familia: 'entrenamiento', motivo: 'Avisa que empieza el ejercicio.', encendidaPorDefecto: true },
-	{ clave: 'repeticion', nombre: NOMBRES.repeticion, familia: 'entrenamiento', motivo: 'Marca cada repetición para seguir el ritmo sin mirar.', encendidaPorDefecto: true },
-	{ clave: 'kin-inicio', nombre: kin.sonidos.nombres.inicio, familia: 'kin', motivo: 'Acompaña los movimientos de Kin mientras espera.', encendidaPorDefecto: true },
-	{ clave: 'kin-doble-toque', nombre: kin.sonidos.nombres.dobleToque, familia: 'kin', motivo: 'Acompaña los dos movimientos al tocar a Kin.', encendidaPorDefecto: true },
-	{ clave: 'kin-descanso', nombre: kin.sonidos.nombres.descanso, familia: 'kin', motivo: 'Marca la mitad del descanso.', encendidaPorDefecto: true },
-	{ clave: 'kin-celebra-serie', nombre: kin.sonidos.nombres.celebraSerie, familia: 'kin', motivo: 'Festeja cada serie al entrar al descanso.', encendidaPorDefecto: true },
-	{ clave: 'kin-celebra-sesion', nombre: kin.sonidos.nombres.celebraSesion, familia: 'kin', motivo: 'Festeja la sesión completada.', encendidaPorDefecto: true },
-	{ clave: 'kin-feliz', nombre: kin.sonidos.nombres.feliz, familia: 'kin', motivo: 'La risa de Kin al saludar.', encendidaPorDefecto: true },
-	{ clave: 'sesion-completada', nombre: NOMBRES.sesionCompletada, familia: 'logros', motivo: 'Festeja que la sesión terminó.', encendidaPorDefecto: true },
-	{ clave: 'racha', nombre: NOMBRES.racha, familia: 'logros', motivo: 'Marca que la semana de entrenamiento quedó completa.', encendidaPorDefecto: true },
-	{ clave: 'logro', nombre: NOMBRES.logro, familia: 'logros', motivo: 'Festeja que el plan subió de nivel.', encendidaPorDefecto: true },
-	{ clave: 'ejercicio-desbloqueado', nombre: NOMBRES.ejercicioDesbloqueado, familia: 'logros', motivo: 'Avisa que un ejercicio vuelve al plan tras el dolor.', encendidaPorDefecto: true },
-	{ clave: 'error', nombre: NOMBRES.error, familia: 'avisos', motivo: 'Alerta de error.', encendidaPorDefecto: true },
-	{ clave: 'dolor-registrado', nombre: NOMBRES.dolorRegistrado, familia: 'avisos', motivo: 'Confirma que el dolor quedó registrado.', encendidaPorDefecto: true },
-	{ clave: 'listo', nombre: NOMBRES.listo, familia: 'confirmaciones', motivo: 'Confirma que lo pedido está hecho.', encendidaPorDefecto: true },
-	{ clave: 'papelera', nombre: NOMBRES.papelera, familia: 'confirmaciones', motivo: 'Confirma que los datos se borraron.', encendidaPorDefecto: true },
-	{ clave: 'inicio-app', nombre: NOMBRES.inicioApp, familia: 'navegacion', motivo: 'Marca que la aplicación abrió.', encendidaPorDefecto: true },
-	{ clave: 'cambio-pestania', nombre: NOMBRES.cambioPestania, familia: 'navegacion', motivo: 'Confirma el cambio de pestaña.', encendidaPorDefecto: true },
-	{ clave: 'navegacion-atras', nombre: NOMBRES.navegacionAtras, familia: 'navegacion', motivo: 'Confirma que volviste atrás.', encendidaPorDefecto: true },
+	{ clave: 'inicio-serie', nombre: NOMBRES.inicioSerie, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'serie-completada', nombre: NOMBRES.serieCompletada, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'aviso-descanso', nombre: NOMBRES.avisoDescanso, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'fin-descanso', nombre: NOMBRES.finDescanso, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'reloj', nombre: NOMBRES.reloj, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'mitad-tiempo', nombre: NOMBRES.mitadTiempo, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'inicio-preparacion', nombre: NOMBRES.inicioPreparacion, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'cuenta-largada', nombre: NOMBRES.cuentaLargada, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'largada', nombre: NOMBRES.largada, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'repeticion', nombre: NOMBRES.repeticion, familia: 'entrenamiento', encendidaPorDefecto: true },
+	{ clave: 'kin-inicio', nombre: kin.sonidos.nombres.inicio, familia: 'kin', encendidaPorDefecto: true },
+	{ clave: 'kin-doble-toque', nombre: kin.sonidos.nombres.dobleToque, familia: 'kin', encendidaPorDefecto: true },
+	{ clave: 'kin-descanso', nombre: kin.sonidos.nombres.descanso, familia: 'kin', encendidaPorDefecto: true },
+	{ clave: 'kin-celebra-serie', nombre: kin.sonidos.nombres.celebraSerie, familia: 'kin', encendidaPorDefecto: true },
+	{ clave: 'kin-celebra-sesion', nombre: kin.sonidos.nombres.celebraSesion, familia: 'kin', encendidaPorDefecto: true },
+	{ clave: 'kin-feliz', nombre: kin.sonidos.nombres.feliz, familia: 'kin', encendidaPorDefecto: true },
+	{ clave: 'sesion-completada', nombre: NOMBRES.sesionCompletada, familia: 'logros', encendidaPorDefecto: true },
+	{ clave: 'racha', nombre: NOMBRES.racha, familia: 'logros', encendidaPorDefecto: true },
+	{ clave: 'logro', nombre: NOMBRES.logro, familia: 'logros', encendidaPorDefecto: true },
+	{ clave: 'ejercicio-desbloqueado', nombre: NOMBRES.ejercicioDesbloqueado, familia: 'logros', encendidaPorDefecto: true },
+	{ clave: 'error', nombre: NOMBRES.error, familia: 'avisos', encendidaPorDefecto: true },
+	{ clave: 'dolor-registrado', nombre: NOMBRES.dolorRegistrado, familia: 'avisos', encendidaPorDefecto: true },
+	{ clave: 'listo', nombre: NOMBRES.listo, familia: 'confirmaciones', encendidaPorDefecto: true },
+	{ clave: 'papelera', nombre: NOMBRES.papelera, familia: 'confirmaciones', encendidaPorDefecto: true },
+	{ clave: 'inicio-app', nombre: NOMBRES.inicioApp, familia: 'navegacion', encendidaPorDefecto: true },
+	{ clave: 'cambio-pestania', nombre: NOMBRES.cambioPestania, familia: 'navegacion', encendidaPorDefecto: true },
+	{ clave: 'navegacion-atras', nombre: NOMBRES.navegacionAtras, familia: 'navegacion', encendidaPorDefecto: true },
 	// Apagada de fábrica: con lector repite el sonido propio del
 	// lector en cada toque.
-	{ clave: 'seleccion', nombre: NOMBRES.seleccion, familia: 'navegacion', motivo: 'Confirma cada toque en botones y opciones.', encendidaPorDefecto: false }
+	{ clave: 'seleccion', nombre: NOMBRES.seleccion, familia: 'navegacion', encendidaPorDefecto: false }
 ];
 
 const POR_CLAVE = new Map<ClaveEntrada, EntradaSonido>(

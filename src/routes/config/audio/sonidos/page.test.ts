@@ -21,7 +21,10 @@ vi.mock('$app/navigation', () => ({
 }));
 
 vi.mock('$app/paths', () => ({
-	resolve: (ruta: string) => ruta,
+	resolve: (ruta: string, params?: Record<string, string>) => {
+		if (!params) return ruta;
+		return ruta.replace('[tema]', params.tema ?? '');
+	},
 	base: ''
 }));
 
@@ -155,6 +158,25 @@ describe('página qué sonidos suenan', () => {
 		flushSync();
 
 		expect(document.body.textContent).toContain(M.configuracion.audio.sonidosApagados);
+	});
+
+	it('la entrada a la guía va después de los grupos y vuelve con ?de=sonidos', () => {
+		establecerSonidos(false);
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		const guia = [...document.body.querySelectorAll<HTMLButtonElement>('button.fila-configuracion')].find(
+			(b) => b.textContent?.trim() === M.ayuda.temas.sonidos.titulo
+		);
+		const grupos = [...document.body.querySelectorAll('fieldset')];
+		const ultimoGrupo = grupos.at(-1);
+		expect(guia, 'fila de la guía presente').toBeTruthy();
+		expect(ultimoGrupo, 'grupos presentes').toBeTruthy();
+		expect((ultimoGrupo as Element).compareDocumentPosition(guia as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+		guia?.click();
+		flushSync();
+		expect(gotoMock).toHaveBeenCalledWith('/ayuda/sonidos?de=sonidos');
 	});
 
 	it('restablecer con dos apagados no escribe la clave ni suena muestras', () => {

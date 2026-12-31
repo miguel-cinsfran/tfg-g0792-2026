@@ -72,15 +72,15 @@ export const configuracion = {
 	sesion: {
 		titulo: 'Sesión'
 	},
-		pantalla: {
-			titulo: 'Pantalla'
-		},
+	pantalla: {
+		titulo: 'Pantalla'
+	},
 		// Resúmenes de las categorías, en el orden del índice.
 		categorias: {
 			tuPlan: 'Objetivo, días, duración, equipo y evaluación',
 			sesion: 'Modo, tiempos y pantalla encendida',
 			sonido: 'Música, efectos y voces',
-			pantalla: 'Aspecto y animaciones',
+			pantalla: 'Aspecto, animaciones y Kin',
 			tusDatos: 'Copia de seguridad y borrar todo',
 			ayuda: 'Cómo usar la app'
 		},
@@ -165,6 +165,14 @@ export const configuracion = {
 			'Nada se mueve. Kin muestra la postura que mejor identifica cada ejercicio.',
 		// Elegir aplica al instante: el aviso nombra la opción nueva.
 		avisoAplicado: (etiqueta: string) => `Animaciones: ${etiqueta}`
+	},
+
+	pantalla: {
+		mostrarKin: 'Mostrar a Kin',
+		avisoMostrarKin: {
+			activado: 'Kin se muestra en la app',
+			desactivado: 'Kin ya no se muestra en la app'
+		}
 	},
 
 	aspecto: {

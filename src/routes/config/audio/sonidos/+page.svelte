@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import {
 		CATALOGO_SONIDOS,
@@ -12,6 +14,7 @@
 	import { sonarMuestra, sonidosActivados } from '$lib/sonido/reproducir';
 	import { M } from '$lib/mensajes/ui';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import GrupoSeleccionMultiple from '$lib/components/GrupoSeleccionMultiple.svelte';
 	import Boton from '$lib/components/Boton.svelte';
 
@@ -121,6 +124,11 @@
 		previos = mapaActual();
 		avisar(M.configuracion.audio.fabricaRestablecida, 'exito');
 	}
+
+	function irAGuia() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- ruta interna resuelta, solo se conserva el origen
+		goto(`${resolve('/ayuda/[tema]', { tema: 'sonidos' })}?de=sonidos`);
+	}
 </script>
 
 <PantallaConfig titulo={M.configuracion.audio.elegirSonidos} volverA="/config/audio/efectos">
@@ -141,6 +149,10 @@
 		/>
 	</div>
 {/each}
+
+<div class="mt-6">
+	<FilaEnlace titulo={M.ayuda.temas.sonidos.titulo} onclick={irAGuia} />
+</div>
 
 <div class="mt-6">
 	<Boton variante="secundario" onclick={volverAFabrica}>

@@ -26,6 +26,7 @@
 	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
+	import { kinSeMuestra } from '$lib/kin/presencia';
 	import { escenaDeEjercicios } from '$lib/kin/escenas-de-pestanas';
 	import { memoriaDeKin } from '$lib/kin/memoria';
 	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
@@ -34,6 +35,7 @@
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Candado from '$lib/components/iconos/Candado.svelte';
 
+	let conKin = $state(kinSeMuestra());
 	let heading = $state<HTMLElement>();
 	// El origen se lee sin seguimiento: limpiarlo tras restaurar el foco
 	// no debe re-ejecutar el efecto y arrebatarle el foco al botón.
@@ -194,7 +196,7 @@
 {#if errorLectura !== null}
 	<EstadoLectura error={errorLectura} />
 {:else}
-	{#if perfil !== undefined && historial !== undefined}
+	{#if perfil !== undefined && historial !== undefined && conKin}
 		<EscenarioKin escena={escenaKin} />
 	{/if}
 {#each grupos as grupo (grupo.patron)}

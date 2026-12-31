@@ -17,6 +17,7 @@ import { sonidoEncendido, type EventoSonido } from './catalogo';
 import { vozKinActivada, volumenVozKin } from './ajustes-kin';
 import { elegirToma, rutasDe, type EventoVozKin, type TomaKin } from './voces-kin';
 import { AJUSTES, type OpcionDe } from '$lib/preferencias/ajustes';
+import { kinSeMuestra } from '$lib/kin/presencia';
 import { contextoDeAudio, despertar } from './contexto-compartido';
 
 export type { EventoSonido } from './catalogo';
@@ -119,7 +120,7 @@ function reproducirBuffer(ruta: string, volumen: number): void {
 
 export function sonar(evento: EventoSonido, toma?: TomaKin): void {
 	const voz = esVoz(evento);
-	if (!(voz ? vozKinActivada() : sonidosActivados())) return;
+	if (!(voz ? vozKinActivada() && kinSeMuestra() : sonidosActivados())) return;
 	if (!sonidoEncendido(evento)) return;
 	reproducirBuffer(
 		rutaDe(evento, temaSonidos(), toma),
@@ -146,12 +147,16 @@ export function sonarGolpe(golpe: GolpeMuestra): void {
 
 // Decodifica sin sonar. La primera reproducción de un buffer frío en la
 // WebView de Capacitor puede perderse; pedirlo antes deja la caché lista.
-export function precargar(evento: EventoSonido): void {
+export function precargar(objetivo: EventoSonido | GolpeMuestra): void {
 	const ctx = contextoDeAudio();
 	if (ctx === null) return;
-	if (esVoz(evento)) {
-		for (const ruta of rutasDe(evento)) void obtenerBuffer(ctx, ruta);
+	if (objetivo === 'caja' || objetivo === 'bombo') {
+		void obtenerBuffer(ctx, `golpes/${objetivo}.ogg`);
 		return;
 	}
-	void obtenerBuffer(ctx, rutaDe(evento, temaSonidos()));
+	if (esVoz(objetivo)) {
+		for (const ruta of rutasDe(objetivo)) void obtenerBuffer(ctx, ruta);
+		return;
+	}
+	void obtenerBuffer(ctx, rutaDe(objetivo, temaSonidos()));
 }

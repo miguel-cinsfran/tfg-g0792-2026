@@ -6,6 +6,7 @@
 	import { sonidosActivados, volumenEfectos } from '$lib/sonido/reproducir';
 	import { vozKinActivada, volumenVozKin } from '$lib/sonido/ajustes-kin';
 	import { vozActivada, volumenVoz } from '$lib/voz/ajustes-voz';
+	import { kinSeMuestra } from '$lib/kin/presencia';
 	import { M } from '$lib/mensajes/ui';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
@@ -31,7 +32,7 @@
 		| '/config/audio/kin'
 		| '/config/audio/voz';
 
-	const filas: { titulo: string; detalle: string; ruta: RutaAudio }[] = [
+	const todas: { titulo: string; detalle: string; ruta: RutaAudio }[] = [
 		{
 			titulo: M.configuracion.audio.musica,
 			detalle: detalle(
@@ -73,6 +74,7 @@
 			ruta: '/config/audio/voz'
 		}
 	];
+	const filas = todas.filter((fila) => kinSeMuestra() || fila.ruta !== '/config/audio/kin');
 
 </script>
 

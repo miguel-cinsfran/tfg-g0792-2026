@@ -3,8 +3,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
 	CLAVE_ANUNCIAR_GESTOS, ESPERA_ENTRE_ANUNCIOS_MS, anunciosDeGestosActivados,
-	establecerAnunciosDeGestos, puedeAnunciarGesto, siguienteGesto,
+	anunciosDeGestosHabilitados, establecerAnunciosDeGestos, puedeAnunciarGesto, siguienteGesto,
 } from './gestos';
+import { establecerKinSeMuestra } from './presencia';
 import {
 	GESTOS_PIE, GESTOS_SENTADO, gestoDeId, idDeGesto,
 } from '$lib/figuras/gestos-kin';
@@ -26,6 +27,18 @@ describe('la preferencia de anunciar los gestos de Kin', () => {
 		establecerAnunciosDeGestos(true);
 		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBe('1');
 		expect(anunciosDeGestosActivados()).toBe(true);
+	});
+
+	it('los anuncios de gestos exigen también que Kin se muestre, sin tocar la preferencia', () => {
+		expect(anunciosDeGestosHabilitados()).toBe(true);
+		establecerKinSeMuestra(false);
+		expect(anunciosDeGestosActivados()).toBe(true);
+		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBeNull();
+		expect(anunciosDeGestosHabilitados()).toBe(false);
+
+		establecerAnunciosDeGestos(false);
+		establecerKinSeMuestra(true);
+		expect(anunciosDeGestosHabilitados()).toBe(false);
 	});
 });
 

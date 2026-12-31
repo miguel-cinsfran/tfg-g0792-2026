@@ -1,6 +1,7 @@
 // Cuándo deben callar los anuncios de los gestos de Kin y cómo elegirlos.
 
 import { AJUSTES } from '$lib/preferencias/ajustes';
+import { kinSeMuestra } from './presencia';
 
 export const CLAVE_ANUNCIAR_GESTOS = AJUSTES.vozKin.anunciarGestos.clave;
 export const ESPERA_ENTRE_ANUNCIOS_MS = 30_000;
@@ -24,6 +25,10 @@ export function siguienteGesto(
 
 export function anunciosDeGestosActivados(): boolean {
 	return AJUSTES.vozKin.anunciarGestos.leer();
+}
+
+export function anunciosDeGestosHabilitados(): boolean {
+	return anunciosDeGestosActivados() && kinSeMuestra();
 }
 
 export function establecerAnunciosDeGestos(activado: boolean): void {

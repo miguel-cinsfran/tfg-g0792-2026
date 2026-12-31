@@ -262,4 +262,25 @@ describe('la celebración al cerrar la sesión', () => {
 		expect(figura?.getAttribute('aria-label')).toBe('Kin, con los brazos en alto');
 	});
 
+	it('sin Kin no hay festejo ni anuncio y el sonido de cierre sale al instante', async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(0);
+		localStorage.setItem('mostrar-kin', '0');
+		instancia = montar([['hecha', 'hecha']]);
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+
+		expect(document.querySelector('[data-kin-cierre="festejo"]')).toBeNull();
+		expect(document.querySelector('[data-celebracion="kin"]')).toBeNull();
+		expect(document.querySelector('.tarima')).not.toBeNull();
+		expect(document.querySelectorAll('[data-baldosa="hecha"]').length).toBeGreaterThan(0);
+		expect(document.querySelector('h1')?.textContent?.trim()).toBe(M.sesion.anuncioSesionCompletada);
+		expect(document.activeElement?.tagName).toBe('H1');
+		expect(señales.avisar).not.toHaveBeenCalled();
+		expect(señales.llamadasSonido.map((c) => [c.evento, c.ms])).toEqual([
+			['sesion-completada', 0],
+		]);
+	});
+
 });

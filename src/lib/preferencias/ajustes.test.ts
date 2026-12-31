@@ -8,6 +8,7 @@ import { leerAspecto } from '$lib/aspecto/aspecto';
 import { leerAnimaciones } from '$lib/aspecto/movimiento';
 import { activados, tocaMostrar } from '$lib/consejos-primera-vez/consejos';
 import { anunciosDeGestosActivados } from '$lib/kin/gestos';
+import { kinSeMuestra } from '$lib/kin/presencia';
 import { pantallaEncendidaActivada } from '$lib/pantalla/despierta';
 import { leerModoSesion, leerSegundosDePreparacion, leerVelocidad } from '$lib/sesion/ajustes-sesion';
 import { vozKinActivada, volumenVozKin } from '$lib/sonido/ajustes-kin';
@@ -36,6 +37,7 @@ const CLAVES = [
 	'voz-volumen',
 	'aspecto',
 	'animaciones',
+	'mostrar-kin',
 	'consejos-de-kin',
 	'consejos-vistos',
 ] as const;
@@ -60,6 +62,7 @@ const DE_FABRICA: Record<string, unknown> = {
 	'voz-volumen': 1,
 	'aspecto': 'sistema',
 	'animaciones': 'activadas',
+	'mostrar-kin': true,
 	'consejos-de-kin': true,
 	'consejos-vistos': true,
 };
@@ -84,6 +87,7 @@ const VALIDO: Record<string, string> = {
 	'voz-volumen': '0.5',
 	'aspecto': 'contraste',
 	'animaciones': 'desactivadas',
+	'mostrar-kin': '0',
 	'consejos-de-kin': '0',
 	'consejos-vistos': '["inicio"]',
 };
@@ -108,6 +112,7 @@ const LEIDO: Record<string, unknown> = {
 	'voz-volumen': 0.5,
 	'aspecto': 'contraste',
 	'animaciones': 'desactivadas',
+	'mostrar-kin': false,
 	'consejos-de-kin': false,
 	'consejos-vistos': false,
 };
@@ -132,6 +137,7 @@ const LECTOR: Record<string, () => unknown> = {
 	'voz-volumen': volumenVoz,
 	'aspecto': leerAspecto,
 	'animaciones': leerAnimaciones,
+	'mostrar-kin': kinSeMuestra,
 	'consejos-de-kin': () => activados(),
 	'consejos-vistos': () => tocaMostrar('inicio'),
 };
@@ -167,7 +173,7 @@ describe('declaración única de preferencias', () => {
 		const claves = Object.values(AJUSTES).flatMap((grupo) =>
 			Object.values(grupo).map((entrada) => entrada.clave)
 		);
-		expect(CLAVES).toHaveLength(21);
+		expect(CLAVES).toHaveLength(22);
 		expect(new Set(claves).size).toBe(claves.length);
 		expect(claves).toEqual([...CLAVES]);
 	});
