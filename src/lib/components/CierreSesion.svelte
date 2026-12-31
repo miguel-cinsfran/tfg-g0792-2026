@@ -203,6 +203,37 @@
 			{M.sesion.anuncioSesionTerminada}
 		{/if}
 	</h1>
+	{#if sugerencias && sugerencias.length > indiceSugerencia}
+		<!-- Una sugerencia a la vez, arriba de todo: la barra fija trae sus
+		     botones, y la pregunta tiene que verse con ellos. Al agotarse la
+		     lista queda el «Continuar» del cierre normal. -->
+		{@const sug = sugerencias[indiceSugerencia]}
+		<div class="mb-4">
+		<Card>
+			<h2 tabindex="-1" bind:this={refTituloSugerencia} class="m-0">
+				{esReps(sug)
+					? sug.sentido === 'bajar'
+						? M.sesion.sugerenciaRepsBajarTitulo
+						: M.sesion.sugerenciaRepsSubirTitulo
+					: sug.sentido === 'bajar'
+						? M.sesion.sugerenciaRegresionTitulo
+						: M.sesion.sugerenciaProgresionTitulo}
+			</h2>
+			<p class="text-text-primary mt-2">
+				{esReps(sug)
+					? sug.sentido === 'bajar'
+						? M.sesion.sugerenciaRepsBajarPregunta(sug.ejercicio.nombre, sug.valor_actual, sug.nuevo_valor, sug.unidad)
+						: M.sesion.sugerenciaRepsSubirPregunta(sug.ejercicio.nombre, sug.valor_actual, sug.nuevo_valor, sug.unidad)
+					: sug.sentido === 'bajar'
+						? M.sesion.sugerenciaRegresionPregunta(sug.ejercicio.nombre, nombreDestino(sug))
+						: M.sesion.sugerenciaProgresionPregunta(sug.ejercicio.nombre, nombreDestino(sug))}
+			</p>
+			{#if errorSugerencia !== null}
+				<p class="text-error mt-2">{errorSugerencia}</p>
+			{/if}
+		</Card>
+		</div>
+	{/if}
 	{#if completadaLograda && recorrido !== null}
 		<Tarima piso={false}>
 			{#if completo && conKin}
@@ -261,32 +292,7 @@
 	</Card>
 
 	{#if sugerencias && sugerencias.length > indiceSugerencia}
-		<!-- Una sugerencia a la vez. Al agotarse la lista, este bloque
-		     desaparece y queda el "Continuar" del cierre normal. -->
 		{@const sug = sugerencias[indiceSugerencia]}
-		<Card>
-			<h2 tabindex="-1" bind:this={refTituloSugerencia} class="m-0">
-				{esReps(sug)
-					? sug.sentido === 'bajar'
-						? M.sesion.sugerenciaRepsBajarTitulo
-						: M.sesion.sugerenciaRepsSubirTitulo
-					: sug.sentido === 'bajar'
-						? M.sesion.sugerenciaRegresionTitulo
-						: M.sesion.sugerenciaProgresionTitulo}
-			</h2>
-			<p class="text-text-primary mt-2">
-				{esReps(sug)
-					? sug.sentido === 'bajar'
-						? M.sesion.sugerenciaRepsBajarPregunta(sug.ejercicio.nombre, sug.valor_actual, sug.nuevo_valor, sug.unidad)
-						: M.sesion.sugerenciaRepsSubirPregunta(sug.ejercicio.nombre, sug.valor_actual, sug.nuevo_valor, sug.unidad)
-					: sug.sentido === 'bajar'
-						? M.sesion.sugerenciaRegresionPregunta(sug.ejercicio.nombre, nombreDestino(sug))
-						: M.sesion.sugerenciaProgresionPregunta(sug.ejercicio.nombre, nombreDestino(sug))}
-			</p>
-			{#if errorSugerencia !== null}
-				<p class="text-error mt-2">{errorSugerencia}</p>
-			{/if}
-		</Card>
 		<BarraAccion>
 			{#snippet primaria()}
 				<Boton variante="primario" tamano="grande" onclick={aceptarSugerencia} deshabilitado={aplicandoSugerencia} silencioso>

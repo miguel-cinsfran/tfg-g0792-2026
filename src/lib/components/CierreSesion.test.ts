@@ -225,6 +225,23 @@ describe('la celebración al cerrar la sesión', () => {
 		expect(señales.avisar).not.toHaveBeenCalled();
 	});
 
+	it('la sugerencia va antes del resumen, junto a la vista de sus botones', () => {
+		instancia = montar([['hecha', 'hecha']], completada(), [{
+			ejercicio: ejercicioBase({ id: 'ej-uno', nombre: 'Flexiones' }),
+			sentido: 'bajar',
+			valor_actual: 10,
+			nuevo_valor: 8,
+			unidad: 'repeticiones',
+		}]);
+		flushSync();
+		const titulos = [...document.body.querySelectorAll('h1, h2')].map((t) => t.textContent?.trim());
+		expect(titulos.slice(0, 3)).toEqual([
+			M.sesion.anuncioSesionCompletada,
+			M.sesion.sugerenciaRepsBajarTitulo,
+			M.sesion.ejerciciosHechosTitulo,
+		]);
+	});
+
 	it('el cuadro del cierre contiene la cabeza entera, las manos y las zapatillas', () => {
 		const figura = POSICIONES_KIN[KIN_FESTEJO_ID]!;
 		const z = esqueleto(figura, 1);
