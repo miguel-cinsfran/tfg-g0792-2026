@@ -276,7 +276,7 @@ describe('Temporizador - agregarSegundos', () => {
 
 		vi.advanceTimersByTime(10_000);
 		flushSync();
-		expect(document.body.textContent).toContain('0:50');
+		expect(document.body.textContent).toContain('50');
 
 		expect(instancia.agregarSegundos(30)).toBe(80);
 		expect(instancia.agregarSegundos(30)).toBe(110);
@@ -423,7 +423,7 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 
 	function segundosVisibles(): number {
 		const partes = relojVisible().split(':').map(Number);
-		return partes[0] * 60 + partes[1];
+		return partes.length === 1 ? partes[0]! : partes[0]! * 60 + partes[1]!;
 	}
 
 	function dichos(): string[] {
@@ -460,7 +460,7 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 		vi.advanceTimersByTime(1_000);
 		flushSync();
 
-		expect(relojVisible()).toBe('0:59');
+		expect(relojVisible()).toBe('59');
 		expect(dichos()).toEqual(['n60', 'n59']);
 		for (let n = 61; n <= 89; n++) expect(dichos()).not.toContain(`n${n}`);
 	});
@@ -471,13 +471,13 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 			props: { segundos: 30, reloj: false, anuncioDelSegundo: anuncioCadaNumero },
 		});
 		flushSync();
-		expect(relojVisible()).toBe('0:30');
+		expect(relojVisible()).toBe('30');
 
 		vi.setSystemTime(Date.now() + 5_000);
 		vi.advanceTimersByTime(1_000);
 		flushSync();
 
-		expect(relojVisible()).toBe('0:24');
+		expect(relojVisible()).toBe('24');
 		expect(dichos()).toEqual(['n25', 'n24']);
 		for (let n = 26; n <= 30; n++) expect(dichos()).not.toContain(`n${n}`);
 	});
@@ -500,7 +500,7 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 		flushSync();
 		vi.advanceTimersByTime(2_000);
 		flushSync();
-		expect(relojVisible()).toBe('0:58');
+		expect(relojVisible()).toBe('58');
 	});
 
 	it('dos pausas seguidas no pierden un segundo por pausa', () => {
@@ -514,31 +514,31 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 
 		vi.advanceTimersByTime(10_000);
 		flushSync();
-		expect(relojVisible()).toBe('0:50');
+		expect(relojVisible()).toBe('50');
 
 		pausas.add(true);
 		flushSync();
 		vi.advanceTimersByTime(10_000);
 		flushSync();
-		expect(relojVisible()).toBe('0:50');
+		expect(relojVisible()).toBe('50');
 		pausas.delete(true);
 		flushSync();
 
 		vi.advanceTimersByTime(5_000);
 		flushSync();
-		expect(relojVisible()).toBe('0:45');
+		expect(relojVisible()).toBe('45');
 
 		pausas.add(true);
 		flushSync();
 		vi.advanceTimersByTime(10_000);
 		flushSync();
-		expect(relojVisible()).toBe('0:45');
+		expect(relojVisible()).toBe('45');
 		pausas.delete(true);
 		flushSync();
 
 		vi.advanceTimersByTime(5_000);
 		flushSync();
-		expect(relojVisible()).toBe('0:40');
+		expect(relojVisible()).toBe('40');
 	});
 
 	it('agregarSegundos después de un salto suma sobre el número real', () => {
@@ -552,7 +552,7 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 		vi.setSystemTime(Date.now() + 5_000);
 		vi.advanceTimersByTime(1_000);
 		flushSync();
-		expect(relojVisible()).toBe('0:54');
+		expect(relojVisible()).toBe('54');
 
 		const agregar = (montado as unknown as { agregarSegundos: (n: number) => number }).agregarSegundos;
 		expect(agregar(30)).toBe(84);
@@ -587,7 +587,7 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 		vi.advanceTimersByTime(1_000);
 		flushSync();
 		expect(tarde).toHaveBeenCalledWith(-10);
-		expect(relojVisible()).toBe('0:00');
+		expect(relojVisible()).toBe('0');
 	});
 
 	it('un salto que pasa el final muestra cero y solo alTerminar recibe el negativo', () => {
@@ -607,7 +607,7 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 		vi.advanceTimersByTime(1_000);
 		flushSync();
 
-		expect(relojVisible()).toBe('0:00');
+		expect(relojVisible()).toBe('0');
 		expect(alEstado).toHaveBeenCalledWith(0, expect.any(Number));
 		expect(alTerminar).toHaveBeenCalledWith(-30);
 
@@ -629,7 +629,7 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 		flushSync();
 		vi.advanceTimersByTime(10_000);
 		flushSync();
-		expect(relojVisible()).toBe('0:10');
+		expect(relojVisible()).toBe('10');
 
 		pausas.delete(true);
 		flushSync();
@@ -640,7 +640,7 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 			const actual = relojVisible();
 			if (vistos[vistos.length - 1] !== actual) vistos.push(actual);
 		}
-		expect(vistos).toEqual(['0:09', '0:08', '0:07', '0:06', '0:05']);
+		expect(vistos).toEqual(['9', '8', '7', '6', '5']);
 		expect(sonarMock).toHaveBeenCalledTimes(5);
 	});
 
@@ -733,7 +733,7 @@ describe('Temporizador - la cuenta sale de la hora real', () => {
 describe('AnilloTiempo - ancho del anillo y tamaño de los números', () => {
 	it('el anillo limita su ancho y los números escalan con cqi', () => {
 		const contenedor = codigoAnillo.match(/<span[^>]*class="([^"]*anillo-tiempo[^"]*)"/)?.[1] ?? '';
-		expect(contenedor).toMatch(/w-48/);
+		expect(contenedor).toMatch(/w-\[min\(13\.5rem,75vw\)\]/);
 		expect(contenedor).not.toMatch(/h-48/);
 
 		const estilo = codigoAnillo.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
@@ -743,8 +743,8 @@ describe('AnilloTiempo - ancho del anillo y tamaño de los números', () => {
 		expect(anillo).toMatch(/container-type:\s*inline-size/);
 
 		const numeros = estilo.match(/\.numeros\s*\{([\s\S]*?)\}/)?.[1] ?? '';
-		expect(numeros).toMatch(/font-size:\s*3\.75rem/);
-		expect(numeros).toMatch(/font-size:\s*min\(3\.75rem,\s*32cqi\)/);
+		expect(numeros).toMatch(/font-size:\s*5rem/);
+		expect(numeros).toMatch(/font-size:\s*min\(5rem,\s*37cqi\)/);
 		expect(numeros).toMatch(/line-height:\s*1/);
 
 		const claseNumeros = codigoAnillo.match(/<span class="([^"]*\bnumeros\b[^"]*)"[^>]*>{formatearReloj/)?.[1] ?? '';

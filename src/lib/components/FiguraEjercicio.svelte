@@ -163,6 +163,7 @@
 		animada = false,
 		ritmo = null,
 		segPorRep = 3,
+		justa = false,
 		encuadrar = false,
 		cuadroFijo,
 		segundoLado = false,
@@ -179,6 +180,7 @@
 		segPorRep?: number;
 		encuadrar?: boolean;
 		cuadroFijo?: string;
+		justa?: boolean;
 		segundoLado?: boolean;
 		pila?: number;
 		bastonEnPiso?: 'detras' | 'delante';
@@ -310,9 +312,9 @@
 		: figura.entorno}
 	<svg
 		bind:this={svgElement} xmlns="http://www.w3.org/2000/svg"
-		width={panel ? '100%' : tamano} height={tamano} viewBox={cuadroVisto}
+		width={panel ? '100%' : tamano} height={justa ? undefined : tamano} style:max-height={justa ? tamano : undefined} viewBox={cuadroVisto}
 		preserveAspectRatio={panel ? (sobreTarima ? 'xMidYMax meet' : 'xMidYMid meet') : undefined}
-		aria-hidden="true" class={clase} style:overflow={encuadrar ? 'hidden' : 'visible'}
+		aria-hidden="true" class={clase} style:overflow={encuadrar && !justa ? 'hidden' : 'visible'}
 		style:--personaje-grosor-cinta={ESTILO_PERSONAJE.cintas.grosor}
 		style:--personaje-color-fondo={ESTILO_PERSONAJE.colores.fondo}
 	>

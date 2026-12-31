@@ -324,7 +324,7 @@ describe('El descanso vuelve a empezar entero', () => {
 		await llegarADescanso(90);
 		await vi.advanceTimersByTimeAsync(40_000);
 		flushSync();
-		expect(cuenta()).toBe('0:50');
+		expect(cuenta()).toBe('50');
 
 		buscarBoton(M.sesion.botonAjustarReps)?.click();
 		flushSync();
@@ -335,17 +335,17 @@ describe('El descanso vuelve a empezar entero', () => {
 		buscarBoton(M.sesion.botonVolverDescanso)?.click();
 		flushSync();
 
-		expect(cuenta()).toBe('0:50');
+		expect(cuenta()).toBe('50');
 		await vi.advanceTimersByTimeAsync(1_000);
 		flushSync();
-		expect(cuenta()).toBe('0:49');
+		expect(cuenta()).toBe('49');
 	});
 
 	it('cancelar un reporte de dolor conserva lo que faltaba del descanso', async () => {
 		await llegarADescanso(90);
 		await vi.advanceTimersByTimeAsync(40_000);
 		flushSync();
-		expect(cuenta()).toBe('0:50');
+		expect(cuenta()).toBe('50');
 
 		buscarBoton(M.sesion.botonReportarDolor)?.click();
 		flushSync();
@@ -360,20 +360,20 @@ describe('El descanso vuelve a empezar entero', () => {
 		await vi.waitFor(() => {
 			expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
 		});
-		expect(cuenta()).toBe('0:50');
+		expect(cuenta()).toBe('50');
 	});
 
 	it('+30 segundos con cuatro por delante vuelve a decir 5, 4, 3, 2 y 1 y avisa a los 3', async () => {
 		await llegarADescanso(10);
 		await vi.advanceTimersByTimeAsync(6_000);
 		flushSync();
-		expect(cuenta()).toBe('0:04');
+		expect(cuenta()).toBe('4');
 
 		estadoMock.anunciarPoliteMock.mockClear();
 		estadoMock.vibrarMock.mockClear();
 		buscarBoton(M.sesion.botonSumarDescanso)?.click();
 		flushSync();
-		expect(cuenta()).toBe('0:34');
+		expect(cuenta()).toBe('34');
 		await vi.advanceTimersByTimeAsync(34_000);
 		flushSync();
 
@@ -434,7 +434,7 @@ describe('El descanso vuelve a empezar entero', () => {
 		await llegarADescanso(90);
 		await vi.advanceTimersByTimeAsync(40_000);
 		flushSync();
-		expect(cuenta()).toBe('0:50');
+		expect(cuenta()).toBe('50');
 
 		buscarBoton(M.sesion.botonTerminarSesion)?.click();
 		flushSync();
@@ -445,11 +445,11 @@ describe('El descanso vuelve a empezar entero', () => {
 		buscarBoton(M.sesion.botonSeguirEntrenando)?.click();
 		flushSync();
 		expect(dialogo()).toBeNull();
-		expect(cuenta()).toBe('0:50');
+		expect(cuenta()).toBe('50');
 
 		await vi.advanceTimersByTimeAsync(5_000);
 		flushSync();
-		expect(cuenta()).toBe('0:45');
+		expect(cuenta()).toBe('45');
 	});
 
 	it('el lector no oye un número nuevo cada segundo en la cuenta del descanso', async () => {

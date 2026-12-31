@@ -73,7 +73,7 @@
 		{/if}
 	</div>
 	{#if tipo === 'checkbox'}
-		<Casilla marcada={elegida} tamano="1.25em" clase="shrink-0" />
+		<Casilla marcada={elegida} tamano="1.65em" clase="shrink-0" />
 	{:else if elegida}
 		<CirculoCheque tamano="1.25em" clase="shrink-0 text-acento" />
 	{/if}

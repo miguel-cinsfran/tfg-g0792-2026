@@ -222,3 +222,12 @@ describe('ayuda de la vuelta y del calentamiento', () => {
 		]);
 	});
 });
+
+describe('ayuda de la música', () => {
+	it('explica que en la sesión se atenúa y que se desactiva en Configuración', () => {
+		const parte = TEMAS_AYUDA.avisos.partes.find((p) => p.subtitulo === 'Música');
+		expect(parte?.parrafos).toEqual([
+			'Está activada de forma predeterminada. Durante la sesión se puede atenuar. Se desactiva, y se cambia su volumen, en Configuración, Sonido y música, Música.',
+		]);
+	});
+});

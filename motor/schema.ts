@@ -46,7 +46,7 @@ export interface UltimaSerie {
   indice_serie: number;
 }
 
-export const ZONAS = ["hombros", "codos", "muñecas", "lumbar", "rodillas", "tobillos", "cuello", "cadera"] as const;
+export const ZONAS = ["cuello", "hombros", "codos", "muñecas", "lumbar", "cadera", "rodillas", "tobillos"] as const;
 export type Zona = (typeof ZONAS)[number];
 
 // Identificadores del catálogo de reglas (static/data/reglas.json). Una

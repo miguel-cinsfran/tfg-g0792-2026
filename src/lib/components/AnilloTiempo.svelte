@@ -18,7 +18,7 @@
 
 <span
 	aria-hidden="true"
-	class="anillo-tiempo relative inline-flex w-48 flex-col items-center justify-center gap-1"
+	class="anillo-tiempo relative inline-flex w-[min(13.5rem,75vw)] flex-col items-center justify-center gap-1"
 >
 	<svg class="absolute inset-0 h-full w-full" viewBox="0 0 200 200">
 		<circle cx="100" cy="100" r="90" fill="none" stroke="var(--pista-anillo, var(--color-border))" stroke-width="10" />
@@ -41,7 +41,7 @@
 			{etiqueta}
 		</span>
 	{/if}
-	<span class="numeros z-10 font-bold tabular-nums text-text-primary">{formatearReloj(restantes)}</span>
+	<span class:corto={restantes < 60} class="numeros z-10 font-bold tabular-nums text-text-primary">{restantes < 60 ? restantes : formatearReloj(restantes)}</span>
 </span>
 
 <style>
@@ -53,9 +53,15 @@
 
 	/* La primera declaración atiende a los navegadores sin cqi. */
 	.numeros {
-		font-size: 3.75rem;
-		font-size: min(3.75rem, 32cqi);
+		font-size: 5rem;
+		font-size: min(5rem, 37cqi);
 		line-height: 1;
+	}
+
+	.numeros.corto {
+		font-size: 7.5rem;
+		font-size: min(7.5rem, 56cqi);
+		line-height: 0.85;
 	}
 
 	.progreso {

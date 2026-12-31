@@ -28,7 +28,7 @@
 	import Cronometro from '$lib/components/iconos/Cronometro.svelte';
 	import Informacion from '$lib/components/iconos/Informacion.svelte';
 	import Lapiz from '$lib/components/iconos/Lapiz.svelte';
-	import Guia from '$lib/components/Guia.svelte';
+	import AvanceSesion from '$lib/components/AvanceSesion.svelte';
 	import KinDescanso from '$lib/components/KinDescanso.svelte';
 	import EstallidoSerie from '$lib/components/EstallidoSerie.svelte';
 
@@ -246,7 +246,7 @@
 				{M.sesion.botonAjustarReps}
 			</span>
 		</Boton>
-		<Boton variante="secundario" onclick={onAbrirReporteDolor}>
+		<Boton variante="secundario" peligro onclick={onAbrirReporteDolor}>
 			<span class="inline-flex items-center gap-2">
 				<Alerta tamano="1.25em" />
 				{M.sesion.botonReportarDolor}
@@ -285,7 +285,7 @@
 
 {#snippet pie()}
 	<p class="m-0 mt-2 text-center text-text-secondary text-balance">{lineaDespuesTexto}</p>
-	<Guia grupos={guia} clase="mt-4 justify-center" />
+	<AvanceSesion grupos={guia} clase="mt-4" />
 {/snippet}
 
 <style>

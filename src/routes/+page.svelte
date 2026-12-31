@@ -321,7 +321,7 @@
 					<p class="sr-only">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}</p>
 					<div aria-hidden="true" class="mb-4">
 						<p class="m-0 text-lg font-semibold">{etiquetaTipoSesion(vistaPrevia.tipo)}</p>
-						<div class="mt-2 flex gap-8">
+						<div class="mt-2 flex flex-wrap gap-x-8 gap-y-3">
 							<p class="m-0 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums leading-none">{minutos}</span>{M.inicio.minutos(minutos)}</p>
 							<p class="m-0 flex items-baseline gap-2"><span class="text-6xl font-extrabold tabular-nums leading-none">{vistaPrevia.plan.length}</span>{M.inicio.ejercicios(vistaPrevia.plan.length)}</p>
 						</div>

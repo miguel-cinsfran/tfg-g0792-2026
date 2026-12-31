@@ -314,7 +314,7 @@ describe('TarjetaOpcion', () => {
 		const svg = document.body.querySelector('label > svg');
 		expect(svg).not.toBeNull();
 		expect(svg?.getAttribute('aria-hidden')).toBe('true');
-		expect(svg?.getAttribute('width')).toBe('1.25em');
+		expect(svg?.getAttribute('width')).toBe('1.65em');
 		const rect = svg?.querySelector('rect');
 		expect(rect?.getAttribute('fill')).toBe(elegida ? 'var(--color-acento)' : 'none');
 		expect(rect?.getAttribute('stroke')).toBe(

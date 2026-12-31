@@ -612,7 +612,7 @@ describe('Descanso entre ejercicios del mismo grupo', () => {
 		pulsar(M.sesion.botonSerieTerminada);
 		await vi.waitFor(() => expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined());
 		expect(estadoMock.sesionActual?.indice_ejercicio).toBe(1);
-		expect(document.body.textContent).toContain('0:30');
+		expect(document.body.textContent).toContain('30');
 		expect(document.body.textContent).toContain('Después: Remo, serie 1 de 2');
 		await new Promise((r) => setTimeout(r, 1600));
 		flushSync();

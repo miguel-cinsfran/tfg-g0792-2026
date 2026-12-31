@@ -50,17 +50,15 @@
 </script>
 
 {#if subvista === 'DOLOR_ZONAS'}
-	<Card>
-		<!-- El título es el h1 de la pantalla ("Reportar dolor"). -->
-		<GrupoSeleccionMultiple
-			id="grupo-zonas-dolor"
-			leyenda={M.sesion.dolorZonasLeyenda}
-			nombre="zonas-dolor"
-			opciones={ZONAS.map((zona) => ({ valor: zona, etiqueta: etiquetaZona(zona) }))}
-			bind:valores={zonasDolor}
-			error={errorDolor}
-		/>
-	</Card>
+	<!-- El título es el h1 de la pantalla ("Reportar dolor"). -->
+	<GrupoSeleccionMultiple
+		id="grupo-zonas-dolor"
+		leyenda={M.sesion.dolorZonasLeyenda}
+		nombre="zonas-dolor"
+		opciones={ZONAS.map((zona) => ({ valor: zona, etiqueta: etiquetaZona(zona) }))}
+		bind:valores={zonasDolor}
+		error={errorDolor}
+	/>
 	<BarraAccion>
 		{#snippet primaria()}
 			<Boton variante="primario" tamano="grande" onclick={onConfirmarZonas} deshabilitado={reportandoDolor} silencioso>{M.sesion.botonConfirmar}</Boton>

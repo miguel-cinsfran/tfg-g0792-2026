@@ -214,7 +214,7 @@ describe('el dibujo del segundo lado en la sesión', () => {
 			},
 		});
 		flushSync();
-		const svg = document.querySelector('svg') as SVGElement;
+		const svg = document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement;
 		expect(svg.getAttribute('aria-hidden')).toBe('true');
 		return dibujoDe(svg);
 	}
@@ -243,7 +243,7 @@ describe('el dibujo del segundo lado en la sesión', () => {
 	it('en una estocada intercambia la pierna cercana con la lejana', () => {
 		const id = 'ej-060-uni-zancada-estatica';
 		dibujarEnSesion(id, PRIMERO);
-		const svgPrimero = document.querySelector('svg') as SVGElement;
+		const svgPrimero = document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement;
 		const piernaCercana = [...svgPrimero.querySelectorAll('path.piel')]
 			.map((p) => p.getAttribute('d'));
 		const segundo = dibujarEnSesion(id, SEGUNDO);
@@ -324,7 +324,7 @@ describe('la prop segundoLado de FiguraEjercicio', () => {
 			props: segundoLado === undefined ? { id, panel: true } : { id, panel: true, segundoLado },
 		});
 		flushSync();
-		const svg = document.querySelector('svg') as SVGElement;
+		const svg = document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement;
 		return { svg, dibujo: dibujoDe(svg) };
 	}
 
@@ -407,7 +407,7 @@ describe('el segundo lado con las animaciones encendidas', () => {
 		compas.visible = null;
 		await vi.advanceTimersByTimeAsync(32);
 		flushSync();
-		return dibujoDe(document.querySelector('svg') as SVGElement);
+		return dibujoDe(document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement);
 	}
 
 	it('en una estocada intercambia miembros con ritmo en marcha, en el cambio, en el segundo lado y en pausa', async () => {
@@ -421,19 +421,19 @@ describe('el segundo lado con las animaciones encendidas', () => {
 
 		estadoPiloto.escribir(CAMBIO);
 		flushSync();
-		const cambio = dibujoDe(document.querySelector('svg') as SVGElement);
+		const cambio = dibujoDe(document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement);
 
 		estadoPiloto.escribir(ritmoSegundo);
 		flushSync();
-		const segundo = dibujoDe(document.querySelector('svg') as SVGElement);
+		const segundo = dibujoDe(document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement);
 
 		estadoPiloto.escribir(pausaSegundo);
 		flushSync();
-		const pausa = dibujoDe(document.querySelector('svg') as SVGElement);
+		const pausa = dibujoDe(document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement);
 
 		estadoPiloto.escribir(null);
 		flushSync();
-		const siguiente = dibujoDe(document.querySelector('svg') as SVGElement);
+		const siguiente = dibujoDe(document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement);
 
 		expect(siguiente.cuerpo).toBe(primero.cuerpo);
 		for (const [nombre, otro] of [
@@ -449,7 +449,7 @@ describe('el segundo lado con las animaciones encendidas', () => {
 		const primero = await montarSesion('ej-075-core-plancha-lateral', PRIMERO);
 		estadoPiloto.escribir(SEGUNDO);
 		flushSync();
-		const segundo = dibujoDe(document.querySelector('svg') as SVGElement);
+		const segundo = dibujoDe(document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement);
 		const centro = primero.vx + primero.ancho / 2;
 		expect(segundo.transform).toBe(`translate(${2 * centro} 0) scale(-1 1)`);
 		expect(segundo.cuerpo).toBe(primero.cuerpo);
@@ -471,7 +471,7 @@ describe('el segundo lado con las animaciones encendidas', () => {
 		flushSync();
 		await vi.advanceTimersByTimeAsync(2000);
 		flushSync();
-		const svg = document.querySelector('svg') as SVGElement;
+		const svg = document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement;
 		expect(svg.querySelector('.ritmo-onda')).not.toBeNull();
 		const [vx, , ancho] = (svg.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
 		const espejo = `translate(${2 * vx! + ancho!} 0) scale(-1 1)`;

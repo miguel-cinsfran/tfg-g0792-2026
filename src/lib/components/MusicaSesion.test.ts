@@ -42,10 +42,6 @@ vi.mock('$lib/a11y/avisar.svelte', () => ({
 describe('MusicaSesion', () => {
 	let instancia: ReturnType<typeof mount> | null = null;
 
-	function filaMusica(): HTMLButtonElement {
-		return document.body.querySelector('button') as HTMLButtonElement;
-	}
-
 	function filaAtenuar(): HTMLButtonElement | undefined {
 		return Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="switch"]')).find(
 			(el) => el.textContent?.includes(M.sesion.atenuarMusica)
@@ -74,13 +70,39 @@ describe('MusicaSesion', () => {
 		instancia = null;
 	});
 
-	it('la fila de musica se separa del contenido anterior con mt-6', () => {
+	it('con la musica activada solo queda Atenuar musica, dentro del contenedor con mt-6', () => {
 		instancia = mount(MusicaSesion, { target: document.body });
 		flushSync();
 
-		const fila = filaMusica();
-		expect(fila).not.toBeNull();
-		expect(fila.parentElement?.className).toContain('mt-6');
+		const atenuar = filaAtenuar();
+		expect(atenuar).toBeDefined();
+		expect(atenuar?.parentElement?.className).toContain('mt-6');
+		expect(document.body.querySelectorAll('button')).toHaveLength(1);
+		expect(document.body.textContent).not.toContain(M.configuracion.audio.musica);
+		expect(atenuar?.textContent).toContain(M.sesion.atenuarMusica);
+		expect(atenuar?.getAttribute('aria-checked')).toBe('false');
+		expect(atenuar?.querySelector('[aria-hidden="true"]')).not.toBeNull();
+	});
+
+	it('con la musica desactivada no queda ningun control ni contenedor', () => {
+		estadoMock.musicaActivada = false;
+		instancia = mount(MusicaSesion, { target: document.body });
+		flushSync();
+
+		expect(filaAtenuar()).toBeUndefined();
+		expect(document.body.querySelectorAll('button')).toHaveLength(0);
+		expect(document.body.querySelector('.mt-6')).toBeNull();
+	});
+
+	it('sin control en la pantalla de dolor no queda ningun control ni contenedor', () => {
+		instancia = mount(MusicaSesion, { target: document.body, props: { conControl: false } });
+		flushSync();
+
+		expect(filaAtenuar()).toBeUndefined();
+		expect(document.body.querySelectorAll('button')).toHaveLength(0);
+		expect(document.body.querySelector('.mt-6')).toBeNull();
+		expect(estadoMock.callarFondo).toHaveBeenCalledOnce();
+		expect(estadoMock.entrar).toHaveBeenCalledOnce();
 	});
 
 	it('al entrar calla el fondo y al salir lo devuelve', () => {
@@ -97,32 +119,6 @@ describe('MusicaSesion', () => {
 
 		expect(estadoMock.salir).toHaveBeenCalledOnce();
 		expect(estadoMock.reproducirFondo).toHaveBeenCalledOnce();
-	});
-
-	it('el interruptor apaga y enciende la cancion de la serie', () => {
-		instancia = mount(MusicaSesion, { target: document.body });
-		flushSync();
-		const fila = filaMusica();
-
-		fila.click();
-		flushSync();
-		expect(estadoMock.cambiarMusica).toHaveBeenLastCalledWith(false);
-
-		fila.click();
-		flushSync();
-		expect(estadoMock.cambiarMusica).toHaveBeenLastCalledWith(true);
-	});
-
-	it('con la musica activada la fila de atenuar esta justo despues y empieza desactivada', () => {
-		instancia = mount(MusicaSesion, { target: document.body });
-		flushSync();
-
-		const atenuar = filaAtenuar();
-		expect(atenuar).toBeDefined();
-		expect(atenuar?.previousElementSibling).toBe(filaMusica());
-		expect(atenuar?.textContent).toContain(M.sesion.atenuarMusica);
-		expect(atenuar?.getAttribute('aria-checked')).toBe('false');
-		expect(atenuar?.querySelector('[aria-hidden="true"]')).not.toBeNull();
 	});
 
 	it('al tocar atenuar avisa, cambia aria-checked y mantiene el foco', () => {
@@ -153,25 +149,6 @@ describe('MusicaSesion', () => {
 		expect(estadoMock.atenuar).toHaveBeenLastCalledWith(false);
 		expect(atenuar.getAttribute('aria-checked')).toBe('false');
 		expect(estadoMock.avisar).toHaveBeenLastCalledWith(M.sesion.avisoMusicaSinAtenuar, 'exito');
-	});
-
-	it('al apagar la musica la fila sale del DOM y al encenderla vuelve con su estado', () => {
-		instancia = mount(MusicaSesion, { target: document.body });
-		flushSync();
-		const fila = filaMusica();
-		(filaAtenuar() as HTMLButtonElement).click();
-		flushSync();
-
-		fila.focus();
-		fila.click();
-		flushSync();
-		expect(filaAtenuar()).toBeUndefined();
-		expect(document.activeElement).toBe(fila);
-
-		fila.click();
-		flushSync();
-		expect(filaAtenuar()?.getAttribute('aria-checked')).toBe('true');
-		expect(document.activeElement).toBe(fila);
 	});
 
 	it('al montar de nuevo la atenuacion empieza desactivada', () => {

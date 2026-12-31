@@ -282,10 +282,10 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 
 	it('el reloj visible del anillo baja un segundo en la preparación', async () => {
 		await montarReps('automatico', 2);
-		expect(anilloVisible()).toBe('Preparación 0:15');
+		expect(anilloVisible()).toBe('Preparación 15');
 
 		await avanzar(1_000);
-		expect(anilloVisible()).toBe('Preparación 0:14');
+		expect(anilloVisible()).toBe('Preparación 14');
 	});
 
 	it('automático: con el foco en Volver al inicio durante el ritmo, el paso al descanso no lo mueve', async () => {
@@ -336,7 +336,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 		tocar(finalizarSerie() ?? undefined);
 
 		await avanzar(2_000);
-		expect(cuenta()).toBe('0:58');
+		expect(cuenta()).toBe('58');
 
 		tocar(pausa() ?? undefined);
 		expect(buscarBoton(M.sesion.botonReanudarPiloto)).toBeDefined();
@@ -345,7 +345,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 		const anunciosAntes = estadoMock.anunciarPoliteMock.mock.calls.length;
 		const sonidosAntes = estadoMock.sonarMock.mock.calls.length;
 		await avanzar(5_000);
-		expect(cuenta()).toBe('0:58');
+		expect(cuenta()).toBe('58');
 		expect(estadoMock.anunciarPoliteMock.mock.calls.length).toBe(anunciosAntes);
 		expect(estadoMock.sonarMock.mock.calls.length).toBe(sonidosAntes);
 	});
@@ -377,7 +377,7 @@ describe('foco y Pausar en /sesion con reloj simulado', () => {
 		expect(pausa()?.textContent?.trim()).toBe(M.sesion.botonPausar);
 
 		await avanzar(2_000);
-		expect(cuenta()).toBe('0:56');
+		expect(cuenta()).toBe('56');
 	});
 
 	it('descanso en pausa: +30 segundos suma y no reanuda', async () => {

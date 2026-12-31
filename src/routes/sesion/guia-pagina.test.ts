@@ -200,3 +200,91 @@ describe('Guía en la página de sesión', () => {
 		expect(document.body.textContent).toContain(M.sesion.duracionCierre('1 minuto', 1, 2));
 	});
 });
+
+describe('P2: la tarima sigue la fase de la sesión', () => {
+	let instancia: ReturnType<typeof mount> | undefined;
+
+	function tarimaActiva(): boolean {
+		const tarima = document.querySelector('.tarima');
+		expect(tarima).not.toBeNull();
+		return tarima?.classList.contains('activa') ?? false;
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		localStorage.clear();
+		vi.useFakeTimers();
+		estadoMock.obtenerSesionEnCurso.mockReset();
+		estadoMock.obtenerSesionEnCurso.mockResolvedValue(null);
+		estadoMock.sesionActual = sesionInicial();
+		establecerCatalogo([ejercicioBase({ id: 'ej-a', nombre: 'Ejercicio A' })]);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		estadoMock.sesionActual = null;
+		establecerCatalogo([]);
+		localStorage.clear();
+		vi.useRealTimers();
+	});
+
+	async function montarCon(modo: string): Promise<void> {
+		localStorage.setItem('modo-sesion', modo);
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+	}
+
+	async function avanzar(ms: number): Promise<void> {
+		await vi.advanceTimersByTimeAsync(ms);
+		flushSync();
+	}
+
+	it('en manual la serie lleva la tarima activa y el descanso no', async () => {
+		await montarCon('manual');
+		expect(tarimaActiva()).toBe(true);
+
+		boton(M.sesion.botonSerieTerminada)?.click();
+		flushSync();
+		expect(boton(M.sesion.botonSaltarDescanso)).toBeDefined();
+		expect(tarimaActiva()).toBe(false);
+	});
+
+	it('en automático la preparación y el descanso van verdes, y la serie y su pausa celestes', async () => {
+		await montarCon('automatico');
+		expect(tarimaActiva()).toBe(false);
+
+		await avanzar(15_000);
+		expect(tarimaActiva()).toBe(true);
+
+		document.getElementById('piloto-pausa')?.click();
+		flushSync();
+		expect(tarimaActiva()).toBe(true);
+
+		document.getElementById('piloto-pausa')?.click();
+		flushSync();
+		await avanzar(35_000);
+		expect(boton(M.sesion.botonSaltarDescanso)).toBeDefined();
+		expect(tarimaActiva()).toBe(false);
+	});
+
+	it('el cambio de lado va verde y la serie del segundo lado vuelve a celeste', async () => {
+		establecerCatalogo([ejercicioBase({ id: 'ej-a', nombre: 'Estocada', lados: 'por-serie' })]);
+		estadoMock.sesionActual = {
+			...sesionInicial(),
+			plan: [{ ejercicio_id: 'ej-a', series: 2, reps_objetivo: 2, rir_objetivo: 2, descanso_segundos: 60 }],
+		};
+		await montarCon('automatico');
+		expect(tarimaActiva()).toBe(false);
+
+		await avanzar(15_000);
+		expect(tarimaActiva()).toBe(true);
+		await avanzar(6_000);
+		expect(document.body.textContent).toContain(M.sesion.cambioEtiqueta);
+		expect(tarimaActiva()).toBe(false);
+		await avanzar(5_000);
+		expect(tarimaActiva()).toBe(true);
+	});
+});

@@ -174,7 +174,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				'Indican cada paso de la sesión y las acciones en la app. En «Qué significa cada sonido», en esta Ayuda, puedes escucharlos uno por uno.',
 				'En Configuración, Sonido y música, Efectos de sonido, «Elegir sonidos» activa o desactiva cada uno.'
 			] },
-			{ subtitulo: 'Música', parrafos: ['Está activada de forma predeterminada. Se puede desactivar durante la sesión, y su volumen está en Configuración, Sonido y música, Música.'] },
+			{ subtitulo: 'Música', parrafos: ['Está activada de forma predeterminada. Durante la sesión se puede atenuar. Se desactiva, y se cambia su volumen, en Configuración, Sonido y música, Música.'] },
 			{ subtitulo: 'Voz', parrafos: ['Si no hay un lector de pantalla activado, una voz dice las repeticiones y los avisos de la sesión automática. Su velocidad y su volumen están en Configuración, Sonido y música, Voz de la sesión.'] },
 			{ subtitulo: 'Voz de Kin', parrafos: ['En Configuración, Sonido y música, Voz de Kin, puedes elegir cuándo se oye. Ahí también está «Anuncios de los gestos de Kin», para elegir si el lector de pantalla dice todos los movimientos de Kin, algunos o ninguno.'] },
 			{ subtitulo: 'Vibraciones', parrafos: ['Una vibración larga indica un cambio. Tres vibraciones cortas indican que faltan 3 segundos de descanso. También están en «Qué significa cada sonido».'] },

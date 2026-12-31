@@ -140,7 +140,7 @@
 
 <svelte:head><title>{M.perfil.titulo}</title></svelte:head>
 
-<header class="flex items-center justify-between gap-3 mb-4">
+<header class="flex flex-wrap items-center justify-between gap-3 mb-4">
 	<h1 class="m-0" tabindex="-1" bind:this={heading}>{M.perfil.titulo}</h1>
 	{#if errorLectura === null && perfil !== undefined && perfil !== null}
 		<button

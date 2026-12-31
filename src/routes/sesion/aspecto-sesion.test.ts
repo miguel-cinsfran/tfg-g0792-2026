@@ -25,10 +25,54 @@ vi.mock('$lib/sesion/cableado-piloto.svelte', () => ({
 
 vi.mock('$lib/sonido/reproducir', () => ({ sonar: vi.fn() }));
 
+const paginasMock = vi.hoisted(() => ({
+	goto: vi.fn((..._args: unknown[]) => {}),
+	actualizarPerfil: vi.fn((..._args: unknown[]) => Promise.resolve(1)),
+	actualizarOnboarding: vi.fn((..._args: unknown[]) => {}),
+	perfil: { zonas_dolor_preexistente: [] as string[] },
+	onboarding: { zonas_dolor_preexistente: null as string[] | null },
+}));
+
+vi.mock('$app/navigation', () => ({ goto: (...args: unknown[]) => paginasMock.goto(...args) }));
+vi.mock('$app/paths', () => ({ resolve: (ruta: string) => ruta }));
+vi.mock('$lib/db/consultas', () => ({
+	suscribirPerfil: (alRecibir: (perfil: unknown) => void) => {
+		alRecibir(paginasMock.perfil);
+		return () => {};
+	},
+	suscribirBloqueados: (alRecibir: (bloqueados: unknown[]) => void) => {
+		alRecibir([]);
+		return () => {};
+	},
+}));
+vi.mock('$lib/db/perfil', () => ({
+	actualizarPerfil: (...args: unknown[]) => paginasMock.actualizarPerfil(...args),
+}));
+vi.mock('$lib/onboarding/estado', () => ({
+	obtener: () => paginasMock.onboarding,
+	actualizar: (...args: unknown[]) => paginasMock.actualizarOnboarding(...args),
+	pasoPendiente: () => '/onboarding/disponibilidad',
+	pasoAnterior: () => '/onboarding/equipamiento',
+	puedeVisitar: () => true,
+}));
+
 import ControlPiloto from '$lib/components/ControlPiloto.svelte';
+import CuentaSesion from '$lib/components/CuentaSesion.svelte';
+import DolorSesion from '$lib/components/DolorSesion.svelte';
+import PaginaDolor from '../config/dolor/+page.svelte';
+import PaginaAltaDolor from '../onboarding/dolor-preexistente/+page.svelte';
+import { ZONAS } from '$lib/motor/schema';
+import type { SesionEnCurso } from '$lib/motor/schema';
 import Pausa from '$lib/components/iconos/Pausa.svelte';
 import Reproducir from '$lib/components/iconos/Reproducir.svelte';
 import Lapiz from '$lib/components/iconos/Lapiz.svelte';
+
+class ResizeObserverStub {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+}
+globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 
 function fuente(ruta: string): string {
 	return readFileSync(`src/${ruta}`, 'utf-8');
@@ -98,7 +142,7 @@ describe('espacios del control de la sesión automática', () => {
 
 	it('el lector oye lo mismo y el texto para el lector no ocupa lugar', () => {
 		piloto.estado = { accion: 'preparar', restantes: 15, duracion: 15, enPausa: false, ciclo: 1 };
-		instancia = mount(ControlPiloto, { target: document.body });
+		instancia = mount(CuentaSesion, { target: document.body });
 		flushSync();
 		const accesible = textoAccesible(document.body);
 		expect(accesible).toContain('Preparación: 15 segundos');
@@ -223,5 +267,99 @@ describe('títulos dentro de una tarjeta', () => {
 		const i = lineas.findIndex((l) => l.includes('M.sesion.duracionCierre'));
 		const clase = lineas[i - 1]?.match(/class="([^"]*)"/)?.[1] ?? '';
 		expect(clase).not.toMatch(/\bmt-\d/);
+	});
+});
+
+
+describe('la cuenta dentro de la tarima', () => {
+	it('la cuenta va dentro de la tarima y antes de la figura de Kin', () => {
+		const codigo = fuente('lib/components/EjercicioSesion.svelte');
+		const inicio = codigo.indexOf('<Tarima');
+		const fin = codigo.indexOf('</Tarima>');
+		expect(inicio).toBeGreaterThan(-1);
+		const interior = codigo.slice(inicio, fin);
+		const cuenta = interior.indexOf('<CuentaSesion');
+		const figura = interior.indexOf('<FiguraEjercicio');
+		expect(cuenta).toBeGreaterThan(-1);
+		expect(figura).toBeGreaterThan(-1);
+		expect(cuenta).toBeLessThan(figura);
+		expect(interior).toContain('activa={!enCuenta}');
+	});
+
+	it('Reportar dolor usa la variante peligro en la serie y en el descanso', () => {
+		for (const ruta of [
+			'lib/components/EjercicioSesion.svelte',
+			'lib/components/DescansoSesion.svelte',
+		]) {
+			const boton = botonCon(fuente(ruta), 'M.sesion.botonReportarDolor');
+			expect(boton, ruta).toContain('peligro');
+		}
+	});
+});
+
+describe('las zonas con dolor', () => {
+	function valoresDe(selector: string): string[] {
+		return Array.from(document.querySelectorAll<HTMLInputElement>(selector)).map(
+			(input) => input.value,
+		);
+	}
+
+	function sesion(): SesionEnCurso {
+		return {
+			tipo: 'FULL_BODY',
+			fecha_inicio: 0,
+			plan: [{
+				ejercicio_id: 'ej-a', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60,
+			}],
+			indice_ejercicio: 0,
+			indice_serie: 0,
+			ejecutados: [],
+			cancelada_por_dolor: false,
+		};
+	}
+
+	it('van de cuello a tobillos en el alta, Configuración y la sesión', () => {
+		const esperadas = [
+			'cuello', 'hombros', 'codos', 'muñecas', 'lumbar', 'cadera', 'rodillas', 'tobillos',
+		];
+		expect([...ZONAS]).toEqual(esperadas);
+
+		let montado: ReturnType<typeof mount> | undefined;
+		try {
+			montado = mount(PaginaDolor, { target: document.body });
+			flushSync();
+			expect(valoresDe('input[name="zonas-config"]')).toEqual(esperadas);
+			unmount(montado);
+			montado = undefined;
+			document.body.innerHTML = '';
+
+			montado = mount(PaginaAltaDolor, { target: document.body });
+			flushSync();
+			expect(valoresDe('input[name="zonas_dolor"]')).toEqual(esperadas);
+			unmount(montado);
+			montado = undefined;
+			document.body.innerHTML = '';
+
+			montado = mount(DolorSesion, {
+				target: document.body,
+				props: {
+					subvista: 'DOLOR_ZONAS',
+					sesion: sesion(),
+					sustitutoPropuesto: null,
+					errorDolor: null,
+					reportandoDolor: false,
+					onConfirmarZonas: () => {},
+					onCancelarDolor: () => {},
+					onContinuarSustituto: () => {},
+					onRevisarZonas: () => {},
+					onOmitirPatron: () => {},
+					onInterrumpirSesion: () => {},
+				},
+			});
+			flushSync();
+			expect(valoresDe('input[name="zonas-dolor"]')).toEqual(esperadas);
+		} finally {
+			if (montado) unmount(montado);
+		}
 	});
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // La musica de la pantalla de sesion: pista de sesion al entrar, fondo
-// al salir y la misma fila de Configuracion como ultimo control.
+// al salir y el control de atenuar como ultimo boton cuando esta activada.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
 import { mount, unmount, flushSync } from 'svelte';
@@ -218,17 +218,18 @@ describe('musica en la pantalla de sesion', () => {
 		return botones[botones.length - 1] as HTMLButtonElement;
 	}
 
-	it('en manual y EJERCICIO la fila Música es el último botón', async () => {
-		estadoMock.musicaActivada = false;
+	it('en manual y EJERCICIO con música activada, Atenuar música es el último botón y no está Música', async () => {
+		estadoMock.musicaActivada = true;
 		await montar('manual', 3);
 
 		expect(ultimoBoton().getAttribute('role')).toBe('switch');
 		expect(ultimoBoton().getAttribute('aria-checked')).toBe('false');
-		expect(ultimoBoton().textContent).toContain(M.configuracion.audio.musica);
+		expect(ultimoBoton().textContent).toContain(M.sesion.atenuarMusica);
+		expect(document.body.textContent).not.toContain(M.configuracion.audio.musica);
 	});
 
-	it('en automático y DESCANSO la fila Música sigue siendo el último botón', async () => {
-		estadoMock.musicaActivada = false;
+	it('en automático y DESCANSO con música activada, Atenuar música sigue siendo el último botón', async () => {
+		estadoMock.musicaActivada = true;
 		await montar('automatico', 2);
 		await vi.advanceTimersByTimeAsync(15_000);
 		flushSync();
@@ -238,6 +239,8 @@ describe('musica en la pantalla de sesion', () => {
 		expect(document.body.textContent).toContain(M.sesion.descansoTitulo);
 		expect(ultimoBoton().getAttribute('role')).toBe('switch');
 		expect(ultimoBoton().getAttribute('aria-checked')).toBe('false');
+		expect(ultimoBoton().textContent).toContain(M.sesion.atenuarMusica);
+		expect(document.body.textContent).not.toContain(M.configuracion.audio.musica);
 	});
 
 	it('al entrar se calla el fondo y al salir vuelve a sonar', async () => {
@@ -266,20 +269,31 @@ describe('musica en la pantalla de sesion', () => {
 		expect(ultimoBoton().textContent?.trim()).toBe(M.sesion.botonSeguirEntrenando);
 	});
 
-	it('apagarla desde la sesion deja la preferencia apagada', async () => {
+	it('con la música desactivada no queda ningún control de música en la sesión', async () => {
+		estadoMock.musicaActivada = false;
+		await montar('manual', 3);
+
+		expect(document.body.querySelectorAll('[role="switch"]')).toHaveLength(0);
+		expect(document.body.textContent).not.toContain(M.sesion.atenuarMusica);
+		expect(document.body.textContent).not.toContain(M.configuracion.audio.musica);
+	});
+
+	it('en la pantalla de dolor no hay Atenuar música ni Música aunque la música esté activada', async () => {
 		estadoMock.musicaActivada = true;
 		await montar('manual', 3);
 
-		const filaMusica = Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="switch"]')).find(
-			(b) => b.textContent?.includes(M.configuracion.audio.musica)
+		const reportar = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === M.sesion.botonReportarDolor
 		);
-		expect(filaMusica).toBeDefined();
-		filaMusica?.click();
+		reportar?.click();
 		flushSync();
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.sesion.dolorZonasLeyenda);
+		});
 
-		expect(estadoMock.establecerMusicaActivadaMock).toHaveBeenCalledWith(false);
-		expect(estadoMock.musicaActivada).toBe(false);
-		expect(localStorage.getItem('musica-activada')).toBe('0');
+		expect(document.body.querySelectorAll('[role="switch"]')).toHaveLength(0);
+		expect(document.body.textContent).not.toContain(M.sesion.atenuarMusica);
+		expect(document.body.textContent).not.toContain(M.configuracion.audio.musica);
 	});
 
 	it('al entrar con una sesion empezada y musica activada se pide poner la cancion', async () => {

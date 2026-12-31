@@ -24,7 +24,8 @@
 	import { esCuenta } from '$lib/sesion/cambio-de-lado';
 	import { enSegundoLado } from '$lib/figuras/segundo-lado';
 	import type { TipoRitmoFigura } from '$lib/figuras/ritmo-figura';
-	import Guia from '$lib/components/Guia.svelte';
+	import CuentaSesion from '$lib/components/CuentaSesion.svelte';
+	import AvanceSesion from '$lib/components/AvanceSesion.svelte';
 
 	let {
 		sesion,
@@ -145,8 +146,9 @@
 {#key `${sesion.indice_ejercicio}-${sesion.indice_serie}`}
 	<!-- El nombre del ejercicio es el h1 de la pantalla; la figura va en la
 	     tarima y aquí quedan el progreso con el objetivo, sobre el fondo. -->
-	<Tarima {pie}>
-		<FiguraEjercicio id={slot.ejercicio_id} panel tamano="min(38vh, 20rem)" ritmo={ritmoFigura} {segPorRep} {segundoLado} />
+	<Tarima {pie} activa={!enCuenta}>
+		<CuentaSesion enPausa={piloto.enPausa()} />
+		<FiguraEjercicio id={slot.ejercicio_id} panel encuadrar justa tamano="15rem" ritmo={ritmoFigura} {segPorRep} {segundoLado} />
 	</Tarima>
 	<p class="m-0 text-xl font-bold text-text-primary">
 		{M.sesion.progresoEjercicio(sesion.indice_ejercicio + 1, sesion.plan.length)},
@@ -168,7 +170,7 @@
 				{M.sesion.botonCambiarUOmitir}
 			</span>
 		</Boton>
-		<Boton variante="secundario" onclick={pausarYPedirDolor}>
+		<Boton variante="secundario" peligro onclick={pausarYPedirDolor}>
 			<span class="inline-flex items-center gap-2">
 				<Alerta tamano="1.25em" />
 				{M.sesion.botonReportarDolor}
@@ -193,7 +195,7 @@
 {/key}
 
 {#snippet pie()}
-	<Guia grupos={guia} clase="mt-4 justify-center" />
+	<AvanceSesion grupos={guia} clase="mt-4" />
 {/snippet}
 <BarraAccion>
 	{#snippet primaria()}

@@ -42,6 +42,7 @@ vi.mock('$lib/sesion/cableado-piloto.svelte', () => ({
 		entrarSiCorresponde: () => {},
 		vigilarSegundoPlano: () => () => {},
 		modo: () => 'automatico',
+		enPausa: () => false,
 	},
 }));
 
@@ -452,13 +453,13 @@ describe('la figura en la pantalla de la serie', () => {
 			},
 		});
 		flushSync();
-		return document.querySelector('svg') as SVGElement;
+		return document.querySelector('svg[style*="--personaje-grosor-cinta"]') as SVGElement;
 	}
 
 	it('con el piloto en ritmo la figura manda en la tarima y sigue los golpes', async () => {
 		const svg = montar({ accion: 'ritmo', repeticion: 1, total: 6, enPausa: false, ciclo: 1 });
 		expect(svg.getAttribute('width')).toBe('100%');
-		expect(svg.getAttribute('height')).toBe('min(38vh, 20rem)');
+		expect(svg.getAttribute('height')).toBeNull();
 		await vi.advanceTimersByTimeAsync(16);
 		flushSync();
 		const alEmpezar = posturaDe(svg);

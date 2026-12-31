@@ -588,7 +588,7 @@
 	/>
 {/if}
 
-<MusicaSesion />
+<MusicaSesion conControl={!subvista.startsWith('DOLOR')} />
 
 <!-- Confirmación de terminar la sesión: diálogo modal, no controles en
      línea (en línea desorientaba con TalkBack). El Modal lleva el foco a
