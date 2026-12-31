@@ -4,7 +4,7 @@ import {
 	GESTOS_BALDOSAS, GESTOS_CUERDA, GESTOS_LECTURA, GESTOS_PERDIDO, idDeGesto,
 } from '$lib/figuras/gestos-kin';
 import {
-	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_LECTURA_ID, KIN_PERDIDO_ID,
+	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_LECTURA_ID, KIN_PERDIDO_ID, KIN_TRISTE_ID,
 } from '$lib/figuras/poses-kin';
 import { KIN_PESTANAS } from '$lib/mensajes/kin-pestanas';
 import { formatearTiempoTotal } from '$lib/mensajes/formato';
@@ -209,7 +209,7 @@ function escenaRachaPerdida(m: MemoriaKin): EscenaKin {
 	return {
 		clave: 'rachaPerdida',
 		texto: c.saludo(m.nombre),
-		espera: KIN_PERDIDO_ID,
+		espera: KIN_TRISTE_ID,
 		gestos: GESTOS_RACHA_PERDIDA,
 		saludo: gesto(idDeGesto('perdido', 'girar')),
 		respuestas: [

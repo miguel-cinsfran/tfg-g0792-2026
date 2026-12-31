@@ -39,8 +39,8 @@ function perfilDeNivel(nivel: Nivel, objetivo: Perfil['objetivo']): Perfil {
 }
 
 // Catálogo mínimo que cubre los 6 slots del template FULL_BODY real:
-// PUSH_H, PULL_H, SQUAT (novedad, alta), PUSH_V, HINGE (novedad, media),
-// CORE ANTI_EXTENSION (sin novedad, baja). Perfil hipertrofia:
+// PUSH_H, PULL_H, SQUAT (alta), PUSH_V, HINGE (media),
+// CORE ANTI_EXTENSION (baja). Perfil hipertrofia:
 // series 3, rir 2, descanso 90 (valores reales de objetivos.json).
 function catalogoMinimo(): Ejercicio[] {
 	return [
@@ -323,7 +323,7 @@ describe('generarSesion (ALG-04)', () => {
 		expect(r.plan[0].ejercicio_id).toBe('ej-push-h');
 	});
 
-	it('novedad: si todos los candidatos son recientes, cae al pool completo', () => {
+	it('con candidatos usados hace poco se elige la variante actual del lugar', () => {
 		const catalogo = [
 			...catalogoMinimo(),
 			ejercicioBase({ id: 'ej-push-h-2', patron: 'PUSH_H', zonas_involucradas: ['hombros'] }),
@@ -333,11 +333,10 @@ describe('generarSesion (ALG-04)', () => {
 			estadoBase({ ejercicio_id: 'ej-push-h-2', fecha_ultimo_uso: diasAntes(2) }),
 		];
 		const r = generarSesion('FULL_BODY', perfilBase(), catalogo, estados);
-		// Del pool completo gana el de uso menos reciente.
 		expect(r.plan[0].ejercicio_id).toBe('ej-push-h');
 	});
 
-	it('la ventana de historial respeta RULE-SEL-HISTORIAL-SESIONES (2)', () => {
+	it('la fecha de uso no desplaza a la variante actual del lugar', () => {
 		const catalogo = [
 			...catalogoMinimo(),
 			ejercicioBase({ id: 'ej-push-h-2', patron: 'PUSH_H', zonas_involucradas: ['hombros'] }),

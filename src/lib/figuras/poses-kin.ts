@@ -16,6 +16,7 @@ export const KIN_BASTON_ID = 'kin-baston';
 export const KIN_FESTEJO_ID = 'kin-festejo';
 export const KIN_LECTURA_ID = 'kin-lectura';
 export const KIN_PERDIDO_ID = 'kin-perdido';
+export const KIN_TRISTE_ID = 'kin-triste';
 export const KIN_CUERDA_ID = 'kin-cuerda';
 
 const figurasDe = (postura: PosturaKin): Record<string, Figura> =>
@@ -27,6 +28,10 @@ export const POSICIONES_KIN: Record<string, Figura> = {
 	[KIN_BASTON_ID]: BASE_BASTON,
 	[KIN_LECTURA_ID]: BASE_LECTURA,
 	[KIN_PERDIDO_ID]: BASE_PERDIDO,
+	[KIN_TRISTE_ID]: {
+		...BASE_PERDIDO,
+		animo: 'triste',
+	},
 	[KIN_CUERDA_ID]: BASE_CUERDA,
 	[KIN_FESTEJO_ID]: {
 		frente: true,

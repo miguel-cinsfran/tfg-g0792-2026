@@ -6,7 +6,7 @@ import {
 	GESTOS_LECTURA, GESTOS_BALDOSAS, GESTOS_PERDIDO, GESTOS_CUERDA, idDeGesto,
 } from '$lib/figuras/gestos-kin';
 import {
-	KIN_LECTURA_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_PERDIDO_ID,
+	KIN_LECTURA_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_PERDIDO_ID, KIN_TRISTE_ID,
 } from '$lib/figuras/poses-kin';
 import { KIN_PESTANAS } from '$lib/mensajes/kin-pestanas';
 import { POSICIONES_KIN } from '$lib/figuras/poses-kin';
@@ -285,7 +285,7 @@ describe('las escenas de Kin en las pestañas', () => {
 		const escena = escenaDeProgreso('rachaPerdida', memoria({
 			semanasDesdeCorte: 1, sesiones: 8, faltanSemana: 2, diasRestantes: 3,
 		}));
-		expect(escena.espera).toBe(KIN_PERDIDO_ID);
+		expect(escena.espera).toBe(KIN_TRISTE_ID);
 		expect(escena.gestos).toEqual(GESTOS_PERDIDO.filter((id) => id !== idDeGesto('perdido', 'animarse')));
 		expect(escena.voz).toBe('kin-triste');
 		expect(escena.pila).toBe(0);
@@ -312,6 +312,7 @@ describe('las escenas de Kin en las pestañas', () => {
 		const sinRacha = escenaDeProgreso('sinRachaAun', memoria({
 			hechasSemana: 1, meta: 3, sesiones: 4, tiempoMinutos: 45,
 		}));
+		expect(sinRacha.espera).toBe(KIN_PERDIDO_ID);
 		expect(sinRacha.texto).toBe('Todavía no tengo baldosas, Ana. Pongo la primera cuando completemos una semana.');
 		expect(sinRacha.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
 			['Esta semana llevamos 1 de 3 sesiones, Ana.', { tipo: 'gesto', id: idDeGesto('perdido', 'girar') }],
@@ -323,6 +324,7 @@ describe('las escenas de Kin en las pestañas', () => {
 		expect(escenaDeProgreso('sinRachaAun', memoria({ sesiones: 0 })).respuestas).toHaveLength(1);
 
 		const sinSesiones = escenaDeProgreso('sinSesiones', memoria({ sesiones: 0, hechasSemana: 0 }));
+		expect(sinSesiones.espera).toBe(KIN_PERDIDO_ID);
 		expect(sinSesiones.texto).toBe('Aquí voy a anotar cada sesión que hagamos, Ana. Por ahora no hay ninguna.');
 		expect(sinSesiones.respuestas.map((r) => [r.texto, r.movimiento])).toEqual([
 			['Estoy buscando baldosas. Voy a poner una por cada semana que completemos.', { tipo: 'gesto', id: idDeGesto('perdido', 'buscar') }],

@@ -24,7 +24,7 @@
 	const MODOS: ModoSesion[] = ['manual', 'automatico'];
 	const VELOCIDADES: Velocidad[] = ['rapido', 'normal', 'lento'];
 
-	// Etiquetas y descripciones citadas acá: la guarda de huérfanos exige
+	// Etiquetas y descripciones citadas aquí: la guarda de huérfanos exige
 	// que cada clave de M aparezca en una pantalla o un componente.
 	const ETIQUETAS_MODO: Record<ModoSesion, string> = {
 		manual: M.configuracion.sesion.modoManual,

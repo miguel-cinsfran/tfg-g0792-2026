@@ -174,7 +174,7 @@
 		const e = obtener();
 		nombre = e.nombre ?? '';
 		// Local y no `resultado`: el efecto ESCRIBE ese state y leerlo
-		// acá mismo sería un loop de actualizaciones.
+		// aquí mismo sería un loop de actualizaciones.
 		const res = calcularEvaluacion(e, Date.now());
 		resultado = res;
 		// Estado incompleto (llegada directa): la guarda redirige; sin

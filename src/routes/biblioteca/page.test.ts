@@ -443,7 +443,7 @@ describe('Biblioteca: las frases de Kin al tocarlo', () => {
 		flushSync();
 		expect(kin.getAttribute('aria-label')).toBe('Kin: Iba por el salto cien… bueno, me perdí. Empiezo otra vez.');
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(
-			'Iba por el salto cien… bueno, me perdí. Empiezo otra vez.',
+			'Iba por el salto cien… bueno, me perdí. Empiezo otra vez. Kin salta la cuerda.',
 		);
 		kin.click();
 		flushSync();

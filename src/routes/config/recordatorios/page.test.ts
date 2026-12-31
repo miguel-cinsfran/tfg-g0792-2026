@@ -166,6 +166,18 @@ describe('Pantalla de recordatorios', () => {
 		expect(document.body.querySelectorAll('input[type="checkbox"]').length).toBe(7);
 	});
 
+	it('los dos interruptores quedan sueltos, sin borde de grupo', async () => {
+		instancia = mount(Pagina, { target: document.body });
+		flushSync();
+		await esperar(() => { interruptor('Recordatorios')?.click(); });
+
+		const principal = interruptor('Recordatorios')!;
+		const racha = interruptor('Avisar sobre la racha')!;
+		expect(principal.closest('.grupo-filas')).toBeNull();
+		expect(racha.closest('.grupo-filas')).toBeNull();
+		expect(racha.parentElement?.className).toBe('mt-6');
+	});
+
 	it('sin permiso no queda activado, anuncia el motivo, ofrece Permitir en Android y no mueve el foco', async () => {
 		doble.permiso = false;
 		instancia = mount(Pagina, { target: document.body });

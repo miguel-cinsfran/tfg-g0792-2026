@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { anunciosDeGestosActivados, anunciosDeGestosHabilitados } from '$lib/kin/gestos';
+import { preferenciaAnunciosGestos, anunciosDeGestosHabilitados } from '$lib/kin/gestos';
 import { establecerKinSeMuestra } from '$lib/kin/presencia';
 
 class ParametroFalso {
@@ -106,7 +106,7 @@ describe('sin Kin, las voces y los anuncios de gestos', () => {
 
 	it('con mostrar-kin en 0 y voz de Kin activada, sonar calla y la muestra y el efecto suenan', async () => {
 		const { sonar: reproducirSonar, sonarMuestra: reproducirMuestra } = await import('$lib/sonido/reproducir');
-		expect(anunciosDeGestosActivados()).toBe(true);
+		expect(preferenciaAnunciosGestos()).toBe('algunos');
 		expect(anunciosDeGestosHabilitados()).toBe(false);
 
 		reproducirSonar('kin-feliz');

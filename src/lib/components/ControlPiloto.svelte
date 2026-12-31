@@ -8,7 +8,7 @@
 	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
 	import { esCuenta } from '$lib/sesion/cambio-de-lado';
 
-	// La página decide cuándo está montado y el foco; acá solo se muestra la
+	// La página decide cuándo está montado y el foco; aquí solo se muestra la
 	// cuenta de la acción en marcha, si la hay (en el descanso no la hay).
 	let { enPausa = false }: { enPausa?: boolean } = $props();
 

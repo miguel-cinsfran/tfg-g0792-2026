@@ -351,7 +351,7 @@ describe('Progreso: Kin y su pila después del título', () => {
 			kin().click();
 			flushSync();
 			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
-			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(frase);
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin busca en el suelo.' : ''}`);
 		}
 	});
 
@@ -384,7 +384,7 @@ describe('Progreso: Kin y su pila después del título', () => {
 			kin().click();
 			flushSync();
 			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
-			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(frase);
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin escucha a lo lejos.' : ''}`);
 		}
 	});
 });

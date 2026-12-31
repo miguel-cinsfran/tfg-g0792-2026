@@ -23,7 +23,7 @@ describe('FilaInterruptor', () => {
 		instancia = mount(FilaInterruptor, {
 			target: document.body,
 			props: {
-				nombre: 'Anuncios de los gestos de Kin',
+				nombre: 'Voz de Kin',
 				estado: 'Activados',
 				activado: true,
 				onclick
@@ -37,7 +37,7 @@ describe('FilaInterruptor', () => {
 		expect(fila?.hasAttribute('aria-label')).toBe(false);
 		expect(fila?.hasAttribute('aria-pressed')).toBe(false);
 		const hijos = [...(fila?.children ?? [])].map((h) => h.textContent?.trim());
-		expect(hijos[0]).toBe('Anuncios de los gestos de Kin');
+		expect(hijos[0]).toBe('Voz de Kin');
 		expect(hijos[1]).toBe('Activados');
 		expect(fila?.children[1]?.querySelector('.text-text-secondary')?.getAttribute('aria-hidden')).toBe('true');
 

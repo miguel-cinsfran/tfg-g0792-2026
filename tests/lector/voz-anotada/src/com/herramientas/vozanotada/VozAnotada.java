@@ -2,6 +2,7 @@ package com.herramientas.vozanotada;
 
 import android.media.AudioFormat;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.speech.tts.SynthesisCallback;
 import android.speech.tts.SynthesisRequest;
 import android.speech.tts.TextToSpeech;
@@ -17,9 +18,16 @@ import android.util.Log;
  * Una frase que el lector corta antes de terminar sale además como
  * «CORTADA tras N ms: texto». Así se distingue lo que se oye de lo que el
  * lector mandó y pisó enseguida, que con una voz real casi no suena.
+ *
+ * El ajuste global `voz_anotada_prisa` divide la duración de cada frase entre su
+ * valor, para acelerar los recorridos largos.
+ * Una frase que termina sin cortes se anota además con la etiqueta
+ * `VozAnotadaFin`.
  */
 public class VozAnotada extends TextToSpeechService {
     private static final String ETIQUETA = "VozAnotada";
+    private static final String ETIQUETA_FIN = "VozAnotadaFin";
+    private static final String PRISA = "voz_anotada_prisa";
     private static final int MUESTREO = 16000;
     private static final int TROZO_MS = 20;
     // Cada dígito cuenta como seis letras: al leer cifras la voz se detiene
@@ -52,12 +60,13 @@ public class VozAnotada extends TextToSpeechService {
         detenida = true;
     }
 
-    private static long duracionDe(String texto) {
+    private long duracionDe(String texto) {
         int letras = 0;
         for (int i = 0; i < texto.length(); i++) {
             letras += Character.isDigit(texto.charAt(i)) ? LETRAS_POR_DIGITO : 1;
         }
-        return Math.max(MS_MINIMO, (long) letras * MS_POR_LETRA);
+        int prisa = Math.max(1, Settings.Global.getInt(getContentResolver(), PRISA, 1));
+        return Math.max(MS_MINIMO, (long) letras * MS_POR_LETRA) / prisa;
     }
 
     @Override
@@ -79,5 +88,6 @@ public class VozAnotada extends TextToSpeechService {
             SystemClock.sleep(TROZO_MS);
         }
         respuesta.done();
+        Log.i(ETIQUETA_FIN, texto);
     }
 }

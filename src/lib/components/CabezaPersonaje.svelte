@@ -81,8 +81,13 @@
 		? ESTILO_PERSONAJE.lentePerfil.reflejo
 		: ESTILO_PERSONAJE.lenteFrente.reflejo);
 	let dSonrisa = $derived.by(() => {
-		if (f.animo !== 'contento' || !lenteFrente || !banderas.sonrisa) return '';
-		const s = ESTILO_PERSONAJE.sonrisa;
+		if (f.animo !== 'contento') return '';
+		const s = lenteFrente && banderas.sonrisa
+			? ESTILO_PERSONAJE.sonrisa
+			: lentePerfil && nivel === 'grande'
+				? ESTILO_PERSONAJE.sonrisa.perfil
+				: null;
+		if (!s) return '';
 		const p = personajeActual;
 		const radio = ESTILO_PERSONAJE.radioCabeza;
 		const punto = (frag: readonly [number, number]): Punto => [

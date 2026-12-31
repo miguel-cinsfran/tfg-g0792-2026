@@ -18,7 +18,7 @@
 		onclick,
 		etiqueta = M.componentes.botonVolver.atras,
 	}: {
-		// Handler que ejecuta la navegación. El sonido se dispara acá
+		// Handler que ejecuta la navegación. El sonido se dispara aquí
 		// antes de llamarlo.
 		onclick: () => void;
 		// Por defecto "Atras"; la sesión lo sobreescribe a "Volver al

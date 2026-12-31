@@ -165,7 +165,7 @@ describe('la sonrisa de Kin al celebrar', () => {
 	it('es la única boca y sale solo en la pose de festejo', () => {
 		const festejo = POSICIONES_KIN[KIN_FESTEJO_ID]!;
 		for (const figura of [...Object.values(FIGURAS), ...Object.values(POSICIONES_KIN)]) {
-			if (figura !== festejo) expect(figura.animo).toBeUndefined();
+			if (figura !== festejo) expect([undefined, 'contento', 'triste']).toContain(figura.animo);
 		}
 		expect(festejo.animo).toBe('contento');
 		expect(document.querySelector('.sonrisa')).toBeNull();

@@ -323,10 +323,12 @@
 					<h2 class="font-semibold text-text-primary mt-0 mb-2">{M.inicio.proximaSesionTitulo}</h2>
 					<p class="m-0">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}</p>
 					{#if !sesionEnCurso && textoVuelta !== null}
-						<p>{textoVuelta}</p>
-						<Boton variante="secundario" onclick={manejarCantidadCompleta}>
-							{estadoVuelta.elegida ? VUELTA.botonReducir : VUELTA.botonCompleta}
-						</Boton>
+						<div class="mt-2 mb-3 flex flex-col gap-3">
+							<p class="m-0">{textoVuelta}</p>
+							<Boton variante="secundario" onclick={manejarCantidadCompleta}>
+								{estadoVuelta.elegida ? VUELTA.botonReducir : VUELTA.botonCompleta}
+							</Boton>
+						</div>
 					{/if}
 					{#if vistaPrevia.patrones_sin_pool.length > 0}
 						<p>{M.inicio.patronesSinPool(vistaPrevia.patrones_sin_pool.map((p) => etiquetaPatron(p)).join(', '))}</p>

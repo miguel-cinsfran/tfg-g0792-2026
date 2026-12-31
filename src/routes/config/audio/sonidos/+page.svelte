@@ -36,7 +36,7 @@
 	];
 
 	// La guarda de huérfanos exige que cada clave de M aparezca en una
-	// pantalla: los nombres se citan acá con su ruta con puntos (el
+	// pantalla: los nombres se citan aquí con su ruta con puntos (el
 	// acceso real también es con puntos) y el catálogo da el orden.
 	const NOMBRES_FAMILIA: Record<FamiliaElegir, string> = {
 		entrenamiento: M.configuracion.audio.familias.entrenamiento,

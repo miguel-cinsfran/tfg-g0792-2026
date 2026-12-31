@@ -98,7 +98,7 @@ describe('Pagina de bienvenida', () => {
 		expect(document.activeElement).toBe(titulo);
 
 		const kin = document.body.querySelector('[data-figura]')!;
-		expect(kin.getAttribute('aria-label')).toBe('Kin saluda');
+		expect(kin.getAttribute('aria-label')).toBe('Kin saluda con una sonrisa');
 		const globo = document.body.querySelector('[data-globo]')!;
 		expect(globo.textContent).toContain(PAGINA_1);
 		expect(antes(titulo, kin)).toBe(true);

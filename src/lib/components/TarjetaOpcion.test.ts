@@ -156,6 +156,58 @@ describe('TarjetaOpcion', () => {
 		expect(bloque?.getAttribute('aria-hidden')).toBe('true');
 	});
 
+	it.each(['radio', 'checkbox'] as const)(
+		'con tipo %s el input cubre toda la tarjeta y es invisible',
+		(tipo) => {
+			instancia = mount(TarjetaOpcion, {
+				target: document.body,
+				props: {
+					tipo,
+					nombre: 'g',
+					valor: 'a',
+					etiqueta: 'Empieza una serie',
+					elegida: false,
+					alCambiar: () => {}
+				}
+			});
+			flushSync();
+			const tarjeta = document.body.querySelector('label') as HTMLLabelElement;
+			const input = tarjeta.querySelector('input') as HTMLInputElement;
+			expect(tarjeta.classList.contains('relative')).toBe(true);
+			expect(input.classList.contains('sr-only')).toBe(false);
+			for (const clase of ['absolute', 'inset-0', 'm-0', 'size-full', 'opacity-0', 'cursor-pointer']) {
+				expect(input.classList.contains(clase)).toBe(true);
+			}
+		}
+	);
+
+	it.each(['radio', 'checkbox'] as const)(
+		'con tipo %s siguen el nombre, el estado, el anillo de foco y el hundido',
+		(tipo) => {
+			instancia = mount(TarjetaOpcion, {
+				target: document.body,
+				props: {
+					tipo,
+					nombre: 'g',
+					valor: 'a',
+					etiqueta: 'Fuerza',
+					descripcion: 'Pocas repeticiones...',
+					elegida: true,
+					alCambiar: () => {}
+				}
+			});
+			flushSync();
+			const tarjeta = document.body.querySelector('label') as HTMLLabelElement;
+			const input = tarjeta.querySelector('input') as HTMLInputElement;
+			expect(input.type).toBe(tipo);
+			expect(input.checked).toBe(true);
+			expect(nombreAccesible(input)).toBe('Fuerza. Pocas repeticiones...');
+			expect(tarjeta.classList.contains('focus-within:ring-2')).toBe(true);
+			expect(tarjeta.classList.contains('hundirse')).toBe(true);
+			expect(tarjeta.querySelector('div[aria-hidden="true"]')).not.toBeNull();
+		}
+	);
+
 	it('un clic en la tarjeta sigue llamando alCambiar', () => {
 		const alCambiar = vi.fn();
 		instancia = mount(TarjetaOpcion, {
@@ -229,7 +281,7 @@ describe('TarjetaOpcion', () => {
 		expect(distanciaAlTexto(elegida)).toBe(17);
 	});
 
-	it('la etiqueta lleva relative para que la casilla sr-only quede dentro de la tarjeta', () => {
+	it('la etiqueta lleva relative para que el input invisible quede dentro de la tarjeta', () => {
 		instancia = mount(TarjetaOpcion, {
 			target: document.body,
 			props: {

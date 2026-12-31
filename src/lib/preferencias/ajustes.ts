@@ -87,7 +87,18 @@ export const AJUSTES = {
 	vozKin: {
 		activada: interruptor('voz-kin-activada', true),
 		volumen: nivel('volumen-voz-kin', 1),
-		anunciarGestos: interruptor('kin-anunciar-gestos', true),
+		anunciarGestos: (() => {
+			const entrada = opcion('kin-anunciar-gestos', ['todos', 'algunos', 'ninguno'], 'algunos');
+			return {
+				...entrada,
+				leer: (): 'todos' | 'algunos' | 'ninguno' => {
+					const crudo = leerTexto(entrada.clave);
+					if (crudo === '0') return 'ninguno';
+					if (crudo === '1') return 'algunos';
+					return entrada.leer();
+				},
+			};
+		})(),
 	},
 	vozSesion: {
 		activada: interruptor('voz-activada', true),

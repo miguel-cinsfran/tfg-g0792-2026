@@ -1,7 +1,9 @@
 // Cuándo deben callar los anuncios de los gestos de Kin y cómo elegirlos.
 
-import { AJUSTES } from '$lib/preferencias/ajustes';
+import { AJUSTES, type OpcionDe } from '$lib/preferencias/ajustes';
 import { kinSeMuestra } from './presencia';
+
+export type PreferenciaAnunciosGestos = OpcionDe<typeof AJUSTES.vozKin.anunciarGestos>;
 
 export const CLAVE_ANUNCIAR_GESTOS = AJUSTES.vozKin.anunciarGestos.clave;
 export const ESPERA_ENTRE_ANUNCIOS_MS = 30_000;
@@ -23,18 +25,24 @@ export function siguienteGesto(
 	return { gesto, pendientes: restantes.filter((id) => id !== gesto) };
 }
 
-export function anunciosDeGestosActivados(): boolean {
+export function preferenciaAnunciosGestos(): PreferenciaAnunciosGestos {
 	return AJUSTES.vozKin.anunciarGestos.leer();
 }
 
 export function anunciosDeGestosHabilitados(): boolean {
-	return anunciosDeGestosActivados() && kinSeMuestra();
+	return preferenciaAnunciosGestos() !== 'ninguno' && kinSeMuestra();
 }
 
-export function establecerAnunciosDeGestos(activado: boolean): void {
-	AJUSTES.vozKin.anunciarGestos.guardar(activado);
+export function establecerAnunciosDeGestos(valor: PreferenciaAnunciosGestos): void {
+	AJUSTES.vozKin.anunciarGestos.guardar(valor);
 }
 
-export function puedeAnunciarGesto(ahora: number, ultimo: number | null): boolean {
+export function puedeAnunciarGesto(
+	preferencia: PreferenciaAnunciosGestos,
+	ahora: number,
+	ultimo: number | null
+): boolean {
+	if (preferencia === 'ninguno') return false;
+	if (preferencia === 'todos') return true;
 	return ultimo === null || ahora - ultimo >= ESPERA_ENTRE_ANUNCIOS_MS;
 }

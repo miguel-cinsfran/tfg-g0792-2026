@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { REGLAS_CON_MOTIVO } from '$lib/motor/motivos';
-import rulesRaw from '$lib/../../static/data/rules.json' with { type: 'json' };
 import { frases, sinFrase } from './motivos';
 
 describe('cobertura de las reglas con motivo', () => {
@@ -29,21 +28,11 @@ describe('redacción de las frases', () => {
 		}
 	});
 
-	it('toma el número de sesiones de RULE-SEL-HISTORIAL-SESIONES', async () => {
-		const clave = 'RULE-SEL-HISTORIAL-SESIONES';
-		const original = rulesRaw.ejercicio_seleccion[clave];
-		const nuevo = original + 1;
-		rulesRaw.ejercicio_seleccion[clave] = nuevo;
-		try {
-			const ruta = './motivos?prueba=1';
-			const recalculadas = (await import(ruta)) as typeof import('./motivos');
-			expect(recalculadas.frases['R-SEL-01']).toBe(`No estuvo en tus últimas ${nuevo} sesiones.`);
-			expect(recalculadas.frases['R-SEL-02']).toBe(
-				`Todos los ejercicios de este grupo estuvieron en tus últimas ${nuevo} sesiones, por eso se repite.`,
-			);
-		} finally {
-			rulesRaw.ejercicio_seleccion[clave] = original;
-		}
+	it('conserva las frases de R-SEL-01 y R-SEL-02 para leer lo guardado', () => {
+		expect(frases['R-SEL-01']).toBe('No estuvo en tus últimas 2 sesiones.');
+		expect(frases['R-SEL-02']).toBe(
+			'Todos los ejercicios de este grupo estuvieron en tus últimas 2 sesiones, por eso se repite.',
+		);
 	});
 
 	it('usa el texto acordado para cada regla', () => {

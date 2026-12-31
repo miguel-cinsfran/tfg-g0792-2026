@@ -5,7 +5,7 @@
 import type { DescansoAntes, SesionEnCurso } from '$lib/motor/schema';
 
 // Lista única de fases, de la que se deriva el tipo. El invariante de
-// foco de la ruta la recorre, así que una fase que se agregue acá queda
+// foco de la ruta la recorre, así que una fase que se agregue aquí queda
 // cubierta sin mantener una segunda lista que se desincronice callada.
 export const SUBVISTAS = [
 	'EJERCICIO',

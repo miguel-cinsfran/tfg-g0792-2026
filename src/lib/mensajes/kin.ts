@@ -10,8 +10,8 @@ export const kin = {
 		estirar: 'Kin se estira',
 		respirar: 'Kin respira hondo',
 		peso: 'Kin cambia el peso de pierna',
-		saludar: 'Kin saluda',
-		musculos: 'Kin muestra los músculos',
+		saludar: 'Kin saluda con una sonrisa',
+		musculos: 'Kin muestra los músculos con orgullo',
 		vincha: 'Kin se acomoda la vincha',
 		rodilla: 'Kin levanta una rodilla',
 		puntas: 'Kin se pone en puntas de pie',
@@ -19,7 +19,7 @@ export const kin = {
 		ritmo: 'Kin lleva el ritmo con la cabeza',
 		cintura: 'Kin pone las manos en la cintura',
 		golpe: 'Kin lanza dos golpes al aire',
-		saltitos: 'Kin da dos saltitos',
+		saltitos: 'Kin da dos saltitos de alegría',
 		oreja: 'Kin se lleva una mano a la oreja',
 		marcha: 'Kin marcha en el lugar',
 		pies: 'Kin se estira hasta los pies',
@@ -43,14 +43,16 @@ export const kin = {
 		suspirar: 'Kin suspira',
 		buscar: 'Kin busca en el suelo',
 		patear: 'Kin patea una piedrita',
-		animarse: 'Kin levanta los brazos',
+		animarse: 'Kin levanta los brazos y sonríe',
 		saltar: 'Kin salta la cuerda',
 		'en-un-pie': 'Kin salta la cuerda en un pie',
 		balancear: 'Kin se balancea',
 		hombros: 'Kin mueve los hombros'
 	} satisfies Record<Gesto, string>,
+	demuestra: 'Kin muestra el movimiento',
 	dePie: 'Kin, de pie',
 	sentado: 'Kin, sentado',
+	triste: 'Kin, de pie, con la cabeza baja',
 	festeja: 'Kin festeja con los brazos en alto',
 	ariaCierre: 'Kin, con los brazos en alto',
 	sonidos: {
@@ -65,13 +67,19 @@ export const kin = {
 		}
 	},
 	anunciosGestos: 'Anuncios de los gestos de Kin',
-	avisoAnunciosGestos: {
-		activado: 'Anuncios de los gestos activados',
-		desactivado: 'Anuncios de los gestos desactivados'
-	},
-	estadoVisibleAnunciosGestos: {
-		activado: 'Activados',
-		desactivado: 'Desactivados'
+	opcionesAnunciosGestos: {
+		todos: {
+			etiqueta: 'Todos',
+			descripcion: 'El lector dice cada movimiento. Puede interrumpir lo que estás leyendo.'
+		},
+		algunos: {
+			etiqueta: 'Algunos',
+			descripcion: 'El lector dice un movimiento cada 30 segundos como mucho.'
+		},
+		ninguno: {
+			etiqueta: 'Ninguno',
+			descripcion: 'El lector no dice qué hace Kin.'
+		}
 	},
 	dialogo: {
 		anterior: 'Anterior',

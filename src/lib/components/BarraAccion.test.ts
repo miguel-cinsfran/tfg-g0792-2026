@@ -9,11 +9,34 @@ import BarraAccion from './BarraAccion.svelte';
 const fuente = readFileSync('src/lib/components/BarraAccion.svelte', 'utf-8');
 
 // jsdom no trae ResizeObserver, que Svelte usa para bind:clientHeight
-// (la medición del espaciador). Stub inerte: acá no se mide layout real.
+// (la medición del espaciador). El stub permite disparar la medición cuando
+// cambia el alto simulado de la barra.
+const observadores: ResizeObserverStub[] = [];
+
 class ResizeObserverStub {
-	observe() {}
-	unobserve() {}
-	disconnect() {}
+	private objetivos = new Map<Element, ResizeObserverEntry>();
+
+	constructor(private readonly callback: ResizeObserverCallback) {
+		observadores.push(this);
+	}
+
+	observe(target: Element): void {
+		this.objetivos.set(target, { target } as ResizeObserverEntry);
+	}
+
+	unobserve(target: Element): void {
+		this.objetivos.delete(target);
+	}
+
+	disconnect(): void {
+		this.objetivos.clear();
+	}
+
+	notificar(): void {
+		if (this.objetivos.size > 0) {
+			this.callback([...this.objetivos.values()], this as unknown as ResizeObserver);
+		}
+	}
 }
 globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 
@@ -251,5 +274,141 @@ describe('BarraAccion (estructural: jerarquia de las acciones)', () => {
 	it('la barra no lleva ninguna sombra', () => {
 		expect(fuente).not.toMatch(/box-shadow/);
 		expect(fuente).not.toMatch(/sombra-barra/);
+	});
+});
+
+describe('BarraAccion (alto respecto de la ventana)', () => {
+	let instancia: ReturnType<typeof mount> | undefined;
+	let altoBarraSimulado = 0;
+
+	function region(): HTMLElement {
+		return document.body.querySelector('[role="region"]') as HTMLElement;
+	}
+
+	function contenido(): HTMLElement {
+		return region().firstElementChild as HTMLElement;
+	}
+
+	function fijarVentana(alto: number): void {
+		Object.defineProperty(window, 'innerHeight', { value: alto, configurable: true });
+	}
+
+	function medirBarra(alto: number): void {
+		altoBarraSimulado = alto;
+		for (const observador of observadores) observador.notificar();
+		flushSync();
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		altoBarraSimulado = 0;
+		Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+			configurable: true,
+			get: () => altoBarraSimulado,
+		});
+		fijarVentana(915);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		// @ts-expect-error jsdom no expone este setter: se borra lo fijado.
+		delete HTMLElement.prototype.clientHeight;
+		// @ts-expect-error jsdom no expone este setter: se borra lo fijado.
+		delete window.innerHeight;
+		document.documentElement.style.removeProperty('--alto-barra-accion');
+	});
+
+	it('por encima del 40 por ciento va en el flujo y no reserva relleno', () => {
+		instancia = mount(BarraAccion, {
+			target: document.body,
+			props: { primaria: snippetBoton('Continuar') },
+		});
+		flushSync();
+		medirBarra(586);
+
+		expect(region().classList.contains('fixed')).toBe(false);
+		expect(region().classList.contains('static')).toBe(true);
+		expect(contenido().classList.contains('px-0')).toBe(true);
+		expect(document.documentElement.style.getPropertyValue('--alto-barra-accion')).toBe('');
+		expect(region().getAttribute('aria-label')).toBe('Acciones de la pantalla');
+		expect(region().querySelector('button')?.textContent).toBe('Continuar');
+	});
+
+	it('justo en el 40 por ciento sigue fija', () => {
+		instancia = mount(BarraAccion, {
+			target: document.body,
+			props: { primaria: snippetBoton('Continuar') },
+		});
+		flushSync();
+		medirBarra(366);
+
+		expect(region().classList.contains('fixed')).toBe(true);
+		expect(region().classList.contains('bottom-0')).toBe(true);
+		expect(contenido().classList.contains('px-4')).toBe(true);
+		expect(document.documentElement.style.getPropertyValue('--alto-barra-accion')).toBe('366px');
+	});
+
+	it('por debajo del 40 por ciento sigue fija y publica su alto', () => {
+		instancia = mount(BarraAccion, {
+			target: document.body,
+			props: { primaria: snippetBoton('Continuar') },
+		});
+		flushSync();
+		medirBarra(283);
+
+		expect(region().classList.contains('fixed')).toBe(true);
+		expect(contenido().classList.contains('px-4')).toBe(true);
+		expect(document.documentElement.style.getPropertyValue('--alto-barra-accion')).toBe('283px');
+	});
+
+	it('con la letra normal y tres botones la barra no cambia', () => {
+		instancia = mount(BarraAccion, {
+			target: document.body,
+			props: {
+				primaria: snippetBoton('Continuar'),
+				secundaria: snippetBoton('Atrás'),
+			},
+		});
+		flushSync();
+		medirBarra(229);
+
+		expect(region().classList.contains('fixed')).toBe(true);
+		expect(region().classList.contains('bottom-0')).toBe(true);
+		expect(region().classList.contains('left-0')).toBe(true);
+		expect(region().classList.contains('right-0')).toBe(true);
+		expect(contenido().classList.contains('px-4')).toBe(true);
+		expect(document.documentElement.style.getPropertyValue('--alto-barra-accion')).toBe('229px');
+	});
+
+	it('vuelve a ser fija cuando la barra vuelve a caber o crece la ventana, sin alternar', () => {
+		instancia = mount(BarraAccion, {
+			target: document.body,
+			props: { primaria: snippetBoton('Continuar') },
+		});
+		flushSync();
+		medirBarra(586);
+		expect(region().classList.contains('static')).toBe(true);
+		expect(document.documentElement.style.getPropertyValue('--alto-barra-accion')).toBe('');
+
+		window.dispatchEvent(new Event('resize'));
+		flushSync();
+		expect(region().classList.contains('static')).toBe(true);
+
+		medirBarra(283);
+		expect(region().classList.contains('fixed')).toBe(true);
+		expect(document.documentElement.style.getPropertyValue('--alto-barra-accion')).toBe('283px');
+
+		medirBarra(586);
+		fijarVentana(1600);
+		window.dispatchEvent(new Event('resize'));
+		flushSync();
+		expect(region().classList.contains('fixed')).toBe(true);
+		expect(document.documentElement.style.getPropertyValue('--alto-barra-accion')).toBe('586px');
+
+		fijarVentana(915);
+		window.dispatchEvent(new Event('resize'));
+		flushSync();
+		expect(region().classList.contains('static')).toBe(true);
 	});
 });

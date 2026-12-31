@@ -25,7 +25,7 @@ const catalogo = CatalogoSchema.parse(catalogoRaw).ejercicios;
 const porId = new Map(catalogo.map((e) => [e.id, e]));
 
 // Extremos que ofrece el registro (disponibilidad/+page.svelte,
-// listas DIAS y DURACIONES): se citan acá, no se inventan.
+// listas DIAS y DURACIONES): se citan aquí, no se inventan.
 const DIAS_MIN = 2;
 const DIAS_MAX = 5;
 const MINUTOS_MIN = 20;

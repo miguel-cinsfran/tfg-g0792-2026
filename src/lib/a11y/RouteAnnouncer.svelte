@@ -11,7 +11,7 @@
 		// duplicaría el anuncio en modo assertive: se lo oculta al lector.
 		document.getElementById('svelte-announcer')?.setAttribute('aria-hidden', 'true');
 		// En carga en frío SvelteKit resetea el foco después del $effect de
-		// la página; acá ya terminó, así que se reaplica el foco al h1.
+		// la página; aquí ya terminó, así que se reaplica el foco al h1.
 		const focoQuedo = reaplicarFocoPendiente();
 		// Si el foco quedó en el h1, el lector ya leyó el título.
 		if (consumirSupresionAnuncioDeRuta() && focoQuedo) return;

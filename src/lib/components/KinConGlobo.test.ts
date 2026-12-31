@@ -4,7 +4,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync, createRawSnippet } from 'svelte';
 import { anunciarPolite } from '$lib/a11y/live-region';
+import { GESTOS_PIE, gestoDeId } from '$lib/figuras/gestos-kin';
 import { KIN_DE_PIE_ID } from '$lib/figuras/poses-kin';
+import { M } from '$lib/mensajes/ui';
 import KinConGlobo from './KinConGlobo.svelte';
 
 vi.mock('$lib/a11y/live-region', () => ({ anunciarPolite: vi.fn() }));
@@ -52,12 +54,14 @@ describe('KinConGlobo', () => {
 		anunciarPoliteMock.mockClear();
 		localStorage.clear();
 		vi.useFakeTimers();
+		vi.spyOn(Math, 'random').mockReturnValue(0);
 	});
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
 		instancia = undefined;
 		vi.useRealTimers();
+		vi.restoreAllMocks();
 	});
 
 	it('sin snippet pone a Kin de pie oculto al lector, sin botón', () => {
@@ -135,7 +139,36 @@ describe('KinConGlobo', () => {
 		expect(contenedor.lastElementChild).toBe(burbuja);
 	});
 
-	it('los gestos de Kin no se anuncian', async () => {
+	it('con «Algunos» los gestos de Kin no se anuncian', async () => {
+		localStorage.setItem('kin-anunciar-gestos', 'algunos');
+		montar();
+		await vi.advanceTimersByTimeAsync(9000);
+		flushSync();
+		expect(anunciarPoliteMock).not.toHaveBeenCalled();
+	});
+
+	it('con «Todos» sin snippet anuncia los movimientos propios de Kin', async () => {
+		localStorage.setItem('kin-anunciar-gestos', 'todos');
+		montar();
+		await vi.advanceTimersByTimeAsync(9000);
+		flushSync();
+		const gesto = gestoDeId(GESTOS_PIE[0]!)!;
+		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith(M.kin.gestos[gesto]);
+	});
+
+	it('con «Todos» y un diálogo modal abierto no anuncia ningún movimiento', async () => {
+		localStorage.setItem('kin-anunciar-gestos', 'todos');
+		const modal = document.createElement('div');
+		modal.setAttribute('aria-modal', 'true');
+		document.body.append(modal);
+		montar();
+		await vi.advanceTimersByTimeAsync(9000);
+		flushSync();
+		expect(anunciarPoliteMock).not.toHaveBeenCalled();
+	});
+
+	it('con «Ninguno» no anuncia ningún movimiento', async () => {
+		localStorage.setItem('kin-anunciar-gestos', 'ninguno');
 		montar();
 		await vi.advanceTimersByTimeAsync(9000);
 		flushSync();

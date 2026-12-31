@@ -2,8 +2,8 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-	CLAVE_ANUNCIAR_GESTOS, ESPERA_ENTRE_ANUNCIOS_MS, anunciosDeGestosActivados,
-	anunciosDeGestosHabilitados, establecerAnunciosDeGestos, puedeAnunciarGesto, siguienteGesto,
+	CLAVE_ANUNCIAR_GESTOS, ESPERA_ENTRE_ANUNCIOS_MS, anunciosDeGestosHabilitados,
+	establecerAnunciosDeGestos, puedeAnunciarGesto, preferenciaAnunciosGestos, siguienteGesto,
 } from './gestos';
 import { establecerKinSeMuestra } from './presencia';
 import {
@@ -16,38 +16,71 @@ beforeEach(() => {
 });
 
 describe('la preferencia de anunciar los gestos de Kin', () => {
-	it('está activada de fábrica y se apaga y enciende con la clave acordada', () => {
+	it('está en «algunos» de fábrica y guarda las tres opciones con la clave acordada', () => {
 		expect(CLAVE_ANUNCIAR_GESTOS).toBe('kin-anunciar-gestos');
-		expect(anunciosDeGestosActivados()).toBe(true);
+		expect(preferenciaAnunciosGestos()).toBe('algunos');
 
-		establecerAnunciosDeGestos(false);
-		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBe('0');
-		expect(anunciosDeGestosActivados()).toBe(false);
+		establecerAnunciosDeGestos('todos');
+		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBe('todos');
+		expect(preferenciaAnunciosGestos()).toBe('todos');
 
-		establecerAnunciosDeGestos(true);
+		establecerAnunciosDeGestos('ninguno');
+		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBe('ninguno');
+		expect(preferenciaAnunciosGestos()).toBe('ninguno');
+
+		establecerAnunciosDeGestos('algunos');
+		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBe('algunos');
+		expect(preferenciaAnunciosGestos()).toBe('algunos');
+	});
+
+	it('lee el ajuste anterior sin escribirlo: 1 vale «algunos» y 0 vale «ninguno»', () => {
+		localStorage.setItem(CLAVE_ANUNCIAR_GESTOS, '1');
+		expect(preferenciaAnunciosGestos()).toBe('algunos');
 		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBe('1');
-		expect(anunciosDeGestosActivados()).toBe(true);
+
+		localStorage.setItem(CLAVE_ANUNCIAR_GESTOS, '0');
+		expect(preferenciaAnunciosGestos()).toBe('ninguno');
+		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBe('0');
+	});
+
+	it('cualquier otro valor o ninguno cae en «algunos» sin escribir', () => {
+		expect(preferenciaAnunciosGestos()).toBe('algunos');
+		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBeNull();
+
+		localStorage.setItem(CLAVE_ANUNCIAR_GESTOS, 'valor-ilegible');
+		expect(preferenciaAnunciosGestos()).toBe('algunos');
+		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBe('valor-ilegible');
 	});
 
 	it('los anuncios de gestos exigen también que Kin se muestre, sin tocar la preferencia', () => {
 		expect(anunciosDeGestosHabilitados()).toBe(true);
 		establecerKinSeMuestra(false);
-		expect(anunciosDeGestosActivados()).toBe(true);
+		expect(preferenciaAnunciosGestos()).toBe('algunos');
 		expect(localStorage.getItem(CLAVE_ANUNCIAR_GESTOS)).toBeNull();
 		expect(anunciosDeGestosHabilitados()).toBe(false);
 
-		establecerAnunciosDeGestos(false);
+		establecerAnunciosDeGestos('todos');
+		expect(anunciosDeGestosHabilitados()).toBe(false);
 		establecerKinSeMuestra(true);
+		expect(anunciosDeGestosHabilitados()).toBe(true);
+		establecerAnunciosDeGestos('ninguno');
 		expect(anunciosDeGestosHabilitados()).toBe(false);
 	});
 });
 
 describe('el tiempo entre anuncios', () => {
-	it('deja pasar treinta segundos entre un gesto y el siguiente', () => {
+	it('con «algunos» deja pasar treinta segundos entre un gesto y el siguiente', () => {
 		expect(ESPERA_ENTRE_ANUNCIOS_MS).toBe(30_000);
-		expect(puedeAnunciarGesto(1_000, null)).toBe(true);
-		expect(puedeAnunciarGesto(30_999, 1_000)).toBe(false);
-		expect(puedeAnunciarGesto(31_000, 1_000)).toBe(true);
+		expect(puedeAnunciarGesto('algunos', 1_000, null)).toBe(true);
+		expect(puedeAnunciarGesto('algunos', 30_999, 1_000)).toBe(false);
+		expect(puedeAnunciarGesto('algunos', 31_000, 1_000)).toBe(true);
+	});
+
+	it('con «todos» anuncia cada movimiento y con «ninguno» nunca', () => {
+		expect(puedeAnunciarGesto('todos', 1_000, null)).toBe(true);
+		expect(puedeAnunciarGesto('todos', 1_001, 1_000)).toBe(true);
+		expect(puedeAnunciarGesto('ninguno', 1_000, null)).toBe(false);
+		expect(puedeAnunciarGesto('ninguno', 100_000, 1_000)).toBe(false);
 	});
 });
 

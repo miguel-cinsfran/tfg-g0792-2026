@@ -204,7 +204,7 @@
 			<p class="mt-4 text-text-primary">{textoProximo}</p>
 		{/if}
 
-		<div class="mt-6 grupo-filas">
+		<div class="mt-6">
 			<FilaInterruptor
 				nombre={M.recordatorios.pantalla.interruptorRacha}
 				estado={avisarRacha

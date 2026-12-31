@@ -166,7 +166,7 @@ vi.mock('$lib/db/sesion-en-curso', () => ({
 	guardarSesionEnCurso: () => Promise.resolve(),
 }));
 
-// La máquina de sesión se prueba en /sesion; acá solo rendimos su plan
+// La máquina de sesión se prueba en /sesion; aquí solo rendimos su plan
 // vacío sin transiciones.
 vi.mock('$lib/stores/sesion.svelte', () => ({
 	obtenerSesion: () => null,

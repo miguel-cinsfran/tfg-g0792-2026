@@ -1,4 +1,4 @@
-// Todo lo que decide cómo se ve el personaje sobre el esqueleto. Acá solo
+// Todo lo que decide cómo se ve el personaje sobre el esqueleto. Aquí solo
 // hay datos: cambiar estos números cambia el dibujo, no la geometría.
 
 export const ESTILO_PERSONAJE = {
@@ -53,6 +53,16 @@ export const ESTILO_PERSONAJE = {
 			{ caida: 0.35, largo: 0.85 },
 			{ caida: 0.8, largo: 0.68 },
 		],
+		animo: {
+			contento: [
+				{ atras: 1, abajo: -0.45, largo: 1, curva: 1.5 },
+				{ atras: 1, abajo: 0.1, largo: 0.85, curva: 1.5 },
+			],
+			triste: [
+				{ atras: 0.86, abajo: 1.13, largo: 1.42, curva: 6 },
+				{ atras: 0.66, abajo: 0.78, largo: 1.02, curva: 4 },
+			],
+		},
 		curvaControl: 1.5,
 		grosor: 2.5,
 	},
@@ -110,6 +120,11 @@ export const ESTILO_PERSONAJE = {
 		inicio: [-0.34, -0.48],
 		control: [0, -0.86],
 		fin: [0.34, -0.48],
+		perfil: {
+			inicio: [0.30, -0.50],
+			control: [0.56, -0.78],
+			fin: [0.80, -0.42],
+		},
 		grosor: 1.2,
 	},
 

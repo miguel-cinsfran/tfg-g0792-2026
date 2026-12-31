@@ -111,7 +111,7 @@ export async function manejarCompartirReporte(
 	}
 }
 
-// Detecta plataforma y delega. Permanece acá para que el handler de la
+// Detecta plataforma y delega. Permanece aquí para que el handler de la
 // UI sea un one-liner.
 export async function manejarExportar(
 	json: string,

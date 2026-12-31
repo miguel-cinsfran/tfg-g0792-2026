@@ -57,7 +57,7 @@ export const configuracion = {
 			titulo: 'Dolor',
 			// Resumen de la categoría: las zonas declaradas o ninguna.
 			// En el índice el nombre de la categoría ya va antes de los dos
-			// puntos: acá solo hace falta el detalle, una sola parada.
+			// puntos: aquí solo hace falta el detalle, una sola parada.
 			zonasFila: (detalle: string) =>
 				detalle === 'ninguna' ? 'Ninguna zona marcada' : detalle,
 			// Segunda línea, solo si hay ejercicios en pausa por dolor
@@ -221,7 +221,7 @@ export const configuracion = {
 			peso: 'Peso',
 			altura: 'Altura',
 			// Ids técnicos de aria-describedby: la unidad del campo y
-			// su error. Viven acá para que la ruta no tenga cadenas.
+			// su error. Viven aquí para que la ruta no tenga cadenas.
 			unidadPeso: 'unidad-datos-peso',
 			unidadAltura: 'unidad-datos-altura',
 			errorNombre: 'error-datos-nombre',
@@ -303,7 +303,7 @@ export const configuracion = {
 			muestra: 'Repetición 1'
 		},
 		// Tema de sonidos (efectos o tonos) y elección por sonido. Los
-		// nombres de familia y de sonido viven acá: el catálogo
+		// nombres de familia y de sonido viven aquí: el catálogo
 		// (lib/sonido/catalogo.ts) los cita, no los repite.
 		temaSonidos: 'Tema de sonidos',
 		temaEfectos: 'Efectos',

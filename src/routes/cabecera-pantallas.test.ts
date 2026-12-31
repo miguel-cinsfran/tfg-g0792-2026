@@ -6,7 +6,7 @@ import { M } from '$lib/mensajes/ui';
 // Recorrido estructural de las pantallas con cabecera: lee cada
 // archivo de ruta como texto (patrón de contraste-tokens.test.ts) y
 // fija el contrato de la cabecera unificada. El orden real del DOM lo
-// cubre Cabecera.test.ts y PantallaConfig.test.ts; acá se fija que cada
+// cubre Cabecera.test.ts y PantallaConfig.test.ts; aquí se fija que cada
 // pantalla use su marco (Cabecera o PantallaConfig a través de los
 // componentes que la envuelven), sin cambios de texto, foco ni encabezados.
 

@@ -6,7 +6,7 @@ import ContadorReps from './ContadorReps.svelte';
 
 const codigo = readFileSync('src/lib/components/ContadorReps.svelte', 'utf-8');
 
-// `anunciarPolite` se mockea acá para que el test no dependa de la
+// `anunciarPolite` se mockea aquí para que el test no dependa de la
 // región live global ni del orden de imports del módulo real.
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: vi.fn(),

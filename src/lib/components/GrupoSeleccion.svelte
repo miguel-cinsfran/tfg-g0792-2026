@@ -1,8 +1,8 @@
 <!--
   GrupoSeleccion: fieldset de opciones mutuamente excluyentes como
-  tarjetas táctiles. El input radio real se mantiene focuseable y
-  operable (sr-only) para que el lector anuncie el tipo, la etiqueta
-  y el estado de cada opción.
+  tarjetas táctiles. El input radio real es invisible y cubre toda la
+  tarjeta para que el recuadro del lector la rodee y anuncie el tipo,
+  la etiqueta y el estado de cada opción.
 -->
 <script lang="ts" generics="V extends string">
 	import TarjetaOpcion from '$lib/components/TarjetaOpcion.svelte';

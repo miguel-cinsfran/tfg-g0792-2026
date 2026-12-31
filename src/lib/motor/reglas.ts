@@ -39,9 +39,6 @@ interface RulesShape {
 		'RULE-VUELTA-PORCENTAJE-SEMANA-1': number;
 		'RULE-VUELTA-PORCENTAJE-SEMANA-2': number;
 	};
-	ejercicio_seleccion: {
-		'RULE-SEL-HISTORIAL-SESIONES': number;
-	};
 	eleccion: {
 		'RULE-ELECCION-MOVIMIENTOS-MAX': number;
 	};
@@ -129,7 +126,6 @@ interface Slot {
 	id: string;
 	patron: Patron;
 	subpatron?: SubpatronCore;
-	novedad: boolean;
 	prioridad_series: PrioridadSeries;
 	opcional?: boolean;
 }

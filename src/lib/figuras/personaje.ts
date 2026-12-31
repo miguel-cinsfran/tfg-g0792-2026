@@ -148,7 +148,7 @@ function esquinas(
 }
 
 function cintaDesde(
-	inicio: Punto, direccion: Punto, largo: number, piso: number, arriba: Punto,
+	inicio: Punto, direccion: Punto, largo: number, piso: number, arriba: Punto, curva: number,
 ): Cinta {
 	const tope = piso - 2.6;
 	const finCrudo = avanzar(inicio, direccion, largo);
@@ -157,7 +157,7 @@ function cintaDesde(
 	const medio = avanzar(inicio, direccion, largo / 2);
 	return {
 		inicio,
-		control: [medio[0], Math.min(medio[1] - ESTILO_PERSONAJE.cintas.curvaControl, tope)],
+		control: [medio[0], Math.min(medio[1] - curva, tope)],
 		fin,
 	};
 }
@@ -249,12 +249,16 @@ export function personaje(z: Esqueleto, f: Figura): Personaje {
 	const hv = ESTILO_PERSONAJE.cabeza.alturaVincha;
 	const mitad = Math.sqrt(1 - hv ** 2) - ESTILO_PERSONAJE.vincha.margen;
 	const vincha: [Punto, Punto] = [punto(-mitad, hv), punto(mitad, hv)];
-	const cintas = f.frente || f.lateral ? [] : ESTILO_PERSONAJE.cintas.piezas.map((pieza) => {
-		const direccionCinta = normalizar([
-			-marco.adelante[0] - pieza.caida * marco.arriba[0],
-			-marco.adelante[1] - pieza.caida * marco.arriba[1],
-		]);
-		return cintaDesde(vincha[0], direccionCinta, pieza.largo * radio, pisoDe(f), marco.arriba);
+	const piezas = f.animo ? ESTILO_PERSONAJE.cintas.animo[f.animo] : ESTILO_PERSONAJE.cintas.piezas;
+	const cintas = f.frente || f.lateral ? [] : piezas.map((pieza) => {
+		const direccionCinta = 'caida' in pieza
+			? normalizar([
+				-marco.adelante[0] - pieza.caida * marco.arriba[0],
+				-marco.adelante[1] - pieza.caida * marco.arriba[1],
+			])
+			: normalizar([Math.sign(-marco.adelante[0]) * pieza.atras, pieza.abajo]);
+		const curva = 'curva' in pieza ? pieza.curva : ESTILO_PERSONAJE.cintas.curvaControl;
+		return cintaDesde(vincha[0], direccionCinta, pieza.largo * radio, pisoDe(f), marco.arriba, curva);
 	});
 	return {
 		mirada,

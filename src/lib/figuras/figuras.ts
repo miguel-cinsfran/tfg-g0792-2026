@@ -47,7 +47,7 @@ export type Figura = {
 	afuera?: true;
 	lateral?: boolean;
 	cara?: 'adelante' | 'abajo' | 'arriba';
-	animo?: 'contento';
+	animo?: 'contento' | 'triste';
 	// Un cuerpo recto que gira sobre un apoyo describe un arco, no una recta.
 	pivote?: Punto;
 	// La mano libre gira en el hombro: por delante, o cada una por su lado.

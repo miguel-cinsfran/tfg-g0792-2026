@@ -1,5 +1,5 @@
 // Reportar dolor (parte pura: sustituto, zonas, sustitución) y bloqueos
-// vencidos. El bloqueo y el historial_dolor viven en lib/db; acá solo
+// vencidos. El bloqueo y el historial_dolor viven en lib/db; aquí solo
 // los cálculos puros. Consumidores: F-04 (modal de dolor), arranque.
 
 import type {
@@ -206,7 +206,7 @@ export function bloqueosVencidos(estados: EstadoEjercicio[], ahora: number): Est
 
 // Desbloquea el ejercicio y arranca la reintroducción gradual. El flag
 // `bloqueado` y los campos de bloqueo los limpia la db en la misma
-// transacción; acá solo se ocupa del campo de reintroducción y limpia
+// transacción; aquí solo se ocupa del campo de reintroducción y limpia
 // la bandera para que `generarSesion` lo elija del pool.
 export function reactivarEjercicio(estado: EstadoEjercicio): EstadoEjercicio {
 	return {

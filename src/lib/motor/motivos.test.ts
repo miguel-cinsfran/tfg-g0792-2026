@@ -137,12 +137,12 @@ describe('P6: el plan no cambia con la trazabilidad', () => {
 	});
 });
 
-describe('R-SEL-01 solo cuando la variedad descartó a alguien', () => {
+describe('selección por variante actual', () => {
 	function vista() {
 		return obtenerVistaPrevia(perfilBase(), [], null, catalogo);
 	}
 
-	it('sin historial ningún ejercicio lleva R-SEL-01 y todos tienen selección', () => {
+	it('sin historial todos los ejercicios tienen un motivo de selección', () => {
 		const resultado = vista();
 		expect(resultado.plan.length).toBeGreaterThan(0);
 		for (const item of resultado.plan) {

@@ -268,7 +268,7 @@ describe('Plan vacio en /sesion', () => {
 		// La rama {:else} del bloque de error (otra causa que el plan
 		// vacío) debe conservar su comportamiento actual: botón inline
 		// "Volver al inicio" -> '/'. El caso "sin perfil" no es
-		// alcanzable acá: la guarda !perfil corta antes y el layout
+		// alcanzable aquí: la guarda !perfil corta antes y el layout
 		// redirige a /onboarding; el error de Dexie es la "otra causa"
 		// viva del escenario REQ-RUT-016.
 		estadoMock.obtenerHistorialMock.mockRejectedValue({ code: 'ERR-DB-READ' });

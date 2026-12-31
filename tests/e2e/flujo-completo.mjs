@@ -190,7 +190,7 @@ for (let i = 0; i < 20; i++) {
 	}
 	if (titulo.includes('Antes de empezar') || titulo.includes('Aviso médico')) {
 		await pausa();
-		await page.getByRole('checkbox', { name: TEXTOS.casillaAvisoMedico, exact: true }).first().check({ force: true });
+		await page.getByRole('checkbox', { name: TEXTOS.casillaAvisoMedico, exact: true }).first().check();
 		await clickBoton(TEXTOS.aceptarYContinuar);
 	} else if (titulo.includes('Tus datos')) {
 		await pausa();
@@ -208,13 +208,13 @@ for (let i = 0; i < 20; i++) {
 		// Se elige por nombre y no por posición: el plan que se comprueba más
 		// abajo (5 ejercicios) depende de fuerza + 3 días + 45 minutos.
 		await pausa();
-		await page.getByRole('radio', { name: /Fuerza|Levantar más peso/ }).first().check({ force: true });
+		await page.getByRole('radio', { name: /Fuerza|Levantar más peso/ }).first().check();
 		await clickBoton('Continuar');
 	} else if (titulo.includes('disponibilidad')) {
 		await pausa();
-		await page.locator('#grupo-dias').getByRole('radio', { name: /3 días/ }).first().check({ force: true });
+		await page.locator('#grupo-dias').getByRole('radio', { name: /3 días/ }).first().check();
 		await pausa();
-		await page.locator('#grupo-duracion').getByRole('radio', { name: /45 min/ }).first().check({ force: true });
+		await page.locator('#grupo-duracion').getByRole('radio', { name: /45 min/ }).first().check();
 		await clickBoton('Continuar');
 	} else if (titulo.includes('dolor previo') || titulo.includes('Zonas con dolor')) {
 		// Sin casilla «Ninguna»: Continuar queda activo y el texto guía dice qué hacer.
@@ -223,7 +223,7 @@ for (let i = 0; i < 20; i++) {
 		await clickBoton('Continuar');
 	} else if (titulo.includes('Equipamiento') || titulo.includes('Equipo disponible')) {
 		await pausa();
-		await page.locator('#grupo-equipamiento input[type="radio"]').first().check({ force: true });
+		await page.locator('#grupo-equipamiento input[type="radio"]').first().check();
 		await clickBoton('Continuar');
 	} else if (titulo.includes('Evaluación')) {
 		// Encabezados de la evaluación: cada movimiento explica sus errores comunes.
@@ -245,7 +245,7 @@ for (let i = 0; i < 20; i++) {
 	} else if (titulo.includes('resumen') || titulo.includes('Tu resumen')) {
 		// Los consejos se apagan en el alta: el recorrido no abre diálogos.
 		await pausa();
-		await page.locator('#consejos-de-kin').getByRole('radio', { name: 'No' }).first().check({ force: true });
+		await page.locator('#consejos-de-kin').getByRole('radio', { name: 'No' }).first().check();
 		// El botón se busca por su nombre: el encabezado tiene una flecha de
 		// volver que también es un botón, y no es la que abre la sesión.
 		await clickBoton(TEXTOS.empezarPrimerEntrenamiento);

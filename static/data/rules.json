@@ -49,11 +49,6 @@
     "_nota": "Vuelta tras una pausa. Con PAUSA-DIAS días o más sin completar una sesión, la cantidad baja al PORCENTAJE-SEMANA-1 % los primeros siete días desde que vuelve y al PORCENTAJE-SEMANA-2 % los siete siguientes. Valores de la guía conjunta de CSCCa y NSCA (Caterisano y otros, 2019). Ver motor/decisiones.md."
   },
 
-  "ejercicio_seleccion": {
-    "RULE-SEL-HISTORIAL-SESIONES": 2,
-    "_nota": "Numero de sesiones recientes que se excluyen al elegir ejercicio nuevo. Garantiza variedad sin repetir lo mismo de hace 2 dias."
-  },
-
   "eleccion": {
     "RULE-ELECCION-MOVIMIENTOS-MAX": 2,
     "_nota": "Cantidad máxima de movimientos que la persona puede dejar fuera del plan."

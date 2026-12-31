@@ -324,7 +324,7 @@ describe('validarDatosPersonales (compartida por alta y Configuración)', () => 
 describe('mensajes de validación (fuente única)', () => {
 	// Identidad, no redacción: si la constante cambia, este test no se
 	// actualiza solo; lo que fija es que el error SIEMPRE sea la
-	// constante exportada (la página consume desde acá).
+	// constante exportada (la página consume desde aquí).
 	it('los errores de validarDatosPersonales son las constantes exportadas', () => {
 		// Altura vacía es VÁLIDA (opcional): el caso con cuatro errores
 		// usa valores inválidos en los cuatro campos.

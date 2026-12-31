@@ -340,7 +340,7 @@ describe('Perfil: Kin repasa la ficha', () => {
 			kin().click();
 			flushSync();
 			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
-			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(frase);
+			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(`${frase}${i === 0 ? ' Kin se queda pensando.' : ''}`);
 		}
 		kin().click();
 		flushSync();

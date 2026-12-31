@@ -2,9 +2,9 @@
 	import { anunciarPolite } from '$lib/a11y/live-region';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import { FIGURAS } from '$lib/figuras/figuras';
-	import { idDeGesto, type Gesto } from '$lib/figuras/gestos-kin';
+	import { gestoDeId, idDeGesto, type Gesto } from '$lib/figuras/gestos-kin';
 	import { KIN_BASTON_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
-	import { anunciosDeGestosActivados, puedeAnunciarGesto } from '$lib/kin/gestos';
+	import { preferenciaAnunciosGestos, puedeAnunciarGesto } from '$lib/kin/gestos';
 	import type { EscenaKin } from '$lib/kin/escena';
 	import { M } from '$lib/mensajes/ui';
 	import { precargar, sonar } from '$lib/sonido/reproducir';
@@ -48,6 +48,7 @@
 	let segundoMovimiento: ReturnType<typeof setTimeout> | null = null;
 	let fundidoTemporizador: ReturnType<typeof setTimeout> | null = null;
 	let ultimoAnuncio: number | null = null;
+	let gestoDelToque: Gesto | null = null;
 
 	let movimiento = $derived(
 		turno === 0 ? escena.saludo : escena.respuestas[turno - 1]?.movimiento ?? escena.saludo,
@@ -118,7 +119,15 @@
 
 	function activar() {
 		turno = (turno + 1) % (escena.respuestas.length + 1);
-		anunciarPolite(textoVisible);
+		const mueve = aLaVista && !demostrando && gestoEnCurso === null && hayMovimiento();
+		const movimientoAnunciado = mueve && preferenciaAnunciosGestos() !== 'ninguno'
+			? movimiento.tipo === 'demostrar'
+				? M.kin.demuestra
+				: M.kin.gestos[gestoDeId(movimiento.id)!]
+			: null;
+		anunciarPolite(movimientoAnunciado === null
+			? textoVisible
+			: `${textoVisible} ${movimientoAnunciado}.`);
 		ultimoAnuncio = Date.now();
 		if (!aLaVista) return;
 		const tocaBaston = movimiento.tipo === 'gesto'
@@ -141,15 +150,22 @@
 		} else {
 			vezPedido += 1;
 			pedido = { gesto: movimiento.id, vez: vezPedido, voz: sonidoPropio };
+			gestoDelToque = gestoDeId(movimiento.id);
 		}
 	}
 
 	function alGesto(tipo: Gesto | null): void {
 		gestoEnCurso = tipo;
-		if (tipo === null) return;
-		if (!anunciosDeGestosActivados()) return;
+		if (tipo === null) {
+			gestoDelToque = null;
+			return;
+		}
+		if (tipo === gestoDelToque) {
+			gestoDelToque = null;
+			return;
+		}
 		const ahora = Date.now();
-		if (!puedeAnunciarGesto(ahora, ultimoAnuncio)) return;
+		if (!puedeAnunciarGesto(preferenciaAnunciosGestos(), ahora, ultimoAnuncio)) return;
 		if (document.querySelector('[aria-modal="true"]') !== null) return;
 		ultimoAnuncio = ahora;
 		anunciarPolite(M.kin.gestos[tipo]);

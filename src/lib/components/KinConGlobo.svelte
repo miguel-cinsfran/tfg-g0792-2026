@@ -1,5 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { anunciarPolite } from '$lib/a11y/live-region';
+	import type { Gesto } from '$lib/figuras/gestos-kin';
+	import { preferenciaAnunciosGestos } from '$lib/kin/gestos';
+	import { M } from '$lib/mensajes/ui';
 	import GloboKin from './GloboKin.svelte';
 	import KinVivo from './KinVivo.svelte';
 
@@ -27,6 +31,12 @@
 	let burbuja = $state<HTMLDivElement>();
 	let apilado = $state(false);
 
+	function alGesto(tipo: Gesto | null): void {
+		if (tipo === null || preferenciaAnunciosGestos() !== 'todos') return;
+		if (document.querySelector('[aria-modal="true"]') !== null) return;
+		anunciarPolite(M.kin.gestos[tipo]);
+	}
+
 	$effect(() => {
 		const kinActual = figura;
 		const globoActual = burbuja;
@@ -47,7 +57,7 @@
 		{#if kin}
 			{@render kin()}
 		{:else}
-			<KinVivo postura="pie" decorativo />
+			<KinVivo postura="pie" decorativo {alGesto} />
 		{/if}
 	</div>
 	<div class="burbuja" aria-hidden={boton ? 'true' : undefined} bind:this={burbuja}>

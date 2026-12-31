@@ -9,6 +9,7 @@ import { REGLAS } from '$lib/motor/schema';
 import { catalogoReglas } from './catalogo-reglas';
 import rulesRaw from '$lib/../../static/data/rules.json' with { type: 'json' };
 import objetivosRaw from '$lib/../../static/data/objetivos.json' with { type: 'json' };
+import templatesRaw from '$lib/../../static/data/templates.json' with { type: 'json' };
 
 function codicesDe(json: unknown): string[] {
 	return Object.values(json as Record<string, unknown>).flatMap((grupo) => {
@@ -53,10 +54,29 @@ const sinRegla: Record<string, string> = {
 
 describe('catálogo de reglas', () => {
 	it('la lista REGLAS y los id del JSON son iguales, salvo las retiradas', () => {
-		// R-SEL-03 y R-SEL-04 siguen en el tipo para leer sesiones y copias
-		// antiguas, pero el motor ya no las produce ni están en el JSON.
-		const vigentes = [...REGLAS].filter((id) => id !== 'R-SEL-03' && id !== 'R-SEL-04');
+		// Estos cinco id siguen en REGLAS para leer sesiones y copias
+		// antiguas, pero no figuran en el JSON porque el motor no los aplica.
+		const retiradas = ['R-SEL-01', 'R-SEL-02', 'R-SEL-03', 'R-SEL-04', 'R-SEL-07'];
+		const vigentes = [...REGLAS].filter((id) => !retiradas.includes(id));
 		expect(catalogoReglas.map((r) => r.id)).toEqual(vigentes);
+	});
+
+	it('R-ELE-02 y R-ELE-03 dicen cómo se elige la variante inicial', () => {
+		const porId = new Map(catalogoReglas.map((r) => [r.id, r]));
+		expect(porId.get('R-ELE-02')?.si).toBe('El nivel del ejercicio supera el nivel del grupo.');
+		expect(porId.get('R-ELE-02')?.entonces).toBe(
+			'No se propone como variante inicial ni como reemplazo por dolor. La persona puede elegirlo por su cuenta.',
+		);
+		expect(porId.get('R-ELE-03')?.si).toBe('El grupo empezó desde la base.');
+		expect(porId.get('R-ELE-03')?.entonces).toBe(
+			'La variante inicial es el primer escalón disponible de cada cadena.',
+		);
+	});
+
+	it('las plantillas no declaran novedad ni citan el filtro de historial', () => {
+		const crudo = JSON.stringify(templatesRaw);
+		expect(crudo).not.toContain('"novedad"');
+		expect(crudo).not.toContain('La variedad la garantiza el filtro de historial.');
 	});
 
 	it('cada regla trae grupo, si, entonces y parametros', () => {

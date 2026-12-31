@@ -2,7 +2,7 @@
 //
 // Tests del contrato accesible de la barra inferior de pestañas en
 // +layout.svelte. El HTML y el orden de la lista los
-// cubre el lector al barrer; lo que se fija acá es el NOMBRE ACCESIBLE y
+// cubre el lector al barrer; lo que se fija aquí es el NOMBRE ACCESIBLE y
 // la PALABRA DE ROL, que son los únicos canales que TalkBack honra en
 // WebView.
 
@@ -898,7 +898,7 @@ describe('Atrás del teléfono (+layout.svelte)', () => {
 });
 
 // En nativo, pasar a segundo plano pausa la música y volver la reanuda.
-// El layout registra el listener en onMount; acá se dispara a mano.
+// El layout registra el listener en onMount; aquí se dispara a mano.
 describe('Pausa de la música (+layout.svelte)', () => {
 	let instancia: ReturnType<typeof mount> | null = null;
 

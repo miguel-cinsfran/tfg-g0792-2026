@@ -228,7 +228,7 @@ describe('Kin se anuncia como parada del lector', () => {
 		expect(nombre()).toBe(M.kin.gestos.anteojos);
 	});
 
-	it('sentado sin gesto dice Kin sentado y al saludar dice Kin saluda', async () => {
+	it('sentado sin gesto dice Kin sentado y al saludar dice Kin saluda con una sonrisa', async () => {
 		montar({ postura: 'sentado', azar: () => 0 });
 		expect(nombre()).toBe(M.kin.sentado);
 		unmount(instancia!);

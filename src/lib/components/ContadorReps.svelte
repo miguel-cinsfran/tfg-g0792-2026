@@ -106,7 +106,7 @@
 		>
 			<span class="text-3xl leading-none" aria-hidden="true">−</span>
 		</Boton>
-		<!-- Sin aria-live acá: el anuncio sale por la región global via anunciarPolite.
+		<!-- Sin aria-live aquí: el anuncio sale por la región global via anunciarPolite.
 		     El valor mide a lo sumo 1.875rem y cede con la letra agrandada;
 		     reserva tres cifras (cuatro con el signo) para que los botones
 		     no se muevan al pasar de 9 a 10. El wbr deja partir "100%"

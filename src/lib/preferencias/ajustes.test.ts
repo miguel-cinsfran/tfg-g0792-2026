@@ -7,7 +7,7 @@ import { AJUSTES } from './ajustes';
 import { leerAspecto } from '$lib/aspecto/aspecto';
 import { leerAnimaciones } from '$lib/aspecto/movimiento';
 import { activados, tocaMostrar } from '$lib/consejos-primera-vez/consejos';
-import { anunciosDeGestosActivados } from '$lib/kin/gestos';
+import { preferenciaAnunciosGestos } from '$lib/kin/gestos';
 import { kinSeMuestra } from '$lib/kin/presencia';
 import { pantallaEncendidaActivada } from '$lib/pantalla/despierta';
 import { leerModoSesion, leerSegundosDePreparacion, leerVelocidad } from '$lib/sesion/ajustes-sesion';
@@ -70,7 +70,7 @@ const DE_FABRICA: Record<string, unknown> = {
 	'sonidos-elegidos': false,
 	'voz-kin-activada': true,
 	'volumen-voz-kin': 1,
-	'kin-anunciar-gestos': true,
+	'kin-anunciar-gestos': 'algunos',
 	'voz-activada': true,
 	'voz-velocidad': 1,
 	'voz-volumen': 1,
@@ -101,7 +101,7 @@ const VALIDO: Record<string, string> = {
 	'sonidos-elegidos': '{"seleccion":true}',
 	'voz-kin-activada': '0',
 	'volumen-voz-kin': '0.7',
-	'kin-anunciar-gestos': '0',
+	'kin-anunciar-gestos': 'todos',
 	'voz-activada': '0',
 	'voz-velocidad': '1.6',
 	'voz-volumen': '0.5',
@@ -132,7 +132,7 @@ const LEIDO: Record<string, unknown> = {
 	'sonidos-elegidos': true,
 	'voz-kin-activada': false,
 	'volumen-voz-kin': 0.7,
-	'kin-anunciar-gestos': false,
+	'kin-anunciar-gestos': 'todos',
 	'voz-activada': false,
 	'voz-velocidad': 1.6,
 	'voz-volumen': 0.5,
@@ -163,7 +163,7 @@ const LECTOR: Record<string, () => unknown> = {
 	'sonidos-elegidos': () => sonidoEncendido('seleccion'),
 	'voz-kin-activada': vozKinActivada,
 	'volumen-voz-kin': volumenVozKin,
-	'kin-anunciar-gestos': anunciosDeGestosActivados,
+	'kin-anunciar-gestos': preferenciaAnunciosGestos,
 	'voz-activada': vozActivada,
 	'voz-velocidad': velocidadVoz,
 	'voz-volumen': volumenVoz,
@@ -235,6 +235,25 @@ describe('declaración única de preferencias', () => {
 			localStorage.setItem(clave, 'valor-ilegible');
 			expect(LECTOR[clave](), clave).toStrictEqual(DE_FABRICA[clave]);
 		}
+	});
+
+	it('la preferencia de gestos lee los valores anteriores y los tres actuales sin escribir', () => {
+		for (const [guardado, esperado] of [
+			['1', 'algunos'],
+			['0', 'ninguno'],
+			['todos', 'todos'],
+			['algunos', 'algunos'],
+			['ninguno', 'ninguno'],
+			['valor-ilegible', 'algunos'],
+		] as const) {
+			localStorage.clear();
+			localStorage.setItem('kin-anunciar-gestos', guardado);
+			expect(AJUSTES.vozKin.anunciarGestos.leer(), guardado).toBe(esperado);
+			expect(localStorage.getItem('kin-anunciar-gestos')).toBe(guardado);
+		}
+		localStorage.clear();
+		expect(AJUSTES.vozKin.anunciarGestos.leer()).toBe('algunos');
+		expect(localStorage.getItem('kin-anunciar-gestos')).toBeNull();
 	});
 
 	it('ningún archivo de producción fuera de las excepciones toca el almacén', () => {

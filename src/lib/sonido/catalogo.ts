@@ -1,4 +1,4 @@
-// Catálogo único de sonidos: cada sonido sale de acá con su familia,
+// Catálogo único de sonidos: cada sonido sale de aquí con su familia,
 // su nombre llano y si viene encendido de fábrica. Los nombres de
 // familia y de sonido viven en lib/mensajes/ (textos de
 // Configuración): este módulo los cita, no los repite.

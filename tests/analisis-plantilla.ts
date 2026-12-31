@@ -1,5 +1,5 @@
 // Analizador de plantillas Svelte para los invariantes de foco y
-// encabezados. Vive acá para que foco-invariantes.test.ts quede por
+// encabezados. Vive aquí para que foco-invariantes.test.ts quede por
 // debajo del tope de líneas; no cambia lo que hace.
 
 import { relative, sep } from 'node:path';

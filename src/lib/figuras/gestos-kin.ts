@@ -118,10 +118,10 @@ export const FICHAS = {
 		estirar: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[58, 0.6], [56, 0.2]] }),
 		respirar: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, tronco: 94 }),
 		peso: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [53, 53.6], manos: [[56, 55], [56, 55]] }),
-		saludar: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[70, 9], quieta] }, 2), vuelve: 0.7 },
+		saludar: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[70, 9], quieta] }, 2), animo: 'contento', vuelve: 0.7 },
 		musculos: {
 			...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[63.9, 13.5], [36.1, 13.5]] }, 2),
-			codos: [1, -1], arco: 'abierto', vuelve: 0.7,
+			codos: [1, -1], arco: 'abierto', vuelve: 0.7, animo: 'contento',
 		},
 		vincha: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[43, 9.5], quieta], brazo: [0.74, 1] }), codos: [1, 1] },
 		rodilla: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, pies: [[60, 71], pie], manos: [[63, 52], [61, 52]] }),
@@ -130,13 +130,13 @@ export const FICHAS = {
 		ritmo: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [50, 54.2], cuello: 68, manos: [[53, 56], [53, 56]] }, 2),
 		cintura: gestoDe(BASE_PIE, { ...BASE_PIE.inicio, manos: [[51, 49], [51, 49]] }),
 		golpe: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, tronco: 84, manos: [[80.6, 26], [62, 26]] }, 2), alterna: true },
-		saltitos: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [50, 49.4], pies: [[48, 83], [48, 83]], puntas: -35, manos: [[66, 33], [36, 44]] }, 2), alterna: true },
+		saltitos: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, cadera: [50, 49.4], pies: [[48, 83], [48, 83]], puntas: -35, manos: [[66, 33], [36, 44]] }, 2), alterna: true, animo: 'contento' },
 		oreja: orejaPie(),
 		marcha: { ...gestoDe(BASE_PIE, { ...BASE_PIE.inicio, pies: [[57, 73], pie], manos: [[37, 49], [67, 38]] }, 2), alterna: true },
 	},
 	baston: {
 		toques: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cuello: 86 }), medio: { ...BASE_BASTON.inicio, baston: 57 }, msVuelta: 700 },
-		saludar: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[70, 9], agarreBaston] }, 2), vuelve: 0.7 },
+		saludar: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[70, 9], agarreBaston] }, 2), animo: 'contento', vuelve: 0.7 },
 		anteojos: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[58.5, 17], agarreBaston] }),
 		vincha: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[43, 9.5], agarreBaston], brazo: [0.74, 1] }), codos: [1, 1] },
 		oreja: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cuello: 80, manos: [[48.5, 15], agarreBaston], brazo: [0.62, 1] }), codos: [1, 1] },
@@ -145,7 +145,7 @@ export const FICHAS = {
 		ritmo: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [50, 54.2], cuello: 68, manos: [[53, 56], agarreBaston] }, 2),
 		peso: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [53, 53.6], manos: [[56, 55], agarreBaston] }),
 		cintura: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, manos: [[51, 49], agarreBaston] }),
-		saltitos: gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [50, 49.4], pies: [[48, 83], [48, 83]], puntas: -35, manos: [[66, 33], [61, 41]] }, 2),
+		saltitos: { ...gestoDe(BASE_BASTON, { ...BASE_BASTON.inicio, cadera: [50, 49.4], pies: [[48, 83], [48, 83]], puntas: -35, manos: [[66, 33], [61, 41]] }, 2), animo: 'contento' },
 	},
 	sentado: {
 		anteojos: gestoDe(BASE_SENTADO, {
@@ -186,7 +186,7 @@ export const FICHAS = {
 			...gestoDe(BASE_SENTADO, {
 				...BASE_SENTADO.inicio, manos: [[61.3, 44.1], apoyada],
 			}, 2),
-			vuelve: 0.7,
+			vuelve: 0.7, animo: 'contento',
 		},
 		atras: gestoDe(BASE_SENTADO, {
 			...BASE_SENTADO.inicio, tronco: 128, cuello: 116, manos: [[22.5, 87.4], [22.5, 87.4]],
@@ -237,7 +237,7 @@ export const FICHAS = {
 			}, 2),
 			codos: [1, -1],
 			arco: 'abierto',
-			vuelve: 0.75,
+			vuelve: 0.75, animo: 'contento',
 		},
 	},
 	perdido: {
@@ -252,7 +252,7 @@ export const FICHAS = {
 			medio: {
 				...BASE_PERDIDO.inicio, cadera: [53, 53.8], tronco: 74, cuello: 58,
 				manos: [[72, 42], [66, 47]],
-			},
+			}, animo: 'triste',
 		},
 		suspirar: {
 			...gestoDe(BASE_PERDIDO, {
@@ -262,7 +262,7 @@ export const FICHAS = {
 			medio: {
 				...BASE_PERDIDO.inicio, tronco: 93, cuello: 84,
 				manos: [[51, 55], [51, 55]],
-			},
+			}, animo: 'triste',
 		},
 		buscar: {
 			...gestoDe(BASE_PERDIDO, {
@@ -289,7 +289,7 @@ export const FICHAS = {
 			medio: {
 				...BASE_PERDIDO.inicio, cuello: 50,
 				pies: [[42, 84], pie], puntas: [-35, 0],
-			},
+			}, animo: 'triste',
 		},
 		animarse: {
 			...gestoDe(BASE_PERDIDO, {
@@ -298,7 +298,7 @@ export const FICHAS = {
 			}, 2),
 			codos: [1, -1],
 			arco: 'abierto',
-			vuelve: 0.7,
+			vuelve: 0.7, animo: 'contento',
 		},
 	},
 	cuerda: {

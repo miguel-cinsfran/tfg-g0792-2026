@@ -133,7 +133,7 @@ describe('Pagina de disclaimer', () => {
 		const casillas = [...document.body.querySelectorAll('input[type="checkbox"]')];
 		expect(casillas).toHaveLength(1);
 		const casilla = casillas[0] as HTMLInputElement;
-		expect(casilla.classList.contains('sr-only')).toBe(true);
+		expect(casilla.classList.contains('opacity-0')).toBe(true);
 		const tarjeta = casilla.closest('label') as HTMLLabelElement;
 		expect(tarjeta).not.toBeNull();
 		expect(tarjeta.className).toContain('min-h-12');

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// Página /config/audio/kin: interruptor propio, volumen propio y los seis
-// momentos en que se oye Kin, siempre en ese orden.
+// Página /config/audio/kin: interruptor propio, volumen propio, los seis
+// momentos en que se oye Kin y los anuncios de gestos, siempre en ese orden.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaKin from './+page.svelte';
@@ -49,14 +49,28 @@ function controles(): {
 	interruptor: HTMLButtonElement;
 	deslizador: HTMLInputElement;
 	grupo: HTMLFieldSetElement;
+	anuncios: HTMLFieldSetElement;
 } {
 	const interruptor = document.body.querySelector('button.fila-configuracion') as HTMLButtonElement;
+	const [grupo, anuncios] = [...document.body.querySelectorAll('fieldset')];
 	const deslizador = document.body.querySelector('input[type="range"]') as HTMLInputElement;
-	const grupo = document.body.querySelector('fieldset') as HTMLFieldSetElement;
-	for (const [nombre, el] of Object.entries({ interruptor, deslizador, grupo })) {
+	for (const [nombre, el] of Object.entries({ interruptor, deslizador, grupo, anuncios })) {
 		expect(el, `existe ${nombre}`).not.toBeNull();
 	}
-	return { interruptor, deslizador, grupo };
+	return {
+		interruptor,
+		deslizador,
+		grupo: grupo as HTMLFieldSetElement,
+		anuncios: anuncios as HTMLFieldSetElement,
+	};
+}
+
+function opcionDeAnuncios(valor: string): HTMLInputElement {
+	const radio = document.body.querySelector<HTMLInputElement>(
+		`input[type="radio"][value="${valor}"][name^="anuncios-gestos-kin"]`
+	);
+	expect(radio, `existe la opción ${valor}`).not.toBeNull();
+	return radio as HTMLInputElement;
 }
 
 function casilla(nombre: string): HTMLInputElement {
@@ -93,10 +107,11 @@ describe('página de Voz de Kin', () => {
 		expect(document.activeElement).toBe(h1);
 		expect(document.body.querySelectorAll('h2')).toHaveLength(0);
 
-		const { interruptor, deslizador, grupo } = controles();
+		const { interruptor, deslizador, grupo, anuncios } = controles();
 		expect(interruptor.getAttribute('role')).toBe('switch');
 		expect(interruptor.getAttribute('aria-checked')).toBe('true');
 		expect(interruptor.textContent).toContain(M.configuracion.audio.vozKin);
+		expect(anuncios.querySelector('legend')?.textContent?.trim()).toBe(M.kin.anunciosGestos);
 		expect(deslizador.getAttribute('aria-label')).toBe(M.configuracion.audio.volumenVozKin.grupo);
 		expect(deslizador.getAttribute('aria-valuetext')).toBe('100 %');
 		expect(grupo.querySelector('legend')?.textContent?.trim()).toBe(M.kin.sonidos.cuandoSeOye);
@@ -108,30 +123,45 @@ describe('página de Voz de Kin', () => {
 		}
 		expect(interruptor.compareDocumentPosition(deslizador) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		expect(deslizador.compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(grupo.compareDocumentPosition(anuncios) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
-	it('los anuncios de los gestos van después de Voz de Kin, guardan y avisan con éxito', () => {
+	it('los anuncios de los gestos son tres opciones con etiqueta y descripción, y «Algunos» de fábrica', () => {
 		instancia = mount(PaginaKin, { target: document.body });
 		flushSync();
 
-		const interruptores = [...document.body.querySelectorAll<HTMLButtonElement>('[role="switch"]')];
-		expect(interruptores).toHaveLength(2);
-		const gestos = interruptores[1];
-		expect(gestos.textContent).toContain(M.kin.anunciosGestos);
-		expect(gestos.textContent).toContain(M.kin.estadoVisibleAnunciosGestos.activado);
-		expect(gestos.getAttribute('aria-checked')).toBe('true');
-		expect(gestos.compareDocumentPosition(controles().deslizador) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		const esperadas = [
+			['todos', 'Todos', 'El lector dice cada movimiento. Puede interrumpir lo que estás leyendo.'],
+			['algunos', 'Algunos', 'El lector dice un movimiento cada 30 segundos como mucho.'],
+			['ninguno', 'Ninguno', 'El lector no dice qué hace Kin.'],
+		] as const;
+		const radios = [...document.body.querySelectorAll<HTMLInputElement>('input[name^="anuncios-gestos-kin"]')];
+		expect(radios.map((r) => r.value)).toEqual(esperadas.map(([valor]) => valor));
+		expect(radios.map((r) => r.getAttribute('type'))).toEqual(['radio', 'radio', 'radio']);
+		expect(radios.map((r) => r.checked)).toEqual([false, true, false]);
+		for (const [i, radio] of radios.entries()) {
+			const [, etiqueta, descripcion] = esperadas[i]!;
+			const [idEtiqueta, idDescripcion] = (radio.getAttribute('aria-labelledby') ?? '').split(' ');
+			expect(document.getElementById(idEtiqueta!)?.textContent?.trim()).toBe(`${etiqueta}.`);
+			expect(document.getElementById(idDescripcion!)?.textContent?.trim()).toBe(descripcion);
+		}
+	});
 
-		gestos.click();
+	it('elegir cada opción guarda al instante, sin aviso ni muestra, y conserva el foco', () => {
+		instancia = mount(PaginaKin, { target: document.body });
 		flushSync();
-		expect(localStorage.getItem('kin-anunciar-gestos')).toBe('0');
-		expect(gestos.getAttribute('aria-checked')).toBe('false');
-		expect(avisarMock).toHaveBeenCalledWith('Anuncios de los gestos desactivados', 'exito');
 
-		gestos.click();
-		flushSync();
-		expect(localStorage.getItem('kin-anunciar-gestos')).toBe('1');
-		expect(avisarMock).toHaveBeenCalledWith('Anuncios de los gestos activados', 'exito');
+		for (const valor of ['todos', 'ninguno', 'algunos'] as const) {
+			const radio = opcionDeAnuncios(valor);
+			radio.click();
+			flushSync();
+			expect(localStorage.getItem('kin-anunciar-gestos')).toBe(valor);
+			expect(radio.checked).toBe(true);
+			expect(document.activeElement).toBe(document.body.querySelector('h1'));
+		}
+		expect(avisarMock).not.toHaveBeenCalled();
+		expect(anunciarPoliteMock).not.toHaveBeenCalled();
+		expect(muestraMock).not.toHaveBeenCalled();
 	});
 
 	it('el interruptor avisa sin tocar los efectos y soltar el volumen suena kin-feliz', () => {

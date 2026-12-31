@@ -65,6 +65,7 @@ TECLADO = "/dev/input/event1"
 DERECHA, IZQUIERDA, INTRO, RETROCESO = 106, 105, 28, 14
 # Lo que tarda TalkBack en mover el foco y mandar la frase al motor.
 PAUSA = 1.5
+TOPE_MEMORIA_GB = 14
 
 
 def adb_del_sdk(sdk):
@@ -155,6 +156,44 @@ def instalar(ruta_windows, *opciones, tiempo=180):
     return salida.splitlines()[-1]
 
 
+def version_de_la_voz():
+    ruta = os.path.join(AQUI, "voz-anotada", "AndroidManifest.xml")
+    with open(ruta, encoding="utf-8") as manifiesto:
+        return int(re.search(r'android:versionCode="(\d+)"', manifiesto.read()).group(1))
+
+
+def version_instalada_de_la_voz():
+    marca = re.search(r"versionCode=(\d+)", shell(f"dumpsys package {VOZ}"))
+    return int(marca.group(1)) if marca else None
+
+
+def hay_que_instalar_la_voz():
+    """Instala la voz si no está o si la del emulador es más vieja que la del repositorio."""
+    instalada = version_instalada_de_la_voz()
+    return instalada is None or instalada < version_de_la_voz()
+
+
+def memoria_del_emulador():
+    """GB reservados por el emulador de este puerto, según el proceso de Windows."""
+    orden = (
+        "Get-CimInstance Win32_Process -Filter \"Name like 'qemu-system%'\" | "
+        "ForEach-Object { $proc = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; "
+        rf"if ($proc -and $_.CommandLine -match '-port\s+{PUERTO}\b') "
+        f"{{ $proc.PagedMemorySize64 }} }}"
+    )
+    try:
+        salida = _salida(POWERSHELL, "-NoProfile", "-Command", orden)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    lineas = [linea.strip() for linea in salida.splitlines() if linea.strip()]
+    if len(lineas) != 1:
+        return None
+    try:
+        return int(lineas[0]) / 1024 ** 3
+    except ValueError:
+        return None
+
+
 def activar_lector():
     shell(f"settings put secure enabled_accessibility_services {SERVICIO}; "
           "settings put secure accessibility_enabled 1")
@@ -175,12 +214,13 @@ def arrancar(apk=None):
     enciende = not encendido()
     if enciende:
         emulador = ruta_windows(os.path.join(SDK, "emulator", "emulator.exe"))
-        # Sin -lowram el emulador ignora el pedido de memoria y sube a 2560 MB.
+        # Con poca memoria o con -lowram Android se queda sin memoria y el lector
+        # se cierra a mitad de pantalla, así que se piden 3072 MB sin -lowram.
         subprocess.run([POWERSHELL, "-NoProfile", "-Command",
                         f"Start-Process -WindowStyle Hidden -FilePath '{emulador}' "
                         f"-ArgumentList '-avd','{AVD}','-no-window','-no-audio',"
                         "'-no-boot-anim','-no-snapshot-save','-gpu','swiftshader_indirect',"
-                        f"'-port','{PUERTO}','-memory','1536','-lowram'"],
+                        f"'-port','{PUERTO}','-memory','3072'"],
                        stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
         if not esperar_encendido():
             sys.exit("[lector] El emulador no terminó de arrancar en cinco minutos.")
@@ -191,11 +231,12 @@ def arrancar(apk=None):
         shell("setprop persist.sys.locale es-ES; setprop ctl.restart zygote")
         time.sleep(20)
         esperar_encendido()
-    if VOZ not in shell(f"pm list packages {VOZ}"):
+    if hay_que_instalar_la_voz():
         salida = os.path.join(AQUI, "voz-anotada", "voz-anotada.apk")
         subprocess.run([os.path.join(AQUI, "voz-anotada", "armar.sh"), salida],
                        check=True, capture_output=True)
         print(instalar(a_windows(salida), tiempo=120))
+    shell("settings delete global voz_anotada_prisa")
     if apk:
         print(instalar(a_windows(apk)))
     if LECTOR == "sandfly" and "sandfly" not in shell("pm list packages sandfly"):
@@ -289,15 +330,21 @@ def vigilar_ocio():
     fallos = 0
     # Un fallo de adb no es un apagado: cinco consultas seguidas sin respuesta antes de terminar.
     while fallos < 5:
-        try:
-            segundos = ocio() if encendido() else None
-        except subprocess.TimeoutExpired:
+        if encendido():
+            try:
+                segundos = ocio()
+            except subprocess.TimeoutExpired:
+                segundos = None
+            memoria = memoria_del_emulador()
+        else:
             segundos = None
-        if segundos is None:
-            fallos += 1
-        elif segundos >= plazo:
+            memoria = None
+        if (memoria is not None and memoria > TOPE_MEMORIA_GB) or (
+                segundos is not None and segundos >= plazo):
             adb("emu", "kill")
             return
+        if segundos is None:
+            fallos += 1
         else:
             fallos = 0
         time.sleep(60)

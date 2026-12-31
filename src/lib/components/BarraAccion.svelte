@@ -2,7 +2,7 @@
   Barra inferior de acción fija al pie para flujos lineales. La acción
   primaria de avance siempre en el mismo lugar, predecible para el
   lector y cercana al pulgar. Las acciones-herramienta (Cómo se hace,
-  Reportar dolor, etc.) NO viven acá: viven en el contenido.
+  Reportar dolor, etc.) NO viven aquí: viven en el contenido.
   Layout: posición fija al pie, full-width exterior, contenido en
   max-w-lg. Reemplaza visualmente a la barra de pestanas en las rutas
   donde se monta.
@@ -29,6 +29,11 @@
 	// La altura cruda también se publica: el relleno final de <main> y el
 	// aviso visible la usan; al desmontar se quita.
 	let altoBarra = $state(0);
+	let altoVentana = $state(window.innerHeight);
+	// Con la letra agrandada la barra fija tapa el título y el texto. En el
+	// flujo se quita el relleno lateral interior, que <main> ya aplica: así
+	// el ancho útil y la altura miden igual en las dos formas y no alterna.
+	let enFlujo = $derived(altoBarra > altoVentana * 0.4);
 	// true cuando queda página sin mostrar debajo: el borde superior
 	// lleva el color fuerte como indicio de que sigue.
 	let conContenidoDebajo = $state(false);
@@ -40,36 +45,43 @@
 		conContenidoDebajo = resto > 4;
 	}
 
+	function medirVentana(): void {
+		altoVentana = window.innerHeight;
+		actualizarBorde();
+	}
+
 	$effect(() => {
-		if (altoBarra > 0) {
+		if (altoBarra > 0 && !enFlujo) {
 			document.documentElement.style.setProperty('--alto-barra-accion', `${altoBarra}px`);
+		} else {
+			document.documentElement.style.removeProperty('--alto-barra-accion');
 		}
 		return () => document.documentElement.style.removeProperty('--alto-barra-accion');
 	});
 
 	$effect(() => {
-		actualizarBorde();
+		medirVentana();
 		// El scroll y el resize mueven la ventana; el observador cubre
 		// los cambios de altura del contenido (listas, detalles).
 		const observador = new ResizeObserver(actualizarBorde);
 		observador.observe(document.documentElement);
 		window.addEventListener('scroll', actualizarBorde, { passive: true });
-		window.addEventListener('resize', actualizarBorde);
+		window.addEventListener('resize', medirVentana);
 		return () => {
 			observador.disconnect();
 			window.removeEventListener('scroll', actualizarBorde);
-			window.removeEventListener('resize', actualizarBorde);
+			window.removeEventListener('resize', medirVentana);
 		};
 	});
 </script>
 
 <div
 	bind:clientHeight={altoBarra}
-	class="fixed bottom-0 left-0 right-0 z-10 bg-surface border-t {conContenidoDebajo ? 'border-t-border-strong' : 'border-border'} pb-[env(safe-area-inset-bottom)] [@media(max-height:640px)]:static [@media(max-height:640px)]:mt-4"
+	class="{enFlujo ? 'static' : 'fixed bottom-0 left-0 right-0 z-10'} bg-surface border-t {conContenidoDebajo ? 'border-t-border-strong' : 'border-border'} pb-[env(safe-area-inset-bottom)] [@media(max-height:640px)]:static [@media(max-height:640px)]:mt-4"
 	role="region"
 	aria-label={M.componentes.barraAccion.accionesPantalla}
 >
-	<div class="mx-auto max-w-lg px-4 py-3 flex flex-col gap-2 sm:flex-row sm:gap-3 [@media(max-height:640px)]:px-0">
+	<div class="mx-auto max-w-lg {enFlujo ? 'px-0' : 'px-4'} py-3 flex flex-col gap-2 sm:flex-row sm:gap-3 [@media(max-height:640px)]:px-0">
 	<div class="flex-1">
 		{@render primaria()}
 	</div>

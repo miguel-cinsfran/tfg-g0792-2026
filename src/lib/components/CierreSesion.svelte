@@ -182,7 +182,7 @@
 </script>
 
 <!-- Va antes del chequeo de sesión: cerrar() deja el store en null
-     a propósito y acá se muestra la SesionCompletada local. -->
+     a propósito y aquí se muestra la SesionCompletada local. -->
 {#if cerrando}
 	<p>{M.sesion.cerrando}</p>
 {:else if errorCerrar !== null}

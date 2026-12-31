@@ -1,11 +1,8 @@
-import { rules } from '$lib/motor/reglas';
 import type { IdRegla } from '$lib/motor/schema';
 
-const ventana = rules.ejercicio_seleccion['RULE-SEL-HISTORIAL-SESIONES'];
-
 export const frases: Partial<Record<IdRegla, string>> = {
-	'R-SEL-01': `No estuvo en tus últimas ${ventana} sesiones.`,
-	'R-SEL-02': `Todos los ejercicios de este grupo estuvieron en tus últimas ${ventana} sesiones, por eso se repite.`,
+	'R-SEL-01': 'No estuvo en tus últimas 2 sesiones.',
+	'R-SEL-02': 'Todos los ejercicios de este grupo estuvieron en tus últimas 2 sesiones, por eso se repite.',
 	'R-SEL-03': 'Con el objetivo Fuerza se elige primero la variante más difícil disponible.',
 	'R-SEL-04': 'Con el objetivo Resistencia se elige primero la variante más fácil disponible.',
 	'R-SEL-05': 'Entre los disponibles, es el que llevas más tiempo sin hacer o todavía no hiciste.',

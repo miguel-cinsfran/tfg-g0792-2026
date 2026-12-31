@@ -6,9 +6,11 @@ Aplicación móvil de entrenamiento con peso corporal pensada para personas con 
 
 La evaluación inicial mide cuatro grupos de ejercicios: empujar, tirar, piernas y abdomen. Con esos resultados, el objetivo, los días disponibles y la duración elegida, el motor arma el plan de sesiones. Cada ejercicio se describe con la posición inicial, la ejecución, las referencias para sentir el movimiento y los errores frecuentes. Durante la sesión también se puede abrir el motivo por el que se eligió ese ejercicio.
 
-La sesión avanza en dos modos. En el manual, la persona marca el final de cada serie e inicia los ejercicios por tiempo. En el automático, la aplicación da tiempo para prepararse, cuenta las repeticiones al ritmo elegido y pasa sola a lo que sigue.
+La sesión avanza en dos modos. En el manual, la persona marca el final de cada serie e inicia los ejercicios por tiempo. En el automático, la aplicación da tiempo para prepararse, cuenta las repeticiones al ritmo elegido y pasa sola a lo que sigue. En los dos se puede cambiar u omitir un ejercicio solo por ese día. Desde Ejercicios se elige otra variante para el plan o se deja fuera un movimiento.
 
-Si se marcó dolor en una zona, los ejercicios que la involucran no se incluyen y se ofrece otro del mismo grupo. La progresión sugiere variantes más difíciles cuando la revisión semanal muestra que el ejercicio resulta fácil. El historial conserva las sesiones terminadas y la racha señala las semanas completadas. La aplicación lleva música de fondo y efectos de sonido, y ofrece los aspectos claro, oscuro, el del teléfono y uno de alto contraste para baja visión.
+Si se marcó dolor en una zona, los ejercicios que la involucran no se incluyen y se ofrece otro del mismo grupo. La progresión sugiere variantes más difíciles cuando la revisión semanal muestra que el ejercicio resulta fácil. Después de dos semanas o más sin entrenar, la cantidad baja a la mitad la primera semana y al 70 % la segunda. El historial conserva las sesiones terminadas y la racha señala las semanas completadas. Los recordatorios avisan los días y a la hora que la persona elige.
+
+Kin, el personaje de la aplicación, acompaña en las pestañas y muestra cada movimiento. Usa bastón y lee en braille. Se puede quitar desde Configuración. La aplicación lleva música de fondo y efectos de sonido, y ofrece los aspectos claro, oscuro, el del teléfono y uno de alto contraste para baja visión.
 
 ## Instalación en Android
 

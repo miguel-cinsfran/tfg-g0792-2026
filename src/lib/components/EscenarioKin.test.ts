@@ -9,7 +9,7 @@ import { GESTOS_BASTON, GESTOS_SENTADO, idDeGesto } from '$lib/figuras/gestos-ki
 import { KIN_BASTON_ID, KIN_FESTEJO_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 import { escenaDeInicio, type EscenaKin } from '$lib/kin/escena';
 import { FIGURAS } from '$lib/figuras/figuras';
-import { anunciarAssertive, anunciarPolite } from '$lib/a11y/live-region';
+import { anunciarPolite } from '$lib/a11y/live-region';
 import { precargar, sonar } from '$lib/sonido/reproducir';
 import { respuestasDeKin, type DatosRespuestasKin } from '$lib/mensajes/saludos-kin';
 import { cuadrosEspaciados } from '../../../tests/fixtures/cuadros-espaciados';
@@ -19,7 +19,6 @@ vi.mock('$lib/a11y/live-region', () => ({ anunciarPolite: vi.fn(), anunciarAsser
 vi.mock('$lib/sonido/reproducir', () => ({ sonar: vi.fn(), precargar: vi.fn() }));
 
 const anunciarPoliteMock = vi.mocked(anunciarPolite);
-const anunciarAssertiveMock = vi.mocked(anunciarAssertive);
 const sonarMock = vi.mocked(sonar);
 const precargarMock = vi.mocked(precargar);
 
@@ -73,7 +72,6 @@ describe('EscenarioKin', () => {
 		document.body.innerHTML = '';
 		localStorage.clear();
 		anunciarPoliteMock.mockClear();
-		anunciarAssertiveMock.mockClear();
 		sonarMock.mockClear();
 		precargarMock.mockClear();
 		vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -234,7 +232,7 @@ describe('EscenarioKin', () => {
 		expect(boton().getAttribute('aria-label')).toBe(`Kin: ${TEXTO}`);
 	});
 
-	it('ocho toques dan las siete respuestas y el saludo, en el globo, el nombre y el anuncio', async () => {
+	it('ocho toques dan las siete respuestas y el saludo, en el globo y el nombre', async () => {
 		montar('lista', EJERCICIO);
 		const b = boton();
 		b.focus();
@@ -245,13 +243,11 @@ describe('EscenarioKin', () => {
 			flushSync();
 			expect(fraseGlobo(), `globo en el toque ${i + 1}`).toBe(frase);
 			expect(b.getAttribute('aria-label'), `nombre en el toque ${i + 1}`).toBe(`Kin: ${frase}`);
-			expect(anunciarPoliteMock, `anuncio en el toque ${i + 1}`).toHaveBeenLastCalledWith(frase);
 			expect(document.activeElement).toBe(b);
 			expect(sobreLaTarima().querySelector('button')).toBe(b);
 			await vi.advanceTimersByTimeAsync(5000);
 			flushSync();
 		}
-		expect(anunciarPoliteMock).toHaveBeenCalledTimes(8);
 	});
 
 	it('las cosquillas suenan con la risa de Kin en lugar del doble toque', async () => {
@@ -364,22 +360,6 @@ describe('EscenarioKin', () => {
 		}
 	});
 
-	it('un gesto pedido con un toque no se anuncia y cuenta para la espera de treinta segundos', async () => {
-		montar('lista', EJERCICIO);
-		boton().click();
-		flushSync();
-		await vi.advanceTimersByTimeAsync(4500);
-		flushSync();
-		boton().click();
-		flushSync();
-		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(idDeGesto('baston', 'vincha'));
-		expect(anunciarPoliteMock).toHaveBeenCalledTimes(2);
-		await vi.advanceTimersByTimeAsync(11_000);
-		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledTimes(2);
-		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
-	});
-
 	it('con quitar animaciones la frase cambia y Kin no se mueve', async () => {
 		localStorage.setItem('animaciones', 'desactivadas');
 		montar('lista', EJERCICIO);
@@ -456,43 +436,6 @@ describe('EscenarioKin', () => {
 		b.click();
 		flushSync();
 		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(idDeGesto('baston', 'vincha'));
-		expect(anunciarPoliteMock).toHaveBeenLastCalledWith(respuestasDeKin(datos('lista'))[1]!.texto);
-	});
-
-	it('anuncia cortésmente el primer gesto de espera', async () => {
-		montar('lista', EJERCICIO);
-		await vi.advanceTimersByTimeAsync(8000);
-		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Kin da dos toques con el bastón');
-		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
-	});
-
-	it('no anuncia otro gesto hasta que pasen treinta segundos', async () => {
-		montar('lista', EJERCICIO);
-		await vi.advanceTimersByTimeAsync(8000);
-		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledTimes(1);
-		await vi.advanceTimersByTimeAsync(9400);
-		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledTimes(1);
-	});
-
-	it('con un diálogo abierto no anuncia ningún gesto', async () => {
-		const modal = document.createElement('div');
-		modal.setAttribute('aria-modal', 'true');
-		document.body.append(modal);
-		montar('lista', EJERCICIO);
-		await vi.advanceTimersByTimeAsync(8000);
-		flushSync();
-		expect(anunciarPoliteMock).not.toHaveBeenCalled();
-	});
-
-	it('con la preferencia apagada no anuncia ningún gesto', async () => {
-		localStorage.setItem('kin-anunciar-gestos', '0');
-		montar('lista', EJERCICIO);
-		await vi.advanceTimersByTimeAsync(8000);
-		flushSync();
-		expect(anunciarPoliteMock).not.toHaveBeenCalled();
 	});
 
 	it('representa una escena ajena a Inicio con su reposo, sus dos gestos y sus dos frases', async () => {

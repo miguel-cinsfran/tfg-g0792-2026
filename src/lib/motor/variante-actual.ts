@@ -34,7 +34,7 @@ type DatosVariante = Pick<
 
 // Permitida = no pide un equipo ausente ni involucra una zona que la
 // persona marcó con dolor al registrarse. Es el filtro permanente; el
-// bloqueo de una sesión es temporal y no entra acá.
+// bloqueo de una sesión es temporal y no entra aquí.
 function esPermitida(ejercicio: Ejercicio, perfil: DatosVariante): boolean {
 	return (
 		(!ejercicio.requiere_anclaje || perfil.tiene_anclaje) &&

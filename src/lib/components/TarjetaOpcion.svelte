@@ -1,7 +1,8 @@
 <!--
   TarjetaOpcion: tarjeta de una opción elegible dentro de un grupo.
-  Rinde el label entero con el input real focuseable (sr-only) para que
-  el lector anuncie el tipo, la etiqueta y el estado.
+  Rinde el label entero con el input real focuseable, invisible y que cubre
+  toda la tarjeta para que el recuadro del lector la rodee y anuncie el tipo,
+  la etiqueta y el estado.
   El bloque visible queda fuera del árbol de accesibilidad y el input
   toma su nombre por referencia: con descripción, el nombre y un punto
   solo para el lector van antes que la descripción, para que todo lector
@@ -52,7 +53,7 @@
 	<input
 		bind:this={entrada}
 		type={tipo}
-		class="sr-only"
+		class="absolute inset-0 m-0 size-full opacity-0 cursor-pointer"
 		name={tipo === 'radio' ? `${nombre}-${valor}` : nombre}
 		value={valor}
 		checked={elegida}

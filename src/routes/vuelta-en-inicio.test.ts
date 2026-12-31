@@ -91,11 +91,26 @@ describe('Inicio: vuelta tras una pausa', () => {
 		const lista = seccion.querySelector('ol');
 		const aviso = parrafoVuelta()!;
 		const control = boton(VUELTA.botonCompleta);
-		expect(primerParrafo?.nextElementSibling).toBe(aviso);
+		const contenedor = aviso.parentElement;
+		expect(primerParrafo?.nextElementSibling).toBe(contenedor);
 		expect(aviso.nextElementSibling).toBe(control);
-		expect(lista?.previousElementSibling).toBe(control);
+		expect(lista?.previousElementSibling).toBe(contenedor);
+		expect(contenedor?.className).toBe('mt-2 mb-3 flex flex-col gap-3');
+		expect(aviso.className).toBe('m-0');
 		expect(aviso.textContent).toBe(VUELTA.antesDeVolver(20));
 		expect(resumen()).toMatch(/^Cuerpo completo, \d+ ejercicios, unos \d+ minutos$/);
+	});
+
+	it('sin la vuelta de a poco la próxima sesión no agrega separación', async () => {
+		estadoMock.historial = [sesionBase({ fecha: dia(-2) })];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+		await vi.waitFor(() => expect(seccionProxima().querySelector('ol')).not.toBeNull());
+
+		const seccion = seccionProxima();
+		expect(parrafoVuelta()).toBeUndefined();
+		expect(boton(VUELTA.botonCompleta)).toBeUndefined();
+		expect(seccion.querySelectorAll('div').length).toBe(0);
 	});
 
 	it('elegir la completa avisa una vez, deja el foco en el botón y permite volver a la reducida', async () => {

@@ -1,4 +1,4 @@
-// La pantalla visible registra acá su manejador de volver para que el
+// La pantalla visible registra aquí su manejador de volver para que el
 // atrás del teléfono ejecute lo mismo que el botón visible (mismo
 // destino y mismo sonido) en vez de retroceder a ciegas por historial.
 // Pila por si dos botones conviven: manda el último montado y al

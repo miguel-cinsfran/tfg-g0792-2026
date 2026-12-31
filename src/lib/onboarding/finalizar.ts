@@ -79,7 +79,7 @@ function validarCamposRequeridos(
 	omitidos: Set<GrupoEvaluable>,
 ): asserts estado is EstadoConRequeridos {
 	// Validar requeridos. Sin "!": si un campo llega null, se lanza
-	// acá con nombre, no fluye al motor como 0.
+	// aquí con nombre, no fluye al motor como 0.
 	if (
 		estado.nombre === null ||
 		estado.anio_nacimiento === null ||

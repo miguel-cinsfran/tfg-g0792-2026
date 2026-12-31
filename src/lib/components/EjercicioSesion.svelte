@@ -144,7 +144,7 @@
 
 {#key `${sesion.indice_ejercicio}-${sesion.indice_serie}`}
 	<!-- El nombre del ejercicio es el h1 de la pantalla; la figura va en la
-	     tarima y acá quedan el progreso con el objetivo, sobre el fondo. -->
+	     tarima y aquí quedan el progreso con el objetivo, sobre el fondo. -->
 	<Tarima {pie}>
 		<FiguraEjercicio id={slot.ejercicio_id} panel tamano="min(38vh, 20rem)" ritmo={ritmoFigura} {segPorRep} {segundoLado} />
 	</Tarima>

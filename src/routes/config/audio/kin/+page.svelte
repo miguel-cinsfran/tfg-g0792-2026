@@ -3,12 +3,17 @@
 	import { volumenAPorcentaje, porcentajeAVolumen } from '$lib/a11y/volumen';
 	import { CATALOGO_SONIDOS, fijarSonido, sonidoEncendido, muestraDe } from '$lib/sonido/catalogo';
 	import { vozKinActivada, establecerVozKin, volumenVozKin, establecerVolumenVozKin } from '$lib/sonido/ajustes-kin';
-	import { anunciosDeGestosActivados, establecerAnunciosDeGestos } from '$lib/kin/gestos';
+	import {
+		establecerAnunciosDeGestos,
+		preferenciaAnunciosGestos,
+		type PreferenciaAnunciosGestos
+	} from '$lib/kin/gestos';
 	import { sonarMuestra } from '$lib/sonido/reproducir';
 	import { M } from '$lib/mensajes/ui';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import FilaInterruptor from '$lib/components/FilaInterruptor.svelte';
 	import DeslizadorVolumen from '$lib/components/DeslizadorVolumen.svelte';
+	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import GrupoSeleccionMultiple from '$lib/components/GrupoSeleccionMultiple.svelte';
 
 	const ENTRADAS_KIN = CATALOGO_SONIDOS.filter((e) => e.familia === 'kin');
@@ -22,9 +27,37 @@
 		'kin-feliz': M.kin.sonidos.nombres.feliz
 	};
 
+	const OPCIONES_ANUNCIOS_GESTOS: {
+		valor: PreferenciaAnunciosGestos;
+		etiqueta: string;
+		descripcion: string;
+	}[] = [
+		{
+			valor: 'todos',
+			etiqueta: M.kin.opcionesAnunciosGestos.todos.etiqueta,
+			descripcion: M.kin.opcionesAnunciosGestos.todos.descripcion
+		},
+		{
+			valor: 'algunos',
+			etiqueta: M.kin.opcionesAnunciosGestos.algunos.etiqueta,
+			descripcion: M.kin.opcionesAnunciosGestos.algunos.descripcion
+		},
+		{
+			valor: 'ninguno',
+			etiqueta: M.kin.opcionesAnunciosGestos.ninguno.etiqueta,
+			descripcion: M.kin.opcionesAnunciosGestos.ninguno.descripcion
+		}
+	];
+
 	let activada = $state(vozKinActivada());
-	let anunciosGestos = $state(anunciosDeGestosActivados());
+	let anunciosGestos = $state<PreferenciaAnunciosGestos>(preferenciaAnunciosGestos());
 	let volumenPct = $state(volumenAPorcentaje(volumenVozKin()));
+
+	$effect(() => {
+		const elegido = anunciosGestos;
+		if (elegido === preferenciaAnunciosGestos()) return;
+		establecerAnunciosDeGestos(elegido);
+	});
 
 	function cargarElegidos(): string[] {
 		return ENTRADAS_KIN.filter((e) => sonidoEncendido(e.clave)).map((e) => e.clave);
@@ -61,17 +94,6 @@
 		);
 	}
 
-	function alternarAnunciosGestos(): void {
-		anunciosGestos = !anunciosGestos;
-		establecerAnunciosDeGestos(anunciosGestos);
-		avisar(
-			anunciosGestos
-				? M.kin.avisoAnunciosGestos.activado
-				: M.kin.avisoAnunciosGestos.desactivado,
-			'exito'
-		);
-	}
-
 	function alMoverVolumen(valor: number): void {
 		volumenPct = valor;
 		establecerVolumenVozKin(porcentajeAVolumen(volumenPct));
@@ -91,14 +113,6 @@
 		activado={activada}
 		onclick={alternar}
 	/>
-	<FilaInterruptor
-		nombre={M.kin.anunciosGestos}
-		estado={anunciosGestos
-			? M.kin.estadoVisibleAnunciosGestos.activado
-			: M.kin.estadoVisibleAnunciosGestos.desactivado}
-		activado={anunciosGestos}
-		onclick={alternarAnunciosGestos}
-	/>
 	<DeslizadorVolumen
 		rotulo={M.configuracion.audio.volumenVozKin.grupo}
 		valor={volumenPct}
@@ -112,6 +126,12 @@
 		nombre="sonidos-kin"
 		opciones={ENTRADAS_KIN.map((e) => ({ valor: e.clave, etiqueta: NOMBRES[e.clave] }))}
 		bind:valores={elegidos}
+	/>
+	<GrupoSeleccion
+		leyenda={M.kin.anunciosGestos}
+		nombre="anuncios-gestos-kin"
+		opciones={OPCIONES_ANUNCIOS_GESTOS}
+		bind:valor={anunciosGestos}
 	/>
 </div>
 </PantallaConfig>

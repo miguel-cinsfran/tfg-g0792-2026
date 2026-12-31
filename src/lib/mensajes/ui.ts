@@ -1,4 +1,4 @@
-// Mensajes de la interfaz en la carpeta mensajes/: acá se edita lo que el
+// Mensajes de la interfaz en la carpeta mensajes/: aquí se edita lo que el
 // lector pronuncia y los textos clave de la sesión, sin bucear en los
 // componentes. Las entradas con parámetros son funciones que devuelven
 // el texto final.
@@ -163,7 +163,7 @@ export const M = {
 		fueraPorAnclaje: 'Fuera de tu plan: requiere barra o anclaje',
 		fueraPorDolor: (zonas: string) => `Fuera de tu plan: involucra ${zonas}`,
 		fueraPorEleccion: 'Fuera de tu plan por decisión tuya',
-		// Las frases compuestas viven enteras acá: el lector las recorre
+		// Las frases compuestas viven enteras aquí: el lector las recorre
 		// de corrido, y partidas nadie puede revisar cómo suenan.
 		lineaNivel: (patron: string, nivel: Nivel) => `${patron}, nivel ${nivel}`,
 		bloqueadoPorDolor: (zonas: string | null) =>
@@ -331,7 +331,7 @@ export const M = {
 			ya: 'Ya',
 			cuentaAtras: (n: number) => `Ponte en posición: ${n}`,
 			// El tiempo ya viene formateado (formatearTiempo en el
-			// componente): acá vive solo el prefijo del anuncio.
+			// componente): aquí vive solo el prefijo del anuncio.
 			tiempo: (tiempo: string) => `Tiempo: ${tiempo}`
 		},
 		temporizador: {

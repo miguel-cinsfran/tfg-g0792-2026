@@ -138,7 +138,7 @@ describe('manejarExportar - rama navegador (blob + descarga)', () => {
 		vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
 		// jsdom ya existe por el archivo adyacente (este test corre en
 		// jsdom via @vitest-environment de los demás tests; lo dejamos
-		// explícito acá).
+		// explícito aquí).
 	});
 
 	it('crea un blob application/json, un enlace con download y dispara click', async () => {

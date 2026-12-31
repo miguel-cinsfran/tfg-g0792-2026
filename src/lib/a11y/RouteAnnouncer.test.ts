@@ -3,7 +3,7 @@
 // En layout.test.ts el doble de $app/navigation devuelve el callback de
 // afterNavigate y no lo llama nunca: el cuerpo de RouteAnnouncer (el
 // cableado de reaplicarFocoPendiente y el anuncio del título) no corría
-// en ninguna prueba del repositorio. Acá el doble GUARDA el callback para
+// en ninguna prueba del repositorio. Aquí el doble GUARDA el callback para
 // disparar una navegación a mano y fijar el efecto que la persona percibe.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';

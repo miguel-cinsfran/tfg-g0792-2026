@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { establecerKinSeMuestra, kinSeMuestra } from './presencia';
 import { activar, tocaMostrar } from '$lib/consejos-primera-vez/consejos';
-import { anunciosDeGestosActivados } from '$lib/kin/gestos';
+import { preferenciaAnunciosGestos } from '$lib/kin/gestos';
 import { vozKinActivada } from '$lib/sonido/ajustes-kin';
 
 const OTRAS_CLAVES = [
@@ -43,7 +43,7 @@ describe('la presencia de Kin', () => {
 
 		expect(OTRAS_CLAVES.map((clave) => localStorage.getItem(clave))).toEqual(antes);
 		expect(vozKinActivada()).toBe(true);
-		expect(anunciosDeGestosActivados()).toBe(true);
+		expect(preferenciaAnunciosGestos()).toBe('algunos');
 		activar(true);
 		expect(tocaMostrar('progreso', true)).toBe(true);
 	});

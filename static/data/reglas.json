@@ -82,14 +82,14 @@
     "id": "R-ELE-02",
     "grupo": "elegibilidad",
     "si": "El nivel del ejercicio supera el nivel del grupo.",
-    "entonces": "El ejercicio queda fuera, salvo que la persona ya lo haya hecho o elegido.",
+    "entonces": "No se propone como variante inicial ni como reemplazo por dolor. La persona puede elegirlo por su cuenta.",
     "parametros": []
   },
   {
     "id": "R-ELE-03",
     "grupo": "elegibilidad",
     "si": "El grupo empezó desde la base.",
-    "entonces": "Solo entra el primer escalón de cada cadena, con la misma salvedad.",
+    "entonces": "La variante inicial es el primer escalón disponible de cada cadena.",
     "parametros": []
   },
   {
@@ -162,20 +162,6 @@
     ]
   },
   {
-    "id": "R-SEL-01",
-    "grupo": "seleccion",
-    "si": "El lugar pide variedad y algunos candidatos, no todos, salieron en las últimas {RULE-SEL-HISTORIAL-SESIONES} sesiones.",
-    "entonces": "Se elige entre los que no salieron.",
-    "parametros": ["RULE-SEL-HISTORIAL-SESIONES"]
-  },
-  {
-    "id": "R-SEL-02",
-    "grupo": "seleccion",
-    "si": "El lugar pide variedad pero todos los candidatos salieron en las últimas {RULE-SEL-HISTORIAL-SESIONES} sesiones.",
-    "entonces": "Se elige entre todos los candidatos.",
-    "parametros": ["RULE-SEL-HISTORIAL-SESIONES"]
-  },
-  {
     "id": "R-SEL-05",
     "grupo": "seleccion",
     "si": "Dos sustitutos por dolor tienen distinta fecha de uso.",
@@ -187,13 +173,6 @@
     "grupo": "seleccion",
     "si": "Dos sustitutos por dolor empatan en el uso.",
     "entonces": "Va primero el de identificador menor.",
-    "parametros": []
-  },
-  {
-    "id": "R-SEL-07",
-    "grupo": "seleccion",
-    "si": "El lugar tiene un solo candidato.",
-    "entonces": "Se elige ese, sin aplicar otro criterio de selección.",
     "parametros": []
   },
   {

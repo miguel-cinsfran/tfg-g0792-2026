@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { GESTOS_PIE, GESTOS_SENTADO, type Gesto } from '$lib/figuras/gestos-kin';
-	import { KIN_DE_PIE_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+	import { KIN_DE_PIE_ID, KIN_REPOSO_ID, KIN_TRISTE_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 	import { M } from '$lib/mensajes/ui';
 	import { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
 	import { msVueltaDe } from '$lib/figuras/reloj-figura';
@@ -89,7 +89,8 @@
 	let gestoActual = $derived(gestoId === null ? null : gestoDeId(gestoId));
 	let descripcion = $derived(
 		gestoActual === null
-			? postura === 'pie' ? M.kin.dePie : M.kin.sentado
+			? idEspera === KIN_TRISTE_ID ? M.kin.triste
+				: postura === 'pie' ? M.kin.dePie : M.kin.sentado
 			: M.kin.gestos[gestoActual],
 	);
 

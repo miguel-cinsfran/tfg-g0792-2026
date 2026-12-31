@@ -70,7 +70,7 @@ describe('DialogoKin', () => {
 		expect(boton('Anterior')).toBeUndefined();
 		expect(boton('Siguiente')).toBeDefined();
 		expect(globo().textContent).toContain('Primera página de Kin');
-		expect(nombreKin()).toBe('Kin saluda');
+		expect(nombreKin()).toBe('Kin saluda con una sonrisa');
 
 		const indicador = document.querySelector('[data-indicador]');
 		expect(indicador?.getAttribute('aria-hidden')).toBe('true');
@@ -134,7 +134,7 @@ describe('DialogoKin', () => {
 
 		expect(globo().textContent).toContain('Primera página de Kin');
 		expect(document.activeElement).toBe(globo());
-		expect(nombreKin()).toBe('Kin saluda');
+		expect(nombreKin()).toBe('Kin saluda con una sonrisa');
 	});
 
 	it('en la última página el botón final reemplaza a Siguiente y llama a alTerminar', async () => {

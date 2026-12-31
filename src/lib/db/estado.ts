@@ -164,7 +164,7 @@ export async function reprogramarRevision(ejercicio_id: string, ahora: number): 
 // Transacción atómica: desbloquea y registra resolución. La pura
 // `reactivarEjercicio` del motor calcula los campos de reintroducción;
 // la db solo lee, aplica con `ahora` para `fecha_revision` y persiste.
-// La fecha se sobreescribe acá (la pura la pone en null) para que la
+// La fecha se sobreescribe aquí (la pura la pone en null) para que la
 // pantalla muestre cuando se resolvió el bloqueo.
 export async function marcarResuelto(ejercicio_id: string, ahora: number): Promise<void> {
 	try {

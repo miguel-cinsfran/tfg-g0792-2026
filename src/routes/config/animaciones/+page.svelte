@@ -12,7 +12,7 @@
 	const OPCIONES: PreferenciaAnimaciones[] = ['sistema', 'activadas', 'desactivadas'];
 	const idTitulo = 'titulo-animaciones';
 
-	// Etiquetas y descripciones citadas acá: la guarda de huérfanos exige
+	// Etiquetas y descripciones citadas aquí: la guarda de huérfanos exige
 	// que cada clave de M aparezca en una pantalla o un componente.
 	const ETIQUETAS: Record<PreferenciaAnimaciones, string> = {
 		sistema: M.configuracion.animaciones.sistemaEtiqueta,

@@ -72,7 +72,12 @@ pide decir una frase, la escribe en el registro con la etiqueta
 La espera sigue la misma regla que la app: 80 ms por letra, cada dígito
 cuenta como seis letras y el mínimo es 300 ms. Así el carril tarda lo que
 una voz real. Una frase que el lector corta antes de terminar aparece
-como `CORTADA`.
+como `CORTADA`, y una que termina sin cortes se anota además con la
+etiqueta `VozAnotadaFin`.
+
+El ajuste global `voz_anotada_prisa` divide entre su valor la duración de
+cada frase, para acelerar los recorridos largos. Sin el ajuste la espera
+es la de una voz real, y `arrancar` lo borra al empezar.
 
 Para armarlo, `voz-anotada/armar.sh` usa un SDK de Android de Linux, que
 se toma de `ANDROID_HOME`. Ese SDK es distinto del de `LECTOR_SDK`,
@@ -82,3 +87,10 @@ habitual, y el keystore de depuración de `~/.android`. El APK resultante
 no se versiona.
 
     tests/lector/voz-anotada/armar.sh [salida.apk]
+
+## Vigía de memoria
+
+`arrancar` enciende el emulador con 3072 MB sin `-lowram`, y la vigía
+revisa en cada vuelta la memoria reservada por su proceso en Windows.
+Si pasa de 14 GB, apaga solo el emulador de este puerto con `adb emu
+kill`; cuando no puede leer el dato, no apaga nada.

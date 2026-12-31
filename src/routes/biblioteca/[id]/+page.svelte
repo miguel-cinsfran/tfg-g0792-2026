@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Detalle de un ejercicio. La barra de pestañas la pone el layout.
-	// También vive acá la reactivación de un ejercicio bloqueado por dolor;
+	// También vive aquí la reactivación de un ejercicio bloqueado por dolor;
 	// lo que el detalle ofrece sobre el plan lo reúne PlanDelMovimiento.
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -101,7 +101,7 @@
 	}
 
 	function volver(): void {
-		// El sonido lo dispara el BotonVolver. Acá solo navegamos para
+		// El sonido lo dispara el BotonVolver. Aquí solo navegamos para
 		// evitar el doble sonido. Con origen registrado, history.back()
 		// (no goto: el navegador restaura el scroll y la lista enfoca
 		// el ejercicio de origen); sin origen, el comportamiento de
