@@ -19,11 +19,29 @@ const CLAVE_PERSISTIDA = 'onboarding-estado';
 describe('estado de onboarding', () => {
 	beforeEach(() => {
 		reiniciar();
+		actualizar({ bienvenida_vista: true });
+	});
+
+	describe('bienvenida como primer paso', () => {
+		beforeEach(() => {
+			reiniciar();
+		});
+
+		it('un estado nuevo empieza por la bienvenida', () => {
+			expect(pasoPendiente()).toBe('/onboarding/bienvenida');
+		});
+
+		it('con la bienvenida vista sigue por el aviso', () => {
+			actualizar({ bienvenida_vista: true });
+			expect(pasoPendiente()).toBe('/onboarding/disclaimer');
+		});
 	});
 
 	describe('obtener / actualizar / reiniciar', () => {
 		it('estado inicial tiene todos los campos null y disclaimer_aceptado false', () => {
+			reiniciar();
 			const e = obtener();
+			expect(e.bienvenida_vista).toBe(false);
 			expect(e.disclaimer_aceptado).toBe(false);
 			expect(e.fecha_aceptacion_disclaimer).toBeNull();
 			expect(e.nombre).toBeNull();
@@ -314,6 +332,11 @@ describe('estado de onboarding', () => {
 			});
 		}
 
+		it('el aviso vuelve a la bienvenida, que no tiene paso anterior', () => {
+			expect(pasoAnterior('/onboarding/disclaimer')).toBe('/onboarding/bienvenida');
+			expect(pasoAnterior('/onboarding/bienvenida')).toBeNull();
+		});
+
 		it('desde resumen es core con y sin anclaje', () => {
 			altaCompleta();
 			expect(pasoAnterior('/onboarding/resumen')).toBe('/onboarding/evaluacion/core');
@@ -353,6 +376,7 @@ describe('persistencia del alta', () => {
 	it('avanzar unos pasos y recargar vuelve al paso donde quedo, no al disclaimer', async () => {
 		const primero = await import('./estado');
 		primero.actualizar({
+			bienvenida_vista: true,
 			disclaimer_aceptado: true,
 			nombre: 'Ana',
 			anio_nacimiento: 1990,
@@ -373,7 +397,7 @@ describe('persistencia del alta', () => {
 
 		vi.resetModules();
 		const modulo = await import('./estado');
-		expect(modulo.pasoPendiente()).toBe('/onboarding/disclaimer');
+		expect(modulo.pasoPendiente()).toBe('/onboarding/bienvenida');
 		expect(modulo.obtener().nombre).toBeNull();
 
 		// JSON valido con forma equivocada: la validación lo descarta.
@@ -381,7 +405,7 @@ describe('persistencia del alta', () => {
 
 		vi.resetModules();
 		const modulo2 = await import('./estado');
-		expect(modulo2.pasoPendiente()).toBe('/onboarding/disclaimer');
+		expect(modulo2.pasoPendiente()).toBe('/onboarding/bienvenida');
 		expect(modulo2.obtener().nombre).toBeNull();
 	});
 
@@ -394,6 +418,63 @@ describe('persistencia del alta', () => {
 		vi.resetModules();
 		const segundo = await import('./estado');
 		expect(segundo.obtener().nombre).toBeNull();
+		expect(segundo.obtener().bienvenida_vista).toBe(false);
+	});
+
+	it('un estado viejo sin bienvenida_vista con el aviso aceptado no vuelve a la bienvenida', async () => {
+		localStorage.setItem(
+			CLAVE_PERSISTIDA,
+			JSON.stringify({
+				disclaimer_aceptado: true,
+				fecha_aceptacion_disclaimer: 1000,
+				nombre: 'Ana',
+				anio_nacimiento: 1990,
+				peso_kg: null,
+				altura_cm: null,
+				objetivo: 'fuerza',
+				tiene_anclaje: true,
+				zonas_dolor_preexistente: null,
+				dias_semana: null,
+				duracion_sesion_min: null,
+				reps_push: null,
+				reps_pull: null,
+				reps_legs: null,
+				segundos_core: null,
+			}),
+		);
+
+		vi.resetModules();
+		const modulo = await import('./estado');
+		expect(modulo.obtener().bienvenida_vista).toBe(true);
+		expect(modulo.pasoPendiente()).toBe('/onboarding/dolor-preexistente');
+	});
+
+	it('un estado viejo sin bienvenida_vista sin aviso empieza por la bienvenida', async () => {
+		localStorage.setItem(
+			CLAVE_PERSISTIDA,
+			JSON.stringify({
+				disclaimer_aceptado: false,
+				fecha_aceptacion_disclaimer: null,
+				nombre: null,
+				anio_nacimiento: null,
+				peso_kg: null,
+				altura_cm: null,
+				objetivo: null,
+				tiene_anclaje: null,
+				zonas_dolor_preexistente: null,
+				dias_semana: null,
+				duracion_sesion_min: null,
+				reps_push: null,
+				reps_pull: null,
+				reps_legs: null,
+				segundos_core: null,
+			}),
+		);
+
+		vi.resetModules();
+		const modulo = await import('./estado');
+		expect(modulo.obtener().bienvenida_vista).toBe(false);
+		expect(modulo.pasoPendiente()).toBe('/onboarding/bienvenida');
 	});
 
 	it('un registro guardado con perdida_peso se lee como resistencia y sigue en su paso', async () => {

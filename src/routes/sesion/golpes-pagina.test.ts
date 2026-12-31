@@ -21,7 +21,7 @@ const estadoMock = vi.hoisted(() => ({
 	sesionActual: null as SesionEnCurso | null,
 	musicaActivada: false,
 	golpes: [] as { nombre: string; enMs: number; t: number; semitonos?: number }[],
-	niveles: [] as { nivel: string; t: number }[],
+	cambiosVolumen: 0,
 	dichos: [] as { texto: string; t: number }[],
 	sonarMock: vi.fn(),
 	anunciarPoliteMock: vi.fn(),
@@ -73,8 +73,7 @@ vi.mock('$lib/sonido/mesa', () => ({
 		cargarCancion: async () => true,
 		ponerCancion: () => true,
 		segundoDeCancion: () => null,
-		nivelCancion: (nivel: string) => { estadoMock.niveles.push({ nivel, t: Date.now() }); },
-		atenuarCancion: () => {},
+		atenuarCancion: () => { estadoMock.cambiosVolumen += 1; },
 		quitarCancion: () => {},
 	},
 }));
@@ -175,8 +174,8 @@ describe('los golpes en la pantalla de sesión', () => {
 		return estadoMock.golpes.map((g) => ({ nombre: g.nombre, cuando: g.t + g.enMs }));
 	}
 
-	function ultimoNivel(): string | undefined {
-		return estadoMock.niveles.at(-1)?.nivel;
+	function cambiosDeVolumen(): number {
+		return estadoMock.cambiosVolumen;
 	}
 
 	beforeEach(() => {
@@ -190,7 +189,7 @@ describe('los golpes en la pantalla de sesión', () => {
 		estadoMock.sesionActual = null;
 		estadoMock.musicaActivada = false;
 		estadoMock.golpes = [];
-		estadoMock.niveles = [];
+		estadoMock.cambiosVolumen = 0;
 		estadoMock.dichos = [];
 		for (const mock of [
 			estadoMock.sonarMock, estadoMock.anunciarPoliteMock, estadoMock.anunciarAssertiveMock,
@@ -568,50 +567,50 @@ describe('los golpes en la pantalla de sesión', () => {
 		expect(estadoMock.golpes.filter((g) => g.nombre === 'terminar')).toHaveLength(1);
 	});
 
-	it('P1: al entrar al descanso por fin de serie la canción queda plena', async () => {
+	it('P1: al entrar al descanso por fin de serie la canción no cambia', async () => {
 		await montarConMusica(2, 3);
 		await avanzar(19_000);
 
 		expect(buscarBoton(M.sesion.botonSaltarDescanso)).toBeDefined();
-		expect(ultimoNivel()).toBe('plena');
+		expect(cambiosDeVolumen()).toBe(0);
 	});
 
-	it('P1: al entrar al descanso con Finalizar serie la canción queda plena', async () => {
+	it('P1: al entrar al descanso con Finalizar serie la canción no cambia', async () => {
 		await montarConMusica(2, 3);
 		await avanzar(11_000);
 		buscarBoton(M.sesion.botonSerieTerminada)?.click();
 		flushSync();
 
-		expect(ultimoNivel()).toBe('plena');
+		expect(cambiosDeVolumen()).toBe(0);
 	});
 
-	it('P3 y P4: en el descanso pausar baja y reanudar vuelve a plena', async () => {
+	it('P3 y P4: en el descanso pausar y reanudar no cambian la canción', async () => {
 		await montarConMusica(2, 3);
 		await avanzar(19_000);
 
 		buscarBoton(M.sesion.botonPausar)?.click();
 		flushSync();
-		expect(ultimoNivel()).toBe('baja');
+		expect(cambiosDeVolumen()).toBe(0);
 
 		buscarBoton(M.sesion.botonReanudarPiloto)?.click();
 		flushSync();
-		expect(ultimoNivel()).toBe('plena');
+		expect(cambiosDeVolumen()).toBe(0);
 	});
 
-	it('P3 y P4: abrir Finalizar sesión baja y cancelar devuelve la canción a plena', async () => {
+	it('P3 y P4: abrir y cancelar Finalizar sesión no cambian la canción', async () => {
 		await montarConMusica(2, 3);
 		await avanzar(19_000);
 
 		buscarBoton(M.sesion.botonTerminarSesion)?.click();
 		flushSync();
-		expect(ultimoNivel()).toBe('baja');
+		expect(cambiosDeVolumen()).toBe(0);
 
 		buscarBoton(M.sesion.botonSeguirEntrenando)?.click();
 		flushSync();
-		expect(ultimoNivel()).toBe('plena');
+		expect(cambiosDeVolumen()).toBe(0);
 	});
 
-	it('P4: pausar, abrir y cerrar el diálogo deja la canción baja', async () => {
+	it('P4: pausar, abrir y cerrar el diálogo no cambian la canción', async () => {
 		await montarConMusica(2, 3);
 		await avanzar(19_000);
 
@@ -622,10 +621,10 @@ describe('los golpes en la pantalla de sesión', () => {
 		buscarBoton(M.sesion.botonSeguirEntrenando)?.click();
 		flushSync();
 
-		expect(ultimoNivel()).toBe('baja');
+		expect(cambiosDeVolumen()).toBe(0);
 	});
 
-	it('P2: pausar el descanso y omitirlo deja la canción plena', async () => {
+	it('P2: pausar el descanso y omitirlo no cambian la canción', async () => {
 		await montarConMusica(2, 3);
 		await avanzar(19_000);
 		const comienzoDescanso = Date.now();
@@ -633,26 +632,26 @@ describe('los golpes en la pantalla de sesión', () => {
 
 		buscarBoton(M.sesion.botonPausar)?.click();
 		flushSync();
-		expect(ultimoNivel()).toBe('baja');
+		expect(cambiosDeVolumen()).toBe(0);
 
 		buscarBoton(M.sesion.botonSaltarDescanso)?.click();
 		flushSync();
-		expect(ultimoNivel()).toBe('plena');
+		expect(cambiosDeVolumen()).toBe(0);
 		expect(estadoMock.golpes.filter(
 			(g) => g.nombre === 'barrido' && g.t >= comienzoDescanso
 		)).toHaveLength(0);
 	});
 
-	it('P5: reanudar en la repetición 2 sube la canción en el mismo toque', async () => {
+	it('P5: reanudar en la repetición 2 no cambia la canción en el mismo toque', async () => {
 		await montarConMusica(2, 3);
 		await avanzar(13_000);
 
 		buscarBoton(M.sesion.botonPausar)?.click();
 		flushSync();
-		expect(ultimoNivel()).toBe('baja');
+		expect(cambiosDeVolumen()).toBe(0);
 
 		buscarBoton(M.sesion.botonReanudarPiloto)?.click();
 		flushSync();
-		expect(ultimoNivel()).toBe('plena');
+		expect(cambiosDeVolumen()).toBe(0);
 	});
 });

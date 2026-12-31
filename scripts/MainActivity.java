@@ -8,6 +8,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.annotation.CapacitorPlugin;
@@ -48,6 +49,17 @@ public class MainActivity extends BridgeActivity {
                     vista.announceForAccessibility(texto);
                 }
                 call.resolve();
+            });
+        }
+
+        @PluginMethod
+        public void activo(PluginCall call) {
+            getActivity().runOnUiThread(() -> {
+                AccessibilityManager manager = (AccessibilityManager)
+                        getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+                JSObject ret = new JSObject();
+                ret.put("activo", manager != null && manager.isTouchExplorationEnabled());
+                call.resolve(ret);
             });
         }
     }

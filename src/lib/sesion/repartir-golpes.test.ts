@@ -20,7 +20,6 @@ function mesaFalsa() {
 		cargarCancion: async () => false,
 		ponerCancion: () => false,
 		segundoDeCancion: () => null,
-		nivelCancion: () => {},
 		atenuarCancion: () => {},
 		quitarCancion: () => {}
 	};

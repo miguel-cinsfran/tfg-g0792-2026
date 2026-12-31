@@ -1,5 +1,5 @@
 import { base } from '$app/paths';
-import { frecuenciaDe, volumenDe, type NivelCancion } from './nivel-cancion';
+import { volumenCancion } from './nivel-cancion';
 import { volumenEfectos } from './reproducir';
 
 export type NombreGolpe =
@@ -11,7 +11,6 @@ export interface OpcionesCancion {
 	duracion: number;
 	desde: number;
 	enMs: number;
-	nivel: NivelCancion;
 }
 
 export interface Mesa {
@@ -24,7 +23,6 @@ export interface Mesa {
 	cargarCancion(archivo: string): Promise<boolean>;
 	ponerCancion(opciones: OpcionesCancion): boolean;
 	segundoDeCancion(): number | null;
-	nivelCancion(nivel: NivelCancion): void;
 	atenuarCancion(atenuada: boolean): void;
 	quitarCancion(fundidoMs: number): void;
 }
@@ -44,6 +42,7 @@ const FUNDIDO_SALIDA = 0.03;
 const FUNDIDO_ENTRADA = 0.005;
 const FUNDIDO_NIVEL = 0.35;
 const FUNDIDO_BARRIDO = 0.08;
+const FRECUENCIA_CANCION = 20000;
 
 type GolpeActivo = {
 	fuente: AudioBufferSourceNode; ganancia: GainNode; nombre: NombreGolpe; cuando: number;
@@ -58,7 +57,7 @@ type CancionActiva = {
 
 type EstadoMesa = {
 	contexto: AudioContext | null; compresor: DynamicsCompressorNode | null; tramo: Tramo | null;
-	encendida: boolean; intento: number; golpesCargados: boolean; nivel: NivelCancion;
+	encendida: boolean; intento: number; golpesCargados: boolean;
 	golpes: Map<string, AudioBuffer>; canciones: Map<string, AudioBuffer>;
 	enVuelo: Map<string, Promise<boolean>>; activos: GolpeActivo[];
 	cancion: CancionActiva | null; crearContexto: () => AudioContext; atenuada: boolean;
@@ -69,7 +68,7 @@ function nuevoEstado(crearContexto: () => AudioContext): EstadoMesa {
 		contexto: null, compresor: null, tramo: null,
 		encendida: false, intento: 0, golpesCargados: false,
 		golpes: new Map(), canciones: new Map(), enVuelo: new Map(),
-		activos: [], cancion: null, crearContexto, nivel: 'plena', atenuada: false
+		activos: [], cancion: null, crearContexto, atenuada: false
 	};
 }
 
@@ -167,9 +166,9 @@ async function encender(estado: EstadoMesa): Promise<void> {
 		if (estado.tramo === null && estado.compresor !== null) {
 			const filtro = estado.contexto.createBiquadFilter();
 			filtro.type = 'lowpass';
-			filtro.frequency.value = frecuenciaDe('plena');
+			filtro.frequency.value = FRECUENCIA_CANCION;
 			const ganancia = estado.contexto.createGain();
-			ganancia.gain.value = volumenDe('plena', estado.atenuada);
+			ganancia.gain.value = volumenCancion(estado.atenuada);
 			filtro.connect(ganancia);
 			ganancia.connect(estado.compresor);
 			estado.tramo = { filtro, ganancia };
@@ -294,7 +293,7 @@ function ponerCancion(estado: EstadoMesa, opciones: OpcionesCancion): boolean {
 	if (!estado.encendida || estado.contexto === null || tramo === null) return false;
 	const buffer = estado.canciones.get(opciones.archivo);
 	if (!buffer) return false;
-	const { velocidad, duracion, desde, enMs, nivel } = opciones;
+	const { velocidad, duracion, desde, enMs } = opciones;
 	const actual = estado.contexto;
 	try {
 		const cuando = actual.currentTime + Math.max(0, enMs) / 1000;
@@ -312,10 +311,7 @@ function ponerCancion(estado: EstadoMesa, opciones: OpcionesCancion): boolean {
 		fuente.connect(ganancia);
 		ganancia.connect(tramo.filtro);
 		tramo.ganancia.gain.cancelScheduledValues(cuando);
-		tramo.ganancia.gain.setValueAtTime(volumenDe(nivel, estado.atenuada), cuando);
-		tramo.filtro.frequency.cancelScheduledValues(cuando);
-		tramo.filtro.frequency.setValueAtTime(frecuenciaDe(nivel), cuando);
-		estado.nivel = nivel;
+		tramo.ganancia.gain.setValueAtTime(volumenCancion(estado.atenuada), cuando);
 		if (estado.cancion !== null) {
 			relevarParametro(estado.cancion.ganancia.gain, 0, cuando, FUNDIDO_SALIDA);
 			estado.cancion.fuente.stop(cuando + FUNDIDO_SALIDA);
@@ -337,25 +333,12 @@ function segundoDeCancion(estado: EstadoMesa): number | null {
 	return ((posicion % estado.cancion.duracion) + estado.cancion.duracion) % estado.cancion.duracion;
 }
 
-function nivelCancion(estado: EstadoMesa, nivel: NivelCancion): void {
-	const tramo = estado.tramo;
-	if (!estado.encendida || estado.contexto === null || tramo === null) return;
-	estado.nivel = nivel;
-	try {
-		const ahora = estado.contexto.currentTime;
-		relevarParametro(tramo.ganancia.gain, volumenDe(nivel, estado.atenuada), ahora, FUNDIDO_NIVEL);
-		relevarParametro(tramo.filtro.frequency, frecuenciaDe(nivel), ahora, FUNDIDO_NIVEL, true);
-	} catch {
-		// contrato: nunca lanza
-	}
-}
-
 function atenuarCancion(estado: EstadoMesa, atenuada: boolean): void {
 	estado.atenuada = atenuada;
 	const tramo = estado.tramo;
 	if (estado.cancion === null || estado.contexto === null || tramo === null) return;
 	try {
-		const volumen = volumenDe(estado.nivel, atenuada);
+		const volumen = volumenCancion(atenuada);
 		relevarParametro(tramo.ganancia.gain, volumen, estado.contexto.currentTime, FUNDIDO_NIVEL);
 	} catch {
 		// contrato: nunca lanza
@@ -391,7 +374,6 @@ export function crearMesa(
 		cargarCancion: (archivo) => cargarCancion(estado, archivo),
 		ponerCancion: (opciones) => ponerCancion(estado, opciones),
 		segundoDeCancion: () => segundoDeCancion(estado),
-		nivelCancion: (nivel) => nivelCancion(estado, nivel),
 		atenuarCancion: (atenuada) => atenuarCancion(estado, atenuada),
 		quitarCancion: (fundidoMs) => quitarCancion(estado, fundidoMs)
 	};

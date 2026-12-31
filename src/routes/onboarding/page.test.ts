@@ -21,13 +21,19 @@ describe('load de /onboarding', () => {
 		reiniciar();
 	});
 
+	it('sin ver la bienvenida redirige a la bienvenida', () => {
+		expect(pasoPendiente()).toBe('/onboarding/bienvenida');
+		expect(redireccion()).toMatchObject({ status: 307, location: '/onboarding/bienvenida' });
+	});
+
 	it('sin aceptar el aviso redirige al disclaimer', () => {
+		actualizar({ bienvenida_vista: true });
 		expect(pasoPendiente()).toBe('/onboarding/disclaimer');
 		expect(redireccion()).toMatchObject({ status: 307, location: '/onboarding/disclaimer' });
 	});
 
 	it('con el aviso aceptado y sin datos redirige a datos', () => {
-		actualizar({ disclaimer_aceptado: true });
+		actualizar({ bienvenida_vista: true, disclaimer_aceptado: true });
 		expect(pasoPendiente()).toBe('/onboarding/datos');
 		expect(redireccion()).toMatchObject({ status: 307, location: '/onboarding/datos' });
 	});

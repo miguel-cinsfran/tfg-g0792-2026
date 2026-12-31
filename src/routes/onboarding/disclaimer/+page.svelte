@@ -51,6 +51,10 @@
 
 <Card titulo={M.onboarding.disclaimer.avisoTitulo}>
 	<p>
+		{M.onboarding.disclaimer.cerrarCuerpo}
+	</p>
+
+	<p>
 		{M.onboarding.disclaimer.avisoCuerpo}
 	</p>
 
@@ -67,10 +71,6 @@
 
 	<p class="mt-4">
 		{M.onboarding.disclaimer.duranteCuerpo}
-	</p>
-
-	<p>
-		{M.onboarding.disclaimer.cerrarCuerpo}
 	</p>
 </Card>
 

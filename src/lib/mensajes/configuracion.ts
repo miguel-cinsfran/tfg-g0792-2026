@@ -294,6 +294,24 @@ export const configuracion = {
 			grupo: 'Volumen de música',
 			valor: (n: number) => `${n} %`
 		},
+		voz: {
+			titulo: 'Voz',
+			descripcion: 'Dice las repeticiones y los avisos de la sesión automática cuando no hay un lector de pantalla activado.',
+			activada: 'Voz en la sesión',
+			ariaActivada: 'Voz en la sesión: activada',
+			ariaDesactivada: 'Voz en la sesión: desactivada',
+			estadoActivada: 'Activada',
+			estadoDesactivada: 'Desactivada',
+			avisoActivada: 'Voz activada',
+			avisoDesactivada: 'Voz desactivada',
+			velocidad: 'Velocidad de la voz',
+			velocidadNormal: 'Normal',
+			velocidadRapida: 'Rápida',
+			velocidadMuyRapida: 'Muy rápida',
+			volumen: 'Volumen de la voz',
+			valor: (n: number) => `${n} %`,
+			muestra: 'Repetición 1'
+		},
 		// Tema de sonidos (efectos o tonos) y elección por sonido. Los
 		// nombres de familia y de sonido viven acá: el catálogo
 		// (lib/sonido/catalogo.ts) los cita, no los repite.

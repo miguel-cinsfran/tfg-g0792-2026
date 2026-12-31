@@ -26,8 +26,8 @@ afterEach(() => {
 });
 
 describe('modo de sesión', () => {
-	it('de fábrica es manual', () => {
-		expect(leerModoSesion()).toBe('manual');
+	it('de fábrica es automático', () => {
+		expect(leerModoSesion()).toBe('automatico');
 	});
 
 	it('guarda y lee cada modo', () => {
@@ -37,14 +37,14 @@ describe('modo de sesión', () => {
 		expect(leerModoSesion()).toBe('automatico');
 	});
 
-	it('un semiautomático guardado por otra versión se lee como manual', () => {
+	it('un semiautomático guardado por otra versión se lee como el de fábrica', () => {
 		localStorage.setItem('modo-sesion', 'semiautomatico');
-		expect(leerModoSesion()).toBe('manual');
+		expect(leerModoSesion()).toBe('automatico');
 	});
 
 	it('un valor ajeno se lee como el de fábrica', () => {
 		localStorage.setItem('modo-sesion', 'turbo');
-		expect(leerModoSesion()).toBe('manual');
+		expect(leerModoSesion()).toBe('automatico');
 	});
 
 	it('sin localStorage se lee el de fábrica sin lanzar', () => {
@@ -52,7 +52,7 @@ describe('modo de sesión', () => {
 			throw new Error('sin storage');
 		});
 		expect(() => leerModoSesion()).not.toThrow();
-		expect(leerModoSesion()).toBe('manual');
+		expect(leerModoSesion()).toBe('automatico');
 	});
 
 	it('guardar sin storage no lanza', () => {

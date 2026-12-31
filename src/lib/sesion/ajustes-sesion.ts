@@ -8,7 +8,7 @@ const CLAVE_MODO = 'modo-sesion';
 const CLAVE_SEG_POR_REP = 'sesion-seg-por-rep';
 const CLAVE_PREPARACION = 'sesion-preparacion-seg';
 
-export const MODO_POR_DEFECTO: ModoSesion = 'manual';
+export const MODO_POR_DEFECTO: ModoSesion = 'automatico';
 export const VELOCIDAD_POR_DEFECTO: Velocidad = 'normal';
 
 export const SEGUNDOS_POR_VELOCIDAD: Record<Velocidad, number> = {

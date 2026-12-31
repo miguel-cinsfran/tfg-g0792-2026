@@ -199,6 +199,7 @@ describe('musica en la pantalla de sesion', () => {
 	}
 
 	it('en manual y EJERCICIO la fila Música es el último botón', async () => {
+		estadoMock.musicaActivada = false;
 		await montar('manual', 3);
 
 		expect(ultimoBoton().getAttribute('aria-label')).toBe(
@@ -208,6 +209,7 @@ describe('musica en la pantalla de sesion', () => {
 	});
 
 	it('en automático y DESCANSO la fila Música sigue siendo el último botón', async () => {
+		estadoMock.musicaActivada = false;
 		await montar('automatico', 2);
 		await vi.advanceTimersByTimeAsync(15_000);
 		flushSync();

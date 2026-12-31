@@ -29,6 +29,7 @@ export type Figura = {
 	icono?: 'a';
 	arriba?: number;
 	quieta?: boolean;
+	gesto?: 1 | 2;
 	vista?: [number, number, number];
 	frente?: boolean;
 	lateral?: boolean;
@@ -77,7 +78,7 @@ const caja = (x: number, y: number, w: number): Entorno => ({
 });
 const correa = (x: number, y = 3): Entorno => ({ tipo: 'correa', x, y });
 
-const dePie = (x: number, mano: Punto = [2, 23]): Postura => ({
+export const dePie = (x: number, mano: Punto = [2, 23]): Postura => ({
 	c: [x, 54],
 	t: 90,
 	m: [[x + mano[0], 28 + mano[1]], [x + mano[0], 28 + mano[1]]],

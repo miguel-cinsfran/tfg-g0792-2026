@@ -7,36 +7,28 @@ import {
 	leerNivel,
 	guardarNivel
 } from '$lib/preferencias/guardadas';
+import { contextoDeAudio, despertar, dormir } from './contexto-compartido';
 
 export const PISTAS_FONDO = ['fondo-guitarra.ogg', 'fondo-electronica.ogg'] as const;
 
 const CLAVE_ACTIVADA = 'musica-activada';
 const CLAVE_VOLUMEN = 'volumen-musica';
 const CLAVE_PISTA_FONDO = 'pista-fondo';
-// 15%: al 50% tapaba demasiado. Así no compite con TalkBack ni con los efectos.
-const VOLUMEN_POR_DEFECTO = 0.15;
+const VOLUMEN_POR_DEFECTO = 0.2;
 
 export function musicaActivada(): boolean {
-	// Opt-in explícito: la música arranca apagada; solo el '1'
-	// guardado la activa. Un usuario reportó que arrancar sonando
-	// estaba muy fuerte.
-	return leerInterruptor(CLAVE_ACTIVADA, false);
+	// A 0,2 el volumen de fábrica no compite con TalkBack ni con los
+	// efectos, así que la música puede arrancar activada.
+	return leerInterruptor(CLAVE_ACTIVADA, true);
 }
 
 export function establecerMusicaActivada(activada: boolean): void {
 	guardarInterruptor(CLAVE_ACTIVADA, activada);
 	if (fondoCallado) return;
-	if (typeof Audio === 'undefined') return;
-	const audio = audioLazy();
-	if (audio === null) return;
 	if (activada) {
 		intentarPlay();
 	} else {
-		try {
-			audio.pause();
-		} catch {
-			// no-op
-		}
+		detenerFuente();
 	}
 }
 
@@ -54,20 +46,18 @@ export function pistaFondo(): string {
 
 export function establecerPistaFondo(pista: string): void {
 	guardarTexto(CLAVE_PISTA_FONDO, pista);
-	if (fondoCallado) return;
-	if (!musicaActivada() || audio === null) return;
+	if (fondoCallado || !musicaActivada()) return;
 	intentarPlay();
 }
 
 export function establecerVolumenMusica(v: number): void {
 	const n = guardarNivel(CLAVE_VOLUMEN, v);
-	// Aplicar en vivo si hay un Audio sonando: feedback inmediato del slider.
-	const audio = audioLazy();
-	if (audio === null) return;
+	// Aplicar en vivo si hay una pista sonando: feedback inmediato del slider.
+	if (ganancia === null) return;
 	try {
-		audio.volume = n;
+		ganancia.gain.value = n;
 	} catch {
-		// audio.volume readonly en algún navegador exótico
+		// contrato: nunca lanza
 	}
 }
 
@@ -75,29 +65,68 @@ export function establecerVolumenMusica(v: number): void {
 // guardando, pero solo reproducirFondo levanta el silencio.
 let fondoCallado = false;
 
-// Archivo ya cargado en el elemento. Evita resetear el src (y reiniciar
-// el loop) cuando ya coincide. No se compara audio.src directo: su getter
-// devuelve la URL absoluta resuelta, que nunca iguala la ruta relativa.
+// Solo la pista que suena queda en memoria. Cambiar de pista suelta la
+// anterior antes de guardar la nueva.
 let pistaCargada: string | null = null;
+let buffer: AudioBuffer | null = null;
+let fuente: AudioBufferSourceNode | null = null;
+let ganancia: GainNode | null = null;
+let intento = 0;
 
-// Audio único, lazy. Reutilizo el mismo elemento para cambiar el src
-// sin destruir el caché del browser.
-let audio: HTMLAudioElement | null = null;
-// Ya intentamos play() y el gesto del usuario lo entrego. No re-registramos.
-let desbloqueoRegistrado = false;
-
-function audioLazy(): HTMLAudioElement | null {
-	if (typeof Audio === 'undefined') return null;
-	if (audio !== null) return audio;
+function detenerFuente(): void {
+	if (fuente === null) return;
 	try {
-		const a = new Audio();
-		a.loop = true;
-		a.preload = 'auto';
-		a.volume = volumenMusica();
-		audio = a;
-		return a;
+		fuente.stop();
 	} catch {
-		return null;
+		// la fuente ya estaba detenida
+	}
+	fuente.buffer = null;
+	fuente.disconnect();
+	ganancia?.disconnect();
+	fuente = null;
+	ganancia = null;
+}
+
+function sonarBuffer(): void {
+	const ctx = contextoDeAudio();
+	if (ctx === null || buffer === null || fondoCallado || !musicaActivada()) return;
+	detenerFuente();
+	try {
+		const nueva = ctx.createBufferSource();
+		nueva.buffer = buffer;
+		nueva.loop = true;
+		const gan = ctx.createGain();
+		gan.gain.value = volumenMusica();
+		nueva.connect(gan);
+		gan.connect(ctx.destination);
+		nueva.start();
+		fuente = nueva;
+		ganancia = gan;
+	} catch {
+		return;
+	}
+	despertar();
+}
+
+async function cargar(pista: string, intentoActual: number): Promise<void> {
+	const ctx = contextoDeAudio();
+	if (ctx === null) return;
+	try {
+		const respuesta = await fetch(srcPara(pista));
+		if (!respuesta.ok) return;
+		const datos = await respuesta.arrayBuffer();
+		const decodificado = await ctx.decodeAudioData(datos);
+		if (
+			intentoActual !== intento ||
+			fondoCallado ||
+			!musicaActivada() ||
+			pistaFondo() !== pista
+		) return;
+		buffer = decodificado;
+		pistaCargada = pista;
+		sonarBuffer();
+	} catch {
+		// contrato: nunca lanza
 	}
 }
 
@@ -106,42 +135,14 @@ function srcPara(pista: string): string {
 }
 
 function intentarPlay(): void {
-	if (typeof Audio === 'undefined') return;
-	if (!musicaActivada()) return;
-	const a = audioLazy();
-	if (a === null) return;
-	try {
-		// Solo cambiamos src (y reiniciamos el loop) si cambia el archivo.
-		const pista = pistaFondo();
-		if (pistaCargada !== pista) {
-			a.src = srcPara(pista);
-			pistaCargada = pista;
-		}
-		const promesa = a.play();
-		if (promesa) {
-			void promesa.catch(() => {
-				registrarDesbloqueo();
-			});
-		}
-	} catch {
-		// contrato: nunca lanza
+	if (fondoCallado || !musicaActivada()) return;
+	const pista = pistaFondo();
+	if (pistaCargada === pista && buffer !== null) {
+		sonarBuffer();
+		return;
 	}
-}
-
-function registrarDesbloqueo(): void {
-	if (desbloqueoRegistrado) return;
-	if (typeof window === 'undefined') return;
-	desbloqueoRegistrado = true;
-	const onGesto = () => {
-		// Quitar antes de reproducir: si el play vuelve a fallar (raro
-		// tras un gesto) no re-entramos en bucle.
-		window.removeEventListener('pointerdown', onGesto);
-		window.removeEventListener('keydown', onGesto);
-		if (fondoCallado) return;
-		intentarPlay();
-	};
-	window.addEventListener('pointerdown', onGesto, { once: true });
-	window.addEventListener('keydown', onGesto, { once: true });
+	intento += 1;
+	void cargar(pista, intento);
 }
 
 export function reproducirFondo(): void {
@@ -151,27 +152,18 @@ export function reproducirFondo(): void {
 
 export function callarFondo(): void {
 	fondoCallado = true;
-	if (audio === null) return;
-	try {
-		audio.pause();
-	} catch {
-		// no-op
-	}
+	intento += 1;
+	detenerFuente();
+	buffer = null;
+	pistaCargada = null;
 }
 
 // Volver del segundo plano no rompe el silencio de la sesión.
 export function reanudar(): void {
 	if (fondoCallado) return;
-	intentarPlay();
+	despertar();
 }
 
 export function pausar(): void {
-	if (typeof Audio === 'undefined') return;
-	const a = audioLazy();
-	if (a === null) return;
-	try {
-		a.pause();
-	} catch {
-		// no-op
-	}
+	dormir();
 }

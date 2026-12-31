@@ -43,8 +43,8 @@
 					preferenciaAnimaciones !== 'activadas' &&
 					preferenciaAnimaciones !== 'desactivadas'
 				) {
-					preferenciaAnimaciones =
-						localStorage.getItem('quitar-animaciones') === '1' ? 'desactivadas' : 'sistema';
+				preferenciaAnimaciones =
+					localStorage.getItem('quitar-animaciones') === '1' ? 'desactivadas' : 'activadas';
 				}
 				var reduceMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 				hayMovimiento =

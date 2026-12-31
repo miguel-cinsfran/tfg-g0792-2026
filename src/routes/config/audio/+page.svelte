@@ -26,6 +26,7 @@
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Interruptor from '$lib/components/Interruptor.svelte';
 	import FilaMusica from '$lib/components/FilaMusica.svelte';
+	import AjustesVoz from '$lib/components/AjustesVoz.svelte';
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
 
 	let heading = $state<HTMLElement>();
@@ -182,5 +183,6 @@
 				onchange={onCambiarVolumenMusica}
 			/>
 		</div>
+		<AjustesVoz />
 	</div>
 </div>

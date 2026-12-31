@@ -3,11 +3,33 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
+	import { avisar } from '$lib/a11y/avisar.svelte';
+	import { activar, activados, olvidarVistos } from '$lib/consejos-primera-vez/consejos';
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import Interruptor from '$lib/components/Interruptor.svelte';
 
 	let heading = $state<HTMLElement>();
+	let consejosActivos = $state(activados(true));
+
+	function alternarConsejos(): void {
+		consejosActivos = !consejosActivos;
+		activar(consejosActivos);
+		avisar(
+			consejosActivos
+				? M.ayuda.interruptorConsejos.aria.activado
+				: M.ayuda.interruptorConsejos.aria.desactivado,
+			'exito'
+		);
+	}
+
+	function volverAVerLosConsejos(): void {
+		olvidarVistos();
+		activar(true);
+		consejosActivos = true;
+		avisar(M.ayuda.avisoVolverConsejos, 'exito');
+	}
 
 	$effect(() => {
 		enfocarPrincipal(heading);
@@ -42,6 +64,28 @@
 <Cabecera onclick={volver}>
 	<h1 tabindex="-1" bind:this={heading}>{M.ayuda.titulo}</h1>
 </Cabecera>
+
+<div class="mt-4 flex flex-col gap-2">
+	<button
+		type="button"
+		onclick={alternarConsejos}
+		aria-label={consejosActivos
+			? M.ayuda.interruptorConsejos.aria.activado
+			: M.ayuda.interruptorConsejos.aria.desactivado}
+		class="w-full min-h-12 flex items-center gap-3 text-left px-4 py-3 rounded-lg bg-surface-alt border border-border-strong touch-manipulation"
+	>
+		<span class="flex-1">{M.ayuda.interruptorConsejos.nombre}</span>
+		<span class="text-text-secondary">
+			{consejosActivos
+				? M.ayuda.interruptorConsejos.visible.activado
+				: M.ayuda.interruptorConsejos.visible.desactivado}
+		</span>
+		<Interruptor activado={consejosActivos} />
+	</button>
+	<button type="button" onclick={volverAVerLosConsejos} class="min-h-12 text-left text-acento underline">
+		{M.ayuda.botonVolverConsejos}
+	</button>
+</div>
 
 <!-- Índice por grupos: cada tema es una fila que lleva a su pantalla.
      Un grupo sin temas no se muestra. -->

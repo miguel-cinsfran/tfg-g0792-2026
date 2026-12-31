@@ -11,6 +11,7 @@ import { obtenerCatalogo } from '$lib/catalogo/estado';
 // ruta deciden con el estado en el primer tick.
 
 export type EstadoOnboarding = {
+	bienvenida_vista: boolean;
 	disclaimer_aceptado: boolean;
 	fecha_aceptacion_disclaimer: number | null;
 	nombre: string | null;
@@ -31,6 +32,7 @@ export type EstadoOnboarding = {
 const CLAVE_PERSISTENCIA = 'onboarding-estado';
 
 const ESTADO_INICIAL: EstadoOnboarding = {
+	bienvenida_vista: false,
 	disclaimer_aceptado: false,
 	fecha_aceptacion_disclaimer: null,
 	nombre: null,
@@ -54,6 +56,7 @@ function esEstadoValido(v: unknown): v is EstadoOnboarding {
 	if (typeof v !== 'object' || v === null) return false;
 	const e = v as Record<string, unknown>;
 	return (
+		(typeof e.bienvenida_vista === 'boolean' || e.bienvenida_vista === undefined) &&
 		typeof e.disclaimer_aceptado === 'boolean' &&
 		(e.fecha_aceptacion_disclaimer === null || typeof e.fecha_aceptacion_disclaimer === 'number') &&
 		(e.nombre === null || typeof e.nombre === 'string') &&
@@ -83,10 +86,13 @@ function leerPersistido(): EstadoOnboarding {
 		// con ese valor se lee como `resistencia`, sin error y sin
 		// pedirle nada a la persona.
 		const objetivoGuardado: string | null = parseado.objetivo;
-		if (objetivoGuardado === 'perdida_peso') {
-			return { ...parseado, objetivo: 'resistencia' };
-		}
-		return parseado;
+		const objetivo = objetivoGuardado === 'perdida_peso' ? 'resistencia' : parseado.objetivo;
+		// Sin el campo, el aviso aceptado marca la bienvenida como vista.
+		const bienvenidaVista =
+			typeof parseado.bienvenida_vista === 'boolean'
+				? parseado.bienvenida_vista
+				: parseado.disclaimer_aceptado;
+		return { ...parseado, objetivo, bienvenida_vista: bienvenidaVista };
 	} catch {
 		return { ...ESTADO_INICIAL };
 	}
@@ -131,6 +137,7 @@ function limpiarPersistido(): void {
 
 // Orden de completitud de los pasos. Usa solo esta fuente.
 const ORDEN_PASOS = [
+	'/onboarding/bienvenida',
 	'/onboarding/disclaimer',
 	'/onboarding/datos',
 	'/onboarding/objetivo',
@@ -167,6 +174,7 @@ export function pasoPendiente(): string {
 	const e = estado;
 	const omitidos = gruposOmitidosPorDolor();
 
+	if (!e.bienvenida_vista) return '/onboarding/bienvenida';
 	if (!e.disclaimer_aceptado) return '/onboarding/disclaimer';
 	if (e.nombre === null || e.anio_nacimiento === null) return '/onboarding/datos';
 	if (e.objetivo === null) return '/onboarding/objetivo';
@@ -204,9 +212,11 @@ export function pasoAnterior(ruta: string): string | null {
 	return efectivo[idx - 1];
 }
 
-// Orden visible del progreso: el efectivo SIN la bienvenida.
+// Orden visible del progreso: sin la bienvenida ni el aviso.
 function ordenProgreso(): readonly string[] {
-	return ordenEfectivo().filter((p) => p !== '/onboarding/disclaimer');
+	return ordenEfectivo().filter(
+		(p) => p !== '/onboarding/bienvenida' && p !== '/onboarding/disclaimer',
+	);
 }
 
 // Devuelve null si la ruta es ajena al progreso. El total baja en 1
@@ -214,7 +224,8 @@ function ordenProgreso(): readonly string[] {
 export function progresoOnboarding(
 	ruta: string
 ): { paso: number; total: number } | null {
-	if (ruta === '/onboarding' || ruta === '/onboarding/disclaimer') return null;
+	if (ruta === '/onboarding' || ruta === '/onboarding/bienvenida' || ruta === '/onboarding/disclaimer')
+		return null;
 	const progreso = ordenProgreso();
 	const idx = progreso.indexOf(ruta);
 	if (idx === -1) return null;

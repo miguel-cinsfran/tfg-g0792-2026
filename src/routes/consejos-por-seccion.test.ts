@@ -1,0 +1,172 @@
+// @vitest-environment jsdom
+//
+// Cada sección muestra su propio consejo la primera vez y no lo repite.
+// Se monta la pantalla entera y se recorre el diálogo con botones reales.
+
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { mount, unmount, flushSync, tick } from 'svelte';
+import { M } from '$lib/mensajes/ui';
+import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
+import { popularCatalogo } from '$lib/catalogo/cargar';
+import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
+import PaginaBiblioteca from './biblioteca/+page.svelte';
+import PaginaProgreso from './progreso/+page.svelte';
+import PaginaPerfil from './perfil/+page.svelte';
+import PaginaConfiguracion from './config/+page.svelte';
+
+class ResizeObserverStub {
+	observe() {}
+	unobserve() {}
+	disconnect() {}
+}
+globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+
+const estadoMock = vi.hoisted(() => ({
+	perfil: null as unknown,
+	historial: [] as unknown[],
+	dolor: [] as unknown[],
+	bloqueados: [] as unknown[],
+	gotoMock: vi.fn(),
+}));
+
+vi.mock('$app/navigation', () => ({
+	goto: (...args: unknown[]) => estadoMock.gotoMock(...args)
+}));
+
+vi.mock('$app/paths', () => ({ resolve: (ruta: string) => ruta }));
+
+vi.mock('$lib/a11y/live-region', () => ({ anunciarAssertive: () => {} }));
+
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: () => {} }));
+
+vi.mock('$lib/db/perfil', () => ({
+	obtenerPerfil: () => Promise.resolve(estadoMock.perfil)
+}));
+
+vi.mock('$lib/db/estado', () => ({
+	obtenerEstadosTodos: () => Promise.resolve([]),
+	obtenerEstadosBloqueados: () => Promise.resolve(estadoMock.bloqueados),
+	marcarResuelto: () => Promise.resolve(),
+	reprogramarRevision: () => Promise.resolve(),
+	PREFIJO_RAZON_DOLOR: 'Dolor en '
+}));
+
+vi.mock('$lib/db/consultas', () => ({
+	suscribirPerfil: (alRecibir: (perfil: unknown) => void) => {
+		alRecibir(estadoMock.perfil);
+		return () => {};
+	},
+	suscribirBloqueados: (alRecibir: (bloqueados: unknown) => void) => {
+		alRecibir([...estadoMock.bloqueados]);
+		return () => {};
+	}
+}));
+
+vi.mock('$lib/db/sesiones', () => ({
+	obtenerHistorial: () => Promise.resolve(estadoMock.historial),
+	obtenerUltimaSesion: () => Promise.resolve(null)
+}));
+
+vi.mock('$lib/db/dolor', () => ({
+	obtenerHistorialDolor: () => Promise.resolve(estadoMock.dolor)
+}));
+
+const CASOS = [
+	{
+		id: 'ejercicios' as const,
+		pagina: PaginaBiblioteca,
+		titulo: M.consejos.titulo.ejercicios,
+		primera: M.consejos.paginas.ejercicios[0]
+	},
+	{
+		id: 'progreso' as const,
+		pagina: PaginaProgreso,
+		titulo: M.consejos.titulo.progreso,
+		primera: M.consejos.paginas.progreso[0]
+	},
+	{
+		id: 'perfil' as const,
+		pagina: PaginaPerfil,
+		titulo: M.consejos.titulo.perfil,
+		primera: M.consejos.paginas.perfil[0]
+	},
+	{
+		id: 'configuracion' as const,
+		pagina: PaginaConfiguracion,
+		titulo: M.consejos.titulo.configuracion,
+		primera: M.consejos.paginas.configuracion[0]
+	}
+];
+
+describe.each(CASOS)('consejo de $id', (caso) => {
+	let instancia: ReturnType<typeof mount> | undefined;
+
+	function dialogo(): HTMLElement | null {
+		return document.querySelector('[role="dialog"]');
+	}
+
+	function boton(texto: string): HTMLButtonElement | undefined {
+		return [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto);
+	}
+
+	function vistos(): string[] {
+		const crudo = localStorage.getItem('consejos-vistos');
+		return crudo === null ? [] : JSON.parse(crudo) as string[];
+	}
+
+	function montar(): void {
+		instancia = mount(caso.pagina, { target: document.body });
+		flushSync();
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		localStorage.clear();
+		localStorage.setItem('consejos-de-kin', '1');
+		localStorage.setItem('consejos-vistos', '[]');
+		localStorage.setItem('quitar-animaciones', '1');
+		Element.prototype.scrollIntoView = () => {};
+		popularCatalogo(catalogoRaw);
+		estadoMock.perfil = perfilBase();
+		estadoMock.historial = [];
+		estadoMock.dolor = [];
+		estadoMock.bloqueados = [];
+		estadoMock.gotoMock.mockReset();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+	});
+
+	it('muestra su primera página, deja visto solo su id y no vuelve a aparecer', async () => {
+		montar();
+		await vi.waitFor(() => expect(dialogo()).not.toBeNull());
+
+		expect(dialogo()?.querySelector('h2')?.textContent?.trim()).toBe(caso.titulo);
+		expect(dialogo()?.querySelector('[data-globo]')?.textContent).toContain(caso.primera);
+
+		for (let i = 1; i < M.consejos.paginas[caso.id].length; i++) {
+			boton(M.kin.dialogo.siguiente)?.click();
+			flushSync();
+			await tick();
+			await tick();
+		}
+		boton(M.consejos.entendido)?.click();
+		flushSync();
+
+		expect(dialogo()).toBeNull();
+		expect(vistos()).toEqual([caso.id]);
+
+		unmount(instancia!);
+		instancia = undefined;
+		document.body.innerHTML = '';
+		montar();
+		flushSync();
+		await new Promise((r) => setTimeout(r, 0));
+		flushSync();
+
+		expect(dialogo()).toBeNull();
+	});
+});

@@ -23,17 +23,36 @@ function libre(
 
 describe('la demostración de la figura', () => {
 	it('recorre cuatro tramos y termina en reposo', () => {
-		expect(posturaDemostracion(0, false)).toBe(0);
-		expect(posturaDemostracion(1100, false)).toBe(1);
-		expect(posturaDemostracion(2200, false)).toBe(0);
-		expect(posturaDemostracion(3300, false)).toBe(1);
-		expect(posturaDemostracion(4400, false)).toBeNull();
+		expect(posturaDemostracion(0, {})).toBe(0);
+		expect(posturaDemostracion(1100, {})).toBe(1);
+		expect(posturaDemostracion(2200, {})).toBe(0);
+		expect(posturaDemostracion(3300, {})).toBe(1);
+		expect(posturaDemostracion(4400, {})).toBeNull();
 	});
 
 	it('la figura quieta va de un extremo al otro en un segundo', () => {
-		expect(posturaDemostracion(0, true)).toBe(0);
-		expect(posturaDemostracion(500, true)).toBeCloseTo(0.5, 6);
-		expect(posturaDemostracion(1000, true)).toBeNull();
+		expect(posturaDemostracion(0, { quieta: true })).toBe(0);
+		expect(posturaDemostracion(500, { quieta: true })).toBeCloseTo(0.5, 6);
+		expect(posturaDemostracion(1000, { quieta: true })).toBeNull();
+	});
+});
+
+describe('un gesto de la figura que espera', () => {
+	it('va al gesto y vuelve en 1400 ms con la curva suave', () => {
+		expect(posturaDemostracion(0, { gesto: 1 })).toBe(0);
+		expect(posturaDemostracion(350, { gesto: 1 })).toBeCloseTo(0.5, 6);
+		expect(posturaDemostracion(700, { gesto: 1 })).toBe(1);
+		expect(posturaDemostracion(1050, { gesto: 1 })).toBeCloseTo(0.5, 6);
+		expect(posturaDemostracion(1399, { gesto: 1 })).toBeLessThan(0.001);
+		expect(posturaDemostracion(1400, { gesto: 1 })).toBeNull();
+	});
+
+	it('el saludo va y vuelve dos veces en 2800 ms', () => {
+		expect(posturaDemostracion(700, { gesto: 2 })).toBe(1);
+		expect(posturaDemostracion(1400, { gesto: 2 })).toBeCloseTo(0, 6);
+		expect(posturaDemostracion(2100, { gesto: 2 })).toBe(1);
+		expect(posturaDemostracion(2799, { gesto: 2 })).toBeLessThan(0.001);
+		expect(posturaDemostracion(2800, { gesto: 2 })).toBeNull();
 	});
 });
 

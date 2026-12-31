@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
 	musicaActivada,
 	establecerMusicaActivada,
@@ -9,28 +9,145 @@ import {
 	pausar
 } from './musica';
 
+class ParametroFalso {
+	value = 1;
+	setValueAtTime(valor: number): this {
+		this.value = valor;
+		return this;
+	}
+}
+
+class NodoFalso {
+	conexiones: unknown[] = [];
+	desconectado = false;
+
+	connect(destino: unknown): this {
+		this.conexiones.push(destino);
+		return this;
+	}
+
+	disconnect(): void {
+		this.conexiones.length = 0;
+		this.desconectado = true;
+	}
+}
+
+class FuenteFalsa extends NodoFalso {
+	buffer: AudioBuffer | null = null;
+	loop = false;
+	playbackRate = new ParametroFalso();
+	inicios: number[] = [];
+	paradas: number[] = [];
+
+	start(): void {
+		this.inicios.push(1);
+	}
+
+	stop(): void {
+		this.paradas.push(1);
+	}
+}
+
+class GananciaFalso extends NodoFalso {
+	gain = new ParametroFalso();
+}
+
+class DatosFalso {
+	constructor(readonly archivo: string) {}
+}
+
+class BufferFalso {
+	constructor(readonly archivo: string) {}
+}
+
+class ContextoFalso {
+	state: AudioContextState = 'running';
+	bloqueado = false;
+	currentTime = 0;
+	destination = {};
+	fuentes: FuenteFalsa[] = [];
+	ganancias: GananciaFalso[] = [];
+	reanudaciones = 0;
+	suspensiones = 0;
+	fallaDecodificacion = false;
+
+	createBufferSource(): FuenteFalsa {
+		const fuente = new FuenteFalsa();
+		this.fuentes.push(fuente);
+		return fuente;
+	}
+
+	createGain(): GananciaFalso {
+		const ganancia = new GananciaFalso();
+		this.ganancias.push(ganancia);
+		return ganancia;
+	}
+
+	resume(): Promise<void> {
+		this.reanudaciones += 1;
+		if (!this.bloqueado) this.state = 'running';
+		return Promise.resolve();
+	}
+
+	suspend(): Promise<void> {
+		this.suspensiones += 1;
+		this.state = 'suspended';
+		return Promise.resolve();
+	}
+
+	decodeAudioData(datos: unknown): Promise<AudioBuffer> {
+		if (this.fallaDecodificacion) return Promise.reject(new Error('archivo roto'));
+		const archivo = (datos as DatosFalso).archivo;
+		return Promise.resolve(new BufferFalso(archivo) as unknown as AudioBuffer);
+	}
+}
+
+let contexto: ContextoFalso;
+let peticiones: string[];
+
 beforeEach(() => {
 	localStorage.clear();
 	vi.restoreAllMocks();
+	vi.resetModules();
+	contexto = new ContextoFalso();
+	peticiones = [];
+	vi.stubGlobal('AudioContext', function () {
+		return contexto;
+	});
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (url: string) => {
+			peticiones.push(String(url));
+			return {
+				ok: true,
+				arrayBuffer: async () => new DatosFalso(String(url).split('/').pop() ?? '')
+			};
+		})
+	);
 });
 
-// En jsdom `Audio` existe como constructor pero `play()` no hace nada
-// útil. El módulo reusa UN Audio entre tests; lo reseteamos
-// reseteando el flag de "Audio no definido" simulando. Como no
-// podemos resetear la variable de módulo `audio` desde afuera sin
-// exportarla, cada test usa un evento que no se cacheó antes o un
-// spy sobre `play()` del Audio que el módulo va a crear.
-//
-// Para que el spy funcione, el módulo debe CREAR un Audio nuevo
-// (caché interno vacío). Como `audio` es module-scoped, la primera
-// vez que cualquier consumidor llame `audioLazy()` se crea. Los
-// tests con spy activan la música antes (`establecerMusicaActivada(true)`):
-// por defecto está apagada y `reproducirFondo()` sola no crea el
-// Audio. Reinstalamos el mock antes de cada uno.
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+async function moduloNuevo() {
+	return import('./musica');
+}
+
+async function cargarListo(): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function conFondoSonando(modulo: typeof import('./musica')): Promise<void> {
+	localStorage.setItem('musica-activada', '1');
+	modulo.reproducirFondo();
+	await cargarListo();
+}
 
 describe('ajuste de musica', () => {
-	it('apagada por defecto', () => {
-		expect(musicaActivada()).toBe(false);
+	it('activada por defecto', () => {
+		expect(musicaActivada()).toBe(true);
 	});
 
 	it('apagar y prender persiste en localStorage', () => {
@@ -41,9 +158,9 @@ describe('ajuste de musica', () => {
 	});
 });
 
-describe('REQ-FS-9: la música arranca apagada', () => {
-	it('sin preferencia guardada devuelve false', () => {
-		expect(musicaActivada()).toBe(false);
+describe('REQ-FS-9: la música arranca activada', () => {
+	it('sin preferencia guardada devuelve true', () => {
+		expect(musicaActivada()).toBe(true);
 	});
 
 	it('con "1" guardado devuelve true', () => {
@@ -56,18 +173,18 @@ describe('REQ-FS-9: la música arranca apagada', () => {
 		expect(musicaActivada()).toBe(false);
 	});
 
-	it('error de lectura devuelve false sin lanzar', () => {
+	it('error de lectura devuelve el valor de fábrica sin lanzar', () => {
 		vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
 			throw new Error('storage no disponible');
 		});
 		expect(() => musicaActivada()).not.toThrow();
-		expect(musicaActivada()).toBe(false);
+		expect(musicaActivada()).toBe(true);
 	});
 });
 
 describe('volumen de musica', () => {
-	it('default 0.15 sin storage', () => {
-		expect(volumenMusica()).toBe(0.15);
+	it('default 0.2 sin storage', () => {
+		expect(volumenMusica()).toBe(0.2);
 	});
 
 	it('lee un valor persistido', () => {
@@ -84,7 +201,7 @@ describe('volumen de musica', () => {
 
 	it('clampa basura persistida por una version vieja', () => {
 		localStorage.setItem('volumen-musica', 'no-es-un-numero');
-		expect(volumenMusica()).toBe(0.15);
+		expect(volumenMusica()).toBe(0.2);
 		localStorage.setItem('volumen-musica', '5');
 		expect(volumenMusica()).toBe(1);
 		localStorage.setItem('volumen-musica', '-0.5');
@@ -92,12 +209,10 @@ describe('volumen de musica', () => {
 	});
 
 	it('claves son independientes de las de efectos', () => {
-		// Las claves de música (musica-activada, volumen-musica) no
-		// deben pisar las de efectos (sonidos-activados, volumen-efectos).
 		localStorage.setItem('sonidos-activados', '0');
 		localStorage.setItem('volumen-efectos', '0.3');
-		expect(musicaActivada()).toBe(false);
-		expect(volumenMusica()).toBe(0.15);
+		expect(musicaActivada()).toBe(true);
+		expect(volumenMusica()).toBe(0.2);
 		establecerMusicaActivada(false);
 		establecerVolumenMusica(0.8);
 		expect(localStorage.getItem('sonidos-activados')).toBe('0');
@@ -106,10 +221,6 @@ describe('volumen de musica', () => {
 });
 
 describe('contrato "nunca lanza"', () => {
-	// jsdom tiene Audio pero los .mp3 no existen: la cadena crear
-	// Audio + asignar src + play() debe no romper. Es el mismo
-	// contrato que `sonar()` en reproducir.ts.
-
 	it('reproducirFondo no lanza', () => {
 		expect(() => reproducirFondo()).not.toThrow();
 	});
@@ -123,242 +234,213 @@ describe('contrato "nunca lanza"', () => {
 		expect(() => pausar()).not.toThrow();
 	});
 
-	it('establecerMusicaActivada no lanza aunque el Audio falle', () => {
-		// No hay forma fácil de hacer que `new Audio()` tire en jsdom
-		// sin redefinir la global. El test cubre el camino común:
-		// tras un reproducir fallido, el toggle sigue funcionando.
-		reproducirFondo();
+	it('establecerMusicaActivada no lanza aunque la pista falle', async () => {
+		contexto.fallaDecodificacion = true;
+		const modulo = await moduloNuevo();
+		await conFondoSonando(modulo);
 		expect(() => establecerMusicaActivada(false)).not.toThrow();
 		expect(() => establecerMusicaActivada(true)).not.toThrow();
 	});
 });
 
-describe('volumen en vivo al elemento', () => {
-	// Cuando ya hay un Audio creado, un cambio de volumen debe
-	// aplicarse al `audio.volume` del elemento (para que el
-	// deslizador de UI tenga feedback inmediato). jsdom no nos da
-	// una API limpia para acceder al `audio` interno del módulo
-	// (no lo exportamos a propósito: la abstracción es la API, no
-	// el elemento). Probamos el efecto observable: tras cambiar el
-	// volumen, una nueva llamada que use el Audio (reproducirFondo
-	// con música activada) no rompe, y el volumen persiste.
-
-	it('cambiar el volumen tras haber reproducido no rompe', () => {
-		establecerMusicaActivada(true);
-		reproducirFondo();
-		expect(() => establecerVolumenMusica(0.8)).not.toThrow();
-		expect(volumenMusica()).toBeCloseTo(0.8, 5);
-		expect(() => reproducirFondo()).not.toThrow();
-	});
-
-	it('volumen 0 es valido (no es lo mismo que musica desactivada)', () => {
-		// Volumen 0 + on: el módulo sigue intentando reproducir a
-		// volumen cero. Es la diferencia entre "nivel" y "on/off",
-		// mismo criterio que `volumenEfectos`.
-		establecerMusicaActivada(true);
-		establecerVolumenMusica(0);
-		expect(musicaActivada()).toBe(true);
-		expect(volumenMusica()).toBe(0);
-		expect(() => reproducirFondo()).not.toThrow();
-	});
-});
-
-// jsdom no implementa la política de autoplay, así que `play()` no
-// rechaza por gesto del usuario: el listener de desbloqueo queda
-// sin dispararse nunca en estos tests. Lo que SÍ cubrimos es que
-// el módulo no registra listeners espurios cuando el play funciona
-// (no se dispara el catch). El escenario real de "autoplay
-// bloqueado" requiere un navegador headless o un mock del
-// play() que rechace: lo dejamos como documentado y fuera de los
-// tests unitarios por fragilidad (jsdom + WebView no son
-// representativos del comportamiento de producción del autoplay).
-
-afterEach(() => {
-	// Limpiar el Audio module-scoped para que cada test empiece
-	// desde un estado conocido. Como `audio` no se exporta, usamos
-	// el único efecto observable: el listener de desbloqueo nunca
-	// se registró (porque play() no rechazó en jsdom). Si en algún
-	// test futuro se mockea Audio para que rechace, se deberá
-	// exportar un reset de prueba o usar un evento único por test.
-	// Documentado en el módulo.
-	vi.restoreAllMocks();
-});
-
-describe('pistas y src del elemento Audio', () => {
-	let creados: { src: string }[] = [];
-
-	class AudioFalso {
-		src = '';
-		loop = false;
-		preload = '';
-		volume = 1;
-
-		constructor() {
-			creados.push(this);
+describe('sin pedido de foco de audio', () => {
+	it('el fondo y los efectos nunca crean un Audio', async () => {
+		const creados = vi.fn();
+		class AudioEspia {
+			src = '';
+			loop = false;
+			preload = '';
+			volume = 1;
+			currentTime = 0;
+			constructor() {
+				creados();
+			}
+			addEventListener(): void {}
+			play(): Promise<void> {
+				return Promise.resolve();
+			}
+			pause(): void {}
+			load(): void {}
 		}
-
-		addEventListener(): void {}
-
-		play(): Promise<void> {
-			return Promise.resolve();
-		}
-
-		pause(): void {}
-	}
-
-	beforeEach(() => {
-		creados = [];
-		vi.stubGlobal('Audio', AudioFalso);
-	});
-
-	afterEach(() => {
-		vi.unstubAllGlobals();
-	});
-
-	async function moduloNuevo() {
+		vi.stubGlobal('Audio', AudioEspia);
 		vi.resetModules();
-		return import('./musica');
-	}
+		const musicaNueva = await import('./musica');
+		const reproducirNuevo = await import('./reproducir');
+		musicaNueva.establecerMusicaActivada(true);
+		musicaNueva.reproducirFondo();
+		musicaNueva.establecerVolumenMusica(0.5);
+		reproducirNuevo.sonar('listo');
+		reproducirNuevo.sonar('papelera');
+		musicaNueva.callarFondo();
+		musicaNueva.reproducirFondo();
+		await cargarListo();
+		expect(creados).not.toHaveBeenCalled();
+	});
+});
+
+describe('la pista de fondo en Web Audio', () => {
+	it('suena en bucle con el volumen elegido', async () => {
+		localStorage.setItem('volumen-musica', '0.4');
+		const modulo = await moduloNuevo();
+		await conFondoSonando(modulo);
+		expect(contexto.fuentes).toHaveLength(1);
+		expect(contexto.fuentes[0].loop).toBe(true);
+		expect(contexto.fuentes[0].buffer).not.toBeNull();
+		expect(contexto.fuentes[0].inicios).toHaveLength(1);
+		expect(contexto.ganancias[0].gain.value).toBeCloseTo(0.4, 5);
+	});
+
+	it('mover el volumen lo aplica en vivo a la pista que suena', async () => {
+		const modulo = await moduloNuevo();
+		await conFondoSonando(modulo);
+		modulo.establecerVolumenMusica(0.7);
+		expect(contexto.ganancias[0].gain.value).toBeCloseTo(0.7, 5);
+		expect(contexto.fuentes).toHaveLength(1);
+	});
+
+	it('apagar calla y volver a encender suena sin volver a pedir el archivo', async () => {
+		const modulo = await moduloNuevo();
+		await conFondoSonando(modulo);
+		const peticionesAntes = peticiones.length;
+		modulo.establecerMusicaActivada(false);
+		expect(contexto.fuentes[0].paradas).toHaveLength(1);
+		modulo.establecerMusicaActivada(true);
+		expect(contexto.fuentes).toHaveLength(2);
+		expect(peticiones).toHaveLength(peticionesAntes);
+	});
+
+	it('cambiar de pista suelta la anterior y pide la nueva', async () => {
+		const modulo = await moduloNuevo();
+		await conFondoSonando(modulo);
+		expect(peticiones[0]).toContain('fondo-guitarra.ogg');
+		modulo.establecerPistaFondo('fondo-electronica.ogg');
+		await cargarListo();
+		expect(peticiones.at(-1)).toContain('fondo-electronica.ogg');
+		expect(contexto.fuentes[0].paradas).toHaveLength(1);
+		expect(contexto.fuentes).toHaveLength(2);
+	});
 
 	it('pistaFondo vale guitarra sin nada guardado y con un valor desconocido', async () => {
 		const modulo = await moduloNuevo();
 		expect(modulo.pistaFondo()).toBe('fondo-guitarra.ogg');
-
 		localStorage.setItem('pista-fondo', 'no-existe.ogg');
 		expect(modulo.pistaFondo()).toBe('fondo-guitarra.ogg');
 	});
 
-	it('establecerPistaFondo cambia el src con el fondo sonando', async () => {
+	it('un archivo que falla queda en silencio sin lanzar', async () => {
+		contexto.fallaDecodificacion = true;
 		const modulo = await moduloNuevo();
-		modulo.establecerMusicaActivada(true);
-		modulo.reproducirFondo();
-		expect(creados[0].src).toContain('fondo-guitarra.ogg');
-
-		modulo.establecerPistaFondo('fondo-electronica.ogg');
-
-		expect(creados[0].src).toContain('fondo-electronica.ogg');
-		expect(modulo.pistaFondo()).toBe('fondo-electronica.ogg');
+		await conFondoSonando(modulo);
+		expect(contexto.fuentes).toHaveLength(0);
 	});
 });
 
 describe('fondo callado mientras la sesion esta abierta', () => {
-	let creados: AudioCallado[] = [];
-	let gestos: Array<() => void> = [];
-
-	class AudioCallado {
-		src = '';
-		intentos = 0;
-		pausas = 0;
-
-		constructor() {
-			creados.push(this);
-		}
-
-		addEventListener(): void {}
-
-		play(): Promise<void> {
-			this.intentos += 1;
-			return Promise.reject(new Error('autoplay bloqueado'));
-		}
-
-		pause(): void {
-			this.pausas += 1;
-		}
-	}
+	let oyentes: Map<string, (evento: unknown) => void>;
 
 	beforeEach(() => {
-		creados = [];
-		gestos = [];
-		vi.stubGlobal('Audio', AudioCallado);
+		oyentes = new Map();
 		vi.spyOn(window, 'addEventListener').mockImplementation((tipo, fn) => {
-			if (tipo === 'pointerdown' || tipo === 'keydown') {
-				gestos.push(fn as () => void);
-			}
+			oyentes.set(tipo, fn as (evento: unknown) => void);
 		});
 	});
 
-	afterEach(() => {
-		vi.unstubAllGlobals();
-		vi.restoreAllMocks();
-	});
+	it('callarFondo detiene la fuente y suelta el buffer decodificado', async () => {
+		const modulo = await moduloNuevo();
+		await conFondoSonando(modulo);
+		const peticionesAntes = peticiones.length;
+		expect(contexto.fuentes[0].buffer).not.toBeNull();
 
-	async function moduloNuevo() {
-		vi.resetModules();
-		return import('./musica');
-	}
+		modulo.callarFondo();
+		expect(contexto.fuentes[0].paradas).toHaveLength(1);
+		expect(contexto.fuentes[0].buffer).toBeNull();
 
-	function conFondoSonando(modulo: typeof import('./musica')): AudioCallado {
-		modulo.establecerMusicaActivada(true);
 		modulo.reproducirFondo();
-		return creados[0] as AudioCallado;
-	}
-
-	it('callarFondo pausa el fondo que sonaba', async () => {
-		const modulo = await moduloNuevo();
-		const audio = conFondoSonando(modulo);
-
-		modulo.callarFondo();
-
-		expect(audio.pausas).toBe(1);
+		await cargarListo();
+		expect(peticiones.length).toBe(peticionesAntes + 1);
+		expect(contexto.fuentes).toHaveLength(2);
 	});
 
-	it('al volver del segundo plano no suena el fondo', async () => {
+	it('al volver del segundo plano sigue callado', async () => {
 		const modulo = await moduloNuevo();
-		const audio = conFondoSonando(modulo);
+		await conFondoSonando(modulo);
 		modulo.callarFondo();
-		const intentos = audio.intentos;
+		const fuentes = contexto.fuentes.length;
 
 		modulo.reanudar();
-
-		expect(audio.intentos).toBe(intentos);
+		await cargarListo();
+		expect(contexto.fuentes).toHaveLength(fuentes);
+		expect(contexto.fuentes[0].paradas).toHaveLength(1);
 	});
 
-	it('encender la musica no hace sonar el fondo', async () => {
+	it('encender la musica con el fondo callado no lo hace sonar', async () => {
 		const modulo = await moduloNuevo();
-		const audio = conFondoSonando(modulo);
+		await conFondoSonando(modulo);
 		modulo.callarFondo();
+		const fuentes = contexto.fuentes.length;
+
 		modulo.establecerMusicaActivada(false);
-		const intentos = audio.intentos;
-
 		modulo.establecerMusicaActivada(true);
-
-		expect(audio.intentos).toBe(intentos);
+		await cargarListo();
+		expect(contexto.fuentes).toHaveLength(fuentes);
 		expect(modulo.musicaActivada()).toBe(true);
 	});
 
-	it('cambiar la pista de fondo no la hace sonar', async () => {
+	it('cambiar la pista con el fondo callado no la hace sonar', async () => {
 		const modulo = await moduloNuevo();
-		const audio = conFondoSonando(modulo);
+		await conFondoSonando(modulo);
 		modulo.callarFondo();
-		const intentos = audio.intentos;
+		const fuentes = contexto.fuentes.length;
 
 		modulo.establecerPistaFondo('fondo-electronica.ogg');
-
-		expect(audio.intentos).toBe(intentos);
+		await cargarListo();
+		expect(contexto.fuentes).toHaveLength(fuentes);
 		expect(modulo.pistaFondo()).toBe('fondo-electronica.ogg');
 	});
 
-	it('el primer toque en la pantalla no hace sonar el fondo', async () => {
+	it('el primer toque con el fondo callado no lo hace sonar', async () => {
+		contexto.state = 'suspended';
+		contexto.bloqueado = true;
 		const modulo = await moduloNuevo();
-		const audio = conFondoSonando(modulo);
-		await Promise.resolve();
+		await conFondoSonando(modulo);
 		modulo.callarFondo();
-		const intentos = audio.intentos;
-		expect(gestos.length).toBeGreaterThan(0);
+		const fuentes = contexto.fuentes.length;
+		expect(oyentes.size).toBeGreaterThan(0);
 
-		gestos[0]?.();
+		contexto.bloqueado = false;
+		oyentes.get('pointerdown')?.({});
+		await cargarListo();
+		expect(contexto.fuentes).toHaveLength(fuentes);
+	});
+});
 
-		expect(audio.intentos).toBe(intentos);
+describe('pausa y desbloqueo del contexto', () => {
+	it('pausar suspende y reanudar reanuda sin reiniciar la pista', async () => {
+		const modulo = await moduloNuevo();
+		await conFondoSonando(modulo);
+		const reanudaciones = contexto.reanudaciones;
+		modulo.pausar();
+		expect(contexto.suspensiones).toBe(1);
+		modulo.reanudar();
+		expect(contexto.reanudaciones).toBe(reanudaciones + 1);
+		expect(contexto.fuentes).toHaveLength(1);
 	});
 
-	it('reproducirFondo levanta la marca y el fondo vuelve a sonar', async () => {
+	it('con el contexto suspendido el primer toque lo reanuda', async () => {
+		contexto.state = 'suspended';
+		contexto.bloqueado = true;
+		const oyentes = new Map<string, (evento: unknown) => void>();
+		vi.spyOn(window, 'addEventListener').mockImplementation((tipo, fn) => {
+			oyentes.set(tipo, fn as (evento: unknown) => void);
+		});
 		const modulo = await moduloNuevo();
-		const audio = conFondoSonando(modulo);
-		modulo.callarFondo();
-		const intentos = audio.intentos;
+		await conFondoSonando(modulo);
+		expect(oyentes.has('pointerdown')).toBe(true);
+		expect(oyentes.has('keydown')).toBe(true);
 
-		modulo.reproducirFondo();
-
-		expect(audio.intentos).toBe(intentos + 1);
+		contexto.bloqueado = false;
+		oyentes.get('pointerdown')?.({});
+		expect(contexto.state).toBe('running');
+		expect(contexto.reanudaciones).toBe(2);
 	});
 });

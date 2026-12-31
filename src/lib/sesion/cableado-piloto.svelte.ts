@@ -65,18 +65,13 @@ function hayAccion(): boolean { return estado !== null; }
 function enPausa(): boolean { return estado !== null ? estado.enPausa : descanso.enPausa(); }
 function pausarPorVentana(): void {
 	if (fase === 'DESCANSO' && estado === null) {
-		acompanante.bajar();
+		acompanante.pausar();
 		descanso.pausarPorVentana();
 	}
 }
 
-function subirNivelDescanso(): void {
-	if (fase === 'DESCANSO' && estado === null && !descanso.enPausa()) acompanante.subir();
-}
-
 function reanudarPorVentana(): void {
 	descanso.reanudarPorVentana();
-	subirNivelDescanso();
 }
 
 function registrarDestino(nuevo: DestinoCableado): void {
@@ -214,7 +209,7 @@ function pausar(conAnuncio = true): void {
 	if (estado !== null) {
 		conductor?.pausar(conAnuncio);
 	} else if (fase === 'DESCANSO' && !descanso.enPausaPorPersona()) {
-		acompanante.bajar();
+		acompanante.pausar();
 		descanso.ponerEnPausa();
 		if (conAnuncio) avisarSesion(M.sesion.anuncioEnPausa);
 	}
@@ -256,9 +251,7 @@ function registrarFinDescanso(omitido: boolean, entreEjercicios = false, restant
 	limpiarAvisoSesion();
 	finalDescansoFuera = !omitido && restantes !== undefined && restantes <= -2;
 	if (!omitido) registrarCambioSolo();
-	// Bajar calla el barrido pendiente; subir en el mismo paso deja la canción plena.
-	if (omitido) acompanante.bajar();
-	acompanante.subir();
+	if (omitido) acompanante.pausar();
 	vinoDeDescanso = true;
 	descansoOmitido = omitido ? (entreEjercicios ? 'nuevo' : 'omitido') : false;
 	descanso.soltar();
@@ -270,7 +263,6 @@ function reanudar(): void {
 	} else if (fase === 'DESCANSO' && descanso.enPausaPorPersona()) {
 		descanso.quitarPausa();
 		avisarSesion(M.sesion.anuncioReanudado);
-		subirNivelDescanso();
 	}
 }
 
@@ -336,11 +328,10 @@ function transicionar(
 	// Un descanso nuevo arranca corriendo; volver del reporte conserva la pausa.
 	if (proxima === 'DESCANSO' && !saleDelDolor) descanso.quitarPausa();
 	fase = proxima;
-	// El resumen no deja la canción sonando baja. Si la última serie cerró
+	// El resumen no deja la canción sonando. Si la última serie cerró
 	// normal, cerrar() ya la apagó y terminar() no hace nada.
 	if (proxima === 'CIERRE') acompanante.terminar();
 	if (proxima === 'DESCANSO') {
-		subirNivelDescanso();
 		const s = obtenerSesion();
 		const slot = s?.plan[s.indice_ejercicio];
 		if (slot) acompanante.preparar(compasDe(slot, leerAjustes()));

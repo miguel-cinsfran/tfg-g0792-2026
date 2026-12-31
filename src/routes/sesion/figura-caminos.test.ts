@@ -60,8 +60,7 @@ vi.mock('$lib/sonido/mesa', () => ({
 		encender: async () => {}, apagar: () => {}, dormir: () => {}, despertar: () => {},
 		golpe: () => {}, cancelarGolpes: () => {},
 		cargarCancion: async () => true, ponerCancion: () => true,
-		segundoDeCancion: () => null, nivelCancion: () => {},
-		atenuarCancion: () => {}, quitarCancion: () => {},
+		segundoDeCancion: () => null, atenuarCancion: () => {}, quitarCancion: () => {},
 	},
 }));
 vi.mock('$lib/haptica/vibrar', () => ({ vibrar: (...a: unknown[]) => estadoMock.vibrar(...a) }));

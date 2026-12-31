@@ -23,6 +23,7 @@
 		limpiarOrigenDetalle,
 	} from '$lib/a11y/origen-detalle.svelte';
 	import { M } from '$lib/mensajes/ui';
+	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import { etiquetaPatron, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { capitalizar } from '$lib/ui/texto';
 	import type { EjercicioValidado } from '$lib/catalogo/schema';
@@ -48,6 +49,7 @@
 	});
 
 	const catalogo = obtenerCatalogo();
+	const PAGINAS_CONSEJO = M.consejos.paginas.ejercicios.map((texto) => ({ texto }));
 
 	let bloqueos = $state<Map<string, EstadoEjercicio>>(new Map());
 	$effect(() => {
@@ -190,3 +192,13 @@
 		</ul>
 	</section>
 {/each}
+
+{#if perfil !== undefined}
+	<ConsejoPrimeraVez
+		id="ejercicios"
+		titulo={M.consejos.titulo.ejercicios}
+		paginas={PAGINAS_CONSEJO}
+		textoFinal={M.consejos.entendido}
+		hayPerfil={perfil !== null}
+	/>
+{/if}

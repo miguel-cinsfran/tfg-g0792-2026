@@ -17,7 +17,7 @@ export function leerAnimaciones(): PreferenciaAnimaciones {
 		return crudo;
 	}
 	if (leerInterruptor(CLAVE_QUITAR_ANIMACIONES, false)) return 'desactivadas';
-	return 'sistema';
+	return 'activadas';
 }
 
 export function guardarAnimaciones(preferencia: PreferenciaAnimaciones): void {

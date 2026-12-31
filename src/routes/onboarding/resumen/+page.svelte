@@ -13,11 +13,14 @@
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import type { Zona } from '$lib/motor/schema';
 	import { textoDeError } from '$lib/errores/texto';
+	import { activar, tocaMostrar } from '$lib/consejos-primera-vez/consejos';
 	import { M, formatearTiempo } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
+	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
+	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 
 	const RUTA = '/onboarding/resumen';
 
@@ -32,6 +35,13 @@
 	let lineaPrimeraSesion = $state<string | null>(null);
 	let finalizando = $state(false);
 	let errorMsg = $state<string | null>(null);
+	let respuestaConsejos = $state<'si' | 'no' | null>('si');
+	let consejoPrimero = $state(0);
+
+	const OPCIONES_CONSEJOS: { valor: 'si' | 'no'; etiqueta: string }[] = [
+		{ valor: 'si', etiqueta: M.onboarding.resumen.siConsejos },
+		{ valor: 'no', etiqueta: M.onboarding.resumen.noConsejos }
+	];
 
 	$effect(() => {
 		if (!puedeVisitar(RUTA)) {
@@ -211,18 +221,32 @@
 		goto(pasoAnterior('/onboarding/resumen') ?? '/onboarding/evaluacion/core');
 	}
 
-	async function empezar() {
+	async function persistirYIr(destino: '/sesion' | '/') {
 		finalizando = true;
 		errorMsg = null;
 		try {
 			await finalizar(obtener(), Date.now());
-			goto(resolve('/sesion'));
+			goto(resolve(destino));
 		} catch (e) {
 			const msg = textoDeError(e, 'ERR-DB-WRITE');
 			anunciarAssertive(msg);
 			errorMsg = msg;
 			finalizando = false;
 		}
+	}
+
+	function elegirDestino(destino: '/sesion' | '/') {
+		activar(respuestaConsejos === 'si');
+		if (destino === '/sesion' && tocaMostrar('primer-entrenamiento', false)) {
+			consejoPrimero = 1;
+			return;
+		}
+		void persistirYIr(destino);
+	}
+
+	async function terminarPrimerEntrenamiento() {
+		consejoPrimero = 0;
+		await persistirYIr('/sesion');
 	}
 </script>
 
@@ -275,20 +299,45 @@
 			</Card>
 		{/if}
 
+		<p id="consejos-descripcion" class="m-0">{M.onboarding.resumen.descripcionConsejos}</p>
+		<GrupoSeleccion
+			leyenda={M.onboarding.resumen.tituloConsejos}
+			nombre="consejos"
+			opciones={OPCIONES_CONSEJOS}
+			descripcionId="consejos-descripcion"
+			id="consejos-de-kin"
+			bind:valor={respuestaConsejos}
+		/>
 		{#if errorMsg}
 			<p class="text-error">{errorMsg}</p>
 		{/if}
 	</div>
+	<a href={resolve('/ayuda/[tema]', { tema: 'plan' })} class="text-acento underline inline-block mt-4">
+		{M.onboarding.resumen.botonAyuda}
+	</a>
 	<BarraAccion>
 		{#snippet primaria()}
-			<Boton variante="primario" tamano="grande" onclick={empezar} deshabilitado={finalizando} avance>
+			<Boton variante="primario" tamano="grande" onclick={() => elegirDestino('/sesion')} deshabilitado={finalizando} avance>
 				{M.onboarding.resumen.botonEmpezar}
 			</Boton>
 		{/snippet}
 		{#snippet secundaria()}
-			<Boton variante="secundario" onclick={() => goto(resolve('/ayuda/[tema]', { tema: 'plan' }))}>
-				{M.onboarding.resumen.botonAyuda}
+			<Boton variante="secundario" onclick={() => elegirDestino('/')} deshabilitado={finalizando}>
+				{M.onboarding.resumen.botonIrInicio}
 			</Boton>
 		{/snippet}
 	</BarraAccion>
+	{#if consejoPrimero > 0}
+		{#key consejoPrimero}
+			<ConsejoPrimeraVez
+				id="primer-entrenamiento"
+				titulo={M.consejos.titulo.primerEntrenamiento}
+				paginas={M.consejos.paginas.primerEntrenamiento.map((texto) => ({ texto }))}
+				textoFinal={M.consejos.entendidoEmpezar}
+				marcarAlCerrar={false}
+				alCerrar={() => { consejoPrimero = 0; }}
+				alTerminar={terminarPrimerEntrenamiento}
+			/>
+		{/key}
+	{/if}
 {/if}

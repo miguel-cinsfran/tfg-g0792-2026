@@ -65,6 +65,13 @@ vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args)
 }));
 
+// El recorrido que no prueba los consejos los apaga antes de tocar los
+// botones: así la navegación que comprueba cada prueba sigue siendo directa.
+beforeEach(() => {
+	localStorage.setItem('consejos-de-kin', '0');
+	localStorage.removeItem('consejos-vistos');
+});
+
 describe('Resumen del alta', () => {
 	let instancia: ReturnType<typeof mount>;
 
@@ -154,6 +161,8 @@ describe('Resumen: error al finalizar', () => {
 		flushSync();
 		const boton = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === M.onboarding.resumen.botonEmpezar) as HTMLButtonElement;
 		expect(boton).toBeDefined();
+		document.querySelector<HTMLInputElement>('input[name="consejos"][value="no"]')?.click();
+		flushSync();
 		boton.click();
 		flushSync();
 		await vi.advanceTimersByTimeAsync(60);
@@ -195,6 +204,8 @@ describe('Resumen: empezar abre la sesion', () => {
 		instancia = mount(PaginaResumen, { target: document.body });
 		flushSync();
 
+		document.querySelector<HTMLInputElement>('input[name="consejos"][value="no"]')?.click();
+		flushSync();
 		botonEmpezar().click();
 		flushSync();
 		await vi.waitFor(() => {
@@ -207,6 +218,8 @@ describe('Resumen: empezar abre la sesion', () => {
 		instancia = mount(PaginaResumen, { target: document.body });
 		flushSync();
 
+		document.querySelector<HTMLInputElement>('input[name="consejos"][value="no"]')?.click();
+		flushSync();
 		botonEmpezar().click();
 		flushSync();
 		await vi.waitFor(() => {
@@ -218,18 +231,15 @@ describe('Resumen: empezar abre la sesion', () => {
 		expect(estadoMock.gotoMock).not.toHaveBeenCalledWith('/');
 	});
 
-	it('el botón Ayuda abre el tema del plan', () => {
+	it('el enlace Ayuda abre el tema del plan', () => {
 		instancia = mount(PaginaResumen, { target: document.body });
 		flushSync();
 
-		const ayuda = [...document.body.querySelectorAll('button')].find(
-			(b) => b.textContent?.trim() === M.onboarding.resumen.botonAyuda
+		const ayuda = [...document.body.querySelectorAll('a')].find(
+			(a) => a.textContent?.trim() === M.onboarding.resumen.botonAyuda
 		);
-		expect(ayuda, 'botón Ayuda presente').not.toBeUndefined();
-		ayuda?.click();
-		flushSync();
-
-		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/ayuda/plan');
+		expect(ayuda, 'enlace Ayuda presente').not.toBeUndefined();
+		expect(ayuda?.getAttribute('href')).toBe('/ayuda/plan');
 	});
 });
 
@@ -292,5 +302,144 @@ describe('Resumen: contenido del alta', () => {
 		expect(texto()).toContain(
 			'Tu plan no incluye los ejercicios que involucran tus zonas con dolor: muñecas.'
 		);
+	});
+});
+
+describe('Resumen: consejos y destinos', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		localStorage.setItem('consejos-de-kin', '0');
+		localStorage.removeItem('consejos-vistos');
+		estadoMock.gotoMock.mockReset();
+		estadoMock.finalizarMock.mockReset();
+		estadoMock.finalizarMock.mockResolvedValue(undefined);
+		estadoMock.estado = estadoOnboardingCompleto();
+		popularCatalogo(catalogoRaw);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	function boton(texto: string): HTMLButtonElement | undefined {
+		return [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === texto);
+	}
+
+	function radio(valor: string): HTMLInputElement | null {
+		return document.querySelector(`input[name="consejos"][value="${valor}"]`);
+	}
+
+	function dialogo(): HTMLElement | null {
+		return document.querySelector('[role="dialog"]');
+	}
+
+	it('el grupo trae Sí marcado de fábrica, con su título y descripción', () => {
+		localStorage.removeItem('consejos-de-kin');
+		instancia = mount(PaginaResumen, { target: document.body });
+		flushSync();
+
+		const grupo = document.getElementById('consejos-de-kin');
+		expect(grupo?.querySelector('legend')?.textContent?.trim()).toBe(
+			M.onboarding.resumen.tituloConsejos
+		);
+		expect(document.getElementById('consejos-descripcion')?.textContent).toBe(
+			M.onboarding.resumen.descripcionConsejos
+		);
+		expect(grupo?.getAttribute('aria-describedby')).toBe('consejos-descripcion');
+		expect(radio('si')?.checked).toBe(true);
+		expect(radio('no')?.checked).toBe(false);
+	});
+
+	it('el botón principal guarda el perfil, guarda No y abre la sesión', async () => {
+		instancia = mount(PaginaResumen, { target: document.body });
+		flushSync();
+
+		radio('no')?.click();
+		flushSync();
+		boton(M.onboarding.resumen.botonEmpezar)?.click();
+		flushSync();
+		await vi.waitFor(() => expect(estadoMock.finalizarMock).toHaveBeenCalled());
+
+		await vi.waitFor(() => {
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/sesion');
+		});
+		expect(localStorage.getItem('consejos-de-kin')).toBe('0');
+	});
+
+	it('el botón secundario guarda el perfil y la respuesta y lleva a Inicio', async () => {
+		instancia = mount(PaginaResumen, { target: document.body });
+		flushSync();
+
+		radio('no')?.click();
+		flushSync();
+		boton(M.onboarding.resumen.botonIrInicio)?.click();
+		flushSync();
+		await vi.waitFor(() => expect(estadoMock.gotoMock).toHaveBeenCalledWith('/'));
+
+		expect(estadoMock.finalizarMock).toHaveBeenCalledOnce();
+		expect(localStorage.getItem('consejos-de-kin')).toBe('0');
+	});
+
+	it('con Sí, el primer entrenamiento se anuncia antes de entrar a la sesión', async () => {
+		instancia = mount(PaginaResumen, { target: document.body });
+		flushSync();
+
+		radio('si')?.click();
+		flushSync();
+		boton(M.onboarding.resumen.botonEmpezar)?.click();
+		flushSync();
+		await vi.waitFor(() => expect(dialogo()).not.toBeNull());
+
+		expect(dialogo()?.querySelector('h2')?.textContent?.trim()).toBe(
+			M.consejos.titulo.primerEntrenamiento
+		);
+		expect(estadoMock.gotoMock).not.toHaveBeenCalledWith('/sesion');
+
+		for (let i = 0; i < 4; i++) {
+			boton(M.kin.dialogo.siguiente)?.click();
+			flushSync();
+			await new Promise((r) => setTimeout(r, 0));
+		}
+		boton(M.consejos.entendidoEmpezar)?.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/sesion');
+		});
+	});
+
+	it('empezar, cerrar y volver a empezar guarda el perfil una sola vez al final', async () => {
+		localStorage.setItem('consejos-de-kin', '1');
+		localStorage.setItem('consejos-vistos', '[]');
+		instancia = mount(PaginaResumen, { target: document.body });
+		flushSync();
+
+		boton(M.onboarding.resumen.botonEmpezar)?.click();
+		flushSync();
+		await vi.waitFor(() => expect(dialogo()).not.toBeNull());
+		expect(estadoMock.finalizarMock).not.toHaveBeenCalled();
+
+		document.querySelector<HTMLButtonElement>('[aria-label="Cerrar"]')?.click();
+		flushSync();
+		expect(dialogo()).toBeNull();
+		expect(estadoMock.finalizarMock).not.toHaveBeenCalled();
+		expect(boton(M.onboarding.resumen.botonEmpezar)?.getAttribute('aria-disabled')).toBeNull();
+		expect(boton(M.onboarding.resumen.botonIrInicio)?.getAttribute('aria-disabled')).toBeNull();
+
+		boton(M.onboarding.resumen.botonEmpezar)?.click();
+		flushSync();
+		await vi.waitFor(() => expect(dialogo()).not.toBeNull());
+		for (let i = 0; i < 4; i++) {
+			boton(M.kin.dialogo.siguiente)?.click();
+			flushSync();
+			await new Promise((r) => setTimeout(r, 0));
+		}
+		boton(M.consejos.entendidoEmpezar)?.click();
+		flushSync();
+		await vi.waitFor(() => {
+			expect(estadoMock.finalizarMock).toHaveBeenCalledOnce();
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/sesion');
+		});
 	});
 });

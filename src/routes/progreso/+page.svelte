@@ -19,6 +19,7 @@
 	import { calcularRacha, calcularMejorRacha } from '$lib/motor/racha';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { M } from '$lib/mensajes/ui';
+	import { CALI_PIE_MUSCULOS_ID } from '$lib/figuras/poses-cali';
 	import { formatearFechaHistorial } from '$lib/mensajes/formato';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import type { SesionCompletada } from '$lib/motor/schema';
@@ -27,9 +28,13 @@
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
+	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 
 	// Valor de datos del evento de dolor; la etiqueta visible vive en M.
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
+	const PAGINAS_CONSEJO = M.consejos.paginas.progreso.map((texto, i) =>
+		i === 1 ? { texto, gesto: CALI_PIE_MUSCULOS_ID } : { texto }
+	);
 
 	let heading = $state<HTMLElement>();
 	let errorLectura = $state<string | null>(null);
@@ -189,4 +194,13 @@
 			</section>
 		{/if}
 	</div>
+	{#if perfil !== undefined}
+		<ConsejoPrimeraVez
+			id="progreso"
+			titulo={M.consejos.titulo.progreso}
+			paginas={PAGINAS_CONSEJO}
+			textoFinal={M.consejos.entendido}
+			hayPerfil={perfil !== null}
+		/>
+	{/if}
 {/if}

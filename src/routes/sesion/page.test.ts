@@ -616,6 +616,7 @@ describe('Omitir patron desde DOLOR_POOL', () => {
 	});
 
 	it('al omitir el patron se anuncia "Patron omitido" con demora', async () => {
+		localStorage.setItem('modo-sesion', 'manual');
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 		// Deja que los liveQuery entreguen el perfil antes de interactuar.
@@ -1344,6 +1345,7 @@ describe('Botones del reporte de dolor', () => {
 	}
 
 	it('con sustituto propuesto, Continuar con el cambio sustituye, anuncia y vuelve al ejercicio', async () => {
+		localStorage.setItem('modo-sesion', 'manual');
 		establecerCatalogo([
 			ejercicioBase({ id: 'ej-a', nombre: 'Ej A', patron: 'PUSH_H', zonas_involucradas: ['hombros', 'codos'] }),
 			ejercicioBase({ id: 'ej-b', nombre: 'Ej B', patron: 'PUSH_H', zonas_involucradas: ['cuello'] }),

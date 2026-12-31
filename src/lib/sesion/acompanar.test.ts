@@ -5,7 +5,6 @@ import { fijarSonido, type ClaveEntrada } from '$lib/sonido/catalogo';
 import { semitonosDe, velocidadPara, type Cancion, type Compas } from '$lib/sonido/canciones';
 import { establecerMusicaActivada } from '$lib/sonido/musica';
 import type { Mesa, OpcionesCancion } from '$lib/sonido/mesa';
-import type { NivelCancion } from '$lib/sonido/nivel-cancion';
 import { partituraDeRitmo } from '$lib/sonido/partitura';
 import { crearAcompanante, type Acompanante } from './acompanar';
 
@@ -16,7 +15,6 @@ type Registro = {
 	semitonos?: number;
 	opciones?: OpcionesCancion;
 	fundidoMs?: number;
-	nivel?: NivelCancion;
 	archivo?: string;
 	margenMs?: number;
 	atenuada?: boolean;
@@ -73,7 +71,6 @@ function mesaFalsa(opciones: { encender?: () => Promise<void> } = {}) {
 			return true;
 		},
 		segundoDeCancion: posicion,
-		nivelCancion: (nivel) => { registros.push({ t: Date.now(), nombre: 'nivel', nivel }); },
 		atenuarCancion: (atenuada) => {
 			registros.push({ t: Date.now(), nombre: 'atenuar', atenuada });
 		},
@@ -149,8 +146,26 @@ describe('acompañamiento de la sesión', () => {
 		expect(pedidos.map((g) => g.t + (g.enMs ?? 0))).toEqual([30, 1530, 3030, 4530, 6030]);
 		const puesta = falso.registros.filter((r) => r.nombre === 'poner').at(-1);
 		expect(puesta?.opciones).toMatchObject({
-			archivo: 'cancion-120.ogg', desde: 0, enMs: 30, nivel: 'plena', velocidad: 1
+			archivo: 'cancion-120.ogg', desde: 0, enMs: 30, velocidad: 1
 		});
+		expect(puesta?.opciones).not.toHaveProperty('nivel');
+	});
+
+	it('la canción suena igual al empezar, pausar y detener', async () => {
+		const falso = montar();
+		falso.acompanante.entrar();
+		falso.acompanante.preparar(RITMO);
+		await resolverCargas(falso);
+		falso.acompanante.empezar(partituraDeRitmo(2, 3), RITMO, true);
+		falso.acompanante.pausar();
+		falso.acompanante.empezar(partituraDeRitmo(2, 3, 1), RITMO, false);
+		falso.acompanante.cerrar(false, 2);
+
+		expect(falso.registros.filter((r) => r.nombre === 'nivel')).toEqual([]);
+		for (const puesta of falso.registros.filter((r) => r.nombre === 'poner')) {
+			expect(puesta.opciones).not.toHaveProperty('nivel');
+		}
+		expect(falso.registros.filter((r) => r.nombre === 'atenuar')).toEqual([]);
 	});
 
 	it('P2 y P3: la pausa calla los golpes y al seguir vuelve el mismo compás', async () => {
@@ -160,11 +175,12 @@ describe('acompañamiento de la sesión', () => {
 		await resolverCargas(falso);
 		falso.acompanante.empezar(partituraDeRitmo(2, 3), RITMO, true);
 		await vi.advanceTimersByTimeAsync(4000);
-		falso.acompanante.bajar();
+		falso.acompanante.pausar();
 		await vi.advanceTimersByTimeAsync(1000);
 
 		expect(golpes(falso.registros).filter((g) => g.t >= 4000)).toEqual([]);
-		expect(falso.registros.filter((r) => r.nombre === 'nivel').at(-1)?.nivel).toBe('baja');
+		expect(falso.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 
 		falso.acompanante.empezar(partituraDeRitmo(2, 3, 1), RITMO, false);
 		await vi.advanceTimersByTimeAsync(3100);
@@ -195,7 +211,8 @@ describe('acompañamiento de la sesión', () => {
 		const finales = golpes(falso.registros).filter((g) => g.nombre === 'terminar' || g.nombre === 'nota');
 		expect(finales.map((g) => g.enMs)).toEqual([500, 750, 1000, 1250]);
 		expect(finales.map((g) => g.semitonos)).toEqual([undefined, 0, 7, 12]);
-		expect(falso.registros.filter((r) => r.nombre === 'nivel').at(-1)?.nivel).toBe('plena');
+		expect(falso.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 		expect(falso.registros.some((r) => r.nombre === 'quitar')).toBe(false);
 
 		const ultima = montar();
@@ -236,8 +253,8 @@ describe('acompañamiento de la sesión', () => {
 		await resolverCargas(falso);
 		await vi.advanceTimersByTimeAsync(200);
 		const puesta = falso.registros.filter((r) => r.nombre === 'poner').at(-1);
-		expect(puesta?.opciones?.nivel).toBe('plena');
 		expect(puesta?.opciones?.enMs).toBe(1030);
+		expect(puesta?.opciones).not.toHaveProperty('nivel');
 
 		falso.acompanante.cambiarMusica(false);
 		expect(falso.registros.find((r) => r.nombre === 'quitar')?.fundidoMs).toBe(200);
@@ -386,7 +403,7 @@ describe('acompañamiento de la sesión', () => {
 		falso.acompanante.preparar(RITMO);
 		falso.acompanante.empezar(partituraDeRitmo(2, 3), RITMO, true);
 		await vi.advanceTimersByTimeAsync(1000);
-		falso.acompanante.bajar();
+		falso.acompanante.pausar();
 		await vi.advanceTimersByTimeAsync(0);
 		falso.cargas[0].resolver(true);
 		await vi.advanceTimersByTimeAsync(0);
@@ -395,7 +412,8 @@ describe('acompañamiento de la sesión', () => {
 		falso.acompanante.empezar([], RITMO, false);
 		await vi.advanceTimersByTimeAsync(0);
 		const puesta = falso.registros.filter((r) => r.nombre === 'poner').at(-1);
-		expect(puesta?.opciones).toMatchObject({ desde: 0, enMs: 30, nivel: 'plena' });
+		expect(puesta?.opciones).toMatchObject({ desde: 0, enMs: 30 });
+		expect(puesta?.opciones).not.toHaveProperty('nivel');
 	});
 
 	it('A7: la anterior vuelve al compás con la velocidad nueva', async () => {
@@ -423,7 +441,7 @@ describe('acompañamiento de la sesión', () => {
 		lista.acompanante.libre();
 		const puesta = lista.registros.filter((r) => r.nombre === 'poner').at(-1);
 		expect(puesta?.opciones?.archivo).toBe('cancion-120.ogg');
-		expect(puesta?.opciones?.nivel).toBe('plena');
+		expect(puesta?.opciones).not.toHaveProperty('nivel');
 		expect(lista.cargas).toHaveLength(0);
 
 		const cargando = montar();
@@ -436,7 +454,7 @@ describe('acompañamiento de la sesión', () => {
 		expect(cargando.registros.filter((r) => r.nombre === 'poner')).toHaveLength(1);
 	});
 
-	it('A9: encender en libre suena plena y en pausa baja', async () => {
+	it('A9: encender en libre y en pausa mantiene la canción igual', async () => {
 		const libre = montar();
 		libre.acompanante.entrar();
 		libre.acompanante.libre();
@@ -444,21 +462,23 @@ describe('acompañamiento de la sesión', () => {
 		libre.acompanante.cambiarMusica(false);
 		libre.acompanante.cambiarMusica(true);
 		await resolverCargas(libre);
-		expect(libre.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones?.nivel).toBe('plena');
+		expect(libre.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 
 		const pausa = montar();
 		pausa.acompanante.entrar();
 		pausa.acompanante.preparar(RITMO);
 		await resolverCargas(pausa);
 		pausa.acompanante.empezar(partituraDeRitmo(2, 3), RITMO, true);
-		pausa.acompanante.bajar();
+		pausa.acompanante.pausar();
 		pausa.acompanante.cambiarMusica(false);
 		pausa.acompanante.cambiarMusica(true);
 		await resolverCargas(pausa);
-		expect(pausa.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones?.nivel).toBe('baja');
+		expect(pausa.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 	});
 
-	it('A10: bajar deja baja la carga que llega y cerrar la deja plena', async () => {
+	it('A10: pausar y cerrar no cambian la canción que llega', async () => {
 		async function cargando() {
 			const falso = montar();
 			falso.acompanante.entrar();
@@ -467,16 +487,16 @@ describe('acompañamiento de la sesión', () => {
 			return falso;
 		}
 		const bajado = await cargando();
-		bajado.acompanante.bajar();
+		bajado.acompanante.pausar();
 		await resolverCargas(bajado);
-		expect(bajado.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones?.nivel)
-			.toBe('baja');
+		expect(bajado.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 
 		const cerrado = await cargando();
 		cerrado.acompanante.cerrar(false, 2);
 		await resolverCargas(cerrado);
-		expect(cerrado.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones?.nivel)
-			.toBe('plena');
+		expect(cerrado.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 
 		const ultimo = await cargando();
 		ultimo.acompanante.cerrar(true, 2);
@@ -536,7 +556,7 @@ describe('acompañamiento de la sesión', () => {
 				const compas: Compas = { tipo: 'ritmo', segPorRep };
 				falso.acompanante.empezar(partituraDeRitmo(repeticiones, segPorRep), compas, true);
 				await vi.advanceTimersByTimeAsync(pausa);
-				falso.acompanante.bajar();
+				falso.acompanante.pausar();
 				await vi.advanceTimersByTimeAsync(1500);
 				const pedidos = golpes(falso.registros);
 				const momentos = pedidos.map((g) => g.t + (g.enMs ?? 0));
@@ -554,7 +574,7 @@ describe('acompañamiento de la sesión', () => {
 		falso.acompanante.preparar(RITMO);
 		await resolverCargas(falso);
 		falso.acompanante.empezar([], RITMO, true);
-		falso.acompanante.bajar();
+		falso.acompanante.pausar();
 		falso.acompanante.preparar(RITMO);
 		await resolverCargas(falso);
 		falso.acompanante.empezar([{ ms: 100, tipo: 'bombo', grado: 0 }], RITMO, true);
@@ -657,7 +677,7 @@ describe('acompañamiento de la sesión', () => {
 		expect(falso.registros.filter((r) => r.nombre === 'poner')).toHaveLength(puestas + 1);
 	});
 
-	it('P2: el reintento toma el nivel y momento que tiene el pedido al fallar', async () => {
+	it('P2: el reintento conserva el momento del pedido que falló', async () => {
 		const falso = montar([
 			{ ...cancion(120), archivo: 'falla.ogg' },
 			{ ...cancion(120), archivo: 'otra.ogg' }
@@ -667,12 +687,12 @@ describe('acompañamiento de la sesión', () => {
 		falso.acompanante.entrar();
 		falso.acompanante.preparar(RITMO);
 		falso.acompanante.libre();
-		falso.acompanante.bajar();
+		falso.acompanante.pausar();
 		for (let i = 0; i < 6; i += 1) await vi.advanceTimersByTimeAsync(0);
 
 		expect(carga.mock.calls.map((c) => c[0])).toEqual(['falla.ogg', 'otra.ogg']);
-		expect(falso.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones?.nivel)
-			.toBe('baja');
+		expect(falso.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 	});
 
 	it('P6: terminar en fin no vuelve a cancelar el golpe de cierre', async () => {
@@ -706,7 +726,7 @@ describe('acompañamiento de la sesión', () => {
 			.toEqual([1, 8, 13]);
 	});
 
-	it('P6: encender en el descanso entra plena y en el descanso en pausa entra baja', async () => {
+	it('P6: encender en el descanso y en el descanso en pausa deja la canción igual', async () => {
 		function enDescanso() {
 			const falso = montar();
 			falso.acompanante.entrar();
@@ -724,21 +744,21 @@ describe('acompañamiento de la sesión', () => {
 		suelto.acompanante.cambiarMusica(false);
 		suelto.acompanante.cambiarMusica(true);
 		await resolverCargas(suelto);
-		expect(suelto.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones?.nivel)
-			.toBe('plena');
+		expect(suelto.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 
 		const pausado = enDescanso();
 		await resolverCargas(pausado);
 		cerrar(pausado);
-		pausado.acompanante.bajar();
+		pausado.acompanante.pausar();
 		pausado.acompanante.cambiarMusica(false);
 		pausado.acompanante.cambiarMusica(true);
 		await resolverCargas(pausado);
-		expect(pausado.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones?.nivel)
-			.toBe('baja');
+		expect(pausado.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 	});
 
-	it('P1: la canción que termina de cargar después de cerrar entra plena', async () => {
+	it('P1: la canción que termina de cargar después de cerrar suena igual', async () => {
 		const falso = montar();
 		falso.acompanante.entrar();
 		falso.acompanante.libre();
@@ -747,8 +767,8 @@ describe('acompañamiento de la sesión', () => {
 
 		await resolverCargas(falso);
 
-		expect(falso.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones?.nivel)
-			.toBe('plena');
+		expect(falso.registros.filter((r) => r.nombre === 'poner').at(-1)?.opciones)
+			.not.toHaveProperty('nivel');
 	});
 
 	it('atenuar llega a la mesa', () => {
@@ -777,7 +797,7 @@ describe('acompañamiento de la sesión', () => {
 		});
 
 		it('el compás desaparece al pausar, cerrar, liberar y salir', () => {
-			for (const accion of ['bajar', 'cerrar', 'libre', 'salir'] as const) {
+			for (const accion of ['pausar', 'cerrar', 'libre', 'salir'] as const) {
 				const falso = montar();
 				falso.acompanante.entrar();
 				falso.acompanante.empezar(partituraDeRitmo(2, 3), RITMO, true);
@@ -797,8 +817,9 @@ describe('acompañamiento de la sesión', () => {
 
 		const puesta = falso.registros.filter((r) => r.nombre === 'poner').at(-1);
 		expect(puesta?.opciones).toMatchObject({
-			archivo: 'cancion-120.ogg', desde: 0, nivel: 'plena'
+			archivo: 'cancion-120.ogg', desde: 0
 		});
+		expect(puesta?.opciones).not.toHaveProperty('nivel');
 	});
 
 	it('P2: al empezar sigue la misma canción en un compás entero, sin volver al principio', async () => {

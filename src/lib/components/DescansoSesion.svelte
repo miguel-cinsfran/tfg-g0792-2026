@@ -115,7 +115,7 @@
 	}
 
 	function manejarSumarDescanso() {
-		acompanante.bajar();
+		acompanante.pausar();
 		const nuevo = refTemporizador?.agregarSegundos(30);
 		if (nuevo !== null && nuevo !== undefined) {
 			// El Boton ya suena 'seleccion'; el anuncio dice el restante.

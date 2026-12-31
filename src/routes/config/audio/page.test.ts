@@ -11,11 +11,26 @@ import PaginaAudio from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { temaSonidos } from '$lib/sonido/reproducir';
 
-const { muestraMock, sonarMock, gotoMock, anunciarPoliteMock } = vi.hoisted(() => ({
+const { muestraMock, sonarMock, gotoMock, anunciarPoliteMock, speakMock, stopMock } = vi.hoisted(() => ({
 	muestraMock: vi.fn(),
 	sonarMock: vi.fn(),
 	gotoMock: vi.fn(),
-	anunciarPoliteMock: vi.fn()
+	anunciarPoliteMock: vi.fn(),
+	speakMock: vi.fn(),
+	stopMock: vi.fn()
+}));
+
+vi.mock('@capacitor/core', () => ({
+	registerPlugin: () => ({ activo: () => Promise.resolve({ activo: false }) }),
+}));
+
+vi.mock('@capacitor-community/text-to-speech', () => ({
+	TextToSpeech: {
+		speak: (opciones: unknown) => speakMock(opciones),
+		stop: () => stopMock(),
+		getSupportedLanguages: () => Promise.resolve({ languages: ['es-ES'] }),
+	},
+	QueueStrategy: { Flush: 0, Add: 1 },
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -143,7 +158,7 @@ describe('página de Sonido y música: tema de sonidos', () => {
 			expect(bloque.firstElementChild?.className).toContain('gap-4');
 		}
 		const grupos = [...document.querySelectorAll('fieldset')];
-		expect(grupos).toHaveLength(2);
+		expect(grupos).toHaveLength(3);
 		for (const grupo of grupos) expect(grupo.className).toContain('m-0!');
 	});
 });
@@ -216,7 +231,7 @@ describe('página de Sonido y música: deslizadores de volumen', () => {
 		flushSync();
 
 		const [efectos, musica] = deslizadores();
-		expect(deslizadores()).toHaveLength(2);
+		expect(deslizadores()).toHaveLength(3);
 		expect(efectos?.getAttribute('aria-label')).toBe(M.configuracion.audio.volumenEfectos.grupo);
 		expect(musica?.getAttribute('aria-label')).toBe(M.configuracion.audio.volumenMusica.grupo);
 		for (const deslizador of deslizadores()) {
@@ -330,5 +345,50 @@ describe('página de Sonido y música: deslizadores de volumen', () => {
 		expect(bloque).toMatch(/width:\s*100%/);
 		expect(bloque).toMatch(/min-height:\s*3rem/);
 		expect(bloque).toMatch(/accent-color:\s*var\(--color-acento\)/);
+	});
+});
+
+describe('página de Sonido y música: voz', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		instalarRegiones();
+		localStorage.clear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('la voz va detrás de la música con su título, línea y controles', () => {
+		instancia = mount(PaginaAudio, { target: document.body });
+		flushSync();
+
+		const musica = document.querySelector(
+			'[aria-label="' + M.configuracion.audio.volumenMusica.grupo + '"]'
+		)!;
+		const titulo = document.querySelector('h2')!;
+		const linea = [...document.querySelectorAll('p')].find(
+			(p) => p.textContent === M.configuracion.audio.voz.descripcion
+		)!;
+		const interruptor = [...document.querySelectorAll('button.fila-configuracion')].find(
+			(b) => b.getAttribute('aria-label') === M.configuracion.audio.voz.ariaActivada
+		)!;
+		const grupo = [...document.querySelectorAll('fieldset')].find(
+			(f) => f.querySelector('legend')?.textContent === M.configuracion.audio.voz.velocidad
+		)!;
+		const volumen = document.querySelector(
+			'[aria-label="' + M.configuracion.audio.voz.volumen + '"]'
+		)!;
+
+		expect(titulo.textContent).toBe(M.configuracion.audio.voz.titulo);
+		expect(linea).toBeDefined();
+		expect(grupo.querySelectorAll('input[type="radio"]')).toHaveLength(3);
+		for (const [anterior, siguiente] of [
+			[musica, titulo], [titulo, linea], [linea, interruptor], [interruptor, grupo], [grupo, volumen]
+		]) {
+			expect(anterior!.compareDocumentPosition(siguiente!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		}
 	});
 });

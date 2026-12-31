@@ -1,0 +1,144 @@
+// @vitest-environment jsdom
+
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { mount, unmount, flushSync, tick } from 'svelte';
+import DialogoKin from './DialogoKin.svelte';
+import { CALI_PIE_SALUDAR_ID } from '$lib/figuras/poses-cali';
+
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: vi.fn() }));
+
+type Pagina = { texto: string; gesto?: string };
+
+const PAGINAS: Pagina[] = [
+	{ texto: 'Primera página de Kin', gesto: CALI_PIE_SALUDAR_ID },
+	{ texto: 'Segunda página de Kin' },
+];
+
+describe('DialogoKin', () => {
+	let instancia: ReturnType<typeof mount> | undefined;
+
+	function montar(
+		paginas: Pagina[] = PAGINAS,
+		textoFinal = 'Terminar',
+		alTerminar = vi.fn(),
+	): void {
+		instancia = mount(DialogoKin, {
+			target: document.body,
+			props: { paginas, postura: 'pie', textoFinal, alTerminar },
+		});
+		flushSync();
+	}
+
+	function boton(texto: string): HTMLButtonElement | undefined {
+		return [...document.querySelectorAll('button')].find(
+			(b) => b.textContent?.trim() === texto,
+		);
+	}
+
+	function globo(): HTMLElement {
+		return document.querySelector('[data-globo]') as HTMLElement;
+	}
+
+	async function tocar(texto: string): Promise<void> {
+		boton(texto)!.click();
+		await tick();
+		await tick();
+	}
+
+	function nombreKin(): string | null {
+		return document.querySelector('[data-figura]')?.getAttribute('aria-label') ?? null;
+	}
+
+	function tarima(): HTMLElement {
+		return document.querySelector('[style*="--figura-fondo"]') as HTMLElement;
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+	});
+
+	it('la primera página no tiene Anterior, muestra el indicador y hace saludar a Kin', () => {
+		montar();
+		expect(boton('Anterior')).toBeUndefined();
+		expect(boton('Siguiente')).toBeDefined();
+		expect(globo().textContent).toContain('Primera página de Kin');
+		expect(nombreKin()).toBe('Kin saluda');
+
+		const indicador = document.querySelector('[data-indicador]');
+		expect(indicador?.getAttribute('aria-hidden')).toBe('true');
+		expect(indicador?.textContent).toContain('1');
+		expect(indicador?.textContent).toContain('2');
+	});
+
+	it('el globo está en la tarima, bajo Kin, con cola hacia él y texto sin encabezado', () => {
+		montar();
+		const burbuja = document.querySelector('.globo')!;
+		const escena = tarima().querySelector('.escena')!;
+
+		expect(tarima().contains(burbuja)).toBe(true);
+		expect(escena.querySelector('[data-figura]')).not.toBeNull();
+		expect(escena.firstElementChild?.classList.contains('kin')).toBe(true);
+		expect(escena.lastElementChild).toBe(burbuja);
+		expect(burbuja.querySelector('.cola')?.getAttribute('aria-hidden')).toBe('true');
+		expect(globo().tagName).toBe('P');
+		expect(document.querySelector('h2')).toBeNull();
+	});
+
+	it('todas las páginas comparten celda y solo la activa se lee y recibe el foco', async () => {
+		montar();
+		const textos = [...document.querySelectorAll('.celda .texto')];
+
+		expect(textos).toHaveLength(PAGINAS.length);
+		expect(document.querySelectorAll('[data-globo]')).toHaveLength(1);
+		expect(textos[0].classList.contains('activa')).toBe(true);
+		expect(textos[0].getAttribute('tabindex')).toBe('-1');
+		expect(textos[0].getAttribute('aria-hidden')).toBe('false');
+		expect(textos[1].classList.contains('activa')).toBe(false);
+		expect(textos[1].getAttribute('tabindex')).toBe('-1');
+		expect(textos[1].getAttribute('aria-hidden')).toBe('true');
+
+		await tocar('Siguiente');
+		const actualizados = [...document.querySelectorAll('.celda .texto')];
+		expect(actualizados[0].getAttribute('aria-hidden')).toBe('true');
+		expect(actualizados[1].getAttribute('aria-hidden')).toBe('false');
+		expect(document.activeElement).toBe(globo());
+		expect(globo().tagName).toBe('P');
+	});
+
+	it('Siguiente muestra la página nueva, mueve el foco a su texto y reinicia el gesto', async () => {
+		montar();
+		await tocar('Siguiente');
+
+		expect(globo().textContent).toContain('Segunda página de Kin');
+		expect(document.activeElement).toBe(globo());
+		expect(nombreKin()).toBe('Kin, de pie');
+		expect(boton('Anterior')).toBeDefined();
+	});
+
+	it('Anterior vuelve a la página anterior y también enfoca su texto', async () => {
+		montar();
+		await tocar('Siguiente');
+		await tocar('Anterior');
+
+		expect(globo().textContent).toContain('Primera página de Kin');
+		expect(document.activeElement).toBe(globo());
+		expect(nombreKin()).toBe('Kin saluda');
+	});
+
+	it('en la última página el botón final reemplaza a Siguiente y llama a alTerminar', async () => {
+		const alTerminar = vi.fn();
+		montar(PAGINAS, 'Empezar', alTerminar);
+		await tocar('Siguiente');
+
+		expect(boton('Siguiente')).toBeUndefined();
+		const final = boton('Empezar');
+		expect(final).toBeDefined();
+		final!.click();
+		expect(alTerminar).toHaveBeenCalledOnce();
+	});
+});

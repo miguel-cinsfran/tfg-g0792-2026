@@ -4,8 +4,10 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { leerAspecto, etiquetaAspecto } from '$lib/aspecto/aspecto';
 	import { leerAnimaciones, etiquetaAnimaciones } from '$lib/aspecto/movimiento';
+	import { anunciosDeGestosActivados, establecerAnunciosDeGestos } from '$lib/kin/gestos';
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
+	import Interruptor from '$lib/components/Interruptor.svelte';
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
 
 	let heading = $state<HTMLElement>();
@@ -14,6 +16,12 @@
 	// la fila muestra la etiqueta de la opción guardada, como los ajustes de Android.
 	let aspecto = $state(leerAspecto());
 	let animaciones = $state(leerAnimaciones());
+	let anunciosGestos = $state(anunciosDeGestosActivados());
+
+	function alternarAnunciosGestos() {
+		anunciosGestos = !anunciosGestos;
+		establecerAnunciosDeGestos(anunciosGestos);
+	}
 
 	function volver() {
 		goto(resolve('/config'));
@@ -53,6 +61,22 @@
 		<span class="flex items-center gap-2 min-w-0">
 			<span class="min-w-0 text-text-secondary">{etiquetaAnimaciones(animaciones)}</span>
 			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
+		</span>
+	</button>
+	<button
+		type="button"
+		onclick={alternarAnunciosGestos}
+		aria-label={anunciosGestos
+			? M.kin.ariaAnunciosGestos.activado
+			: M.kin.ariaAnunciosGestos.desactivado}
+		class="fila-configuracion"
+	>
+		<span>{M.kin.anunciosGestos}</span>
+		<span class="flex items-center gap-2 min-w-0">
+			<span class="text-text-secondary break-normal">{anunciosGestos
+				? M.kin.estadoVisibleAnunciosGestos.activado
+				: M.kin.estadoVisibleAnunciosGestos.desactivado}</span>
+			<Interruptor activado={anunciosGestos} />
 		</span>
 	</button>
 </div>

@@ -5,15 +5,15 @@ import { SvelteMap } from 'svelte/reactivity';
 import { mount, unmount, flushSync } from 'svelte';
 import KinDescanso from './KinDescanso.svelte';
 import { guardarAnimaciones } from '$lib/aspecto/movimiento';
-import { CALI_REPOSO_ID } from '$lib/figuras/poses-cali';
+import { CALI_REPOSO_ID, GESTOS_SENTADO } from '$lib/figuras/poses-cali';
 
 type Props = { restantes: number; id: string };
 type Entrantes = { valores: SvelteMap<string, number | string>; props: Props };
 
 const ID_SIGUIENTE = 'ej-040-squat-sentadilla';
-const ID_ESTIRAMIENTO = 'cali-estirandose';
 
 let instancia: ReturnType<typeof mount> | undefined;
+let descriptorHidden: PropertyDescriptor | undefined;
 
 function entrantes(restantes: number): Entrantes {
 	const valores = new SvelteMap<string, number | string>([
@@ -38,12 +38,21 @@ function figuraMostrada(): string | null {
 	return document.querySelector('[data-figura]')?.getAttribute('data-figura') ?? null;
 }
 
+function visible(): void {
+	descriptorHidden ??= Object.getOwnPropertyDescriptor(document, 'hidden');
+	Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+}
+
 afterEach(() => {
 	if (instancia) unmount(instancia);
 	instancia = undefined;
 	document.body.innerHTML = '';
 	localStorage.clear();
+	if (descriptorHidden) Object.defineProperty(document, 'hidden', descriptorHidden);
+	else Reflect.deleteProperty(document, 'hidden');
+	descriptorHidden = undefined;
 	vi.useRealTimers();
+	vi.restoreAllMocks();
 });
 
 describe('Kin durante el descanso', () => {
@@ -57,28 +66,51 @@ describe('Kin durante el descanso', () => {
 		expect(figuraMostrada()).toBe(ID_SIGUIENTE);
 	});
 
-	it('al pasar de 31 a 11 restantes con movimiento estira una vez', async () => {
+	it('con movimiento hace gestos sentados mientras descansa', async () => {
 		vi.useFakeTimers();
+		visible();
+		vi.spyOn(Math, 'random').mockReturnValue(0.99);
 		const datos = entrantes(31);
 		montar(datos);
 		expect(figuraMostrada()).toBe(CALI_REPOSO_ID);
 
 		datos.valores.set('restantes', 11);
 		flushSync();
-		expect(figuraMostrada()).toBe(ID_ESTIRAMIENTO);
+		expect(figuraMostrada()).toBe(CALI_REPOSO_ID);
 
-		const dibujo = (document.querySelector('svg') as SVGElement).outerHTML;
+		await vi.advanceTimersByTimeAsync(15000);
+		flushSync();
+		expect(GESTOS_SENTADO).toContain(figuraMostrada());
+		const dibujo = document.querySelector('svg')!.outerHTML;
 		await vi.advanceTimersByTimeAsync(700);
 		flushSync();
-		expect(document.querySelector('svg')?.outerHTML).not.toBe(dibujo);
+		expect(document.querySelector('svg')!.outerHTML).not.toBe(dibujo);
 	});
 
-	it('sin movimiento nunca estira', () => {
+	it('sin movimiento no hace gestos', async () => {
+		vi.useFakeTimers();
+		visible();
 		guardarAnimaciones('desactivadas');
 		const datos = entrantes(31);
 		montar(datos);
 		datos.valores.set('restantes', 11);
 		flushSync();
+		await vi.advanceTimersByTimeAsync(20000);
+		flushSync();
 		expect(figuraMostrada()).toBe(CALI_REPOSO_ID);
+	});
+
+	it('a los 5 restantes pasa al ejercicio que viene sin gestos', async () => {
+		vi.useFakeTimers();
+		visible();
+		const datos = entrantes(10);
+		montar(datos);
+		await vi.advanceTimersByTimeAsync(20000);
+		flushSync();
+		datos.valores.set('restantes', 5);
+		flushSync();
+		await vi.advanceTimersByTimeAsync(20000);
+		flushSync();
+		expect(figuraMostrada()).toBe(ID_SIGUIENTE);
 	});
 });

@@ -62,6 +62,7 @@ describe('DemostracionEjercicio', () => {
 	});
 
 	it('sin movimiento el botón no aparece y la figura queda quieta', () => {
+		localStorage.setItem('animaciones', 'sistema');
 		vi.stubGlobal('matchMedia', vi.fn((consulta: string) => respuestaMedia(true, consulta)));
 		instancia = mount(DemostracionEjercicio, { target: document.body, props: { id: ID } });
 		flushSync();

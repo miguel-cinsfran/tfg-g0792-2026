@@ -13,6 +13,7 @@ import { TOTAL_TEMAS } from '$lib/mensajes/ayuda';
 const estadoMock = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
 	sonarMock: vi.fn(),
+	avisarMock: vi.fn(),
 	de: null as string | null,
 }));
 
@@ -40,6 +41,10 @@ vi.mock('$app/state', () => ({
 // BotonVolver suena al interactuar; silenciar en tests.
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
+}));
+
+vi.mock('$lib/a11y/avisar.svelte', () => ({
+	avisar: (...args: unknown[]) => estadoMock.avisarMock(...args),
 }));
 
 function gruposVisibles() {
@@ -135,5 +140,73 @@ describe('Índice de ayuda', () => {
 		const parrafos = [...document.body.querySelectorAll('p')];
 		expect(parrafos.length).toBeGreaterThan(0);
 		expect(parrafos.at(-1)?.textContent?.trim()).toBe(M.ayuda.autoria);
+	});
+});
+
+describe('Ayuda: consejos de Kin', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function interruptor(): HTMLButtonElement | undefined {
+		return [...document.querySelectorAll('button')].find(
+			(b) => b.getAttribute('aria-label')?.startsWith(M.ayuda.interruptorConsejos.nombre)
+		);
+	}
+
+	function volverAVer(): HTMLButtonElement | undefined {
+		return [...document.querySelectorAll('button')].find(
+			(b) => b.textContent?.trim() === M.ayuda.botonVolverConsejos
+		);
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		localStorage.clear();
+		localStorage.setItem('consejos-de-kin', '1');
+		estadoMock.avisarMock.mockReset();
+		estadoMock.gotoMock.mockReset();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('el interruptor dice nombre y estado en una parada y cambia la preferencia', () => {
+		instancia = mount(PaginaAyuda, { target: document.body });
+		flushSync();
+
+		expect(interruptor()?.getAttribute('aria-label')).toBe(
+			M.ayuda.interruptorConsejos.aria.activado
+		);
+		interruptor()?.click();
+		flushSync();
+
+		expect(interruptor()?.getAttribute('aria-label')).toBe(
+			M.ayuda.interruptorConsejos.aria.desactivado
+		);
+		expect(localStorage.getItem('consejos-de-kin')).toBe('0');
+		expect(estadoMock.avisarMock).toHaveBeenCalledWith(
+			M.ayuda.interruptorConsejos.aria.desactivado,
+			'exito'
+		);
+	});
+
+	it('volver a ver da todos por no vistos, enciende y avisa', () => {
+		localStorage.setItem('consejos-de-kin', '0');
+		localStorage.setItem('consejos-vistos', JSON.stringify(['inicio', 'progreso']));
+		instancia = mount(PaginaAyuda, { target: document.body });
+		flushSync();
+
+		volverAVer()?.click();
+		flushSync();
+
+		expect(localStorage.getItem('consejos-vistos')).toBe('[]');
+		expect(localStorage.getItem('consejos-de-kin')).toBe('1');
+		expect(interruptor()?.getAttribute('aria-label')).toBe(
+			M.ayuda.interruptorConsejos.aria.activado
+		);
+		expect(estadoMock.avisarMock).toHaveBeenCalledWith(
+			M.ayuda.avisoVolverConsejos,
+			'exito'
+		);
 	});
 });

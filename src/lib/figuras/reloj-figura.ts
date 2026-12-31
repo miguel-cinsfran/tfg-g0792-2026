@@ -2,6 +2,7 @@
 // reloj ya medido: ni consulta compases ni toca el DOM.
 
 import type { Golpe } from '$lib/sonido/partitura';
+import type { Figura } from './figuras';
 import {
 	cuadroRitmo, cuadroSinImpacto, sinImpacto,
 	type CuadroRitmo, type TipoRitmoFigura,
@@ -20,8 +21,15 @@ export function nuevaMemoriaReloj(): MemoriaReloj {
 
 export function posturaDemostracion(
 	transcurrido: number,
-	quieta: boolean | undefined,
+	figura: Pick<Figura, 'gesto' | 'quieta'> | undefined,
 ): number | null {
+	const gesto = figura?.gesto;
+	if (gesto !== undefined) {
+		const t = transcurrido / (1400 * gesto);
+		if (t >= 1) return null;
+		return 0.5 - 0.5 * Math.cos(2 * Math.PI * gesto * t);
+	}
+	const quieta = figura?.quieta;
 	const t = transcurrido / (quieta ? 1000 : 4400);
 	if (t >= 1) return null;
 	if (quieta) return 0.5 - 0.5 * Math.cos(Math.PI * t);

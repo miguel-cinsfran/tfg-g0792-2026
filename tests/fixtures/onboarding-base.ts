@@ -5,6 +5,7 @@ import { AHORA } from './ahora';
 
 export function estadoOnboardingCompleto(overrides: Partial<EstadoOnboarding> = {}): EstadoOnboarding {
 	return {
+		bienvenida_vista: true,
 		disclaimer_aceptado: true,
 		fecha_aceptacion_disclaimer: AHORA,
 		nombre: 'Persona de prueba',

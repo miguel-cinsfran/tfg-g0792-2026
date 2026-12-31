@@ -136,6 +136,7 @@ describe('Pagina Sesion', () => {
 	});
 
 	it('en manual no está el grupo de velocidad ni el de preparación', () => {
+		localStorage.setItem('modo-sesion', 'manual');
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
@@ -195,6 +196,7 @@ describe('Pagina Sesion', () => {
 	});
 
 	it('elegir Automático guarda el modo y lo anuncia una vez', async () => {
+		localStorage.setItem('modo-sesion', 'manual');
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 

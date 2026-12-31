@@ -5,11 +5,17 @@
 
 import { describe, it, expect } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
-import { FIGURAS, type Punto } from './figuras';
+import { FIGURAS, dePie, type Punto } from './figuras';
 import { esqueleto } from './esqueleto';
 import { ESTILO_PERSONAJE } from './estilo-personaje';
 import { personaje } from './personaje';
-import { CALI_REPOSO_ID, POSICIONES_CALI } from './poses-cali';
+import {
+	CALI_DE_PIE_ID, CALI_REPOSO_ID, CALI_PIE_ANTEOJOS_ID, CALI_PIE_MIRAR_ID,
+	CALI_PIE_ESTIRAR_ID, CALI_PIE_RESPIRAR_ID, CALI_PIE_PESO_ID, CALI_PIE_SALUDAR_ID,
+	CALI_PIE_MUSCULOS_ID,
+	CALI_SENTADO_ANTEOJOS_ID, CALI_SENTADO_MIRAR_ID, CALI_SENTADO_ESTIRAR_ID,
+	CALI_SENTADO_RESPIRAR_ID, GESTOS_PIE, GESTOS_SENTADO, POSICIONES_CALI,
+} from './poses-cali';
 import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 
@@ -116,14 +122,120 @@ describe('la pose de reposo de Cali', () => {
 	});
 });
 
-describe('la postura de estiramiento de Cali', () => {
-	it('en la postura b las dos manos quedan por encima de la cabeza', () => {
-		const estiramiento = POSICIONES_CALI['cali-estirandose']!;
-		expect(estiramiento.quieta).not.toBe(true);
-		const z = esqueleto(estiramiento, 1);
+describe('la postura de espera de pie de Kin', () => {
+	it('es la postura de pie del catálogo, sin gesto y con las dos posturas iguales', () => {
+		const figura = POSICIONES_CALI[CALI_DE_PIE_ID]!;
+		expect(figura.a).toEqual(dePie(50));
+		expect(figura.b).toBe(figura.a);
+		expect(figura.quieta).toBe(true);
+		expect(figura.gesto).toBeUndefined();
+	});
+});
+
+describe('los gestos de pie de Kin', () => {
+	it('todos arrancan en la postura de espera y vuelven una vez, salvo el saludo y los músculos', () => {
+		for (const id of GESTOS_PIE) {
+			expect(POSICIONES_CALI[id]!.a).toEqual(dePie(50));
+			const dosVueltas = id === CALI_PIE_SALUDAR_ID || id === CALI_PIE_MUSCULOS_ID;
+			expect(POSICIONES_CALI[id]!.gesto).toBe(dosVueltas ? 2 : 1);
+		}
+	});
+
+	it('al acomodarse los anteojos, una mano queda a la altura de la cabeza y cerca de ella', () => {
+		const z = esqueleto(POSICIONES_CALI[CALI_PIE_ANTEOJOS_ID]!, 1);
+		const manos = z.brazos.map((brazo) => brazo[2]!);
+		expect(manos.some((mano) =>
+			Math.abs(mano[1] - z.cabeza[1]) <= 5
+			&& Math.hypot(mano[0] - z.cabeza[0], mano[1] - z.cabeza[1])
+				<= ESTILO_PERSONAJE.radioCabeza)).toBe(true);
+	});
+
+	it('al mirar arriba, la cara mira arriba y el cuello se inclina hacia atrás', () => {
+		const figura = POSICIONES_CALI[CALI_PIE_MIRAR_ID]!;
+		expect(figura.cara).toBe('arriba');
+		const espera = esqueleto(figura, 0);
+		const gesto = esqueleto(figura, 1);
+		expect(gesto.cabeza[0]).toBeLessThan(espera.cabeza[0]);
+	});
+
+	it('al estirarse, las dos manos quedan por encima de la cabeza', () => {
+		const z = esqueleto(POSICIONES_CALI[CALI_PIE_ESTIRAR_ID]!, 1);
 		for (const brazo of z.brazos) {
 			expect(brazo[2]![1]).toBeLessThan(z.cabeza[1] - ESTILO_PERSONAJE.radioCabeza);
 		}
+	});
+
+	it('al respirar hondo, el tronco se endereza unos grados y las manos no se mueven', () => {
+		const figura = POSICIONES_CALI[CALI_PIE_RESPIRAR_ID]!;
+		expect(figura.b.t).toBeGreaterThan(figura.a.t);
+		expect(figura.b.t - figura.a.t).toBeLessThanOrEqual(8);
+		expect(figura.b.m).toEqual(figura.a.m);
+	});
+
+	it('al cambiar el peso de pierna, la cadera se corre hacia un pie', () => {
+		const figura = POSICIONES_CALI[CALI_PIE_PESO_ID]!;
+		expect(figura.b.c[0]).toBeGreaterThan(figura.a.c[0] + 1);
+		expect(figura.b.p).toEqual(figura.a.p);
+	});
+
+	it('al saludar, una mano sube por encima del hombro y lejos de la cabeza', () => {
+		const figura = POSICIONES_CALI[CALI_PIE_SALUDAR_ID]!;
+		expect(figura.gesto).toBe(2);
+		const z = esqueleto(figura, 1);
+		const mano = z.brazos.map((brazo) => brazo[2]!).find((p) => p[1] < z.hombro[1]);
+		expect(mano).toBeDefined();
+		expect(Math.hypot(mano![0] - z.cabeza[0], mano![1] - z.cabeza[1])).toBeGreaterThan(12);
+	});
+
+	it('al mostrar los músculos, los dos codos quedan a la altura de los hombros y las manos por encima', () => {
+		expect(GESTOS_PIE).toContain(CALI_PIE_MUSCULOS_ID);
+		const figura = POSICIONES_CALI[CALI_PIE_MUSCULOS_ID]!;
+		expect(figura.gesto).toBe(2);
+		const z = esqueleto(figura, 1);
+		for (const brazo of z.brazos) {
+			expect(Math.abs(brazo[1]![1] - z.hombro[1])).toBeLessThanOrEqual(1);
+			expect(brazo[2]![1]).toBeLessThan(brazo[1]![1]);
+		}
+	});
+});
+
+describe('los gestos sentados de Kin', () => {
+	it('todos arrancan en la postura de reposo', () => {
+		for (const id of GESTOS_SENTADO) {
+			expect(POSICIONES_CALI[id]!.a).toBe(POSICIONES_CALI[CALI_REPOSO_ID]!.a);
+			expect(POSICIONES_CALI[id]!.gesto).toBe(1);
+		}
+	});
+
+	it('al acomodarse los anteojos, una mano queda a la altura de la cabeza y cerca de ella', () => {
+		const z = esqueleto(POSICIONES_CALI[CALI_SENTADO_ANTEOJOS_ID]!, 1);
+		const manos = z.brazos.map((brazo) => brazo[2]!);
+		expect(manos.some((mano) =>
+			Math.abs(mano[1] - z.cabeza[1]) <= 5
+			&& Math.hypot(mano[0] - z.cabeza[0], mano[1] - z.cabeza[1])
+				<= ESTILO_PERSONAJE.radioCabeza)).toBe(true);
+	});
+
+	it('al mirar arriba, la cara mira arriba y el cuello se inclina hacia atrás', () => {
+		const figura = POSICIONES_CALI[CALI_SENTADO_MIRAR_ID]!;
+		expect(figura.cara).toBe('arriba');
+		const espera = esqueleto(figura, 0);
+		const gesto = esqueleto(figura, 1);
+		expect(gesto.cabeza[0]).toBeLessThan(espera.cabeza[0]);
+	});
+
+	it('al estirarse, las dos manos quedan por encima de la cabeza', () => {
+		const z = esqueleto(POSICIONES_CALI[CALI_SENTADO_ESTIRAR_ID]!, 1);
+		for (const brazo of z.brazos) {
+			expect(brazo[2]![1]).toBeLessThan(z.cabeza[1] - ESTILO_PERSONAJE.radioCabeza);
+		}
+	});
+
+	it('al respirar hondo, el tronco se endereza unos grados y las manos no se mueven', () => {
+		const figura = POSICIONES_CALI[CALI_SENTADO_RESPIRAR_ID]!;
+		expect(figura.a.t - figura.b.t).toBeGreaterThan(0);
+		expect(figura.a.t - figura.b.t).toBeLessThanOrEqual(8);
+		expect(figura.b.m).toEqual(figura.a.m);
 	});
 });
 

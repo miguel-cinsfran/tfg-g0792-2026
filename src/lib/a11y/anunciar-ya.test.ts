@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { anunciarEnTurno, anunciarYa } from './anunciar-ya';
+import { abrirVoz, cerrarVoz } from '$lib/voz/voz-propia';
 
 const estado = vi.hoisted(() => ({
 	plataformaNativa: false,
 	pluginDisponible: false,
+	lectorActivo: false,
 	anunciar: vi.fn(),
+	speak: vi.fn(),
+	stop: vi.fn(),
 }));
 
 vi.mock('@capacitor/core', () => ({
@@ -15,7 +19,17 @@ vi.mock('@capacitor/core', () => ({
 	},
 	registerPlugin: () => ({
 		anunciar: (opciones: { texto: string; espera?: boolean }) => estado.anunciar(opciones),
+		activo: () => Promise.resolve({ activo: estado.lectorActivo }),
 	}),
+}));
+
+vi.mock('@capacitor-community/text-to-speech', () => ({
+	TextToSpeech: {
+		speak: (opciones: unknown) => estado.speak(opciones),
+		stop: () => estado.stop(),
+		getSupportedLanguages: () => Promise.resolve({ languages: ['es-ES'] }),
+	},
+	QueueStrategy: { Flush: 0, Add: 1 },
 }));
 
 function region(): HTMLElement {
@@ -30,11 +44,19 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	estado.plataformaNativa = false;
 	estado.pluginDisponible = false;
+	estado.lectorActivo = false;
 	estado.anunciar.mockReset();
 	estado.anunciar.mockResolvedValue(undefined);
+	estado.speak.mockReset();
+	estado.speak.mockResolvedValue(undefined);
+	estado.stop.mockReset();
+	estado.stop.mockResolvedValue(undefined);
+	localStorage.clear();
+	cerrarVoz();
 });
 
 afterEach(() => {
+	cerrarVoz();
 	vi.useRealTimers();
 });
 
@@ -110,5 +132,49 @@ describe('anunciarYa', () => {
 
 		expect(estado.anunciar).not.toHaveBeenCalled();
 		expect(region().textContent).toBe('');
+	});
+
+	it('con lector el texto va al complemento y la voz propia calla', async () => {
+		estado.plataformaNativa = true;
+		estado.pluginDisponible = true;
+		estado.lectorActivo = true;
+		localStorage.setItem('modo-sesion', 'automatico');
+		abrirVoz();
+
+		anunciarYa('5');
+		await vi.advanceTimersByTimeAsync(50);
+
+		expect(estado.anunciar).toHaveBeenCalledWith({ texto: '5' });
+		expect(estado.speak).not.toHaveBeenCalled();
+	});
+
+	it('sin lector el mismo aviso llega al complemento y a la voz', async () => {
+		estado.plataformaNativa = true;
+		estado.pluginDisponible = true;
+		localStorage.setItem('modo-sesion', 'automatico');
+		abrirVoz();
+
+		anunciarYa('5');
+		await vi.advanceTimersByTimeAsync(50);
+
+		expect(estado.anunciar).toHaveBeenCalledWith({ texto: '5' });
+		expect(estado.speak).toHaveBeenCalledWith(expect.objectContaining({ text: '5' }));
+	});
+
+	it('anunciarYa corta con Flush y anunciarEnTurno encola con Add', async () => {
+		estado.plataformaNativa = true;
+		estado.pluginDisponible = true;
+		localStorage.setItem('modo-sesion', 'automatico');
+		abrirVoz();
+
+		anunciarYa('5');
+		await vi.advanceTimersByTimeAsync(50);
+		anunciarEnTurno('Faltan 10 segundos');
+		await vi.advanceTimersByTimeAsync(50);
+
+		expect(estado.speak).toHaveBeenCalledWith(expect.objectContaining({ text: '5', queueStrategy: 0 }));
+		expect(estado.speak).toHaveBeenCalledWith(
+			expect.objectContaining({ text: 'Faltan 10 segundos', queueStrategy: 1 })
+		);
 	});
 });

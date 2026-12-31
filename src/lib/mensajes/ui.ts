@@ -12,6 +12,8 @@ import type { Nivel } from '$lib/motor/schema';
 import type { Unidad } from './formato';
 import { GRUPOS_AYUDA, TEMAS_AYUDA } from './ayuda';
 import { configuracion } from './configuracion';
+import { consejos } from './consejos';
+import { kin } from './kin';
 import { motivos } from './motivos';
 import {
 	enlistar,
@@ -70,6 +72,19 @@ export const M = {
 			'Este tema no existe. Elige otro en la Ayuda.',
 		grupos: GRUPOS_AYUDA,
 		temas: TEMAS_AYUDA,
+		interruptorConsejos: {
+			nombre: 'Consejos de Kin',
+			aria: {
+				activado: 'Consejos de Kin: activados',
+				desactivado: 'Consejos de Kin: desactivados'
+			},
+			visible: {
+				activado: 'Activados',
+				desactivado: 'Desactivados'
+			}
+		},
+		botonVolverConsejos: 'Volver a ver los consejos',
+		avisoVolverConsejos: 'Los consejos de Kin volverán a aparecer',
 	},
 
 	modal: {
@@ -184,7 +199,7 @@ export const M = {
 		textoNoEncontrado: 'Esta sesión no está en el historial.',
 		// Estados vacíos del contrato de voz: el dato se da con su rótulo.
 		sinRacha: 'Racha actual: ninguna',
-		sinSesiones: 'No hay sesiones',
+		sinSesiones: 'Todavía no hay sesiones. Cuando termines la primera, la anoto aquí.',
 	},
 
 	inicio: {
@@ -210,11 +225,11 @@ export const M = {
 		proximaSesionTitulo: 'Tu próxima sesión',
 		proximaSesionResumen: (tipo: string, ejercicios: number, minutos: number) =>
 			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, unos ${formatearTiempo(minutos * 60)}`,
-		nombreBotonCali: (ejercicio: string) => `Kin, ${ejercicio === '' ? 'descansando' : ejercicio}`,
+		nombreBotonCali: () => 'Kin',
 		descripcionCaliLista: (ejercicio: string) =>
-			`${DESCRIPCION_CALI} Ahora hace ${ejercicio}, el primero de tu próxima sesión.`,
+			`${DESCRIPCION_CALI} Te muestra ${ejercicio}, el primero de tu próxima sesión.`,
 		descripcionCaliEnCurso: (ejercicio: string) =>
-			`${DESCRIPCION_CALI} Ahora hace ${ejercicio}, donde quedó tu sesión.`,
+			`${DESCRIPCION_CALI} Te muestra ${ejercicio}, el de tu sesión en curso.`,
 		descripcionCaliDescansando: () =>
 			`${DESCRIPCION_CALI} Hoy ya entrenaste, así que está sentado descansando.`,
 		patronesSinPool: (patrones: string) =>
@@ -229,6 +244,10 @@ export const M = {
 	},
 
 	onboarding,
+
+	kin,
+
+	consejos,
 
 	configuracion,
 

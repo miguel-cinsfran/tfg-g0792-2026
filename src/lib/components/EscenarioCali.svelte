@@ -1,10 +1,15 @@
 <script lang="ts">
 	import { anunciarPolite } from '$lib/a11y/live-region';
+	import {
+		anunciosDeGestosActivados, puedeAnunciarGesto, type Gesto,
+	} from '$lib/kin/gestos';
 	import { M } from '$lib/mensajes/ui';
 	import Tarima from './Tarima.svelte';
 	import FiguraEjercicio from './FiguraEjercicio.svelte';
+	import KinVivo, { descripcionGesto } from './KinVivo.svelte';
 
 	type Estado = 'lista' | 'en_curso' | 'descansando';
+	const DURACION_DEMOSTRACION = 4400;
 
 	let {
 		estado,
@@ -18,11 +23,14 @@
 		nombreEjercicio?: string;
 	} = $props();
 
-	let repeticion = $state(0);
-	let animada = $derived(estado === 'lista' || (estado === 'en_curso' && repeticion > 0));
+	let demostracion = $state(0);
+	let demostrando = $state(false);
+	let temporizador: ReturnType<typeof setTimeout> | null = null;
+	let postura = $derived<'pie' | 'sentado'>(estado === 'descansando' ? 'sentado' : 'pie');
 	let cali = $state<HTMLButtonElement>();
 	let globo = $state<HTMLDivElement>();
 	let apilado = $state(false);
+	let ultimoAnuncio: number | null = null;
 	let descripcion = $derived.by(() => {
 		switch (estado) {
 			case 'lista': return M.inicio.descripcionCaliLista(nombreEjercicio);
@@ -32,9 +40,29 @@
 	});
 
 	function activar() {
-		repeticion += 1;
 		anunciarPolite(descripcion);
+		demostrando = true;
+		demostracion += 1;
+		if (temporizador !== null) clearTimeout(temporizador);
+		temporizador = setTimeout(() => {
+			demostrando = false;
+			temporizador = null;
+		}, DURACION_DEMOSTRACION);
 	}
+
+	function alGesto(tipo: Gesto | null): void {
+		if (tipo === null) return;
+		if (!anunciosDeGestosActivados()) return;
+		const ahora = Date.now();
+		if (!puedeAnunciarGesto(ahora, ultimoAnuncio)) return;
+		if (document.querySelector('[aria-modal="true"]') !== null) return;
+		ultimoAnuncio = ahora;
+		anunciarPolite(descripcionGesto(tipo));
+	}
+
+	$effect(() => () => {
+		if (temporizador !== null) clearTimeout(temporizador);
+	});
 
 	$effect(() => {
 		const figura = cali;
@@ -56,13 +84,17 @@
 		<button
 			type="button"
 			class="cali touch-manipulation"
-			aria-label={M.inicio.nombreBotonCali(nombreEjercicio)}
+			aria-label={M.inicio.nombreBotonCali()}
 			onclick={activar}
 			bind:this={cali}
 		>
-			{#key repeticion}
-				<FiguraEjercicio {id} panel {animada} encuadrar clase="w-full h-auto" />
-			{/key}
+			{#if demostrando}
+				{#key demostracion}
+					<FiguraEjercicio {id} panel animada encuadrar clase="w-full h-auto" />
+				{/key}
+			{:else}
+				<KinVivo {postura} {alGesto} />
+			{/if}
 		</button>
 		<div class="globo" class:apilado bind:this={globo}>
 			<p class="tabular-nums m-0 font-semibold text-text-primary break-words">{texto}</p>

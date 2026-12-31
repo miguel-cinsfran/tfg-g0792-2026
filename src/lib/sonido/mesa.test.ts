@@ -184,8 +184,7 @@ const opciones = {
 	velocidad: 1,
 	duracion: 32,
 	desde: 0,
-	enMs: 0,
-	nivel: 'plena' as const
+	enMs: 0
 };
 
 beforeEach(() => {
@@ -392,7 +391,7 @@ describe('P4: la canción arranca a la hora y en compases enteros', () => {
 
 describe('el fundido de entrada no se come el primer pulso', () => {
 	it('desde el segundo 0 arranca a volumen sin rampa', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
@@ -405,7 +404,7 @@ describe('el fundido de entrada no se come el primer pulso', () => {
 		expect(cambios[0].metodo).toBe('valor');
 		expect(cambios[0].valor).toBe(1);
 		expect(cambios[0].cuando).toBe(2);
-		expect(contexto.ganancias[0].gain.valorEn(2.35)).toBeCloseTo(0.1755, 5);
+		expect(contexto.ganancias[0].gain.valorEn(2.35)).toBeCloseTo(0.234, 5);
 	});
 
 	it('desde otro punto sube en 5 ms', async () => {
@@ -424,35 +423,31 @@ describe('el fundido de entrada no se come el primer pulso', () => {
 	});
 });
 
-describe('P5: la canción queda plena o baja', () => {
-	it('plena usa volumenMusica por 1,17 y abre el filtro a 20000', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+describe('P5: la canción mantiene un solo volumen', () => {
+	it('usa volumenMusica por 1,17 y deja el filtro en 20000', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
 		await mesa.cargarCancion('a.ogg');
 		mesa.ponerCancion(opciones);
 
-		expect(contexto.ganancias[0].gain.cambios.at(-1)?.valor).toBeCloseTo(0.1755, 5);
+		expect(contexto.ganancias[0].gain.cambios.at(-1)?.valor).toBeCloseTo(0.234, 5);
 		expect(contexto.filtros[0].frequency.value).toBe(20000);
 	});
 
-	it('baja multiplica el 0,77 sobre ese volumen y cierra el filtro a 650', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+	it('no baja ni cierra el filtro al pasar el tiempo', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
 		await mesa.cargarCancion('a.ogg');
 		mesa.ponerCancion(opciones);
+		contexto.currentTime = 2.35;
 
-		mesa.nivelCancion('baja');
-
-		const volumen = contexto.ganancias[0].gain.cambios.at(-1);
-		const filtro = contexto.filtros[0].frequency.cambios.at(-1);
-		expect(volumen?.valor).toBeCloseTo(0.135135, 5);
-		expect(volumen?.cuando).toBeCloseTo(2.35, 5);
-		expect(filtro?.valor).toBe(650);
-		expect(filtro?.cuando).toBeCloseTo(2.35, 5);
+		expect(contexto.ganancias[0].gain.valorEn(2.35)).toBeCloseTo(0.234, 5);
+		expect(contexto.filtros[0].frequency.value).toBe(20000);
+		expect(contexto.filtros[0].frequency.cambios).toEqual([]);
 	});
 
 	it('los golpes y la canción pasan por el compresor final', async () => {
@@ -475,6 +470,28 @@ describe('P5: la canción queda plena o baja', () => {
 		expect(contexto.ganancias[2].conexiones[0]).toBe(contexto.filtros[0]);
 		expect(contexto.filtros[0].conexiones[0]).toBe(contexto.ganancias[0]);
 		expect(compresor?.conexiones[0]).toBe(contexto.destination);
+	});
+});
+
+describe('volumen único de la canción', () => {
+	it('al cambiar de canción no cambia la ganancia ni el filtro, y atenuar baja a la mitad', async () => {
+		const contexto = new ContextoFalso();
+		const mesa = mesaCon(contexto);
+		await mesa.encender();
+		await mesa.cargarCancion('a.ogg');
+		await mesa.cargarCancion('b.ogg');
+		mesa.ponerCancion(opciones);
+		const tramo = contexto.ganancias[0];
+		const filtro = contexto.filtros[0];
+
+		mesa.ponerCancion({ ...opciones, archivo: 'b.ogg', enMs: 1000 });
+		contexto.currentTime = 3.1;
+
+		expect(tramo.gain.valorEn(3.1)).toBeCloseTo(0.234, 5);
+		expect(filtro.frequency.value).toBe(20000);
+		expect(filtro.frequency.cambios).toEqual([]);
+		mesa.atenuarCancion(true);
+		expect(tramo.gain.valorEn(3.45)).toBeCloseTo(0.117, 5);
 	});
 });
 
@@ -518,7 +535,6 @@ describe('P7: ninguna llamada lanza', () => {
 		expect(() => mesa.cancelarGolpes()).not.toThrow();
 		expect(mesa.ponerCancion(opciones)).toBe(false);
 		expect(mesa.segundoDeCancion()).toBeNull();
-		expect(() => mesa.nivelCancion('baja')).not.toThrow();
 		expect(() => mesa.atenuarCancion(true)).not.toThrow();
 		expect(() => mesa.quitarCancion(100)).not.toThrow();
 		expect(() => mesa.apagar()).not.toThrow();
@@ -606,23 +622,22 @@ describe('la lista de golpes no crece durante la serie', () => {
 });
 
 describe('los cambios de volumen no dejan rampas viejas', () => {
-	it('un cambio de nivel cancela la rampa anterior', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+	it('atenuar y desatenuar cancela la rampa anterior', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
 		await mesa.cargarCancion('a.ogg');
 		mesa.ponerCancion(opciones);
-		mesa.nivelCancion('baja');
+		mesa.atenuarCancion(true);
 		contexto.currentTime = 2.1;
 
-		mesa.nivelCancion('plena');
+		mesa.atenuarCancion(false);
 
 		expect(contexto.ganancias[0].gain.cancelaciones).toContain(2.1);
-		expect(contexto.filtros[0].frequency.cancelaciones).toContain(2.1);
 		expect(
 			contexto.ganancias[0].gain.cambios.some(
-				(cambio) => cambio.metodo === 'rampa' && Math.abs(cambio.valor - 0.135135) < 1e-9
+				(cambio) => cambio.metodo === 'rampa' && Math.abs(cambio.valor - 0.117) < 1e-9
 			)
 		).toBe(false);
 	});
@@ -634,7 +649,7 @@ describe('los cambios de volumen no dejan rampas viejas', () => {
 		await mesa.cargarCancion('a.ogg');
 		await mesa.cargarCancion('b.ogg');
 		mesa.ponerCancion(opciones);
-		mesa.nivelCancion('baja');
+		mesa.atenuarCancion(true);
 		contexto.currentTime = 2.1;
 
 		mesa.ponerCancion({ ...opciones, archivo: 'b.ogg', enMs: 100 });
@@ -643,20 +658,6 @@ describe('los cambios de volumen no dejan rampas viejas', () => {
 		contexto.currentTime = 2.2;
 		mesa.quitarCancion(100);
 		expect(contexto.ganancias[2].gain.cancelaciones).toContain(2.2);
-	});
-});
-
-describe('el filtro se mueve con rampa exponencial', () => {
-	it('bajar los agudos usa exponentialRampToValueAtTime', async () => {
-		const contexto = new ContextoFalso();
-		const mesa = mesaCon(contexto);
-		await mesa.encender();
-		await mesa.cargarCancion('a.ogg');
-		mesa.ponerCancion(opciones);
-
-		mesa.nivelCancion('baja');
-
-		expect(contexto.filtros[0].frequency.cambios.at(-1)?.metodo).toBe('exponencial');
 	});
 });
 
@@ -706,25 +707,25 @@ describe('P3: al salir no queda nada sonando en la sesión siguiente', () => {
 });
 
 describe('P4: pausar o quitar la música calla lo que suena y lo que entra', () => {
-	it('el tramo común nunca pasa del volumen elegido y baja al pausar', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+	it('el tramo común mantiene el volumen elegido al poner otra canción', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
 		await mesa.cargarCancion('a.ogg');
+		await mesa.cargarCancion('b.ogg');
 		mesa.ponerCancion(opciones);
 		const tramo = contexto.ganancias[0];
 		const propia = contexto.ganancias[1];
 
-		expect(tramo.gain.valorEn(2)).toBeCloseTo(0.1755, 5);
-		mesa.nivelCancion('baja');
-		expect(tramo.gain.valorEn(2.35)).toBeCloseTo(0.135135, 5);
-		expect(tramo.gain.valorEn(2.35)).toBeLessThan(0.1755);
-		expect(propia.gain.valorEn(2.35)).toBeCloseTo(1, 5);
+		expect(tramo.gain.valorEn(2)).toBeCloseTo(0.234, 5);
+		mesa.ponerCancion({ ...opciones, archivo: 'b.ogg', enMs: 1000 });
+		expect(tramo.gain.valorEn(2.35)).toBeCloseTo(0.234, 5);
+		expect(propia.gain.valorEn(3.03)).toBeCloseTo(0, 5);
 	});
 
-	it('la que entra fija el nivel del tramo en su instante y la que sale baja la suya', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+	it('la que entra fija el volumen del tramo en su instante y la que sale baja la suya', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
@@ -737,13 +738,13 @@ describe('P4: pausar o quitar la música calla lo que suena y lo que entra', () 
 		mesa.ponerCancion({ ...opciones, archivo: 'b.ogg', enMs: 1000 });
 
 		expect(tramo.gain.cancelaciones).toContain(3);
-		expect(tramo.gain.valorEn(3)).toBeLessThanOrEqual(0.1755);
+		expect(tramo.gain.valorEn(3)).toBeLessThanOrEqual(0.234);
 		expect(queSale.gain.valorEn(3.03)).toBeCloseTo(0, 5);
 		expect(contexto.ganancias[2].gain.valorEn(3)).toBeCloseTo(1, 5);
 	});
 
 	it('quitar la música baja el tramo común en el fundido pedido', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
@@ -756,28 +757,27 @@ describe('P4: pausar o quitar la música calla lo que suena y lo que entra', () 
 	});
 });
 
-describe('la canción nueva arranca en su nivel desde el primer instante', () => {
-	it('tras bajar conserva el nivel hasta que entra y lo fija sin rampa', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+describe('la canción nueva arranca en el mismo volumen desde el primer instante', () => {
+	it('el tramo y el filtro siguen iguales cuando entra la nueva', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
 		await mesa.cargarCancion('a.ogg');
 		await mesa.cargarCancion('b.ogg');
 		mesa.ponerCancion(opciones);
-		mesa.nivelCancion('baja');
-		mesa.ponerCancion({ ...opciones, archivo: 'b.ogg', enMs: 1000, nivel: 'plena' });
+		mesa.ponerCancion({ ...opciones, archivo: 'b.ogg', enMs: 1000 });
 		const tramo = contexto.ganancias[0];
 		const filtro = contexto.filtros[0];
 
-		expect(tramo.gain.valorEn(2.999)).toBeCloseTo(0.135135, 5);
-		expect(filtro.frequency.valorEn(2.999)).toBeCloseTo(650, 5);
-		expect(tramo.gain.valorEn(3)).toBeCloseTo(0.1755, 5);
+		expect(tramo.gain.valorEn(2.999)).toBeCloseTo(0.234, 5);
+		expect(filtro.frequency.valorEn(2.999)).toBeCloseTo(20000, 5);
+		expect(tramo.gain.valorEn(3)).toBeCloseTo(0.234, 5);
 		expect(filtro.frequency.valorEn(3)).toBeCloseTo(20000, 5);
 	});
 
-	it('tras quitarCancion conserva el silencio hasta que entra y fija el nivel', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+	it('tras quitarCancion conserva el silencio hasta que entra y fija el volumen', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
@@ -785,16 +785,16 @@ describe('la canción nueva arranca en su nivel desde el primer instante', () =>
 		mesa.ponerCancion(opciones);
 		mesa.quitarCancion(200);
 		contexto.currentTime = 3.1;
-		mesa.ponerCancion({ ...opciones, enMs: 1000, nivel: 'plena' });
+		mesa.ponerCancion({ ...opciones, enMs: 1000 });
 
 		expect(contexto.ganancias[0].gain.valorEn(4.099)).toBeCloseTo(0, 5);
-		expect(contexto.ganancias[0].gain.valorEn(4.1)).toBeCloseTo(0.1755, 5);
+		expect(contexto.ganancias[0].gain.valorEn(4.1)).toBeCloseTo(0.234, 5);
 	});
 });
 
 describe('atenuar la canción', () => {
-	it('en plena baja a la mitad con el fundido de nivel y sin tocar el filtro', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+	it('baja a la mitad con el fundido de nivel y sin tocar el filtro', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
@@ -807,53 +807,46 @@ describe('atenuar la canción', () => {
 		mesa.atenuarCancion(true);
 
 		const volumen = contexto.ganancias[0].gain.cambios.at(-1);
-		expect(volumen?.valor).toBeCloseTo(0.08775, 5);
+		expect(volumen?.valor).toBeCloseTo(0.117, 5);
 		expect(volumen?.cuando).toBeCloseTo(2.45, 5);
 		expect(filtro.frequency.cambios).toHaveLength(cambiosFiltro);
 		expect(filtro.frequency.value).toBe(20000);
 	});
 
-	it('en baja aplica el menor de los dos volúmenes y deja el filtro en 650', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+	it('atenuar deja el filtro en 20000', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
 		await mesa.cargarCancion('a.ogg');
 		mesa.ponerCancion(opciones);
-		mesa.nivelCancion('baja');
 		const filtro = contexto.filtros[0];
 		const cambiosFiltro = filtro.frequency.cambios.length;
 
 		mesa.atenuarCancion(true);
 
-		expect(contexto.ganancias[0].gain.cambios.at(-1)?.valor).toBeCloseTo(0.08775, 5);
+		expect(contexto.ganancias[0].gain.cambios.at(-1)?.valor).toBeCloseTo(0.117, 5);
 		expect(filtro.frequency.cambios).toHaveLength(cambiosFiltro);
-		expect(filtro.frequency.value).toBe(650);
+		expect(filtro.frequency.value).toBe(20000);
 	});
 
-	it('desatenuar vuelve al volumen del nivel guardado', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+	it('desatenuar vuelve al volumen elegido', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
 		await mesa.cargarCancion('a.ogg');
 		mesa.ponerCancion(opciones);
-		mesa.nivelCancion('baja');
 
 		mesa.atenuarCancion(true);
 		mesa.atenuarCancion(false);
 
-		expect(contexto.ganancias[0].gain.cambios.at(-1)?.valor).toBeCloseTo(0.135135, 5);
-		expect(contexto.filtros[0].frequency.value).toBe(650);
-
-		mesa.nivelCancion('plena');
-		mesa.atenuarCancion(true);
-		mesa.atenuarCancion(false);
-		expect(contexto.ganancias[0].gain.cambios.at(-1)?.valor).toBeCloseTo(0.1755, 5);
+		expect(contexto.ganancias[0].gain.cambios.at(-1)?.valor).toBeCloseTo(0.234, 5);
+		expect(contexto.filtros[0].frequency.value).toBe(20000);
 	});
 
 	it('una canción nueva entra en el volumen atenuado sin cambiar el filtro', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
@@ -863,16 +856,16 @@ describe('atenuar la canción', () => {
 		mesa.atenuarCancion(true);
 		contexto.currentTime = 3;
 
-		mesa.ponerCancion({ ...opciones, archivo: 'b.ogg', enMs: 1000, nivel: 'plena' });
+		mesa.ponerCancion({ ...opciones, archivo: 'b.ogg', enMs: 1000 });
 
-		expect(contexto.ganancias[0].gain.cambios.at(-1)).toMatchObject({
-			metodo: 'valor', valor: 0.08775, cuando: 4
-		});
+		const cambio = contexto.ganancias[0].gain.cambios.at(-1);
+		expect(cambio).toMatchObject({ metodo: 'valor', cuando: 4 });
+		expect(cambio?.valor).toBeCloseTo(0.117, 5);
 		expect(contexto.filtros[0].frequency.value).toBe(20000);
 	});
 
-	it('apagar y encender suelta la atenuación y la canción entra plena', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+	it('apagar y encender suelta la atenuación y la canción entra al volumen elegido', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();
@@ -886,11 +879,11 @@ describe('atenuar la canción', () => {
 		await mesa.cargarCancion('a.ogg');
 		mesa.ponerCancion(opciones);
 
-		expect(tramo.gain.value).toBeCloseTo(0.1755, 5);
+		expect(tramo.gain.value).toBeCloseTo(0.234, 5);
 	});
 
 	it('atenuar sin canción y durante el fundido no cancela ni mueve la ganancia del tramo', async () => {
-		localStorage.setItem('volumen-musica', '0.15');
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();

@@ -36,6 +36,10 @@ const NUMERO_PREGUNTAS: Record<number, string> = {
 };
 
 export const onboarding = {
+	bienvenida: {
+		titulo: '¡Hola! Soy Kin',
+		botonEmpezar: 'Empezar'
+	},
 	indice: {
 		titulo: 'Registro',
 		cargando: 'Cargando'
@@ -74,8 +78,7 @@ export const onboarding = {
 	},
 	disclaimer: {
 		titulo: 'Antes de empezar',
-		introduccion:
-			'El entrenamiento usa el peso corporal y no requiere equipo. Lee este aviso de seguridad antes de continuar.',
+		introduccion: 'Unas pautas de seguridad, como en cualquier entrenamiento.',
 		avisoTitulo: 'Aviso médico',
 		avisoCuerpo:
 			'Esta app es una guía de entrenamiento con peso corporal y no sustituye la consulta médica. Si tienes una condición de salud, o dudas sobre si puedes hacer ejercicio, consulta a un profesional antes de empezar.',
@@ -151,7 +154,13 @@ export const onboarding = {
 	resumen: {
 		titulo: 'Tu resumen',
 		botonEmpezar: 'Iniciar mi primer entrenamiento',
+		botonIrInicio: 'Ir a Inicio',
 		botonAyuda: 'Ayuda',
+		tituloConsejos: 'Consejos de Kin',
+		descripcionConsejos:
+			'Por cierto, puedo darte un consejo corto la primera vez que entras a cada sección de la app. Puedes apagarlos o volver a verlos desde Ayuda.',
+		siConsejos: 'Sí',
+		noConsejos: 'No',
 		tituloNivel: 'Tu nivel',
 		tituloPruebas: 'Tus pruebas',
 		tituloPlan: 'Tu plan',

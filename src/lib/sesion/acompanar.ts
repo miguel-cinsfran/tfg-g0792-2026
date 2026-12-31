@@ -24,8 +24,7 @@ export type Acompanante = {
 	preparar: (compas: Compas) => void;
 	anticipar: (ms: number) => void;
 	empezar: (golpes: readonly Golpe[], compas: Compas, nueva: boolean) => void;
-	bajar: () => void;
-	subir: () => void;
+	pausar: () => void;
 	cerrar: (ultima: boolean, esperaPulsos: number) => void;
 	terminar: () => void;
 	libre: () => void;
@@ -76,12 +75,9 @@ function empezar(
 	repartidor.empezar(estado.ceroMs, golpes);
 }
 
-function bajar(
-	estado: EstadoAcompanante, cancion: CancionDeSesion, repartidor: RepartidorGolpes,
-): void {
+function pausar(estado: EstadoAcompanante, repartidor: RepartidorGolpes): void {
 	repartidor.cancelar();
 	if (estado.momento === 'serie') estado.momento = 'pausa';
-	cancion.bajar();
 }
 
 function sonarNotasFinales(
@@ -110,7 +106,6 @@ function cerrar(
 		if (!ultima) sonarNotasFinales(estado, cancion, enMs);
 	}
 	if (ultima) terminar(estado, cancion);
-	else cancion.cerrar();
 }
 
 function libre(
@@ -144,8 +139,7 @@ export function crearAcompanante(opciones: OpcionesAcompanante = {}): Acompanant
 		preparar: (compas) => cancion.preparar(compas),
 		anticipar: (ms) => anticipar(estado, ms),
 		empezar: (golpes, compas, nueva) => empezar(estado, cancion, repartidor, golpes, compas, nueva),
-		bajar: () => bajar(estado, cancion, repartidor),
-		subir: () => cancion.subir(),
+		pausar: () => pausar(estado, repartidor),
 		cerrar: (ultima, esperaPulsos) => cerrar(estado, cancion, repartidor, ultima, esperaPulsos),
 		terminar: () => {
 			if (estado.momento === 'fin') return;

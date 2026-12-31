@@ -119,7 +119,7 @@ describe('color de theme-color del script previo al dibujo', () => {
 describe('movimiento del script previo al dibujo de app.html', () => {
 	const matchMediaOriginal = window.matchMedia;
 
-	function estadoMovimiento(preferencia: string | null, reduce: boolean, vieja: boolean): string {
+	function estadoDelGuion(preferencia: string | null, reduce: boolean, vieja: boolean): string {
 		localStorage.clear();
 		if (preferencia !== null) localStorage.setItem('animaciones', preferencia);
 		if (vieja) localStorage.setItem('quitar-animaciones', '1');
@@ -132,7 +132,11 @@ describe('movimiento del script previo al dibujo de app.html', () => {
 		})) as unknown as typeof window.matchMedia;
 		document.documentElement.removeAttribute('data-movimiento');
 		new Function(guion)();
-		const puesto = document.documentElement.getAttribute('data-movimiento');
+		return document.documentElement.getAttribute('data-movimiento') ?? '';
+	}
+
+	function estadoMovimiento(preferencia: string | null, reduce: boolean, vieja: boolean): string {
+		const puesto = estadoDelGuion(preferencia, reduce, vieja);
 		const esperado = resolverMovimiento(leerAnimaciones(), reduce) ? 'activo' : 'quieto';
 		return `${puesto}|${esperado}`;
 	}
@@ -141,7 +145,13 @@ describe('movimiento del script previo al dibujo de app.html', () => {
 		window.matchMedia = matchMediaOriginal;
 	});
 
+	it('sin nada guardado y con el teléfono reduciendo deja "activo"', () => {
+		expect(estadoDelGuion(null, true, false)).toBe('activo');
+	});
+
 	for (const [preferencia, reduce, vieja] of [
+		[null, false, false],
+		[null, true, false],
 		['sistema', false, false],
 		['sistema', true, false],
 		['activadas', false, false],
@@ -152,7 +162,7 @@ describe('movimiento del script previo al dibujo de app.html', () => {
 		[null, true, true],
 		['sistema', false, true]
 	] as const) {
-		it(`pone ${resolverMovimiento(preferencia ?? (vieja ? 'desactivadas' : 'sistema'), reduce) ? 'activo' : 'quieto'} con ${preferencia ?? 'sin clave nueva'}, teléfono ${reduce} y clave vieja ${vieja}`, () => {
+		it(`pone ${resolverMovimiento(preferencia ?? (vieja ? 'desactivadas' : 'activadas'), reduce) ? 'activo' : 'quieto'} con ${preferencia ?? 'sin clave nueva'}, teléfono ${reduce} y clave vieja ${vieja}`, () => {
 			const [puesto, esperado] = estadoMovimiento(preferencia, reduce, vieja).split('|');
 			expect(puesto).toBe(esperado);
 		});

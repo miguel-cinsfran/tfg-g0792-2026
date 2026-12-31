@@ -25,8 +25,7 @@ export type EfectosPiloto = {
 	musica: {
 		anticipar: (ms: number) => void;
 		empezar: (golpes: readonly Golpe[], compas: Compas, nueva: boolean) => void;
-		bajar: () => void;
-		subir: () => void;
+		pausar: () => void;
 		libre: () => void;
 	};
 	sonar: (
@@ -273,7 +272,7 @@ function pausar(
 	relojConteo.pausar();
 	relojAccion.pausar();
 	estado.enPausa = true;
-	efectos.musica.bajar();
+	efectos.musica.pausar();
 	if (conAnuncio) efectos.anunciarPausa();
 	publicar(estado, efectos);
 }
@@ -284,7 +283,6 @@ function reanudar(
 	relojConteo: RelojPiloto,
 ): void {
 	if (estado.accion === null || !estado.enPausa) return;
-	efectos.musica.subir();
 	if (estado.accion === 'preparar' || estado.accion === 'arranque') {
 		relojConteo.reanudar();
 		estado.enPausa = false;
@@ -307,7 +305,7 @@ function detener(estado: EstadoConductor, efectos: EfectosPiloto, relojConteo: R
 		relojAccion.detener();
 		return;
 	}
-	efectos.musica.bajar();
+	efectos.musica.pausar();
 	relojConteo.detener();
 	relojAccion.detener();
 	vaciar(estado);

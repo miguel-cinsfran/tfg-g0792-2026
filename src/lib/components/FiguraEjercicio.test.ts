@@ -169,6 +169,7 @@ describe('FiguraEjercicio', () => {
 	});
 
 	it('con movimiento reducido no cambia y sin él cambia', async () => {
+		localStorage.setItem('animaciones', 'sistema');
 		vi.useFakeTimers();
 		const matchMedia = vi.fn((consulta: string) => respuestaMedia(true, consulta));
 		vi.stubGlobal('matchMedia', matchMedia);
@@ -209,9 +210,10 @@ describe('FiguraEjercicio', () => {
 
 describe('la figura sobre la tarima', () => {
 	const fuente = readFileSync('src/lib/components/FiguraEjercicio.svelte', 'utf-8');
+	const cuerpo = readFileSync('src/lib/components/CuerpoPersonaje.svelte', 'utf-8');
 
 	it('el separador del brazo toma el fondo y el apoyo toma su superficie', () => {
-		expect(fuente).toMatch(/\.sep\s*\{[^}]*stroke:\s*var\(--personaje-color-fondo\)/);
+		expect(cuerpo).toMatch(/\.sep\s*\{[^}]*stroke:\s*var\(--personaje-color-fondo\)/);
 		expect(fuente).toMatch(/\.sol\s*\{[^}]*fill:\s*var\(--figura-apoyo,\s*var\(--color-surface-raised\)\)/);
 	});
 });
@@ -563,9 +565,9 @@ describe('el personaje de la figura', () => {
 	});
 
 	it('la cabeza la dibuja su componente en el lugar del dibujo', () => {
-		const padre = readFileSync('src/lib/components/FiguraEjercicio.svelte', 'utf-8');
-		expect(padre).toMatch(/import CabezaPersonaje from '\.\/CabezaPersonaje\.svelte'/);
-		expect(padre).toMatch(
+		const cuerpo = readFileSync('src/lib/components/CuerpoPersonaje.svelte', 'utf-8');
+		expect(cuerpo).toMatch(/import CabezaPersonaje from '\.\/CabezaPersonaje\.svelte'/);
+		expect(cuerpo).toMatch(
 			/<path class="cer" d=\{pts\(z\.brazos\[0\]!\)\} \/>\s*<CabezaPersonaje \{z\} f=\{figura\} \{movimiento\} \{nivel\} \/>/,
 		);
 	});

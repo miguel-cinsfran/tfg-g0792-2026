@@ -585,6 +585,7 @@ describe('Guardia de view transitions (+layout.svelte)', () => {
 	});
 
 	it('con prefers-reduced-motion omite la transicion aunque haya soporte', () => {
+		localStorage.setItem('animaciones', 'sistema');
 		instancia = montar('/');
 		const stub = vi.fn();
 		(document as { startViewTransition?: unknown }).startViewTransition = stub;

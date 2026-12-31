@@ -5,6 +5,7 @@
 
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { anunciarPolite } from '$lib/a11y/live-region';
+import { decirConVoz } from '$lib/voz/voz-propia';
 
 type LectorDePantalla = {
 	anunciar: (opciones: { texto: string; espera?: boolean }) => Promise<void>;
@@ -16,9 +17,10 @@ function anunciar(texto: string, espera: boolean): void {
 	if (texto.length === 0) return;
 	if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LectorDePantalla')) {
 		void lector.anunciar(espera ? { texto, espera: true } : { texto }).catch(() => anunciarPolite(texto));
-		return;
+	} else {
+		anunciarPolite(texto);
 	}
-	anunciarPolite(texto);
+	void decirConVoz(texto, espera);
 }
 
 export function anunciarYa(texto: string): void {

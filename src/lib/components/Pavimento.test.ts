@@ -177,6 +177,7 @@ describe('Pavimento', () => {
 		unmount(instancia);
 		instancia = undefined;
 		localStorage.clear();
+		localStorage.setItem('animaciones', 'sistema');
 		vi.stubGlobal('matchMedia', vi.fn((consulta: string) => respuestaMedia(true, consulta)));
 		instancia = montar([['hecha', 'falta'], ['hecha']]);
 		for (const baldosa of baldosas()) {

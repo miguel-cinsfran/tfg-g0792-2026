@@ -58,9 +58,19 @@ describe('movimiento', () => {
 		window.matchMedia = matchMediaOriginal;
 	});
 
-	it('sin preferencia y con el sistema sin reducir hay movimiento', () => {
-		expect(leerAnimaciones()).toBe('sistema');
-		expect(resolverMovimiento('sistema', false)).toBe(true);
+	it('sin preferencia, el valor de fábrica es activadas y hay movimiento', () => {
+		expect(leerAnimaciones()).toBe('activadas');
+		expect(resolverMovimiento('activadas', false)).toBe(true);
+		expect(hayMovimiento()).toBe(true);
+		aplicarMovimiento();
+		expect(atributo()).toBe('activo');
+	});
+
+	it('sin preferencia y con el teléfono reduciendo hay movimiento', () => {
+		sistemaReduce = true;
+		instalarMatchMedia();
+		expect(leerAnimaciones()).toBe('activadas');
+		expect(resolverMovimiento('activadas', true)).toBe(true);
 		expect(hayMovimiento()).toBe(true);
 		aplicarMovimiento();
 		expect(atributo()).toBe('activo');
@@ -113,6 +123,7 @@ describe('movimiento', () => {
 	});
 
 	it('un cambio del sistema se refleja sin recargar mientras la opción es "sistema"', () => {
+		guardarAnimaciones('sistema');
 		aplicarMovimiento();
 		expect(atributo()).toBe('activo');
 		const detener = iniciarEscuchaMovimiento();

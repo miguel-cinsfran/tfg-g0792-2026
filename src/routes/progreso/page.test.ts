@@ -156,7 +156,7 @@ describe('Progreso - historial como filas', () => {
 		instancia = mount(PaginaProgreso, { target: document.body });
 		flushSync();
 		await vi.waitFor(() => {
-			expect(texto()).toContain('No hay sesiones');
+			expect(texto()).toContain('Todavía no hay sesiones. Cuando termines la primera, la anoto aquí.');
 		});
 		expect(texto()).toContain('Iniciar primera sesión');
 		expect(document.body.querySelector('h2')).toBeNull();

@@ -18,8 +18,10 @@
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { etiquetaTipoSesion, etiquetaPatron } from '$lib/catalogo/etiquetas';
 	import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
+	import { tocaMostrar } from '$lib/consejos-primera-vez/consejos';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
+	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import Card from '$lib/components/Card.svelte';
 	import EscenarioCali from '$lib/components/EscenarioCali.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
@@ -53,6 +55,19 @@
 		);
 	});
 	let sesionEnCurso = $derived(sesionGuardada != null);
+	let consejoActual = $state<'inicio' | 'primer-entrenamiento' | null>(null);
+	let claveConsejo = $state(0);
+
+	const PAGINAS_INICIO = M.consejos.paginas.inicio.map((texto) => ({ texto }));
+	const PAGINAS_PRIMERO = M.consejos.paginas.primerEntrenamiento.map((texto) => ({ texto }));
+
+	$effect(() => {
+		if (consejoActual !== null || perfil === undefined || perfil === null) return;
+		if (tocaMostrar('inicio', true)) {
+			consejoActual = 'inicio';
+			claveConsejo += 1;
+		}
+	});
 
 	$effect(() => {
 		const sub = liveQuery(() => obtenerPerfil()).subscribe({
@@ -145,6 +160,22 @@
 	function manejarPosponer() {
 		pospuestoLocal = true;
 	}
+
+	function empezarEntrenamiento() {
+		if (consejoActual !== null) return;
+		if (tocaMostrar('primer-entrenamiento', true)) {
+			consejoActual = 'primer-entrenamiento';
+			claveConsejo += 1;
+			return;
+		}
+		goto(resolve('/sesion'));
+	}
+
+	function terminarConsejo() {
+		const consejo = consejoActual;
+		consejoActual = null;
+		if (consejo === 'primer-entrenamiento') goto(resolve('/sesion'));
+	}
 </script>
 
 <svelte:head>
@@ -180,7 +211,7 @@
 			</Card>
 		{/if}
 		<section class="flex flex-col gap-3">
-			<Boton variante="primario" tamano="grande" onclick={() => goto(resolve('/sesion'))}>
+			<Boton variante="primario" tamano="grande" onclick={empezarEntrenamiento}>
 				{#if sesionEnCurso}
 					{M.inicio.botonEmpezarEntrenamientoSesion}
 				{:else}
@@ -241,4 +272,18 @@
 			</Card>
 		{/if}
 	</div>
+	{#if consejoActual !== null}
+		{#key claveConsejo}
+			<ConsejoPrimeraVez
+				id={consejoActual}
+				titulo={consejoActual === 'inicio' ? M.consejos.titulo.inicio : M.consejos.titulo.primerEntrenamiento}
+				paginas={consejoActual === 'inicio' ? PAGINAS_INICIO : PAGINAS_PRIMERO}
+				textoFinal={consejoActual === 'inicio' ? M.consejos.entendido : M.consejos.entendidoEmpezar}
+				hayPerfil={perfil != null}
+				marcarAlCerrar={consejoActual === 'inicio'}
+				alCerrar={() => { consejoActual = null; }}
+				alTerminar={terminarConsejo}
+			/>
+		{/key}
+	{/if}
 {/if}

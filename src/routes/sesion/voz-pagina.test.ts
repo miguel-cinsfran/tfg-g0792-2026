@@ -6,8 +6,10 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import 'fake-indexeddb/auto';
-import { mount, unmount, flushSync } from 'svelte';
+import { createRawSnippet, mount, unmount, flushSync } from 'svelte';
 import PaginaSesion from './+page.svelte';
+import LayoutSesion from './+layout.svelte';
+import { anunciarYa } from '$lib/a11y/anunciar-ya';
 import { M } from '$lib/mensajes/ui';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
@@ -18,6 +20,8 @@ import type { SesionEnCurso } from '$lib/motor/schema';
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as unknown,
 	anunciarPlugin: vi.fn(),
+	speakMock: vi.fn(),
+	stopMock: vi.fn(),
 	anunciarPoliteMock: vi.fn(),
 	anunciarAssertiveMock: vi.fn(),
 	sonarMock: vi.fn(),
@@ -38,7 +42,17 @@ vi.mock('@capacitor/core', () => ({
 	registerPlugin: () => ({
 		anunciar: (opciones: { texto: string; espera?: boolean }) =>
 			estadoMock.anunciarPlugin(opciones.texto, opciones.espera ?? false),
+		activo: () => Promise.resolve({ activo: false }),
 	}),
+}));
+
+vi.mock('@capacitor-community/text-to-speech', () => ({
+	TextToSpeech: {
+		speak: (opciones: unknown) => estadoMock.speakMock(opciones),
+		stop: () => estadoMock.stopMock(),
+		getSupportedLanguages: () => Promise.resolve({ languages: ['es-ES'] }),
+	},
+	QueueStrategy: { Flush: 0, Add: 1 },
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => ({ resolve: (r: string) => r }));
@@ -117,6 +131,7 @@ globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserv
 
 describe('avisos por el plugin del lector en /sesion', () => {
 	let instancia: ReturnType<typeof mount> | undefined;
+	let layoutInstancia: ReturnType<typeof mount> | undefined;
 	let idSesion = 0;
 
 	function buscarBoton(texto: string): HTMLButtonElement | undefined {
@@ -150,11 +165,13 @@ describe('avisos por el plugin del lector en /sesion', () => {
 		for (const mock of [
 			estadoMock.anunciarPlugin, estadoMock.anunciarPoliteMock, estadoMock.anunciarAssertiveMock,
 			estadoMock.sonarMock, estadoMock.vibrarMock, estadoMock.completarSerieMock,
-			estadoMock.siguienteEjercicioMock,
+			estadoMock.siguienteEjercicioMock, estadoMock.speakMock, estadoMock.stopMock,
 		]) {
 			mock.mockReset();
 		}
 		estadoMock.anunciarPlugin.mockResolvedValue(undefined);
+		estadoMock.speakMock.mockResolvedValue(undefined);
+		estadoMock.stopMock.mockResolvedValue(undefined);
 		estadoMock.obtenerSesionEnCursoMock.mockReset();
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
 		estadoMock.obtenerHistorialMock.mockReset();
@@ -166,6 +183,8 @@ describe('avisos por el plugin del lector en /sesion', () => {
 	afterEach(() => {
 		if (instancia) unmount(instancia);
 		instancia = undefined;
+		if (layoutInstancia) unmount(layoutInstancia);
+		layoutInstancia = undefined;
 		estadoMock.sesionActual = null;
 		establecerCatalogo([]);
 		localStorage.clear();
@@ -375,5 +394,68 @@ describe('avisos por el plugin del lector en /sesion', () => {
 
 		expect(dichosAlPlugin('1 de 1 series en 18 minutos.')).toBe(1);
 		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('fin-descanso');
+	});
+
+	it('una repetición de la sesión llega a speak y al salir se detiene', async () => {
+		layoutInstancia = mount(LayoutSesion, {
+			target: document.body,
+			props: { children: createRawSnippet(() => ({ render: () => '<span></span>' })) },
+		});
+		flushSync();
+		const plan = [{ ...dosSeries[0], reps_objetivo: 3 }];
+		await montar('automatico', plan);
+		await avanzar(14_500);
+		await avanzar(9_500);
+
+		expect(estadoMock.speakMock.mock.calls.some((c) => (c[0] as { text: string }).text === '1')).toBe(true);
+
+		unmount(layoutInstancia);
+		layoutInstancia = undefined;
+		flushSync();
+
+		expect(estadoMock.stopMock).toHaveBeenCalled();
+	});
+
+	it('al salir de la sesión un aviso posterior no llega a speak', async () => {
+		layoutInstancia = mount(LayoutSesion, {
+			target: document.body,
+			props: { children: createRawSnippet(() => ({ render: () => '<span></span>' })) },
+		});
+		flushSync();
+		await montar('automatico', dosSeries);
+		await avanzar(0);
+		estadoMock.speakMock.mockClear();
+
+		unmount(layoutInstancia);
+		layoutInstancia = undefined;
+		flushSync();
+
+		anunciarYa('Aviso posterior a la sesión');
+		await avanzar(0);
+
+		expect(estadoMock.speakMock).not.toHaveBeenCalled();
+	});
+
+	it('al ocultarse el documento calla la voz sin cerrar la sesión', async () => {
+		layoutInstancia = mount(LayoutSesion, {
+			target: document.body,
+			props: { children: createRawSnippet(() => ({ render: () => '<span></span>' })) },
+		});
+		flushSync();
+		await montar('automatico', dosSeries);
+		await avanzar(0);
+		estadoMock.stopMock.mockClear();
+
+		const oculto = Object.getOwnPropertyDescriptor(document, 'hidden');
+		Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+		try {
+			document.dispatchEvent(new Event('visibilitychange'));
+			flushSync();
+		} finally {
+			if (oculto) Object.defineProperty(document, 'hidden', oculto);
+			else delete (document as { hidden?: boolean }).hidden;
+		}
+
+		expect(estadoMock.stopMock).toHaveBeenCalled();
 	});
 });

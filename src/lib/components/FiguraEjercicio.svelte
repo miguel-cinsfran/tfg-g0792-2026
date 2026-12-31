@@ -9,7 +9,8 @@
 	import { sinImpacto, type CuadroRitmo, type TipoRitmoFigura } from '$lib/figuras/ritmo-figura';
 	import { cuadroDeSerie, nuevaMemoriaReloj, posturaDemostracion } from '$lib/figuras/reloj-figura';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
-	import CabezaPersonaje from './CabezaPersonaje.svelte';
+	import CuerpoPersonaje from './CuerpoPersonaje.svelte';
+	import EfectosGolpe from './EfectosGolpe.svelte';
 
 	type Esqueleto = ReturnType<typeof esqueleto>;
 
@@ -188,7 +189,7 @@
 		const inicio = performance.now();
 		let marco = 0;
 		const paso = () => {
-			const postura = posturaDemostracion(performance.now() - inicio, f.quieta);
+			const postura = posturaDemostracion(performance.now() - inicio, f);
 			pasoAnimado = postura;
 			if (postura !== null) marco = requestAnimationFrame(paso);
 		};
@@ -279,60 +280,9 @@
 				/>
 			{/if}
 		{/each}
-		<g transform={transformCuerpo}>
-			<path class={figura.frente || figura.lateral ? 'cer' : 'lej'} d={pts(z.brazos[1]!)} />
-			<path class={figura.frente ? 'cer' : 'lej'} d={pts(z.piernas[1]!)} />
-			<path class="cer" d={pts(z.piernas[0]!)} />
-			{#if figura.frente}
-				<path
-					class="tor"
-					d={`${pts([z.s[0]!, z.s[1]!, [z.c[0] - 3, z.c[1]], [z.c[0] + 3, z.c[1]]])}Z`}
-				/>
-			{:else}
-				<path class="tro" d={pts([z.c, z.hombro])} />
-			{/if}
-			{#if !figura.frente}
-				<path class="sep" d={pts(z.brazos[0]!)} />
-			{/if}
-			<path class="cer" d={pts(z.brazos[0]!)} />
-			<CabezaPersonaje {z} f={figura} {movimiento} {nivel} />
-		</g>
+		<CuerpoPersonaje {z} {figura} {movimiento} {nivel} transform={transformCuerpo} />
 		{#if pasoRitmo}
-			{@const marco = pasoRitmo}
-			{#if marco.aro !== null}
-				<circle
-					class="ritmo-aro"
-					cx={centroRitmo[0]}
-					cy={centroRitmo[1]}
-					r={46 - 36 * marco.aro}
-					opacity={Math.min(0.9, (marco.aro / 0.25) * 0.9)}
-				/>
-			{/if}
-			{#if marco.onda !== null}
-				<circle
-					class="ritmo-onda"
-					cx={centroRitmo[0]}
-					cy={centroRitmo[1]}
-					r={10 + (marco.ultimo ? 34 : 24) * marco.onda}
-					opacity={1 - marco.onda}
-				/>
-			{/if}
-			{#if marco.chispas !== null}
-				{#each Array.from({ length: marco.ultimo ? 12 : 8 }, (_, i) => i) as i (i)}
-					{@const total = marco.ultimo ? 12 : 8}
-					{@const angulo = (i * 2 * Math.PI) / total}
-					{@const radio = 14 + (marco.ultimo ? 32 : 24) * marco.chispas}
-					{@const fin = radio + 4}
-					<line
-						class="ritmo-chispa"
-						x1={centroRitmo[0] + radio * Math.cos(angulo)}
-						y1={centroRitmo[1] + radio * Math.sin(angulo)}
-						x2={centroRitmo[0] + fin * Math.cos(angulo)}
-						y2={centroRitmo[1] + fin * Math.sin(angulo)}
-						opacity={1 - marco.chispas}
-					/>
-				{/each}
-			{/if}
+			<EfectosGolpe marco={pasoRitmo} centro={centroRitmo} />
 		{/if}
 	</svg>
 {/if}
@@ -340,25 +290,10 @@
 <style>
 	path,
 	rect,
-	circle,
-	line {
+	circle {
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		fill: none;
-	}
-	.ritmo-aro,
-	.ritmo-onda,
-	.ritmo-chispa {
-		stroke: var(--color-logro);
-	}
-	.ritmo-aro {
-		stroke-width: 2.5;
-	}
-	.ritmo-onda {
-		stroke-width: 3;
-	}
-	.ritmo-chispa {
-		stroke-width: 2.5;
 	}
 	.ent {
 		stroke: var(--color-border-strong);
@@ -374,26 +309,5 @@
 	}
 	.tub {
 		fill: var(--color-border-strong);
-	}
-	.sep {
-		stroke: var(--personaje-color-fondo);
-		stroke-width: var(--personaje-grosor-separacion);
-	}
-	.lej {
-		stroke: var(--personaje-color-lejano);
-		stroke-width: var(--personaje-grosor-lejano);
-	}
-	.cer {
-		stroke: var(--personaje-color-cuerpo);
-		stroke-width: var(--personaje-grosor-cerca);
-	}
-	.tro {
-		stroke: var(--personaje-color-cuerpo);
-		stroke-width: var(--personaje-grosor-tronco);
-	}
-	.tor {
-		stroke: var(--personaje-color-cuerpo);
-		stroke-width: var(--personaje-grosor-torso-frente);
-		fill: var(--personaje-color-cuerpo);
 	}
 </style>

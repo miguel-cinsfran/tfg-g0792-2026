@@ -81,6 +81,7 @@ describe('Pagina de disclaimer', () => {
 		estadoMock.anunciarAssertiveMock.mockReset();
 		estadoMock.anunciarPoliteMock.mockReset();
 		estadoMock.obtenerMock.mockReturnValue({
+			bienvenida_vista: true,
 			disclaimer_aceptado: false,
 			fecha_aceptacion_disclaimer: null,
 			nombre: null,
@@ -179,6 +180,29 @@ describe('Pagina de disclaimer', () => {
 		);
 		expect(principales).toHaveLength(1);
 		expect(principales[0].textContent?.trim()).toBe('Aceptar y continuar');
+	});
+
+	it('la introducción tranquiliza y la frase de seguridad abre la tarjeta', () => {
+		instancia = mount(PaginaDisclaimer, { target: document.body });
+		flushSync();
+
+		const INTRO = 'Unas pautas de seguridad, como en cualquier entrenamiento.';
+		const SEGURIDAD =
+			'El entrenamiento con peso corporal es seguro para la mayoría de las personas. Si sientes una molestia inusual, detén la sesión.';
+		expect(M.onboarding.disclaimer.introduccion).toBe(INTRO);
+		expect(M.onboarding.disclaimer.cerrarCuerpo).toBe(SEGURIDAD);
+
+		const introduccion = [...document.body.querySelectorAll('p')].find(
+			(p) => p.textContent?.trim() === INTRO
+		);
+		expect(introduccion).toBeDefined();
+
+		const tarjeta = Array.from(document.body.querySelectorAll('section')).find((s) =>
+			s.querySelector('h2')?.textContent?.trim().includes(M.onboarding.disclaimer.avisoTitulo)
+		);
+		const parrafos = [...(tarjeta?.querySelectorAll('p') ?? [])];
+		expect(parrafos[0]?.textContent?.trim()).toBe(SEGURIDAD);
+		expect(parrafos[1]?.textContent?.trim()).toBe(M.onboarding.disclaimer.avisoCuerpo);
 	});
 
 	it('el párrafo posterior a la lista lleva separación', () => {

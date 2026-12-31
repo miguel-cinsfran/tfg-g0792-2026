@@ -8,6 +8,7 @@
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Cabecera from '$lib/components/Cabecera.svelte';
+	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
 	import Calendario from '$lib/components/iconos/Calendario.svelte';
 	import Cronometro from '$lib/components/iconos/Cronometro.svelte';
@@ -26,6 +27,7 @@
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
 	let bloqueados = $state<EstadoEjercicio[] | undefined>(undefined);
+	const PAGINAS_CONSEJO = M.consejos.paginas.configuracion.map((texto) => ({ texto }));
 
 	function volver() {
 		goto(resolve('/perfil'));
@@ -216,4 +218,11 @@
 			<ChevronDerecha tamano="1.25em" clase="text-text-secondary shrink-0" />
 		</button>
 	</div>
+	<ConsejoPrimeraVez
+		id="configuracion"
+		titulo={M.consejos.titulo.configuracion}
+		paginas={PAGINAS_CONSEJO}
+		textoFinal={M.consejos.entendido}
+		hayPerfil={perfil !== null}
+	/>
 {/if}

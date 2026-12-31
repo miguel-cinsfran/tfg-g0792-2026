@@ -122,6 +122,7 @@ describe('Pagina de configuracion de animaciones', () => {
 	});
 
 	it('elegir "Activadas" mueve la app aunque el telefono reduzca, guarda y avisa', async () => {
+		localStorage.setItem('animaciones', 'sistema');
 		reduce = true;
 		instalarMatchMedia();
 		instancia = mount(PaginaAnimaciones, { target: document.body });

@@ -123,6 +123,11 @@ describe('invariantes de foco y encabezados en rutas', () => {
 	}
 });
 
+// El globo de DialogoKin enfoca el habla de Kin, un párrafo y no un encabezado.
+const HABLA_DE_KIN_NO_ENCABEZADO: ReadonlySet<string> = new Set<string>([
+	'src/lib/components/DialogoKin.svelte',
+]);
+
 describe('destinos de foco en componentes con enfocarPrincipal', () => {
 	const archivos = buscarComponentesConFoco(RAIZ_COMPONENTES);
 
@@ -133,6 +138,7 @@ describe('destinos de foco en componentes con enfocarPrincipal', () => {
 
 	for (const ruta of archivos) {
 		const rel = relativa(ruta, RAIZ_PROYECTO);
+		if (HABLA_DE_KIN_NO_ENCABEZADO.has(rel)) continue;
 		it(`${rel} enfoca un h1 o h2 ligado por bind:this`, () => {
 			const fuente = readFileSync(ruta, 'utf-8');
 			const errores = verificarDestinosDeFoco(fuente);

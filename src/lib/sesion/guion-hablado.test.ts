@@ -85,8 +85,7 @@ describe('guion hablado de la sesión', () => {
 					musica: {
 						anticipar: () => {},
 						empezar: () => { largadas.push(Date.now()); },
-						bajar: () => {},
-						subir: () => {},
+						pausar: () => {},
 						libre: () => {},
 					},
 					sonar: () => {},

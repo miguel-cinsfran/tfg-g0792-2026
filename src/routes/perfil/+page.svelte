@@ -15,6 +15,7 @@
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
+	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import Engranaje from '$lib/components/iconos/Engranaje.svelte';
 
 	let heading = $state<HTMLElement>();
@@ -24,6 +25,7 @@
 	let estados = $state<EstadoEjercicio[] | null>(null);
 	let historial = $state<SesionCompletada[] | null>(null);
 	let ultimaSesion = $state<SesionCompletada | null | undefined>(undefined);
+	const PAGINAS_CONSEJO = M.consejos.paginas.perfil.map((texto) => ({ texto }));
 
 	$effect(() => {
 		enfocarPrincipal(heading);
@@ -156,4 +158,11 @@
 			</Card>
 		{/if}
 	</div>
+	<ConsejoPrimeraVez
+		id="perfil"
+		titulo={M.consejos.titulo.perfil}
+		paginas={PAGINAS_CONSEJO}
+		textoFinal={M.consejos.entendido}
+		hayPerfil={perfil !== null}
+	/>
 {/if}

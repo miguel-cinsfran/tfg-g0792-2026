@@ -223,6 +223,9 @@ for (let i = 0; i < 20; i++) {
 		}
 		await clickBoton('Continuar');
 	} else if (titulo.includes('resumen') || titulo.includes('Tu resumen')) {
+		// Los consejos se apagan en el alta: el recorrido no abre diálogos.
+		await pausa();
+		await page.locator('#consejos-de-kin').getByRole('radio', { name: 'No' }).first().check({ force: true });
 		// El botón se busca por su nombre: el encabezado tiene una flecha de
 		// volver que también es un botón, y no es la que abre la sesión.
 		await clickBoton(TEXTOS.empezarPrimerEntrenamiento);

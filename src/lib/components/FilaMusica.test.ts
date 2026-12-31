@@ -46,12 +46,12 @@ describe('FilaMusica', () => {
 		instancia = mount(FilaMusica, { target: document.body });
 		flushSync();
 
-		expect(fila().getAttribute('aria-label')).toBe(M.configuracion.audio.ariaEstadoMusica.desactivado);
+		expect(fila().getAttribute('aria-label')).toBe(M.configuracion.audio.ariaEstadoMusica.activado);
 		fila().focus();
 		fila().click();
 		flushSync();
 
-		expect(fila().getAttribute('aria-label')).toBe(M.configuracion.audio.ariaEstadoMusica.activado);
+		expect(fila().getAttribute('aria-label')).toBe(M.configuracion.audio.ariaEstadoMusica.desactivado);
 		expect(document.activeElement).toBe(fila());
 	});
 
@@ -62,13 +62,13 @@ describe('FilaMusica', () => {
 		fila().click();
 		flushSync();
 
-		expect(avisarMock).toHaveBeenCalledWith(M.configuracion.audio.estadoMusica.activado, 'exito');
-		expect(localStorage.getItem('musica-activada')).toBe('1');
+		expect(avisarMock).toHaveBeenCalledWith(M.configuracion.audio.estadoMusica.desactivado, 'exito');
+		expect(localStorage.getItem('musica-activada')).toBe('0');
 
 		fila().click();
 		flushSync();
 
-		expect(avisarMock).toHaveBeenCalledWith(M.configuracion.audio.estadoMusica.desactivado, 'exito');
-		expect(localStorage.getItem('musica-activada')).toBe('0');
+		expect(avisarMock).toHaveBeenCalledWith(M.configuracion.audio.estadoMusica.activado, 'exito');
+		expect(localStorage.getItem('musica-activada')).toBe('1');
 	});
 });

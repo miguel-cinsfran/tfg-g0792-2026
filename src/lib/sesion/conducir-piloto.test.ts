@@ -48,7 +48,7 @@ function montarPiloto() {
 	};
 	const efectos: EfectosPiloto = {
 		musica: {
-			anticipar: () => {}, empezar: () => {}, bajar: () => {}, subir: () => {}, libre: () => {},
+			anticipar: () => {}, empezar: () => {}, pausar: () => {}, libre: () => {},
 		},
 		sonar: (evento) => registrar(`sonar:${evento}`),
 		vibrar: (tipo) => registrar(`vibrar:${tipo}`),
