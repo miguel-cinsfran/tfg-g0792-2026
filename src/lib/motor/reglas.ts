@@ -42,6 +42,9 @@ interface RulesShape {
 	ejercicio_seleccion: {
 		'RULE-SEL-HISTORIAL-SESIONES': number;
 	};
+	eleccion: {
+		'RULE-ELECCION-MOVIMIENTOS-MAX': number;
+	};
 	presupuesto: {
 		'RULE-PRESUPUESTO-SEG-POR-REPETICION': number;
 		'RULE-PRESUPUESTO-CALENTAMIENTO-SEG': number;

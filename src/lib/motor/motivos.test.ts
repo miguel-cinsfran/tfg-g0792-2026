@@ -214,12 +214,15 @@ describe('motivos de tiempo', () => {
 });
 
 describe('decisiones de los lugares sin plan', () => {
-	it('causa permanente da R-ELE-08 y causa pasajera da R-ELE-09', () => {
+	it('causa permanente da R-ELE-08, causa pasajera da R-ELE-09 y la elección da R-ELE-10', () => {
 		expect(decisionesDelGenerador([], ['PULL_V'], [])).toEqual([
 			{ regla: 'R-ELE-08', patron: 'PULL_V' },
 		]);
 		expect(decisionesDelGenerador(['PULL_H'], [], [])).toEqual([
 			{ regla: 'R-ELE-09', patron: 'PULL_H' },
+		]);
+		expect(decisionesDelGenerador([], [], [], ['PUSH_H'])).toEqual([
+			{ regla: 'R-ELE-10', patron: 'PUSH_H' },
 		]);
 		expect(decisionesDelGenerador([], [], [])).toEqual([]);
 	});

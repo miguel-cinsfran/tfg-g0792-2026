@@ -54,7 +54,7 @@ export type Zona = (typeof ZONAS)[number];
 export const REGLAS = [
 	"R-NIV-01", "R-NIV-02", "R-NIV-03", "R-NIV-04",
 	"R-DIV-01", "R-DIV-02", "R-DIV-03", "R-DIV-04", "R-DIV-05",
-	"R-ELE-01", "R-ELE-02", "R-ELE-03", "R-ELE-04", "R-ELE-05", "R-ELE-06", "R-ELE-07", "R-ELE-08", "R-ELE-09",
+	"R-ELE-01", "R-ELE-02", "R-ELE-03", "R-ELE-04", "R-ELE-05", "R-ELE-06", "R-ELE-07", "R-ELE-08", "R-ELE-09", "R-ELE-10",
 	"R-ORD-01",
 	"R-SEL-01", "R-SEL-02", "R-SEL-03", "R-SEL-04", "R-SEL-05", "R-SEL-06", "R-SEL-07", "R-SEL-08", "R-SEL-09", "R-SEL-10",
 	"R-CAN-01", "R-CAN-02", "R-CAN-03", "R-CAN-04", "R-CAN-05", "R-CAN-06", "R-CAN-07", "R-CAN-08",
@@ -96,6 +96,10 @@ export interface Perfil {
   // Variante actual de cada cadena, por id del ejercicio base. Ausente en
   // perfiles guardados antes de que existiera: se rellena al abrir la app.
   variantes_actuales?: Record<string, string>;
+
+  // Ids base de los movimientos que la persona dejó fuera del plan. Ausente
+  // en perfiles viejos equivale a vacío; un id fuera del catálogo se ignora.
+  movimientos_fuera?: string[];
 
   // Solo se compensa el patrón más débil. Si hay más de uno débil,
   // se toma el de mayor diferencia con el nivel global.

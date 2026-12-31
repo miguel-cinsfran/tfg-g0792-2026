@@ -33,6 +33,8 @@ const PerfilSchema = z.object({
 	grupos_desde_base: z.array(z.enum(PATRONES_EVALUABLES)).optional(),
 	// Copias anteriores al cambio no traen las variantes actuales.
 	variantes_actuales: z.record(z.string(), z.string()).optional(),
+	// Movimientos dejados fuera por elección; ausente equivale a vacío.
+	movimientos_fuera: z.array(z.string()).optional(),
 	ajuste_desbalance_activo: AjusteDesbalanceSchema.nullable(),
 	fecha_evaluacion: z.number(),
 	dias_semana: z.number().min(1).max(5),

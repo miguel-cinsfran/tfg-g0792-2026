@@ -47,7 +47,7 @@ function estadoInicial(destino: Ejercicio, objetivo: Objetivo): EstadoEjercicio 
 	);
 }
 
-function cambiarHacia(
+export function cambiarHacia(
 	destinoId: string | null,
 	catalogo: Ejercicio[],
 	objetivo: Objetivo,

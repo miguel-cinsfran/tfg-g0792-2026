@@ -147,4 +147,26 @@ describe('importar y exportar (round-trip)', () => {
 		await importarDatos(exporte);
 		expect(await db.perfil.get(1)).toBeUndefined();
 	});
+
+	it('el movimiento dejado fuera viaja en la copia y vuelve igual', async () => {
+		const fuera = ['ej-001-push-h-flexion-pared', 'ej-041-squat-sentadilla-silla'];
+		await importarDatos({ ...exporteValido(), perfil: perfilBase({ movimientos_fuera: fuera }) });
+		const copia = await exportarDatos();
+		expect(copia.perfil?.movimientos_fuera).toEqual(fuera);
+		await importarDatos(copia);
+		expect((await db.perfil.get(1))?.movimientos_fuera).toEqual(fuera);
+	});
+
+	it('una copia sin el campo o con un id que no existe se sigue importando', async () => {
+		const sinCampo = { ...perfilBase() };
+		delete sinCampo.movimientos_fuera;
+		await importarDatos({ ...exporteValido(), perfil: sinCampo });
+		expect((await db.perfil.get(1))?.movimientos_fuera).toBeUndefined();
+
+		await importarDatos({
+			...exporteValido(),
+			perfil: perfilBase({ movimientos_fuera: ['ej-no-existe'] }),
+		});
+		expect((await db.perfil.get(1))?.movimientos_fuera).toEqual(['ej-no-existe']);
+	});
 });

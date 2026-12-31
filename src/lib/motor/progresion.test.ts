@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { progresar, retroceder, bajarVariante } from './progresion';
+import { progresar, retroceder, bajarVariante, cambiarHacia } from './progresion';
 import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
 import { estadoBase } from '../../../tests/fixtures/estado-base';
 import { perfilBase } from '../../../tests/fixtures/perfil-base';
@@ -95,6 +95,22 @@ describe('cambio de variante (P8 y P9)', () => {
 		expect(bajarVariante(destino, catalogo, perfil, [])).toEqual(
 			retroceder(destino, catalogo, 'hipertrofia', []),
 		);
+	});
+
+	it('cambiarHacia sirve para cualquier destino de la cadena y conserva su cantidad guardada', () => {
+		const guardado = estadoBase({
+			ejercicio_id: 'ej-base',
+			series_objetivo: 4,
+			reps_objetivo: 12,
+			fecha_ultimo_uso: 500,
+		});
+		const r = cambiarHacia('ej-base', catalogo, 'hipertrofia', [guardado]);
+		expect(r.tipo).toBe('cambio');
+		if (r.tipo === 'cambio') {
+			expect(r.estado_nuevo).toEqual(guardado);
+			expect(r.variantes_actuales).toEqual({ 'ej-base': 'ej-base' });
+		}
+		expect(cambiarHacia('ej-inexistente', catalogo, 'hipertrofia', [])).toEqual({ tipo: 'extremo' });
 	});
 });
 

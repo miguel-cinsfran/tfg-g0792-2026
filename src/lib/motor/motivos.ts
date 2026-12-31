@@ -75,10 +75,12 @@ export function decisionesDelGenerador(
 	patronesSinPool: readonly Patron[],
 	patronesFueraDelPlan: readonly Patron[],
 	quitados: readonly { patron?: Patron }[],
+	patronesElegidosFuera: readonly Patron[] = [],
 ): DecisionSesion[] {
 	return [
 		...patronesSinPool.map((patron) => ({ regla: 'R-ELE-09' as const, patron })),
 		...patronesFueraDelPlan.map((patron) => ({ regla: 'R-ELE-08' as const, patron })),
+		...patronesElegidosFuera.map((patron) => ({ regla: 'R-ELE-10' as const, patron })),
 		...quitados.map((item) => ({ regla: 'R-TIE-03' as const, patron: item.patron })),
 	];
 }

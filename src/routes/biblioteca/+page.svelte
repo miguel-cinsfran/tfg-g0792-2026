@@ -147,6 +147,9 @@
 		if (relacion === 'fuera_por_dolor') {
 			return { etiqueta: '', resto: M.biblioteca.fueraPorDolor(zonasFueraDe(ej)) };
 		}
+		if (relacion === 'fuera_por_eleccion') {
+			return { etiqueta: '', resto: M.biblioteca.fueraPorEleccion };
+		}
 		return {
 			etiqueta: '',
 			resto: M.biblioteca.nivelDeEjercicio(ej.nivel_requerido, bloqueos.has(ej.id)),

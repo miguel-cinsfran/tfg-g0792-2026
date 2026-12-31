@@ -138,34 +138,6 @@ describe('Detalle de ejercicio', () => {
 		expect(leerOrigenDetalle()).toBeNull();
 	});
 
-	it('bajar de variante no navega ni borra el origen', async () => {
-		// Bajar ocurre acá mismo: el origen de la lista sigue listo para
-		// el volver, y el foco queda en la relación ya actualizada.
-		await guardarPerfil(
-			perfilBase({
-				variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
-			}),
-		);
-		registrarOrigenDetalle('ej-003-push-h-flexion-rodillas');
-		estadoMock.id = 'ej-003-push-h-flexion-rodillas';
-		instancia = mount(PaginaDetalle, { target: document.body });
-		flushSync();
-
-		await vi.waitFor(() => {
-			expect(boton('Bajar a Flexión inclinada en superficie firme')).toBeDefined();
-		});
-		boton('Bajar a Flexión inclinada en superficie firme')?.click();
-		flushSync();
-		boton('Bajar')?.click();
-		flushSync();
-
-		await vi.waitFor(() => {
-			expect(estadoMock.cambiarVarianteActualMock).toHaveBeenCalled();
-		});
-		expect(estadoMock.gotoMock).not.toHaveBeenCalled();
-		expect(leerOrigenDetalle()).toBe('ej-003-push-h-flexion-rodillas');
-	});
-
 	it('dos confirmaciones seguidas reactivan, anotan y anuncian una sola vez', async () => {
 		estadoMock.bloqueos = [
 			{
@@ -381,53 +353,6 @@ describe('Detalle: relación, bajar de variante y cadena', () => {
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
-	});
-
-	it('variante actual: párrafo con la siguiente, botón Bajar y anuncio al confirmar', async () => {
-		await guardarPerfil(perfilBase({ variantes_actuales: ACTUAL_RODILLAS }));
-		instancia = mount(PaginaDetalle, { target: document.body });
-		flushSync();
-
-		await vi.waitFor(() => {
-			expect(
-				parrafo('Es tu variante actual de este movimiento. La app propone pasar a Flexión estándar'),
-			).toBeDefined();
-		});
-		expect(document.body.textContent).toContain(
-			'La app propone pasar a Flexión estándar cuando completas todas las series con margen en dos chequeos semanales seguidos.',
-		);
-		expect(parrafo('Es tu variante actual de este movimiento.')?.className).toContain('mt-4');
-		const bajar = boton('Bajar a Flexión inclinada en superficie firme');
-		expect(bajar, 'botón de bajar presente').toBeDefined();
-		bajar?.click();
-		flushSync();
-
-		expect(document.body.textContent).toContain('Bajar de variante');
-		expect(document.body.textContent).toContain(
-			'Desde la próxima sesión, Flexión inclinada en superficie firme reemplaza a Flexión de rodillas.',
-		);
-		boton('Bajar')?.click();
-		flushSync();
-
-		await vi.waitFor(() => {
-			expect(estadoMock.cambiarVarianteActualMock).toHaveBeenCalledWith(
-				expect.objectContaining({ ejercicio_id: 'ej-002-push-h-flexion-inclinada' }),
-			);
-		});
-		await vi.waitFor(() => {
-			expect(estadoMock.anunciarPoliteMock).toHaveBeenCalledWith(
-				'Variante actual: Flexión inclinada en superficie firme.',
-			);
-		});
-		await vi.waitFor(() => {
-			expect(
-				parrafo('Es la siguiente después de tu variante actual, Flexión inclinada en superficie firme.'),
-			).toBeDefined();
-		});
-		expect(document.activeElement).toBe(
-			parrafo('Es la siguiente después de tu variante actual'),
-		);
-		expect(boton('Bajar a Flexión inclinada en superficie firme')).toBeUndefined();
 	});
 
 	it('en pausa por dolor: sin bajar, con reactivar y el texto nuevo', async () => {

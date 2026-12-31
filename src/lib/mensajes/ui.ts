@@ -123,12 +123,33 @@ export const M = {
 		relacionFueraEquipo: 'No está en tu plan porque requiere barra o anclaje.',
 		relacionFueraDolor: (zonas: string) =>
 			`No está en tu plan porque involucra ${zonas}, que marcaste con dolor al registrarte.`,
+		relacionFueraEleccion: 'No está en tu plan porque dejaste fuera este movimiento.',
 		tituloBajar: 'Bajar de variante',
 		botonBajar: (destino: string) => `Bajar a ${destino}`,
 		confirmarBajar: (destino: string, actual: string) =>
 			`Desde la próxima sesión, ${destino} reemplaza a ${actual}.`,
 		botonConfirmarBajar: 'Bajar',
 		anuncioBajar: (destino: string) => `Variante actual: ${destino}.`,
+		botonUsarVariante: 'Usar en mi plan',
+		tituloCambiarVariante: 'Cambiar de variante',
+		confirmarUsarVariante: (destino: string, actual: string, exigente: boolean) =>
+			exigente
+				? `Desde la próxima sesión, ${destino} reemplaza a ${actual}. Es más exigente. Si no completas las series, puedes volver a ${actual}.`
+				: `Desde la próxima sesión, ${destino} reemplaza a ${actual}.`,
+		botonConfirmarCambiar: 'Cambiar',
+		botonDejarFuera: 'No incluir este movimiento',
+		tituloDejarFuera: 'No incluir este movimiento',
+		confirmarDejarFuera: (actual: string) =>
+			`Desde la próxima sesión, tu plan no incluye ${actual} ni sus variantes. Con menos movimientos, alguna parte del cuerpo se trabaja menos.`,
+		botonConfirmarDejarFuera: 'No incluir',
+		anuncioDejarFuera: 'Movimiento fuera de tu plan.',
+		tituloMaximoFuera: 'Ya hay dos movimientos fuera',
+		cuerpoMaximoFuera: (a: string, b: string) =>
+			`${a} y ${b} no están en tu plan. Para dejar fuera este, vuelve a incluir uno de ellos.`,
+		tituloSinEjercicios: 'No se puede dejar fuera',
+		cuerpoSinEjercicios: 'Sin este movimiento, una de tus sesiones no tendría ejercicios.',
+		botonIncluir: 'Volver a incluir este movimiento',
+		anuncioIncluir: 'Movimiento incluido en tu plan.',
 		tituloCadena: 'Variantes de este movimiento',
 		esteEjercicio: 'este ejercicio',
 		nivelDeEjercicio: (nivel: string, enPausa: boolean) =>
@@ -141,6 +162,7 @@ export const M = {
 		// causa visible y leible por el lector.
 		fueraPorAnclaje: 'Fuera de tu plan: requiere barra o anclaje',
 		fueraPorDolor: (zonas: string) => `Fuera de tu plan: involucra ${zonas}`,
+		fueraPorEleccion: 'Fuera de tu plan por decisión tuya',
 		// Las frases compuestas viven enteras acá: el lector las recorre
 		// de corrido, y partidas nadie puede revisar cómo suenan.
 		lineaNivel: (patron: string, nivel: Nivel) => `${patron}, nivel ${nivel}`,
@@ -275,6 +297,7 @@ export const M = {
 			imcFaltaAmbos: 'No disponible. Ingresa tu peso y tu altura para ver el IMC.',
 			imcSalvedad: 'Es un indicador general y no mide la grasa corporal.',
 			fueraPorDolor: 'Tu plan no incluye los ejercicios que involucran esas zonas.',
+			dejasteFuera: (nombres: string[]) => `Dejaste fuera de tu plan: ${enlistar(nombres)}.`,
 			botonConfiguracion: 'Configuración'
 		}
 	},

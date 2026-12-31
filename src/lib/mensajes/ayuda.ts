@@ -118,7 +118,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			{ subtitulo: 'Días por semana', parrafos: ['Con 2 o 3 días, cada sesión es de cuerpo completo. Con 4 o 5 días, en nivel intermedio o avanzado, se alternan tren superior y tren inferior.'] },
 			{ subtitulo: 'Duración', parrafos: ['La duración que eliges es un máximo, y la sesión puede durar menos. Si el plan la supera, primero se reducen las series y después se quitan los ejercicios de menor prioridad.'] },
 			{ subtitulo: 'Después de una pausa', parrafos: ['Si pasas dos semanas o más sin entrenar, la app reduce la cantidad de cada ejercicio: a la mitad la primera semana, y al 70 % la segunda. En Inicio puedes elegir la cantidad completa.'] },
-			{ subtitulo: 'Cambiar tu plan', parrafos: ['El objetivo, los días, la duración y el equipo se cambian en Configuración, Tu plan, y se aplican desde la próxima sesión. Para una variante más fácil o más difícil, abre el ejercicio en la pestaña Ejercicios.'] },
+			{ subtitulo: 'Cambiar tu plan', parrafos: ['El objetivo, los días, la duración y el equipo se cambian en Configuración, Tu plan, y se aplican desde la próxima sesión. Para cambiar un ejercicio, ábrelo en Ejercicios: puedes usar otra variante o dejar fuera ese movimiento.'] },
 			{ subtitulo: 'Volver a hacer la evaluación', parrafos: ['Está en Configuración, Tu plan. Borra tu perfil y abre el registro, pero conserva el historial de sesiones. Requiere dos confirmaciones y no se puede deshacer.'] },
 		],
 	},

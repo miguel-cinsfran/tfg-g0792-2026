@@ -54,6 +54,11 @@
     "_nota": "Numero de sesiones recientes que se excluyen al elegir ejercicio nuevo. Garantiza variedad sin repetir lo mismo de hace 2 dias."
   },
 
+  "eleccion": {
+    "RULE-ELECCION-MOVIMIENTOS-MAX": 2,
+    "_nota": "Cantidad máxima de movimientos que la persona puede dejar fuera del plan."
+  },
+
   "haptica": {
     "RULE-HAP-INICIO-MS": 200,
     "RULE-HAP-FIN-MS": 200,

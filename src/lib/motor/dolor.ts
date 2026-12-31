@@ -16,12 +16,13 @@ import { motivosDelSustituto } from './motivos.js';
 import { ordenarParaSeleccion } from './seleccion.js';
 import { grupoDePatron, nivelNumerico } from './evaluacion.js';
 import { calcularRepsPlanificadas } from './generador.js';
+import { esMovimientoFuera } from './movimientos-fuera.js';
 import { crearEjecutado, ejercicioDeUltimaSerie } from './serie.js';
 import { rules } from './reglas.js';
 
 export type PerfilParaSustituto = Pick<
 	Perfil,
-	'evaluacion_por_patron' | 'zonas_dolor_preexistente' | 'tiene_anclaje'
+	'evaluacion_por_patron' | 'zonas_dolor_preexistente' | 'tiene_anclaje' | 'movimientos_fuera'
 >;
 
 // El sustituto viaja con la regla que lo eligió: R-DOL-02 si vino del
@@ -67,7 +68,8 @@ export function buscarSustituto(
 		(!candidato.requiere_anclaje || perfil.tiene_anclaje) &&
 		candidato.zonas_involucradas.every((z) => !zonasProhibidas.has(z)) &&
 		nivelNumerico(candidato.nivel_requerido) <= tope &&
-		!progresiones.has(candidato.id);
+		!progresiones.has(candidato.id) &&
+		!esMovimientoFuera(candidato, perfil, catalogo);
 
 	for (const zona of zonas) {
 		const candidatoId = ejercicio.sustituciones[zona];

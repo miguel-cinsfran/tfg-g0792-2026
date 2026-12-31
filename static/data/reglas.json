@@ -135,6 +135,15 @@
     "parametros": []
   },
   {
+    "id": "R-ELE-10",
+    "grupo": "elegibilidad",
+    "si": "La persona dejó fuera el movimiento.",
+    "entonces": "Ninguna de sus variantes entra en el plan ni se propone como reemplazo. Se pueden dejar fuera hasta {RULE-ELECCION-MOVIMIENTOS-MAX}.",
+    "parametros": [
+      "RULE-ELECCION-MOVIMIENTOS-MAX"
+    ]
+  },
+  {
     "id": "R-ORD-01",
     "grupo": "orden",
     "si": "El plan ya está recortado y el objetivo fija la forma de la sesión.",

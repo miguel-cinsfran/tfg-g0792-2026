@@ -5,6 +5,7 @@
 
 import type { Ejercicio, EstadoEjercicio, Perfil } from './schema.js';
 import { grupoDePatron, nivelNumerico } from './evaluacion.js';
+import { esMovimientoFuera } from './movimientos-fuera.js';
 import type { ParametrosObjetivo } from './reglas.js';
 
 // Cadenas con prueba en el registro. El id del ejercicio de la prueba se
@@ -210,7 +211,8 @@ export type RelacionVariante =
 	| 'mas_adelante'
 	| 'fuera_por_equipo'
 	| 'fuera_por_dolor'
-	| 'en_pausa_por_dolor';
+	| 'en_pausa_por_dolor'
+	| 'fuera_por_eleccion';
 
 // Relación de un ejercicio con la persona. Primero lo que impide
 // entrenarlo, después su posición en la cadena respecto de la variante
@@ -224,6 +226,7 @@ export function relacionConPersona(
 	if (estados.some((e) => e.ejercicio_id === ejercicio.id && e.bloqueado)) return 'en_pausa_por_dolor';
 	if (ejercicio.requiere_anclaje && !perfil.tiene_anclaje) return 'fuera_por_equipo';
 	if (ejercicio.zonas_involucradas.some((z) => perfil.zonas_dolor_preexistente.includes(z))) return 'fuera_por_dolor';
+	if (esMovimientoFuera(ejercicio, perfil, catalogo)) return 'fuera_por_eleccion';
 
 	const cadena = cadenaDe(ejercicio, catalogo);
 	const actualId = idVarianteActualDe(ejercicio, perfil, catalogo);

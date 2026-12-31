@@ -162,6 +162,18 @@ describe('relación de un ejercicio con la persona (P12)', () => {
 		const enPausa = [estadoBase({ ejercicio_id: RODILLAS, bloqueado: true })];
 		expect(relacionConPersona(de(RODILLAS), perfil, enPausa, catalogo)).toBe('en_pausa_por_dolor');
 	});
+
+	it('la elección gana a la posición en la cadena, después de la pausa, el equipo y el dolor, y conserva la variante actual', () => {
+		const fuera = perfilBase({ ...perfil, movimientos_fuera: [PUSH_H] });
+		for (const variante of cadenaDe(de(RODILLAS), catalogo)) {
+			expect(relacionConPersona(variante, fuera, [], catalogo)).toBe('fuera_por_eleccion');
+		}
+		expect(idVarianteActualDe(de(RODILLAS), fuera, catalogo)).toBe(RODILLAS);
+		expect(relacionConPersona(de(RODILLAS), fuera, [estadoBase({ ejercicio_id: RODILLAS, bloqueado: true })], catalogo))
+			.toBe('en_pausa_por_dolor');
+		expect(relacionConPersona(de(RODILLAS), { ...fuera, zonas_dolor_preexistente: ['rodillas'] }, [], catalogo))
+			.toBe('fuera_por_dolor');
+	});
 });
 
 describe('lo que el equipo y el dolor declarado permiten', () => {

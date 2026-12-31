@@ -189,6 +189,25 @@ describe('las escenas de Kin en las pestañas', () => {
 		);
 	});
 
+	it('no nombra entre las variantes actuales un movimiento dejado fuera', () => {
+		const fuera = escenaDeEjercicios({
+			perfil: perfilBase({
+				nombre: 'Ana',
+				variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
+				movimientos_fuera: ['ej-001-push-h-flexion-pared'],
+			}),
+			estados: [],
+			catalogo,
+			nombre: 'Ana',
+			ahora: AHORA,
+			memoria: null,
+			primerEjercicio: '',
+		});
+		expect(fuera.respuestas.some((r) => r.texto.includes('vamos por flexión de rodillas'))).toBe(false);
+		expect(fuera.respuestas.some((r) => r.texto.includes('Empujar hacia delante'))).toBe(false);
+		expect(fuera.respuestas.some((r) => r.texto.includes('vamos por '))).toBe(true);
+	});
+
 	it('sin memoria ni primer ejercicio, cada movimiento pide un gesto que existe', () => {
 		const escena = escenaDeEjercicios({
 			perfil: perfilBase({ nombre: 'Ana' }),

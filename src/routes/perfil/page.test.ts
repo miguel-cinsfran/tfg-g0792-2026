@@ -191,6 +191,36 @@ describe('Perfil - Tu plan', () => {
 		expect(texto()).not.toContain('zonas con dolor que marcaste');
 	});
 
+	it('dice un movimiento dejado fuera con su variante actual', async () => {
+		estadoMock.perfil = perfilBase({
+			variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
+			movimientos_fuera: ['ej-001-push-h-flexion-pared'],
+		});
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain('Dejaste fuera de tu plan: Flexión de rodillas.');
+		});
+		expect(nodosDelLector(document.body)).toContain('Dejaste fuera de tu plan: Flexión de rodillas.');
+	});
+
+	it('enumera dos movimientos dejados fuera con sus variantes actuales', async () => {
+		estadoMock.perfil = perfilBase({
+			variantes_actuales: {
+				'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas',
+				'ej-041-squat-sentadilla-silla': 'ej-041-squat-sentadilla-silla',
+			},
+			movimientos_fuera: ['ej-001-push-h-flexion-pared', 'ej-041-squat-sentadilla-silla'],
+		});
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain('Dejaste fuera de tu plan: Flexión de rodillas y Sentadilla a silla.');
+		});
+	});
+
 	it('sin peso dice que falta el peso sin nombrar la altura', async () => {
 		const sinPeso = { ...perfilBase({ altura_cm: 175 }) };
 		delete sinPeso.peso_kg;

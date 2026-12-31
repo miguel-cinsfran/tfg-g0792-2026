@@ -16,7 +16,8 @@ import type {
 } from './schema.js';
 import { rules, templates, parametrosDeObjetivo } from './reglas.js';
 import type { ParametrosObjetivo, Slot, TemplateDef } from './reglas.js';
-import { idVarianteActualDe, elegirVarianteDisponible } from './variante-actual.js';
+import { idVarianteActualDe, idBaseDe, elegirVarianteDisponible } from './variante-actual.js';
+import { movimientosFueraValidos } from './movimientos-fuera.js';
 import {
 	motivosDeVariante,
 	motivosDeCantidad,
@@ -58,6 +59,7 @@ interface ContextoSeleccion {
 	estadoPorId: Map<string, EstadoEjercicio>;
 	zonasDolor: Set<Zona>;
 	tieneAnclaje: boolean;
+	movimientosFuera: Set<string>;
 }
 
 function armarContextoSeleccion(
@@ -82,6 +84,7 @@ function armarContextoSeleccion(
 		estadoPorId,
 		zonasDolor: new Set(perfil.zonas_dolor_preexistente),
 		tieneAnclaje: perfil.tiene_anclaje,
+		movimientosFuera: new Set(movimientosFueraValidos(perfil, catalogo)),
 	};
 }
 
@@ -90,6 +93,7 @@ function filtrarPool(
 	catalogo: Ejercicio[],
 	contexto: ContextoSeleccion,
 	idsElegidos: Set<string>,
+	excluirFuera = true,
 ): Ejercicio[] {
 	// El nivel solo fija la variante inicial; la generación no filtra
 	// por nivel. Cada lugar usa la variante actual de su cadena.
@@ -99,7 +103,8 @@ function filtrarPool(
 			(!e.requiere_anclaje || contexto.tieneAnclaje) &&
 			!contexto.idsBloqueados.has(e.id) &&
 			!idsElegidos.has(e.id) &&
-			e.zonas_involucradas.every((zona) => !contexto.zonasDolor.has(zona)),
+			e.zonas_involucradas.every((zona) => !contexto.zonasDolor.has(zona)) &&
+			(!excluirFuera || !contexto.movimientosFuera.has(idBaseDe(e, contexto.catalogo))),
 	);
 	if (slot.subpatron) {
 		return pool.filter((e) => e.subpatron === slot.subpatron);
@@ -122,6 +127,7 @@ function tienePoolPermanente(slot: Slot, catalogo: Ejercicio[], contexto: Contex
 
 type ResultadoSlot =
 	| { tipo: 'fuera_del_plan' }
+	| { tipo: 'elegido_fuera' }
 	| { tipo: 'sin_pool' }
 	| { tipo: 'elegido'; ejercicio: Ejercicio; esRespaldo: boolean };
 
@@ -133,7 +139,10 @@ function elegirDelSlot(
 ): ResultadoSlot {
 	const pool = filtrarPool(slot, catalogo, contexto, idsElegidos);
 	if (pool.length === 0) {
-		return { tipo: tienePoolPermanente(slot, catalogo, contexto) ? 'sin_pool' : 'fuera_del_plan' };
+		if (!tienePoolPermanente(slot, catalogo, contexto)) return { tipo: 'fuera_del_plan' };
+		return filtrarPool(slot, catalogo, contexto, idsElegidos, false).length > 0
+			? { tipo: 'elegido_fuera' }
+			: { tipo: 'sin_pool' };
 	}
 
 	const representante = catalogo.find(
@@ -156,6 +165,7 @@ function planificarSlot(
 	idsElegidos: Set<string>,
 	patronesSinPool: Patron[],
 	patronesFueraDelPlan: Patron[],
+	patronesElegidosFuera: Patron[],
 ): ItemPlanConPrioridad | null {
 	const resultado = elegirDelSlot(slot, catalogo, contexto, idsElegidos);
 	if (resultado.tipo === 'sin_pool') {
@@ -164,6 +174,10 @@ function planificarSlot(
 	}
 	if (resultado.tipo === 'fuera_del_plan') {
 		if (!slot.opcional) patronesFueraDelPlan.push(slot.patron);
+		return null;
+	}
+	if (resultado.tipo === 'elegido_fuera') {
+		if (!slot.opcional) patronesElegidosFuera.push(slot.patron);
 		return null;
 	}
 	const { ejercicio: elegido, esRespaldo } = resultado;
@@ -305,9 +319,13 @@ export function generarSesion(
 	const itemsConPrioridad: ItemPlanConPrioridad[] = [];
 	const patronesSinPool: Patron[] = [];
 	const patronesFueraDelPlan: Patron[] = [];
+	const patronesElegidosFuera: Patron[] = [];
 
 	for (const slot of contexto.plantilla.slots) {
-		const item = planificarSlot(slot, catalogo, contexto, idsElegidos, patronesSinPool, patronesFueraDelPlan);
+		const item = planificarSlot(
+			slot, catalogo, contexto, idsElegidos,
+			patronesSinPool, patronesFueraDelPlan, patronesElegidosFuera,
+		);
 		if (item !== null) itemsConPrioridad.push(item);
 	}
 
@@ -321,9 +339,12 @@ export function generarSesion(
 		plan,
 		patrones_sin_pool: patronesSinPool,
 		patrones_fuera_del_plan: patronesFueraDelPlan,
+		patrones_elegidos_fuera: patronesElegidosFuera,
 		decisiones: [
 			...(decisionInicial === undefined ? [] : [decisionInicial]),
-			...decisionesDelGenerador(patronesSinPool, patronesFueraDelPlan, quitados),
+			...decisionesDelGenerador(
+				patronesSinPool, patronesFueraDelPlan, quitados, patronesElegidosFuera,
+			),
 		],
 	};
 }
@@ -336,6 +357,8 @@ export interface GeneracionResultado {
 	// Patrones vacíos por causa permanente (equipo o dolor declarado
 	// en el alta): fuera del plan, no se avisan como contingencia.
 	patrones_fuera_del_plan: Patron[];
+	// Patrones vacíos solo porque la persona dejó fuera el movimiento.
+	patrones_elegidos_fuera?: Patron[];
 	// Reglas que dieron el tipo y explican los lugares sin plan.
 	decisiones: DecisionSesion[];
 }

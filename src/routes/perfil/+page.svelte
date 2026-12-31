@@ -6,6 +6,8 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { etiquetaObjetivo, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
+	import { idVarianteActualDe } from '$lib/motor/variante-actual';
+	import { movimientosFueraValidos } from '$lib/motor/movimientos-fuera';
 	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
 	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { vueltaVigente } from '$lib/sesion/vuelta-elegida';
@@ -97,6 +99,17 @@
 			: fuera.filter((p) => p !== 'PULL_H' && p !== 'PULL_V');
 		if (perfil.zonas_dolor_preexistente.length > 0 && restoFuera.length > 0) {
 			frases.push(M.perfil.resumen.fueraPorDolor);
+		}
+		const p = perfil;
+		const catalogo = [...obtenerCatalogo()];
+		const nombres = movimientosFueraValidos(p, catalogo).map((id) => {
+			const base = catalogo.find((e) => e.id === id);
+			if (!base) return '';
+			const actualId = idVarianteActualDe(base, p, catalogo);
+			return catalogo.find((e) => e.id === actualId)?.nombre ?? base.nombre;
+		}).filter((nombre) => nombre !== '');
+		if (nombres.length > 0) {
+			frases.push(M.perfil.resumen.dejasteFuera(nombres));
 		}
 		return frases;
 	});
