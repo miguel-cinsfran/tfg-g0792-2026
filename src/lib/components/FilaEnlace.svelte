@@ -1,11 +1,13 @@
 <script lang="ts">
-	import type { Component } from 'svelte';
+	import type { Component, Snippet } from 'svelte';
 	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
 
 	let {
 		titulo,
 		etiqueta,
 		icono: Icono,
+		antes,
+		destacado = false,
 		detalle,
 		valor,
 		numerico = false,
@@ -18,7 +20,9 @@
 		titulo: string;
 		etiqueta?: string;
 		icono?: Component<{ clase?: string }>;
-		detalle?: string;
+		antes?: Snippet;
+		destacado?: boolean;
+		detalle?: string | Snippet;
 		valor?: string;
 		numerico?: boolean;
 		peligro?: boolean;
@@ -33,7 +37,10 @@
 	{#if Icono}
 		<Icono clase="shrink-0" />
 	{/if}
-	<span class="flex-1 min-w-0 text-left"><span class="block {peligro ? 'text-error' : ''}">{titulo}</span>{#if detalle !== undefined}<span class="block text-sm text-text-secondary">{detalle}</span>{/if}</span>
+	{#if antes}
+		{@render antes()}
+	{/if}
+	<span class="flex-1 min-w-0 text-left"><span class="block {peligro ? 'text-error' : ''} {destacado ? 'font-semibold' : ''} {numerico ? 'tabular-nums' : ''} break-words">{titulo}</span>{#if detalle !== undefined}<span class="block text-sm text-text-secondary">{#if typeof detalle === 'string'}{detalle}{:else}{@render detalle()}{/if}</span>{/if}</span>
 	{#if valor !== undefined}
 		<span class="flex items-center gap-2 min-w-0">
 			<span class="min-w-0 text-right text-text-secondary {numerico ? 'tabular-nums' : ''}">{valor}</span>

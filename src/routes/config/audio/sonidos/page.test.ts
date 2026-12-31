@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
-// Página /config/audio/sonidos: una sección por familia con un
+// Página /config/audio/sonidos: una sección por familia de efectos con un
 // GrupoSeleccionMultiple; marcar guarda al instante y suena la muestra,
-// desmarcar guarda sin sonar, y el botón de fábrica restablece.
+// desmarcar guarda sin sonar, y el botón de fábrica restablece solo esas
+// familias sin tocar lo elegido de Kin.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaSonidos from './+page.svelte';
@@ -64,42 +65,28 @@ describe('página qué sonidos suenan', () => {
 		if (instancia) unmount(instancia);
 	});
 
-	it('h1 con el título y un grupo por familia', () => {
+	it('h1 con el título y un grupo por familia de efectos', () => {
 		instancia = mount(PaginaSonidos, { target: document.body });
 		flushSync();
 
 		expect(document.body.querySelector('h1')?.textContent?.trim()).toBe(
-			M.configuracion.audio.sonidosTitulo
+			M.configuracion.audio.elegirSonidos
 		);
 		const leyendas = Array.from(document.body.querySelectorAll('legend')).map((l) =>
 			l.textContent?.trim()
 		);
 		expect(leyendas).toEqual([
 			M.configuracion.audio.familias.entrenamiento,
-			M.kin.sonidos.familia,
 			M.configuracion.audio.familias.logros,
 			M.configuracion.audio.familias.avisos,
 			M.configuracion.audio.familias.confirmaciones,
 			M.configuracion.audio.familias.navegacion
 		]);
 		const total = Array.from(document.body.querySelectorAll('input[type="checkbox"]'));
-		expect(total).toHaveLength(CATALOGO_SONIDOS.length);
-	});
-
-	it('el grupo Kin tiene sus seis casillas encendidas y la muestra es el primer doble toque', () => {
-		instancia = mount(PaginaSonidos, { target: document.body });
-		flushSync();
-
-		const nombres = Object.values(M.kin.sonidos.nombres);
-		for (const nombre of nombres) {
-			const opcion = campo(nombre);
-			expect(opcion.checked).toBe(true);
+		expect(total).toHaveLength(CATALOGO_SONIDOS.filter((e) => e.familia !== 'kin').length);
+		for (const nombre of Object.values(M.kin.sonidos.nombres)) {
+			expect(document.body.textContent).not.toContain(nombre);
 		}
-		campo(M.kin.sonidos.nombres.dobleToque).click();
-		flushSync();
-		campo(M.kin.sonidos.nombres.dobleToque).click();
-		flushSync();
-		expect(muestraMock).toHaveBeenCalledWith('kin-doble-toque-1');
 	});
 
 	it('el h1 recibe el foco al entrar', () => {
@@ -190,5 +177,35 @@ describe('página qué sonidos suenan', () => {
 
 		expect(localStorage.getItem('sonidos-elegidos')).toBeNull();
 		expect(muestraMock).not.toHaveBeenCalled();
+	});
+
+	it('restablecer conserva lo elegido en Voz de Kin', () => {
+		localStorage.setItem('sonidos-elegidos', JSON.stringify({
+			'serie-completada': false,
+			'kin-inicio': false
+		}));
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		const boton = Array.from(document.body.querySelectorAll('button')).find(
+			(b) => b.textContent?.trim() === M.configuracion.audio.volverAFabrica
+		);
+		boton?.click();
+		flushSync();
+
+		expect(localStorage.getItem('sonidos-elegidos')).toBe('{"kin-inicio":false}');
+		expect(campo(M.configuracion.audio.nombres.serieCompletada).checked).toBe(true);
+	});
+
+	it('el botón Atrás vuelve a Efectos de sonido', () => {
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		const volver = [...document.body.querySelectorAll('button')].find(
+			(b) => b.getAttribute('aria-label') === M.componentes.botonVolver.atras
+		);
+		volver?.click();
+		flushSync();
+		expect(gotoMock).toHaveBeenCalledWith('/config/audio/efectos');
 	});
 });

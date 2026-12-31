@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { M } from '$lib/mensajes/ui';
 	import GloboKin from './GloboKin.svelte';
 	import KinVivo from './KinVivo.svelte';
 
@@ -7,10 +8,20 @@
 		texto,
 		id,
 		kin,
+		boton = false,
+		nombreBoton,
+		alTocar,
+		textoVez = 0,
+		reserva = [],
 	}: {
 		texto: string;
 		id?: string;
 		kin?: Snippet;
+		boton?: boolean;
+		nombreBoton?: string;
+		alTocar?: () => void;
+		textoVez?: number;
+		reserva?: readonly string[];
 	} = $props();
 
 	let figura = $state<HTMLDivElement>();
@@ -32,20 +43,54 @@
 	});
 </script>
 
-<div class="escena -my-1.5">
-	<div class="figura" bind:this={figura}>
+{#snippet contenido()}
+	<div class="figura" aria-hidden={boton ? 'true' : undefined} bind:this={figura}>
 		{#if kin}
 			{@render kin()}
 		{:else}
-			<KinVivo postura="pie" />
+			<KinVivo postura="pie" decorativo />
 		{/if}
 	</div>
-	<div class="burbuja" bind:this={burbuja}>
+	<div class="burbuja" aria-hidden={boton ? 'true' : undefined} bind:this={burbuja}>
 		<GloboKin punta={apilado ? 'arriba' : 'izquierda'}>
-			<p class="tabular-nums m-0 font-semibold text-text-primary break-words" {id}>{texto}</p>
+			{#if boton}
+				{#key textoVez}
+					<span
+						class="tabular-nums m-0 block font-semibold text-text-primary break-words"
+						class:figura-entra={textoVez > 0}
+						class:sin-subida={textoVez > 0}
+					>{texto}</span>
+				{/key}
+			{:else}
+				<p class="tabular-nums m-0 font-semibold text-text-primary break-words">
+					<span class="sr-only">{M.kin.prefijo}</span><span {id}>{texto}</span>
+				</p>
+			{/if}
 		</GloboKin>
+		{#each reserva as frase, i (i)}
+			<div class="reserva" aria-hidden="true" style:visibility="hidden">
+				<GloboKin punta={apilado ? 'arriba' : 'izquierda'}>
+					<span class="tabular-nums m-0 block font-semibold text-text-primary break-words">{frase}</span>
+				</GloboKin>
+			</div>
+		{/each}
 	</div>
-</div>
+{/snippet}
+
+{#if boton}
+	<button
+		type="button"
+		class="escena -my-1.5 -mx-4 px-4 py-1.5 hundirse touch-manipulation text-left"
+		aria-label={nombreBoton}
+		onclick={alTocar}
+	>
+		{@render contenido()}
+	</button>
+{:else}
+	<div class="escena -my-1.5">
+		{@render contenido()}
+	</div>
+{/if}
 
 <style>
 	.escena {
@@ -54,6 +99,9 @@
 		align-items: flex-start;
 		justify-content: center;
 		gap: 0.75rem;
+	}
+	button.escena {
+		width: calc(100% + 2rem);
 	}
 	.figura {
 		flex: 0 1 50%;
@@ -71,5 +119,11 @@
 		flex: 1 1 calc(50% - 0.75rem);
 		min-width: 12ch;
 		max-width: 100%;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+	}
+	.burbuja > :global(*) {
+		grid-area: 1 / 1;
 	}
 </style>

@@ -41,7 +41,8 @@ vi.mock('$lib/errores/anunciar', () => ({
 }));
 
 vi.mock('$lib/sonido/reproducir', () => ({
-	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args)
+	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args),
+	precargar: () => {}
 }));
 
 vi.mock('$lib/db/perfil', () => ({

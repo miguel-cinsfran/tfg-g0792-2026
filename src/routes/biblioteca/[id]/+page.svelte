@@ -32,6 +32,7 @@
 	import Cabecera from '$lib/components/Cabecera.svelte';
 	import DemostracionEjercicio from '$lib/components/DemostracionEjercicio.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 
 	const FORMATO_FECHA = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long' });
@@ -271,25 +272,25 @@
 
 	<section>
 		<h2 class="mt-4">{M.biblioteca.tituloCadena}</h2>
-		<ul class="list-none m-0 p-0 mt-2 flex flex-col gap-2">
+		<ul class="list-none m-0 p-0 mt-2 grupo-filas">
 			{#each cadena as variante (variante.id)}
 				<li>
 					{#if variante.id === ejercicio.id}
-						<div class="w-full min-h-12 flex flex-col items-start px-4 py-3 bg-surface-alt border-2 border-border rounded-lg">
-							<span class="block font-semibold text-text-primary break-words" aria-hidden="true">{variante.nombre}</span>
-							<span class="block text-sm text-text-secondary" aria-hidden="true">{capitalizar(M.biblioteca.esteEjercicio)}</span>
+						<div class="fila-configuracion">
+							<div class="flex-1 min-w-0 text-left" aria-hidden="true">
+								<span class="block font-semibold text-text-primary break-words">{variante.nombre}</span>
+								<span class="block text-sm text-text-secondary">{capitalizar(M.biblioteca.esteEjercicio)}</span>
+							</div>
 							<span class="sr-only">{M.biblioteca.nombreFila(variante.nombre, capitalizar(M.biblioteca.esteEjercicio))}</span>
 						</div>
 					{:else}
-						<button
-							type="button"
-							aria-label={M.biblioteca.nombreFila(variante.nombre, segundaLineaCadena(variante))}
-							class="w-full min-h-12 flex flex-col items-start text-left px-4 py-3 bg-surface-alt border-2 border-border-strong rounded-lg hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-acento focus-visible:-outline-offset-2"
+						<FilaEnlace
+							titulo={variante.nombre}
+							etiqueta={M.biblioteca.nombreFila(variante.nombre, segundaLineaCadena(variante))}
+							detalle={segundaLineaCadena(variante)}
+							destacado
 							onclick={() => verVariante(variante.id)}
-						>
-							<span class="block font-semibold text-text-primary break-words">{variante.nombre}</span>
-							<span class="block text-sm text-text-secondary">{segundaLineaCadena(variante)}</span>
-						</button>
+						/>
 					{/if}
 				</li>
 			{/each}

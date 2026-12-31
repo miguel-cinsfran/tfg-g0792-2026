@@ -36,10 +36,10 @@
 	--color-logro: #f5c044;
 	--color-logro-borde: #8a5600;
 
-	/* La ropa de Kin: terracota y azul marino. Son solo su aspecto, nunca
+	/* La ropa de Kin: terracota y azul. Son solo su aspecto, nunca
 	   un estado ni un error. */
 	--color-kin-ropa: #b4532a;
-	--color-kin-short: #2f4858;
+	--color-kin-short: #46789a;
 
 	/* Bordes: border decorativo (divisores); border-strong para limites
 	   de componentes interactivos (>= 3:1, WCAG 1.4.11) */
@@ -144,8 +144,8 @@
 	--color-logro: #f2f2f2;
 	--color-logro-borde: #f2f2f2;
 
-	--color-kin-ropa: #b8b8b8;
-	--color-kin-short: #8c8c8c;
+	--color-kin-ropa: #e07a3f;
+	--color-kin-short: #5b9bd0;
 
 	--color-border: #ffffff;
 	--color-border-strong: #ffffff;
@@ -174,9 +174,7 @@
 /* La negrita de los botones de alto contraste llega a la segunda línea
    de las filas y la confunde con la etiqueta. */
 .fila-configuracion .text-text-secondary,
-.divide-y > li > button .text-text-secondary,
-:root[data-tema="contraste"] .fila-configuracion .text-text-secondary,
-:root[data-tema="contraste"] .divide-y > li > button .text-text-secondary {
+:root[data-tema="contraste"] .fila-configuracion .text-text-secondary {
 	font-weight: 400;
 }
 
@@ -260,7 +258,6 @@ button.bg-accion {
 	button,
 	[role='button'],
 	nav a,
-	summary,
 	label {
 		-webkit-user-select: none;
 		user-select: none;
@@ -359,17 +356,6 @@ button.bg-accion {
 		min-height: 3rem;
 		accent-color: var(--color-acento);
 	}
-
-	/* Disclosure: padding de 0.75rem garantiza ~48px de area tactil
-	   para los summary sin min-height propio. Consistente con el
-	   min-h-12 que usa el resto de la app en controles custom. */
-	summary {
-		padding-block: 0.75rem;
-		cursor: pointer;
-	}
-	summary::marker {
-		color: var(--color-acento);
-	}
 }
 
 /* Navegacion entre rutas con desplazamiento lateral: sin estas reglas,
@@ -441,35 +427,6 @@ html[data-sentido-transicion='atras']::view-transition-new(root) {
 	animation: pulso-pestania var(--duracion-media) var(--curva-respuesta);
 }
 
-/* Desplegable estandar: chevron a la derecha, abajo cerrado y arriba
-   abierto. ChevronDerecha queda para lo que abre otra pantalla. Reemplaza
-   el triangulo nativo; absoluto para no alterar el layout del summary. */
-details.desplegable > summary {
-	position: relative;
-	padding-right: 2.25rem;
-	list-style: none;
-}
-details.desplegable > summary::-webkit-details-marker {
-	display: none;
-}
-details.desplegable > summary::after {
-	content: '';
-	position: absolute;
-	right: 1rem;
-	top: 50%;
-	width: 0.5rem;
-	height: 0.5rem;
-	margin-top: -0.4375rem;
-	border-right: 2px solid var(--color-acento);
-	border-bottom: 2px solid var(--color-acento);
-	transform: rotate(45deg);
-	transition: transform var(--duracion-toque) var(--curva-respuesta);
-}
-details.desplegable[open] > summary::after {
-	transform: rotate(-135deg);
-	margin-top: -0.3125rem;
-}
-
 /* Ocultar visualmente pero mantener para lectores de pantalla */
 .sr-only {
 	position: absolute;
@@ -495,6 +452,7 @@ details.desplegable[open] > summary::after {
 	border: 0;
 	border-radius: 0;
 }
+.grupo-filas li:not(:last-child) > .fila-configuracion,
 .grupo-filas .fila-configuracion:not(:last-child) {
 	border-bottom: 1px solid var(--color-border);
 }
@@ -565,18 +523,6 @@ details.desplegable[open] > summary::after {
 	opacity: 0.5;
 }
 
-/* Las filas de lista con divisor son el mismo lenguaje que las filas de
-   Configuración: ocupan todo el ancho y se hunden lo mismo. */
-.divide-y > li > button {
-	transition:
-		transform var(--duracion-toque) var(--curva-respuesta),
-		background-color var(--duracion-toque) var(--curva-respuesta);
-	touch-action: manipulation;
-}
-.divide-y > li > button:active {
-	transform: scale(0.99);
-}
-
 /* Respuesta al toque en botones, opciones y controles sueltos: se hunde
    y vuelve con la misma curva. Los colores conservan su transición. */
 .hundirse {
@@ -589,6 +535,33 @@ details.desplegable[open] > summary::after {
 }
 .hundirse:active {
 	transform: scale(0.97);
+}
+
+/* La figura nueva entra con un fundido corto y 6 px de subida; la frase
+   del globo entra con el mismo fundido, sin subir. */
+.figura-entra {
+	animation: figura-entra var(--duracion-corta) var(--curva-respuesta) both;
+}
+.figura-entra.sin-subida {
+	animation-name: fundido-entrada;
+}
+@keyframes figura-entra {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+@keyframes fundido-entrada {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
 }
 
 /* El control de archivo del navegador no trae estilo: se viste como el
@@ -611,45 +584,10 @@ input[type="file"]::file-selector-button {
 	touch-action: manipulation;
 }
 
-/* Desplegable con aspecto de fila: mismo alto, sangria, borde y fondo
-   que .fila-configuracion, con semantica details/summary nativa. Se usa
-   junto a .desplegable (aporta el chevron); el padding derecho reserva
-   su lugar. El h2 del summary iguala al texto de la fila. */
-details.desplegable-fila {
-	background-color: var(--color-surface-alt);
-	border: 1px solid var(--color-border-strong);
-	border-radius: var(--radius-lg);
-}
-details.desplegable-fila > summary {
-	display: flex;
-	align-items: center;
-	min-height: 3rem;
-	padding: 0.75rem 2.25rem 0.75rem 1rem;
-	list-style: none;
-	font-weight: 500;
-	color: var(--color-text-primary);
-	cursor: pointer;
-	touch-action: manipulation;
-}
-details.desplegable-fila > summary h2 {
-	margin: 0;
-	font-size: 1em;
-	font-weight: 500;
-}
-details.desplegable-fila > p {
-	padding: 0 1rem 0.75rem 1rem;
-	margin: 0;
-	color: var(--color-text-primary);
-}
-details.desplegable-fila > div {
-	padding: 0 1rem 0.75rem 1rem;
-}
-
 /* Evitar delay de 300ms y zoom accidental en interactivos */
 button,
 a,
 [role="button"],
-details summary,
 input,
 select,
 textarea {

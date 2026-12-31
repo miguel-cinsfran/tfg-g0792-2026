@@ -301,11 +301,12 @@ describe('M.sesion.errorPlanVacio - plan vacio', () => {
 	});
 });
 
-describe('M.configuracion.audio - títulos de las tres secciones', () => {
-	it('Sonidos, Música y Voz nombran cada parte de Sonido y música', () => {
-		expect(M.configuracion.audio.sonidosTitulo).toBe('Sonidos');
+describe('M.configuracion.audio - nombres de las cuatro filas', () => {
+	it('Música, Efectos de sonido, Voz de Kin y Voz de la sesión nombran cada parte', () => {
 		expect(M.configuracion.audio.musica).toBe('Música');
-		expect(M.configuracion.audio.voz.titulo).toBe('Voz');
+		expect(M.configuracion.audio.efectosDeSonido).toBe('Efectos de sonido');
+		expect(M.configuracion.audio.vozKin).toBe('Voz de Kin');
+		expect(M.configuracion.audio.voz.titulo).toBe('Voz de la sesión');
 	});
 });
 

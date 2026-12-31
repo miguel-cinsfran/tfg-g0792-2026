@@ -97,8 +97,8 @@ export const onboarding = {
 			'El entrenamiento con peso corporal es seguro para la mayoría de las personas. Si sientes una molestia inusual, detén la sesión.',
 		casillaLabel: 'He leído y entiendo el aviso médico.',
 		casillaError: 'Marca la casilla para continuar.',
-		respaldoTitulo: 'Si ya usabas la app, recupera tu copia de seguridad',
-		respaldoCuerpo: 'Al recuperarla, se reemplazan los datos de esta instalación.',
+		respaldoTitulo: 'Recuperar tu copia de seguridad',
+		respaldoCuerpo: 'Si ya usabas la app, elige el archivo de tu copia de seguridad. Al recuperarla, se reemplazan los datos de esta instalación.',
 		respaldoBoton: 'Recuperar mis datos',
 		botonContinuar: 'Aceptar y continuar'
 	},
@@ -107,7 +107,6 @@ export const onboarding = {
 		// valen para todos; el bloque de repeticiones, para push,
 		// legs y pull. core mide segundos y vive aparte.
 		comun: {
-			continuar: 'Continuar',
 			preguntaRepeticiones: '¿Cuántas repeticiones puedes hacer?',
 			noPuedoNinguna: 'No puedo hacer ninguna',
 			// "No puedo" no navega: anota 0 y manda al Continuar.
@@ -143,8 +142,7 @@ export const onboarding = {
 				'Sostén la plancha todo lo que puedas con buena técnica. Detén la medición cuando la cadera caiga o suba y no puedas corregirla.',
 			medicion: 'Medición',
 			introduccion:
-				'Toca «Iniciar»: tienes 5 segundos para ponerte en posición. Cuando no puedas sostener más la plancha, toca «Detener» y el tiempo se registra automáticamente. También puedes usar «Ingresar manualmente».',
-			anotarAMano: 'Ingresar manualmente',
+				'Toca «Iniciar»: tienes 5 segundos para ponerte en posición. Cuando no puedas sostener más la plancha, toca «Detener» y el tiempo se registra automáticamente. También puedes ingresar los segundos manualmente.',
 			preguntaSegundos: '¿Cuántos segundos sostuviste la plancha?',
 			noPuedoSostenerla: 'No puedo sostenerla',
 		mensajeInvalidoSegundos:

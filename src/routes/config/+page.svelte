@@ -2,12 +2,11 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { suscribirPerfil, suscribirBloqueados } from '$lib/db/consultas';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import type { Perfil, EstadoEjercicio, Zona } from '$lib/motor/schema';
 	import { etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
-	import Cabecera from '$lib/components/Cabecera.svelte';
+	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Calendario from '$lib/components/iconos/Calendario.svelte';
@@ -23,15 +22,10 @@
 
 	const URL_ACTUALIZAR = 'https://miguel-cinsfran.github.io/tfg-g0792-2026/#';
 	const versionApp: string = paquete.version;
-	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
 	let bloqueados = $state<EstadoEjercicio[] | undefined>(undefined);
 	const PAGINAS_CONSEJO = M.consejos.paginas.configuracion.map((texto) => ({ texto }));
-
-	function volver() {
-		goto(resolve('/perfil'));
-	}
 
 	$effect(() => {
 		return suscribirPerfil(
@@ -45,10 +39,6 @@
 			(v) => { bloqueados = v; },
 			(m) => { errorLectura = m; }
 		);
-	});
-
-	$effect(() => {
-		enfocarPrincipal(heading);
 	});
 
 	// Resumen de hoy para la categoría Dolor: las zonas declaradas y
@@ -72,23 +62,12 @@
 	}
 </script>
 
-<svelte:head><title>{M.configuracion.indice.titulo}</title></svelte:head>
-
+<PantallaConfig titulo={M.configuracion.indice.titulo} volverA="/perfil">
 {#if errorLectura !== null}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.titulo}</h1>
-	</Cabecera>
 	<p>{errorLectura}</p>
 {:else if perfil === undefined}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.titulo}</h1>
-	</Cabecera>
 	<p>{M.configuracion.indice.cargando}</p>
 {:else}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.titulo}</h1>
-	</Cabecera>
-
 	{#if perfil === null}
 		<div class="mt-4">
 			<Boton variante="primario" onclick={() => goto(resolve('/onboarding'))}>{M.configuracion.indice.completarRegistro}</Boton>
@@ -171,3 +150,4 @@
 		hayPerfil={perfil !== null}
 	/>
 {/if}
+</PantallaConfig>

@@ -95,11 +95,15 @@ describe('Progreso - historial como filas', () => {
 		await montar();
 
 		expect(document.body.querySelectorAll('details')).toHaveLength(0);
-		const botones = [...document.body.querySelectorAll('ul > li > button')];
+		const botones = [...document.body.querySelectorAll('ul.grupo-filas > li > button.fila-configuracion')];
 		expect(botones).toHaveLength(1);
 		expect(botones[0].getAttribute('aria-label')).toBe(
 			'Jueves 18 de diciembre de 2025, tren inferior, 24 minutos',
 		);
+		const lineas = botones[0].querySelectorAll('span.block');
+		expect(lineas[0]?.className).toContain('font-semibold');
+		expect(lineas[0]?.className).toContain('tabular-nums');
+		expect(botones[0].querySelectorAll('svg')).toHaveLength(1);
 		expect(texto()).toContain('Tren inferior, 24 minutos');
 		expect(texto()).not.toContain('Flexión en pared: 3 series');
 

@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
 	import { M } from '$lib/mensajes/ui';
 	import { rules } from '$lib/motor/reglas';
-	import { obtener, actualizar, pasoPendiente, puedeVisitar, pasoAnterior } from '$lib/onboarding/estado';
+	import { obtener, actualizar, pasoPendiente } from '$lib/onboarding/estado';
 	import {
 		entero,
 		decimalUnaCifra,
@@ -19,14 +17,9 @@
 		normalizarNombre,
 		validarDatosPersonales
 	} from '$lib/onboarding/validacion-datos';
-	import Boton from '$lib/components/Boton.svelte';
-	import Cabecera from '$lib/components/Cabecera.svelte';
 	import Card from '$lib/components/Card.svelte';
-	import BarraAccion from '$lib/components/BarraAccion.svelte';
+	import PantallaPaso from '../PantallaPaso.svelte';
 
-	const RUTA = '/onboarding/datos';
-
-	let heading = $state<HTMLElement>();
 	const anioActual = new Date().getFullYear();
 
 	let estado = $state(obtener());
@@ -77,17 +70,6 @@
 		if (errorAltura !== null && validarAlturaCm(altura)) errorAltura = null;
 	});
 
-	$effect(() => {
-		if (!puedeVisitar(RUTA)) {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			goto(pasoPendiente(), { replaceState: true });
-		}
-	});
-
-	$effect(() => {
-		enfocarPrincipal(heading);
-	});
-
 	function manejarEnvio(e?: Event) {
 		e?.preventDefault();
 
@@ -120,18 +102,13 @@
 		}
 	}
 
-	function atras() {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(pasoAnterior('/onboarding/datos') ?? resolve('/onboarding/disclaimer'));
-	}
 </script>
 
-<svelte:head><title>{M.onboarding.datos.titulo}</title></svelte:head>
-
-<Cabecera onclick={atras}>
-	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.datos.titulo}</h1>
-</Cabecera>
-
+<PantallaPaso
+	ruta="/onboarding/datos"
+	titulo={M.onboarding.datos.titulo}
+	continuar={{ formulario: 'form-datos-alta' }}
+>
 <form id="form-datos-alta" onsubmit={manejarEnvio} novalidate>
 	<div class="space-y-6">
 	<Card>
@@ -226,13 +203,4 @@
 	{/if}
 	</div>
 </form>
-<BarraAccion>
-	{#snippet primaria()}
-		<!-- El atributo form asocia el botón con el formulario aunque la
-		     barra va al final del DOM. Así el toque y Enter en cualquier
-		     campo pasan por manejarEnvio una sola vez. -->
-		<Boton variante="primario" tamano="grande" type="submit" form="form-datos-alta" avance>
-			{M.onboarding.comun.continuar}
-		</Boton>
-	{/snippet}
-</BarraAccion>
+</PantallaPaso>

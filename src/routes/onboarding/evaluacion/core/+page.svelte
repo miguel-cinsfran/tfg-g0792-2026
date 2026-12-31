@@ -1,51 +1,32 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
 	import { M } from '$lib/mensajes/ui';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
-	import { obtener, actualizar, pasoPendiente, puedeVisitar, pasoAnterior } from '$lib/onboarding/estado';
+	import { obtener, actualizar, pasoPendiente } from '$lib/onboarding/estado';
 	import { entero, validarConteo } from '$lib/onboarding/validacion-datos';
 	import Boton from '$lib/components/Boton.svelte';
-	import Cabecera from '$lib/components/Cabecera.svelte';
 	import Card from '$lib/components/Card.svelte';
 	import Tarima from '$lib/components/Tarima.svelte';
 	import Cronometro from '$lib/components/Cronometro.svelte';
-	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
+	import PantallaPaso from '../../PantallaPaso.svelte';
 
-	const RUTA = '/onboarding/evaluacion/core';
 	const CAMPO = 'segundos_core' as const;
 	const ID_FIGURA = 'ej-070-core-plancha';
 
 	let descripcion = $derived(obtenerEjercicio(ID_FIGURA)?.descripcion);
 
-	let heading = $state<HTMLElement>();
 	let input = $state<HTMLInputElement>();
 	// Texto + inputmode=numeric (no type=number): con TalkBack el valor
 	// tecleado se perdía y el campo se anunciaba como spinner.
 	let valor = $state('');
 	let error = $state<string | null>(null);
-	// El campo manual vive en un <details> colapsado. Si la validación
-	// falla, lo abrimos antes de enfocar para que el control no quede
-	// visualmente cerrado.
-	let anotarAbierto = $state(false);
 
 	$effect(() => {
 		const e = obtener();
 		if (e[CAMPO] !== null) valor = String(e[CAMPO]);
-	});
-
-	$effect(() => {
-		if (!puedeVisitar(RUTA)) {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			goto(pasoPendiente(), { replaceState: true });
-		}
-	});
-
-	$effect(() => {
-		enfocarPrincipal(heading);
 	});
 
 	$effect(() => {
@@ -56,8 +37,6 @@
 		if (!validarConteo(valor)) {
 			error = M.onboarding.evaluacion.core.mensajeInvalidoSegundos;
 			anunciarAssertive(M.onboarding.evaluacion.core.mensajeInvalidoSegundos);
-			// Abrir el desplegable antes de enfocar.
-			anotarAbierto = true;
 			input?.focus();
 			return;
 		}
@@ -76,18 +55,13 @@
 		document.getElementById('continuar')?.focus();
 	}
 
-	function atras() {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(pasoAnterior('/onboarding/evaluacion/core') ?? '/onboarding/evaluacion/legs');
-	}
 </script>
 
-<svelte:head><title>{M.onboarding.evaluacion.core.titulo}</title></svelte:head>
-
-<Cabecera onclick={atras}>
-	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.evaluacion.core.titulo}</h1>
-</Cabecera>
-
+<PantallaPaso
+	ruta="/onboarding/evaluacion/core"
+	titulo={M.onboarding.evaluacion.core.titulo}
+	continuar={{ alTocar: continuar, id: 'continuar' }}
+>
 <p class="mt-2">
 	{M.onboarding.evaluacion.core.instruccion}
 </p>
@@ -115,8 +89,7 @@
 		</div>
 	</Card>
 
-	<details class="desplegable desplegable-fila" bind:open={anotarAbierto}>
-		<summary>{M.onboarding.evaluacion.core.anotarAMano}</summary>
+	<div>
 		<label id="etiqueta-segundos" for="segundos-input" class="block text-text-primary" aria-hidden="true">
 			{M.onboarding.evaluacion.core.preguntaSegundos}
 		</label>
@@ -136,17 +109,11 @@
 		{#if error}
 			<p id="error-segundos" class="mt-1 text-error">{error}</p>
 		{/if}
-	</details>
+	</div>
 
 	<div class="mt-4">
 		<Boton variante="secundario" onclick={noPuedo}>{M.onboarding.evaluacion.core.noPuedoSostenerla}</Boton>
 	</div>
 </div>
-<BarraAccion>
-	{#snippet primaria()}
-		<Boton variante="primario" tamano="grande" onclick={continuar} avance id="continuar">
-			{M.onboarding.evaluacion.comun.continuar}
-		</Boton>
-	{/snippet}
-</BarraAccion>
+</PantallaPaso>
 

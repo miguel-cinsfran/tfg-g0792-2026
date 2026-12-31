@@ -174,6 +174,16 @@ describe('espacios del descanso', () => {
 			'<p class="m-0 mt-2 text-center text-text-secondary text-balance">{lineaDespuesTexto}</p>',
 		);
 	});
+
+	it('el ícono de Cómo hacer queda junto al texto repartido en líneas parejas', () => {
+		const codigo = fuente('lib/components/DescansoSesion.svelte');
+		const boton = botonCon(codigo, 'M.sesion.tituloComoHacer(ejercicioSiguiente.nombre)');
+		expect(boton).toContain('<span class="inline-flex items-center gap-2 text-left">');
+		expect(boton).toContain('<Informacion tamano="1.25em" />');
+		expect(boton).toContain(
+			'<span class="text-balance">{M.sesion.tituloComoHacer(ejercicioSiguiente.nombre)}</span>',
+		);
+	});
 });
 
 describe('ancho del contador de cantidad', () => {

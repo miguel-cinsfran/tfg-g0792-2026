@@ -407,3 +407,57 @@ describe('la muestra de los golpes de entrenamiento', () => {
 		expect(peticiones[0]).toContain('/sonidos/tonos/listo.mp3');
 	});
 });
+
+describe('voz de Kin e independencia de los efectos', () => {
+	it('con efectos apagados y voz de Kin activada suena kin-inicio y no listo', async () => {
+		localStorage.setItem('sonidos-activados', '0');
+		localStorage.setItem('voz-kin-activada', '1');
+		const { reproducir } = await modulos();
+		reproducir.sonar('kin-inicio');
+		reproducir.sonar('listo');
+		await cargarListo();
+
+		expect(peticiones).toHaveLength(1);
+		expect(peticiones[0]).toContain('/sonidos/kin/inicio');
+		expect(contexto.fuentes).toHaveLength(1);
+	});
+
+	it('con voz de Kin apagada y efectos encendidos suena listo y no kin-inicio', async () => {
+		localStorage.setItem('sonidos-activados', '1');
+		localStorage.setItem('voz-kin-activada', '0');
+		const { reproducir } = await modulos();
+		reproducir.sonar('kin-inicio');
+		reproducir.sonar('listo');
+		await cargarListo();
+
+		expect(peticiones).toHaveLength(1);
+		expect(peticiones[0]).toContain('/sonidos/efectos/listo.mp3');
+		expect(contexto.fuentes).toHaveLength(1);
+	});
+
+	it('cada evento suena con su propio volumen, distintos entre sí', async () => {
+		localStorage.setItem('volumen-efectos', '0.35');
+		localStorage.setItem('volumen-voz-kin', '0.8');
+		const { reproducir } = await modulos();
+		reproducir.sonar('listo');
+		await cargarListo();
+		reproducir.sonar('kin-inicio');
+		await cargarListo();
+
+		expect(contexto.ganancias).toHaveLength(2);
+		expect(contexto.ganancias[0].gain.value).toBeCloseTo(0.35, 5);
+		expect(contexto.ganancias[1].gain.value).toBeCloseTo(0.8, 5);
+	});
+
+	it('sonarMuestra de una voz suena con el volumen de Kin y el interruptor apagado', async () => {
+		localStorage.setItem('sonidos-activados', '0');
+		localStorage.setItem('voz-kin-activada', '0');
+		localStorage.setItem('volumen-voz-kin', '0.6');
+		const { reproducir } = await modulos();
+		reproducir.sonarMuestra('kin-feliz');
+		await cargarListo();
+
+		expect(contexto.ganancias).toHaveLength(1);
+		expect(contexto.ganancias[0].gain.value).toBeCloseTo(0.6, 5);
+	});
+});

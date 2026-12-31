@@ -6,20 +6,25 @@
 	import { obtener, actualizar, pasoPendiente } from '$lib/onboarding/estado';
 	import { entero, validarConteo } from '$lib/onboarding/validacion-datos';
 	import Boton from '$lib/components/Boton.svelte';
-	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import Tarima from '$lib/components/Tarima.svelte';
 	import DescripcionEjercicio from '$lib/components/DescripcionEjercicio.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
+	import PantallaPaso from '../PantallaPaso.svelte';
+	import type { RutaPaso } from '../PantallaPaso.svelte';
+	import type { Snippet } from 'svelte';
 
-	// La ruta va en el tipo aunque no se lea: esta parte rinde
-	// igual en las tres pruebas y la guarda queda en cada página.
 	let {
+		ruta,
+		titulo,
 		campo,
-		idFigura
+		idFigura,
+		children,
 	}: {
-		ruta: string;
+		ruta: RutaPaso;
+		titulo: string;
 		campo: 'reps_push' | 'reps_pull' | 'reps_legs';
 		idFigura: string;
+		children: Snippet;
 	} = $props();
 
 	let descripcion = $derived(obtenerEjercicio(idFigura)?.descripcion);
@@ -63,45 +68,42 @@
 	}
 </script>
 
-<div class="space-y-6">
-	<Tarima>
-		<FiguraEjercicio id={idFigura} panel animada tamano="9rem" />
-	</Tarima>
-	{#if descripcion}
-		<DescripcionEjercicio descripcion={descripcion} encabezado="h2" />
-	{/if}
+<PantallaPaso {ruta} {titulo} continuar={{ alTocar: continuar, id: 'continuar' }}>
+	{@render children()}
 
-	<div>
-		<label id="etiqueta-reps" for="reps-input" class="block text-text-primary" aria-hidden="true">
-			{M.onboarding.evaluacion.comun.preguntaRepeticiones}
-		</label>
-		<input
-			id="reps-input"
-			bind:this={input}
-			type="text"
-			inputmode="numeric"
-			pattern="[0-9]*"
-			autocomplete="off"
-			bind:value={valor}
-			aria-labelledby="etiqueta-reps"
-			aria-invalid={error !== null ? 'true' : undefined}
-			aria-describedby={error !== null ? 'error-reps' : undefined}
-			class="mt-2 text-2xl font-bold tabular-nums font-mono"
-		/>
-		{#if error}
-			<p id="error-reps" class="mt-1 text-error">{error}</p>
+	<div class="space-y-6">
+		<Tarima>
+			<FiguraEjercicio id={idFigura} panel animada tamano="9rem" />
+		</Tarima>
+		{#if descripcion}
+			<DescripcionEjercicio descripcion={descripcion} encabezado="h2" />
 		{/if}
-	</div>
 
-	<!-- "No puedo" es una respuesta, no avance: queda con el grupo, NO en la barra. -->
-	<div class="mt-4">
-		<Boton variante="secundario" onclick={noPuedo}>{M.onboarding.evaluacion.comun.noPuedoNinguna}</Boton>
+		<div>
+			<label id="etiqueta-reps" for="reps-input" class="block text-text-primary" aria-hidden="true">
+				{M.onboarding.evaluacion.comun.preguntaRepeticiones}
+			</label>
+			<input
+				id="reps-input"
+				bind:this={input}
+				type="text"
+				inputmode="numeric"
+				pattern="[0-9]*"
+				autocomplete="off"
+				bind:value={valor}
+				aria-labelledby="etiqueta-reps"
+				aria-invalid={error !== null ? 'true' : undefined}
+				aria-describedby={error !== null ? 'error-reps' : undefined}
+				class="mt-2 text-2xl font-bold tabular-nums font-mono"
+			/>
+			{#if error}
+				<p id="error-reps" class="mt-1 text-error">{error}</p>
+			{/if}
+		</div>
+
+		<!-- "No puedo" es una respuesta, no avance: queda con el grupo, NO en la barra. -->
+		<div class="mt-4">
+			<Boton variante="secundario" onclick={noPuedo}>{M.onboarding.evaluacion.comun.noPuedoNinguna}</Boton>
+		</div>
 	</div>
-</div>
-<BarraAccion>
-	{#snippet primaria()}
-		<Boton variante="primario" tamano="grande" onclick={continuar} avance id="continuar">
-			{M.onboarding.evaluacion.comun.continuar}
-		</Boton>
-	{/snippet}
-</BarraAccion>
+</PantallaPaso>

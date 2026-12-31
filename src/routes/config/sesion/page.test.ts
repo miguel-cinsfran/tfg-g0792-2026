@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// Página /config/sesion: el modo, la velocidad de las repeticiones, la
-// preparación y el interruptor de pantalla encendida con sus anuncios.
+// Página /config/sesion: el interruptor de pantalla encendida primero,
+// después el modo, la velocidad de las repeticiones y la preparación.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
@@ -49,28 +49,30 @@ describe('Pagina Sesion', () => {
 		if (instancia) unmount(instancia);
 	});
 
-	it('tiene h1 Sesión y el interruptor con su nombre accesible', () => {
+	it('tiene h1 Sesión y el interruptor de pantalla encendida con su nombre', () => {
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
 		expect(document.querySelector('h1')?.textContent).toBe(M.configuracion.indice.sesion.titulo);
-		const fila = document.querySelector('button.fila-configuracion') as HTMLButtonElement;
-		expect(fila.getAttribute('aria-label')).toContain(
+		const fila = document.querySelector('button[role="switch"]') as HTMLButtonElement;
+		expect(fila.textContent).toContain(
 			M.configuracion.indice.general.mantenerPantallaEncendida
 		);
+		expect(fila.getAttribute('aria-checked')).toBe('true');
+		expect(fila.hasAttribute('aria-label')).toBe(false);
 	});
 
-	it('al alternar cambia el nombre accesible y anuncia', async () => {
+	it('al alternar cambia aria-checked y anuncia', async () => {
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		const fila = document.querySelector('button.fila-configuracion') as HTMLButtonElement;
-		const antes = fila.getAttribute('aria-label');
+		const fila = document.querySelector('button[role="switch"]') as HTMLButtonElement;
+		const antes = fila.getAttribute('aria-checked');
 		fila.click();
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(fila.getAttribute('aria-label')).not.toBe(antes);
+			expect(fila.getAttribute('aria-checked')).not.toBe(antes);
 		});
 		await vi.waitFor(() => {
 			expect(document.getElementById('live-polite')?.textContent?.length).toBeGreaterThan(0);
@@ -148,21 +150,21 @@ describe('Pagina Sesion', () => {
 		expect(document.getElementById('sec-sesion-preparacion')).not.toBeNull();
 	});
 
-	it('el lector recorre título, modo, velocidad, preparación y pantalla', () => {
+	it('el lector recorre título, pantalla, modo, velocidad y preparación', () => {
 		localStorage.setItem('modo-sesion', 'automatico');
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		const elementos = [...document.querySelectorAll('h1, fieldset, h2, button.fila-configuracion')];
+		const elementos = [...document.querySelectorAll('h1, fieldset, h2, button[role="switch"]')];
 		const titulo = document.querySelector('h1') as HTMLElement;
+		const pantalla = document.querySelector('button[role="switch"]') as HTMLElement;
 		const modo = document.getElementById('grupo-modo-sesion') as HTMLElement;
 		const velocidad = document.getElementById('grupo-velocidad') as HTMLElement;
 		const preparacion = document.getElementById('sec-sesion-preparacion') as HTMLElement;
-		const pantalla = document.querySelector('button.fila-configuracion') as HTMLElement;
-		expect(elementos.indexOf(titulo)).toBeLessThan(elementos.indexOf(modo));
+		expect(elementos.indexOf(titulo)).toBeLessThan(elementos.indexOf(pantalla));
+		expect(elementos.indexOf(pantalla)).toBeLessThan(elementos.indexOf(modo));
 		expect(elementos.indexOf(modo)).toBeLessThan(elementos.indexOf(velocidad));
 		expect(elementos.indexOf(velocidad)).toBeLessThan(elementos.indexOf(preparacion));
-		expect(elementos.indexOf(preparacion)).toBeLessThan(elementos.indexOf(pantalla));
 	});
 
 	it('elegir Lento guarda 4 segundos, avisa una vez y deja el foco en la opción', async () => {
@@ -211,17 +213,15 @@ describe('Pagina Sesion', () => {
 	it.each([
 		['manual', false],
 		['automático', true]
-	])('Mantener la pantalla encendida queda a 32 px del bloque anterior en %s', (_modo, automatico) => {
+	])('Mantener la pantalla encendida queda a 16 px del encabezado en %s', (_modo, automatico) => {
 		if (automatico) localStorage.setItem('modo-sesion', 'automatico');
 		instancia = mount(PaginaSesion, { target: document.body });
 		flushSync();
 
-		const fila = document.querySelector('button.fila-configuracion') as HTMLElement;
+		const fila = document.querySelector('button[role="switch"]') as HTMLElement;
 		const contenedor = fila.parentElement as HTMLElement;
-		expect(contenedor.className).toContain('mt-8');
-		expect(contenedor.className).not.toContain('mt-4');
-		const anterior = contenedor.previousElementSibling as HTMLElement;
-		expect(anterior.className).not.toMatch(/\bmb-/);
+		expect(contenedor.className).toContain('mt-4');
+		expect(contenedor.previousElementSibling?.tagName).toBe('HEADER');
 	});
 
 	it('el tiempo de preparación tiene aspecto de rótulo y frase y botones comparten fila', () => {

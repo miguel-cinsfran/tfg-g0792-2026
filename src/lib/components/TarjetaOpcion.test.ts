@@ -245,4 +245,49 @@ describe('TarjetaOpcion', () => {
 		const tarjeta = document.body.querySelector('label') as HTMLElement;
 		expect(tarjeta.classList.contains('relative')).toBe(true);
 	});
+
+	it.each([false, true])('con tipo checkbox la casilla se ve siempre, elegida=%s', (elegida) => {
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'checkbox',
+				nombre: 'g',
+				valor: 'a',
+				etiqueta: 'Empieza una serie',
+				elegida,
+				alCambiar: () => {}
+			}
+		});
+		flushSync();
+		const svg = document.body.querySelector('label > svg');
+		expect(svg).not.toBeNull();
+		expect(svg?.getAttribute('aria-hidden')).toBe('true');
+		expect(svg?.getAttribute('width')).toBe('1.25em');
+		const rect = svg?.querySelector('rect');
+		expect(rect?.getAttribute('fill')).toBe(elegida ? 'var(--color-acento)' : 'none');
+		expect(rect?.getAttribute('stroke')).toBe(
+			elegida ? 'var(--color-acento)' : 'var(--color-border-strong)'
+		);
+		const tilde = svg?.querySelector('path');
+		if (elegida) expect(tilde?.getAttribute('fill')).toBe('var(--color-surface)');
+		else expect(tilde).toBeNull();
+	});
+
+	it.each([false, true])('con tipo radio la marca solo se ve al elegir, elegida=%s', (elegida) => {
+		instancia = mount(TarjetaOpcion, {
+			target: document.body,
+			props: {
+				tipo: 'radio',
+				nombre: 'g',
+				valor: 'a',
+				etiqueta: 'Empieza una serie',
+				elegida,
+				alCambiar: () => {}
+			}
+		});
+		flushSync();
+		const svg = document.body.querySelector('label > svg');
+		if (elegida) expect(svg?.getAttribute('aria-hidden')).toBe('true');
+		else expect(svg).toBeNull();
+	});
 });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync, createRawSnippet } from 'svelte';
 import { anunciarPolite } from '$lib/a11y/live-region';
 import { KIN_DE_PIE_ID } from '$lib/figuras/poses-kin';
@@ -24,7 +25,16 @@ globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserv
 describe('KinConGlobo', () => {
 	let instancia: ReturnType<typeof mount> | undefined;
 
-	function montar(props: { id?: string; kin?: ReturnType<typeof createRawSnippet> } = {}): void {
+	function montar(
+		props: {
+			id?: string;
+			kin?: ReturnType<typeof createRawSnippet>;
+			boton?: boolean;
+			nombreBoton?: string;
+			alTocar?: () => void;
+			reserva?: string[];
+		} = {},
+	): void {
 		instancia = mount(KinConGlobo, {
 			target: document.body,
 			props: { texto: 'Todavía no hay sesiones.', ...props },
@@ -50,31 +60,52 @@ describe('KinConGlobo', () => {
 		vi.useRealTimers();
 	});
 
-	it('sin snippet pone a Kin de pie como imagen con su nombre, sin botón', () => {
+	it('sin snippet pone a Kin de pie oculto al lector, sin botón', () => {
 		montar();
 		const figura = document.querySelector('[data-figura]')!;
 		expect(figura.getAttribute('data-figura')).toBe(KIN_DE_PIE_ID);
-		expect(figura.getAttribute('role')).toBe('img');
-		expect(figura.getAttribute('aria-label')).toBe('Kin, de pie');
+		expect(figura.getAttribute('aria-hidden')).toBe('true');
+		expect(figura.getAttribute('role')).toBeNull();
+		expect(figura.getAttribute('aria-label')).toBeNull();
 		expect(document.querySelector('button')).toBeNull();
-		expect(document.querySelector('.globo')?.textContent).toContain('Todavía no hay sesiones.');
+		expect(document.querySelector('.globo')?.textContent).toContain('Kin: Todavía no hay sesiones.');
 	});
 
 	it('con snippet pone lo recibido en lugar de Kin', () => {
 		const kin = createRawSnippet(() => ({
-			render: () => '<button type="button">Kin</button>',
+			render: () => '<span data-prueba="kin"></span>',
 		}));
 		montar({ kin });
-		expect(document.querySelector('button')?.textContent).toBe('Kin');
+		expect(document.querySelector('[data-prueba="kin"]')).not.toBeNull();
 		expect(document.querySelector('[data-figura]')).toBeNull();
 	});
 
-	it('el id opcional nombra el párrafo del globo', () => {
+	it('el párrafo empieza con «Kin: » solo para el lector y el id queda en el texto sin ese comienzo', () => {
 		montar({ id: 'consejos-descripcion' });
+		const parrafo = document.querySelector('.globo p')!;
+		expect(parrafo.textContent).toBe('Kin: Todavía no hay sesiones.');
+		expect(parrafo.querySelector('.sr-only')?.textContent).toBe('Kin: ');
 		expect(document.querySelector('#consejos-descripcion')?.textContent).toBe(
 			'Todavía no hay sesiones.',
 		);
-		expect(document.querySelector('#consejos-descripcion')?.tagName).toBe('P');
+		expect(document.querySelector('#consejos-descripcion')?.tagName).toBe('SPAN');
+	});
+
+	it('en modo botón encierra a Kin y al globo en un solo control sin párrafos', () => {
+		const alTocar = vi.fn();
+		montar({ boton: true, nombreBoton: 'Kin: Todavía no hay sesiones.', alTocar });
+		const b = document.querySelector('button')!;
+		expect(b.getAttribute('aria-label')).toBe('Kin: Todavía no hay sesiones.');
+		expect(b.className).toContain('hundirse');
+		expect(b.querySelector('[data-figura]')).not.toBeNull();
+		expect(b.querySelector('.globo')).not.toBeNull();
+		expect(b.querySelectorAll('p, h1, h2, h3')).toHaveLength(0);
+		expect(b.querySelector('.globo span:not(.sr-only):not(.cola)')?.tagName).toBe('SPAN');
+		expect(b.querySelector('.globo span:not(.sr-only):not(.cola)')?.textContent).toBe(
+			'Todavía no hay sesiones.',
+		);
+		b.click();
+		expect(alTocar).toHaveBeenCalledOnce();
 	});
 
 	it('la punta pasa de izquierda a arriba cuando el globo baja de línea', () => {
@@ -100,5 +131,38 @@ describe('KinConGlobo', () => {
 		await vi.advanceTimersByTimeAsync(9000);
 		flushSync();
 		expect(anunciarPoliteMock).not.toHaveBeenCalled();
+	});
+
+	it('el botón llega de borde a borde compensando el margen negativo, y su contenido conserva 16 px a cada lado', () => {
+		const fuente = readFileSync('src/lib/components/KinConGlobo.svelte', 'utf-8');
+		expect(fuente).toMatch(/button\.escena\s*\{\s*width:\s*calc\(100% \+ 2rem\);/);
+		montar({ boton: true, nombreBoton: 'Kin: Todavía no hay sesiones.' });
+		const b = document.querySelector('button')!;
+		expect(b.className).toContain('-mx-4');
+		expect(b.className).toContain('px-4');
+		expect(fuente).toMatch(/\.burbuja\s*\{[^}]*display:\s*grid/s);
+		expect(fuente).toMatch(/\.burbuja\s*\{[^}]*align-items:\s*start/s);
+	});
+
+	it('la reserva dibuja cada frase en su propio globo invisible y no cambia el botón', () => {
+		const frases = [
+			'Una frase corta.',
+			'Una frase mucho más larga que marca el alto fijo de la escena.',
+			'Otra frase intermedia.',
+		];
+		montar({ boton: true, nombreBoton: 'Kin: Una frase corta.', reserva: frases });
+		const b = document.querySelector('button')!;
+		const burbuja = b.querySelector('.burbuja')!;
+		const visibles = [...burbuja.children].filter((c) => !c.classList.contains('reserva'));
+		expect(visibles).toHaveLength(1);
+		expect(visibles[0].textContent).toContain('Todavía no hay sesiones.');
+		const reservas = [...burbuja.querySelectorAll('.reserva')];
+		expect(reservas.map((r) => r.textContent?.trim())).toEqual(frases);
+		for (const r of reservas) {
+			expect(r.getAttribute('aria-hidden')).toBe('true');
+			expect(r.getAttribute('style')).toContain('visibility: hidden');
+			expect(r.querySelector('.globo')).not.toBeNull();
+		}
+		expect(b.getAttribute('aria-label')).toBe('Kin: Una frase corta.');
 	});
 });

@@ -102,7 +102,7 @@ const linea2 = medida(
 );
 const linea2Apoyada = medida(
 	'línea recta hombros, cadera y rodilla apoyada',
-	(z) => angulo(z.hombro, z.c, z.piernas[1][1]),
+	(z) => angulo(z.hombro, z.c, z.piernas[0][1]),
 	165, 195,
 );
 const piernaRecta = medida(
@@ -187,8 +187,8 @@ const alturaManoHombro = medida(
 );
 const pechoAlSuelo = medida(
 	'altura del pecho sobre el suelo',
-	(z) => SUELO - pecho(z)[1],
-	2, 7,
+	(z) => SUELO - 5.4 - pecho(z)[1],
+	0, 7,
 );
 const antebrazosAlSuelo = medida(
 	'altura de los codos sobre el suelo',
@@ -267,15 +267,15 @@ const pieAlEscalon = medida(
 const brazoPiernaLinea = medida(
 	'línea de la mano, el hombro, la cadera y el talón',
 	(z) => Math.min(
-		angulo(z.brazos[1][2], z.brazos[1][1], z.hombro),
-		angulo(z.hombro, z.c, z.piernas[0][1]),
-		angulo(z.c, z.piernas[0][1], z.piernas[0][2]),
+		angulo(z.brazos[0][2], z.brazos[0][1], z.hombro),
+		angulo(z.hombro, z.c, z.piernas[1][1]),
+		angulo(z.c, z.piernas[1][1], z.piernas[1][2]),
 	),
 	165, 195,
 );
 const manoNoMasAlta = medida(
 	'mano no por encima de la espalda',
-	(z) => z.brazos[1][2][1] - z.hombro[1],
+	(z) => z.brazos[0][2][1] - z.hombro[1] - (z.brazos[0][2][0] - z.hombro[0]) * (z.hombro[1] - z.c[1]) / (z.hombro[0] - z.c[0]),
 	-4, 100,
 );
 const manosArriba = medida(

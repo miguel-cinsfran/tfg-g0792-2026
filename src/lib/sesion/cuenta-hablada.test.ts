@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { anuncioDeCuenta, duracionHablada, fraseQueCabe, segundoDeMitad, restantesParaLector } from './cuenta-hablada';
+import { anuncioDeCuenta, duracionHablada, fraseQueCabe, segundoDeMitad, textoParaLector } from './cuenta-hablada';
+import { avisoDelDescanso, type DatosSiguiente } from './anuncios-de-serie';
 
 describe('anuncioDeCuenta: cuenta de un descanso o un sostener', () => {
 	it('sostener de 45 s: dice "Faltan 10 segundos" y después 5 a 1 como número', () => {
@@ -81,39 +82,83 @@ describe('anuncioDeCuenta: propiedades de la cuenta', () => {
 	}
 });
 
-describe('restantesParaLector', () => {
-	it('una cuenta larga baja de diez en diez y se queda en diez', () => {
-		const vistos = Array.from({ length: 45 }, (_, i) => 45 - i).map((r) => restantesParaLector(45, r, false));
-		expect([...new Set(vistos)]).toEqual([45, 40, 30, 20, 10]);
-	});
+describe('textoParaLector', () => {
+	const SIGUIENTE: DatosSiguiente = {
+		nombre: 'Flexiones', serie: 2, total: 3, cantidad: 10, unidad: 'repeticiones',
+	};
 
-	it('nunca baja del número que se ve y cambia justo cuando falta lo que dice', () => {
-		for (const total of [45, 90, 150]) {
-			let anterior: number | undefined;
-			for (let restantes = total; restantes >= 1; restantes--) {
-				const valor = restantesParaLector(total, restantes, false);
-				expect(valor).toBeGreaterThanOrEqual(restantes);
-				expect(valor).toBeLessThan(restantes + 10);
-				if (anterior !== undefined && valor !== anterior) {
-					expect(valor).toBe(restantes);
+	function segundosDe(texto: string): number {
+		const minutos = texto.match(/(\d+) minutos?/);
+		const segundos = texto.match(/(\d+) segundos?/);
+		return (minutos ? Number(minutos[1]) * 60 : 0) + (segundos ? Number(segundos[1]) : 0);
+	}
+
+	for (const total of [10, 20, 30, 35, 45, 60, 90, 150]) {
+		it(`total ${total}: el texto no cambia en ningún segundo con aviso`, () => {
+			for (const siguiente of [SIGUIENTE, null]) {
+				for (let restantes = total - 1; restantes >= 1; restantes--) {
+					const corridos = total - restantes;
+					if (avisoDelDescanso(total, restantes, corridos, siguiente) === null) continue;
+					const texto = textoParaLector('Descanso', total, restantes, false);
+					const anterior = textoParaLector('Descanso', total, restantes + 1, false);
+					expect(texto, `total ${total}, restantes ${restantes}`).toBe(anterior);
+					if (texto.includes('menos de ')) {
+						expect(segundosDe(texto), `total ${total}, restantes ${restantes}`).toBeGreaterThanOrEqual(30);
+					}
 				}
-				anterior = valor;
+			}
+		});
+	}
+
+	it('nunca dice menos tiempo del que falta y «menos de» siempre da un límite mayor', () => {
+		for (const total of [10, 20, 30, 35, 45, 60, 90, 150]) {
+			for (let restantes = total; restantes >= 0; restantes--) {
+				const texto = textoParaLector('Descanso', total, restantes, false);
+				const segundos = segundosDe(texto);
+				expect(segundos, `total ${total}, restantes ${restantes}`).toBeGreaterThanOrEqual(restantes);
+				if (texto.includes('menos de ')) {
+					expect(segundos, `total ${total}, restantes ${restantes}`).toBeGreaterThan(restantes);
+				}
 			}
 		}
 	});
 
-	it('una cuenta de diez o menos se queda en su total', () => {
-		for (const total of [5, 10]) {
-			const vistos = Array.from({ length: total }, (_, i) => total - i).map((r) =>
-				restantesParaLector(total, r, false),
-			);
-			expect([...new Set(vistos)]).toEqual([total]);
-		}
+	it('el texto cambia solo al faltar 49, 39 y 29, o 39 y 29, y no cambia con 30 o menos', () => {
+		const cambios = (total: number): number[] => {
+			const vistos: string[] = [];
+			const enQueSegundo: number[] = [];
+			for (let restantes = total; restantes >= 0; restantes--) {
+				const texto = textoParaLector('Descanso', total, restantes, false);
+				if (vistos[vistos.length - 1] !== texto) {
+					vistos.push(texto);
+					enQueSegundo.push(restantes);
+				}
+			}
+			return enQueSegundo;
+		};
+		expect(cambios(60)).toEqual([60, 49, 39, 29]);
+		expect(cambios(45)).toEqual([45, 39, 29]);
+		expect(cambios(35)).toEqual([35, 29]);
+		expect(cambios(30)).toEqual([30]);
+		expect(cambios(20)).toEqual([20]);
+		expect(cambios(10)).toEqual([10]);
+		expect(textoParaLector('Descanso', 35, 35, false)).toBe('Descanso: 35 segundos');
+		expect(textoParaLector('Descanso', 35, 29, false)).toBe('Descanso: menos de 30 segundos');
 	});
 
-	it('en pausa dice los segundos exactos', () => {
-		expect(restantesParaLector(45, 27, true)).toBe(27);
-		expect(restantesParaLector(5, 3, true)).toBe(3);
+	it('en pausa dice los segundos exactos, incluso al llegar a cero', () => {
+		expect(textoParaLector('Descanso', 45, 27, true)).toBe('Descanso: 27 segundos');
+		expect(textoParaLector('Descanso', 45, 0, true)).toBe('Descanso: 0 segundos');
+		expect(textoParaLector('Descanso', 5, 3, true)).toBe('Descanso: 3 segundos');
+	});
+
+	it('la misma regla vale para la preparación y el sostener, con su etiqueta', () => {
+		expect(textoParaLector('Preparación', 45, 30, false)).toBe('Preparación: menos de 40 segundos');
+		expect(textoParaLector('Preparación', 45, 29, false)).toBe('Preparación: menos de 30 segundos');
+		expect(textoParaLector('Sosteniendo', 45, 20, false)).toBe('Sosteniendo: menos de 30 segundos');
+		expect(textoParaLector('Sosteniendo', 45, 10, false)).toBe('Sosteniendo: menos de 30 segundos');
+		expect(textoParaLector('Sosteniendo', 45, 5, false)).toBe('Sosteniendo: menos de 30 segundos');
+		expect(textoParaLector('Sosteniendo', 45, 27, true)).toBe('Sosteniendo: 27 segundos');
 	});
 });
 

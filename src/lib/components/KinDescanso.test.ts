@@ -4,8 +4,11 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { SvelteMap } from 'svelte/reactivity';
 import { mount, unmount, flushSync } from 'svelte';
 import KinDescanso from './KinDescanso.svelte';
+import { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
 import { guardarAnimaciones } from '$lib/aspecto/movimiento';
-import { KIN_REPOSO_ID, GESTOS_SENTADO } from '$lib/figuras/poses-kin';
+import { GESTOS_SENTADO } from '$lib/figuras/gestos-kin';
+import { KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+import { FIGURAS } from '$lib/figuras/figuras';
 
 const señales = vi.hoisted(() => ({
 	sonar: vi.fn(),
@@ -152,5 +155,53 @@ describe('Kin durante el descanso', () => {
 		}
 		expect(señales.gestos).toBeGreaterThanOrEqual(12);
 		expect(señales.sonar).not.toHaveBeenCalledWith('kin-inicio');
+	});
+
+	it('el viewBox es el mismo antes, durante y después del cambio al ejercicio', () => {
+		const esperado = cuadroRecortadoDe([
+			POSICIONES_KIN[KIN_REPOSO_ID]!,
+			...GESTOS_SENTADO.map((g) => POSICIONES_KIN[g]!),
+			FIGURAS[ID_SIGUIENTE]!,
+		]);
+		const datos = entrantes(30);
+		montar(datos);
+		expect(document.querySelector('svg')!.getAttribute('viewBox')).toBe(esperado);
+		datos.valores.set('restantes', 5);
+		flushSync();
+		expect(document.querySelector('svg')!.getAttribute('viewBox')).toBe(esperado);
+		datos.valores.set('restantes', 30);
+		flushSync();
+		expect(document.querySelector('svg')!.getAttribute('viewBox')).toBe(esperado);
+	});
+
+	it('el ejercicio y Kin entran con fundido al cambiar, no en el primer dibujo', () => {
+		montar(entrantes(30));
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(false);
+		const datos = entrantes(30);
+		unmount(instancia!);
+		document.body.innerHTML = '';
+		montar(datos);
+		datos.valores.set('restantes', 5);
+		flushSync();
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(true);
+		datos.valores.set('restantes', 30);
+		flushSync();
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(true);
+	});
+
+	it('al entrar directamente en los 5 restantes no hay fundido', () => {
+		montar(entrantes(5));
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(false);
+	});
+
+	it('los gestos sentados no llevan el fundido de entrada', async () => {
+		vi.useFakeTimers();
+		visible();
+		vi.spyOn(Math, 'random').mockReturnValue(0.99);
+		montar(entrantes(31));
+		await vi.advanceTimersByTimeAsync(15000);
+		flushSync();
+		expect(GESTOS_SENTADO).toContain(figuraMostrada());
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(false);
 	});
 });

@@ -10,7 +10,9 @@
 	function puntosEntorno(e: Entorno, z: Esqueleto): Punto[] {
 		switch (e.tipo) {
 			case 'linea': return e.d;
-			case 'caja': return [[e.x, e.y], [e.x + e.w, e.y], [e.x, 91], [e.x + e.w, 91]];
+			case 'caja': return [
+				[e.x, e.y], [e.x + e.w, e.y], [e.x, e.y + e.h], [e.x + e.w, e.y + e.h],
+			];
 			case 'silla': return [[e.x, e.y - 26], [e.x, 90], [e.x + e.w, e.y], [e.x + e.w, 90]];
 			case 'barra': return [[16, e.y], [84, e.y]];
 			case 'tubo': return [[e.x - 4, e.y - 4], [e.x + 4, e.y + 4]];
@@ -44,7 +46,7 @@
 	}
 
 	function puntosDeTodas(figuras: readonly Figura[]): Punto[] {
-		return figuras.flatMap((f) => [0, 1].flatMap((paso) =>
+		return figuras.flatMap((f) => [0, 0.25, 0.5, 0.75, 1].flatMap((paso) =>
 			puntosDe(f, esqueleto(f, paso))));
 	}
 
@@ -68,15 +70,22 @@
 		return `${izquierda} ${arriba} ${ancho} ${abajo - arriba}`;
 	}
 
+	const recortes = new WeakMap<object, string>();
+
 	export function cuadroRecortadoDe(figuras: readonly Figura[]): string {
 		if (figuras.length === 0) return cuadroDe(figuras, true);
+		const clave: object = figuras.length === 1 ? figuras[0]! : figuras;
+		const guardado = recortes.get(clave);
+		if (guardado !== undefined) return guardado;
 		const puntos = puntosDeTodas(figuras);
-		const margen = 1;
+		const margen = 3;
 		const minX = Math.min(...puntos.map((p) => p[0])) - margen;
 		const minY = Math.min(...puntos.map((p) => p[1])) - margen;
 		const maxX = Math.max(...puntos.map((p) => p[0]));
 		const maxY = Math.max(...puntos.map((p) => p[1]));
-		return `${minX} ${minY} ${maxX - minX + margen} ${maxY - minY + margen}`;
+		const cuadro = `${minX} ${minY} ${maxX - minX + margen} ${maxY - minY + margen}`;
+		recortes.set(clave, cuadro);
+		return cuadro;
 	}
 </script>
 
@@ -85,7 +94,9 @@
 	import { nivelDetalle } from '$lib/figuras/personaje';
 	import { acompanante } from '$lib/sesion/acompanar';
 	import { sinImpacto, type CuadroRitmo, type TipoRitmoFigura } from '$lib/figuras/ritmo-figura';
-	import { cuadroDeSerie, nuevaMemoriaReloj, posturaDemostracion } from '$lib/figuras/reloj-figura';
+	import {
+		cuadroDeSerie, ladoDemostracion, nuevaMemoriaReloj, posturaDemostracion,
+	} from '$lib/figuras/reloj-figura';
 	import { cadaCuadro } from '$lib/figuras/cuadros';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import CuerpoPersonaje from './CuerpoPersonaje.svelte';
@@ -115,9 +126,11 @@
 
 	let figura = $derived(FIGURAS[id] ?? POSICIONES_KIN[id]);
 	let pasoAnimado = $state<number | null>(null);
+	let ladoAnimado = $state(false);
 	let pasoRitmo = $state<CuadroRitmo | null>(null);
 	let k = $derived(pasoRitmo ? pasoRitmo.k : pasoAnimado ?? (figura?.icono === 'a' ? 0 : 1));
-	let esqueletoActual = $derived(figura ? esqueleto(figura, k) : null);
+	let otroLado = $derived(pasoRitmo ? pasoRitmo.otroLado : ladoAnimado);
+	let esqueletoActual = $derived(figura ? esqueleto(figura, k, otroLado) : null);
 	let movimiento = $derived(hayMovimiento()
 		&& ((animada && pasoAnimado !== null) || (ritmo !== null && pasoRitmo !== null)));
 	let svgElement = $state<SVGSVGElement | null>(null);
@@ -172,6 +185,7 @@
 		return cadaCuadro((ahora) => {
 			const postura = posturaDemostracion(ahora - inicio, f);
 			pasoAnimado = postura;
+			ladoAnimado = ladoDemostracion(ahora - inicio, f);
 			return postura !== null;
 		});
 	});
@@ -188,7 +202,7 @@
 			const compas = tipo === 'libre' ? null : acompanante.compasVisible();
 			const resultado = cuadroDeSerie({
 				ahora, tipo, compas, inicioLibre, segPorRep, identifica,
-				anterior: pasoRitmo, memoria,
+				alterna: f.alterna ?? false, anterior: pasoRitmo, memoria,
 			});
 			memoria = resultado.memoria;
 			pasoRitmo = resultado.cuadro;

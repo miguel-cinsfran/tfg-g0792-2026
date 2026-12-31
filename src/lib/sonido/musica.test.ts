@@ -183,8 +183,8 @@ describe('REQ-FS-9: la música arranca activada', () => {
 });
 
 describe('volumen de musica', () => {
-	it('default 0.2 sin storage', () => {
-		expect(volumenMusica()).toBe(0.2);
+	it('default 0.15 sin storage', () => {
+		expect(volumenMusica()).toBe(0.15);
 	});
 
 	it('lee un valor persistido', () => {
@@ -201,7 +201,7 @@ describe('volumen de musica', () => {
 
 	it('clampa basura persistida por una version vieja', () => {
 		localStorage.setItem('volumen-musica', 'no-es-un-numero');
-		expect(volumenMusica()).toBe(0.2);
+		expect(volumenMusica()).toBe(0.15);
 		localStorage.setItem('volumen-musica', '5');
 		expect(volumenMusica()).toBe(1);
 		localStorage.setItem('volumen-musica', '-0.5');
@@ -212,7 +212,7 @@ describe('volumen de musica', () => {
 		localStorage.setItem('sonidos-activados', '0');
 		localStorage.setItem('volumen-efectos', '0.3');
 		expect(musicaActivada()).toBe(true);
-		expect(volumenMusica()).toBe(0.2);
+		expect(volumenMusica()).toBe(0.15);
 		establecerMusicaActivada(false);
 		establecerVolumenMusica(0.8);
 		expect(localStorage.getItem('sonidos-activados')).toBe('0');

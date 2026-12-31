@@ -20,6 +20,14 @@ export function guardarTexto(clave: string, valor: string): void {
 	}
 }
 
+export function borrarTexto(clave: string): void {
+	try {
+		localStorage.removeItem(clave);
+	} catch {
+		// Sin persistencia no hay nada que borrar.
+	}
+}
+
 export function leerInterruptor(clave: string, deFabrica: boolean): boolean {
 	const crudo = leerTexto(clave);
 	if (crudo === null) return deFabrica;

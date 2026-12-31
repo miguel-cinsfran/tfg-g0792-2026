@@ -1,9 +1,6 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { suscribirPerfil } from '$lib/db/consultas';
 	import { actualizarPerfil } from '$lib/db/perfil';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
@@ -12,10 +9,9 @@
 	import { etiquetaObjetivo, descripcionObjetivo } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
-	import Cabecera from '$lib/components/Cabecera.svelte';
+	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 
 	const idTitulo = 'titulo-objetivo';
-	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
 	let objetivoElegido = $state<Objetivo | null>(null);
@@ -33,10 +29,6 @@
 	$effect(() => {
 		if (perfil === null || perfil === undefined) return;
 		if (objetivoElegido === null) objetivoElegido = perfil.objetivo;
-	});
-
-	$effect(() => {
-		enfocarPrincipal(heading);
 	});
 
 	// Solo dispara ante un cambio real: el prellenado iguala al perfil y
@@ -61,28 +53,18 @@
 			anunciarAssertive(errorEscritura);
 		}
 	}
-
-	function volver() {
-		goto(resolve('/config/plan'));
-	}
 </script>
 
-<svelte:head><title>{M.configuracion.objetivo.titulo}</title></svelte:head>
-
+<PantallaConfig
+	titulo={M.configuracion.objetivo.titulo}
+	volverA="/config/plan"
+	{idTitulo}
+>
 {#if errorLectura !== null}
-	<Cabecera onclick={volver}>
-		<h1 id="titulo-objetivo" tabindex="-1" bind:this={heading}>{M.configuracion.objetivo.titulo}</h1>
-	</Cabecera>
 	<p>{errorLectura}</p>
 {:else if perfil === undefined || objetivoElegido === null}
-	<Cabecera onclick={volver}>
-		<h1 id="titulo-objetivo" tabindex="-1" bind:this={heading}>{M.configuracion.objetivo.titulo}</h1>
-	</Cabecera>
 	<p>{M.configuracion.objetivo.cargando}</p>
 {:else}
-	<Cabecera onclick={volver}>
-		<h1 id="titulo-objetivo" tabindex="-1" bind:this={heading}>{M.configuracion.objetivo.titulo}</h1>
-	</Cabecera>
 	<GrupoSeleccion
 		primero
 		etiquetadoPor={idTitulo}
@@ -99,3 +81,4 @@
 		<p>{errorEscritura}</p>
 	{/if}
 {/if}
+</PantallaConfig>

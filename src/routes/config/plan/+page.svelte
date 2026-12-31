@@ -4,7 +4,6 @@
 	import { resolve } from '$app/paths';
 	import { suscribirPerfil, suscribirEstados, suscribirHistorial } from '$lib/db/consultas';
 	import { actualizarPerfil } from '$lib/db/perfil';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
@@ -21,20 +20,15 @@
 	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { etiquetaObjetivo } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
-	import Cabecera from '$lib/components/Cabecera.svelte';
+	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 
-	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
 	let estados = $state<EstadoEjercicio[] | null>(null);
 	let historial = $state<SesionCompletada[] | null>(null);
-
-	function volver() {
-		goto(resolve('/config'));
-	}
 
 	// Ventana de opciones de días y duración: elegir aplica al instante
 	// y cierra; el Atrás del sistema la cierra sin cambiar nada (el
@@ -154,33 +148,16 @@
 		};
 	}
 
-	$effect(() => {
-		enfocarPrincipal(heading);
-	});
 </script>
 
-<svelte:head><title>{M.configuracion.indice.plan.titulo}</title></svelte:head>
-
+<PantallaConfig titulo={M.configuracion.indice.plan.titulo} volverA="/config">
 {#if errorLectura !== null}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.plan.titulo}</h1>
-	</Cabecera>
 	<p>{errorLectura}</p>
 {:else if perfil === undefined}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.plan.titulo}</h1>
-	</Cabecera>
 	<p>{M.configuracion.indice.cargando}</p>
 {:else if perfil === null}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.plan.titulo}</h1>
-	</Cabecera>
 	<p>{M.configuracion.indice.cargando}</p>
 {:else}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.plan.titulo}</h1>
-	</Cabecera>
-
 	<div class="mt-4 grupo-filas">
 		<FilaEnlace
 			titulo={M.configuracion.indice.plan.objetivo}
@@ -250,3 +227,4 @@
 		{/if}
 	</Modal>
 {/if}
+</PantallaConfig>

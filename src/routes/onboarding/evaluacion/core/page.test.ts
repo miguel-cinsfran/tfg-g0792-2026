@@ -119,4 +119,73 @@ describe('Pagina de evaluacion core - "No puedo sostenerla"', () => {
 
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/siguiente');
 	});
+
+	it('el campo de segundos está siempre a la vista, sin desplegable ni rótulo repetido', () => {
+		instancia = mount(PaginaCoreEvaluacion, { target: document.body });
+		flushSync();
+
+		expect(document.body.querySelector('details')).toBeNull();
+		expect(document.body.querySelector('summary')).toBeNull();
+		expect(document.body.textContent).not.toContain('Ingresar manualmente');
+
+		const input = document.getElementById('segundos-input') as HTMLInputElement;
+		expect(input).not.toBeNull();
+		expect(input.getAttribute('aria-labelledby')).toBe('etiqueta-segundos');
+		expect(document.getElementById('etiqueta-segundos')?.textContent?.trim()).toBe(
+			'¿Cuántos segundos sostuviste la plancha?'
+		);
+		expect(document.body.querySelectorAll('[aria-labelledby="etiqueta-segundos"]')).toHaveLength(1);
+	});
+
+	it('con un valor inválido, Continuar anuncia el error, lo asocia al campo y deja el foco en él', () => {
+		instancia = mount(PaginaCoreEvaluacion, { target: document.body });
+		flushSync();
+
+		const input = document.getElementById('segundos-input') as HTMLInputElement;
+		input.value = 'abc';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		flushSync();
+
+		(document.getElementById('continuar') as HTMLButtonElement).click();
+		flushSync();
+
+		expect(estadoMock.anunciarAssertiveMock).toHaveBeenCalledWith(
+			'Ingresa un número entre 0 y 300, o toca «No puedo sostenerla».'
+		);
+		expect(input.getAttribute('aria-invalid')).toBe('true');
+		expect(input.getAttribute('aria-describedby')).toBe('error-segundos');
+		expect(document.getElementById('error-segundos')?.textContent).toBe(
+			'Ingresa un número entre 0 y 300, o toca «No puedo sostenerla».'
+		);
+		expect(document.activeElement).toBe(input);
+		expect(estadoMock.gotoMock).not.toHaveBeenCalled();
+	});
+
+	it('el cronómetro sigue escribiendo en el campo al detenerse', () => {
+		vi.useFakeTimers();
+		try {
+			instancia = mount(PaginaCoreEvaluacion, { target: document.body });
+			flushSync();
+
+			const botonCronometro = [...document.body.querySelectorAll('button')].find(
+				(b) => b.textContent?.trim() === 'Iniciar'
+			);
+			botonCronometro?.click();
+			flushSync();
+			vi.advanceTimersByTime(5000);
+			flushSync();
+			vi.advanceTimersByTime(1000);
+			flushSync();
+
+			const botonDetener = [...document.body.querySelectorAll('button')].find(
+				(b) => b.textContent?.trim() === 'Detener'
+			);
+			botonDetener?.click();
+			flushSync();
+
+			expect((document.getElementById('segundos-input') as HTMLInputElement).value).toBe('1');
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });

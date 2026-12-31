@@ -1,8 +1,8 @@
 <!--
   Dibujo de interruptor para las filas conmutables: pista y círculo,
   con el color de acción cuando está activado. Es solo visual
-  (aria-hidden): la semántica la da el botón que lo contiene, con el
-  estado en su nombre accesible, que es lo que TalkBack anuncia.
+  (aria-hidden): la semántica la da el botón que lo contiene, con
+  role="switch" y aria-checked, que es lo que TalkBack anuncia.
 -->
 <script lang="ts">
 	let { activado }: { activado: boolean } = $props();

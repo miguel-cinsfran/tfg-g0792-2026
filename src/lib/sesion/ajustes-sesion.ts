@@ -1,14 +1,9 @@
 import { rules } from '$lib/motor/reglas';
-import { leerTexto, guardarTexto } from '$lib/preferencias/guardadas';
+import { AJUSTES, type OpcionDe } from '$lib/preferencias/ajustes';
 
-export type ModoSesion = 'manual' | 'automatico';
+export type ModoSesion = OpcionDe<typeof AJUSTES.sesion.modo>;
 export type Velocidad = 'rapido' | 'normal' | 'lento';
 
-const CLAVE_MODO = 'modo-sesion';
-const CLAVE_SEG_POR_REP = 'sesion-seg-por-rep';
-const CLAVE_PREPARACION = 'sesion-preparacion-seg';
-
-const MODO_POR_DEFECTO: ModoSesion = 'automatico';
 const VELOCIDAD_POR_DEFECTO: Velocidad = 'normal';
 
 export const SEGUNDOS_POR_VELOCIDAD: Record<Velocidad, number> = {
@@ -21,19 +16,12 @@ export const PREPARACION_MINIMA = 10;
 export const PREPARACION_MAXIMA = 60;
 const PREPARACION_PASO = 5;
 
-function esModo(valor: string | null): valor is ModoSesion {
-	return valor === 'manual' || valor === 'automatico';
-}
-
 export function leerModoSesion(): ModoSesion {
-	const crudo = leerTexto(CLAVE_MODO);
-	if (esModo(crudo)) return crudo;
-	return MODO_POR_DEFECTO;
+	return AJUSTES.sesion.modo.leer();
 }
 
 export function guardarModoSesion(modo: ModoSesion): void {
-	if (!esModo(modo)) return;
-	guardarTexto(CLAVE_MODO, modo);
+	AJUSTES.sesion.modo.guardar(modo);
 }
 
 function segundosDePreparacionPorDefecto(): number {
@@ -72,7 +60,7 @@ function normalizarPreparacion(valor: number): number {
 }
 
 export function leerVelocidad(): Velocidad {
-	const crudo = leerTexto(CLAVE_SEG_POR_REP);
+	const crudo = AJUSTES.sesion.segundosPorRepeticion.leer();
 	if (crudo === null) return VELOCIDAD_POR_DEFECTO;
 	const valor = Number(crudo);
 	if (!Number.isFinite(valor) || valor <= 0) return VELOCIDAD_POR_DEFECTO;
@@ -81,7 +69,7 @@ export function leerVelocidad(): Velocidad {
 
 export function guardarVelocidad(velocidad: Velocidad): void {
 	if (!esVelocidad(velocidad)) return;
-	guardarTexto(CLAVE_SEG_POR_REP, String(SEGUNDOS_POR_VELOCIDAD[velocidad]));
+	AJUSTES.sesion.segundosPorRepeticion.guardar(String(SEGUNDOS_POR_VELOCIDAD[velocidad]));
 }
 
 export function leerSegundosPorRepeticion(): number {
@@ -97,7 +85,7 @@ export function segundosParaEstimar(): number {
 
 export function leerSegundosDePreparacion(): number {
 	const defecto = segundosDePreparacionPorDefecto();
-	const crudo = leerTexto(CLAVE_PREPARACION);
+	const crudo = AJUSTES.sesion.preparacion.leer();
 	if (crudo === null) return defecto;
 	const valor = normalizarPreparacion(Number(crudo));
 	if (!esPreparacionValida(valor)) return defecto;
@@ -106,7 +94,7 @@ export function leerSegundosDePreparacion(): number {
 
 export function guardarSegundosDePreparacion(valor: number): void {
 	if (!esPreparacionValida(valor)) return;
-	guardarTexto(CLAVE_PREPARACION, String(valor));
+	AJUSTES.sesion.preparacion.guardar(String(valor));
 }
 
 export function subirSegundosDePreparacion(): number {

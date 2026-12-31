@@ -42,7 +42,6 @@
 	{#if musica}
 		<FilaInterruptor
 			nombre={M.sesion.atenuarMusica}
-			etiqueta={atenuada ? M.sesion.ariaAtenuarMusica.activado : M.sesion.ariaAtenuarMusica.desactivado}
 			estado={atenuada ? M.configuracion.indice.estado.activado : M.configuracion.indice.estado.desactivado}
 			activado={atenuada}
 			onclick={alternarAtenuacion}

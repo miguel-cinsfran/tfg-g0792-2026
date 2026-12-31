@@ -24,7 +24,7 @@
 	import { capitalizar } from '$lib/ui/texto';
 	import type { EjercicioValidado } from '$lib/catalogo/schema';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
-	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Candado from '$lib/components/iconos/Candado.svelte';
 
 	let heading = $state<HTMLElement>();
@@ -142,45 +142,37 @@
 				{capitalizar(etiquetaPatron(grupo.patron))}
 			</h2>
 		</div>
-		<!-- Un bloque por grupo: las filas se separan con divide, sin fondo
-		     ni borde propios. El anillo de foco va hacia adentro para que
-		     el recorte de las esquinas no lo oculte. -->
-		<ul class="list-none m-0 p-0 mt-2 bg-surface-alt border-2 border-borde-bloque rounded-lg divide-y divide-border overflow-hidden">
+		<ul class="list-none m-0 p-0 mt-2 grupo-filas">
 			{#each grupo.ejercicios as ej (ej.id)}
 				{@const relacion = relacionDe(ej)}
 				{@const linea = lineaDe(ej, relacion)}
 				<li>
-					<button
-						type="button"
+					<FilaEnlace
 						id="ej-{ej.id}"
-						aria-label={M.biblioteca.nombreFila(ej.nombre, linea.etiqueta + linea.resto)}
-						class="w-full min-h-12 flex items-center gap-3 text-left px-4 py-3 transition-colors hover:bg-surface-raised active:bg-surface-raised focus-visible:outline-2 focus-visible:outline-acento focus-visible:-outline-offset-2 group"
+						titulo={ej.nombre}
+						etiqueta={M.biblioteca.nombreFila(ej.nombre, linea.etiqueta + linea.resto)}
+						destacado
 						onclick={() => abrir(ej)}
 					>
-						<div class="w-[18%] max-w-[3rem] shrink">
-							{#if bloqueos.has(ej.id)}
-								<Candado tamano="1.25em" clase="text-text-secondary" />
-							{:else}
-								<FiguraEjercicio id={ej.id} tamano="3rem" clase="max-w-full h-auto" />
-							{/if}
-						</div>
-						<div class="flex-1 min-w-0">
-							<span class="block font-semibold text-text-primary break-words">
-								{ej.nombre}
-							</span>
-							<span class="block text-sm text-text-secondary">
-								{#if relacion === 'actual'}
-									<span class="font-bold text-accion">{linea.etiqueta}</span>{linea.resto}
-								{:else if relacion === 'anterior_superada'}
-									<span class="text-text-primary">{linea.etiqueta}</span>{linea.resto}
+						{#snippet antes()}
+							<div class="w-[18%] max-w-[3rem] shrink">
+								{#if bloqueos.has(ej.id)}
+									<Candado tamano="1.25em" clase="text-text-secondary" />
 								{:else}
-									{linea.etiqueta}{linea.resto}
+									<FiguraEjercicio id={ej.id} tamano="3rem" clase="max-w-full h-auto" />
 								{/if}
-							</span>
-						</div>
-						<ChevronDerecha tamano="1.25em"
-							clase="text-text-secondary shrink-0 transition-transform group-hover:translate-x-0.5" />
-					</button>
+							</div>
+						{/snippet}
+						{#snippet detalle()}
+							{#if relacion === 'actual'}
+								<span class="font-bold text-accion">{linea.etiqueta}</span>{linea.resto}
+							{:else if relacion === 'anterior_superada'}
+								<span class="text-text-primary">{linea.etiqueta}</span>{linea.resto}
+							{:else}
+								{linea.etiqueta}{linea.resto}
+							{/if}
+						{/snippet}
+					</FilaEnlace>
 				</li>
 			{/each}
 		</ul>

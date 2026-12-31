@@ -136,10 +136,10 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 		titulo: 'Kin',
 		partes: [
 			{ parrafos: ['Kin es el personaje de la app y hace los ejercicios en los dibujos. Lleva vincha deportiva y lentes oscuros, como los que usan muchas personas ciegas.'] },
-			{ subtitulo: 'En Inicio', parrafos: ['Toca a Kin para oír su descripción. En la pantalla hace dos movimientos del primer ejercicio de tu próxima sesión, y si ya entrenaste hoy, descansa.'] },
+			{ subtitulo: 'En Inicio', parrafos: ['Kin y su globo son un solo botón. Cada vez que lo tocas dice algo distinto: primero muestra el ejercicio con el que empieza tu próxima sesión, después cuenta cómo es, y al final vuelve a saludar. Si ya entrenaste hoy, descansa.'] },
 			{ subtitulo: 'Sus movimientos', parrafos: [
 				'Mientras espera, Kin se mueve y a veces hace un sonido. El lector de pantalla dice algunos de esos movimientos.',
-				'Los anuncios se desactivan en Configuración, Pantalla. Los sonidos, en Configuración, Sonido y música, «Elegir sonidos».'
+				'Los anuncios y los sonidos se cambian en Configuración, Sonido y música, Voz de Kin.'
 			] },
 		],
 	},
@@ -148,10 +148,11 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 		partes: [
 			{ subtitulo: 'Sonidos', parrafos: [
 				'Indican el inicio y el final de cada serie, la cuenta regresiva y el final de la sesión. A la mitad del descanso se oye a Kin.',
-				'En Configuración, Sonido y música, «Elegir sonidos» activa o desactiva cada uno. Al activarlo, se oye una muestra.'
+				'En Configuración, Sonido y música, Efectos de sonido, «Elegir sonidos» activa o desactiva cada uno. Al activarlo, se oye una muestra.'
 			] },
-			{ subtitulo: 'Música', parrafos: ['Está activada de forma predeterminada. Se puede desactivar durante la sesión, y su volumen está en Configuración, Sonido y música.'] },
-			{ subtitulo: 'Voz', parrafos: ['Si no hay un lector de pantalla activado, una voz dice las repeticiones y los avisos de la sesión automática. Su velocidad y su volumen están en Configuración, Sonido y música.'] },
+			{ subtitulo: 'Música', parrafos: ['Está activada de forma predeterminada. Se puede desactivar durante la sesión, y su volumen está en Configuración, Sonido y música, Música.'] },
+			{ subtitulo: 'Voz', parrafos: ['Si no hay un lector de pantalla activado, una voz dice las repeticiones y los avisos de la sesión automática. Su velocidad y su volumen están en Configuración, Sonido y música, Voz de la sesión.'] },
+			{ subtitulo: 'Voz de Kin', parrafos: ['En Configuración, Sonido y música, Voz de Kin, puedes elegir cuándo se oye. Ahí también está «Anuncios de los gestos de Kin»: con ese ajuste activado, el lector de pantalla dice qué hace Kin mientras se mueve.'] },
 			{ subtitulo: 'Vibraciones', parrafos: ['Una vibración larga indica un cambio. Tres vibraciones cortas indican que faltan 3 segundos de descanso.'] },
 			{ subtitulo: 'Créditos', parrafos: ['Efectos de sonido de ElevenLabs (elevenlabs.io) y de Mixkit (mixkit.co).'] },
 		],

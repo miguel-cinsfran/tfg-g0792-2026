@@ -26,7 +26,6 @@
 
 <FilaInterruptor
 	nombre={M.configuracion.audio.musica}
-	etiqueta={musica ? M.configuracion.audio.ariaEstadoMusica.activado : M.configuracion.audio.ariaEstadoMusica.desactivado}
 	estado={musica ? M.configuracion.audio.estadoVisibleMusica.activado : M.configuracion.audio.estadoVisibleMusica.desactivado}
 	activado={musica}
 	onclick={alternar}

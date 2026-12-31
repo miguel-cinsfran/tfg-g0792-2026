@@ -16,12 +16,12 @@
 	import { calcularRacha, calcularMejorRacha } from '$lib/motor/racha';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { M } from '$lib/mensajes/ui';
-	import { KIN_PIE_MUSCULOS_ID } from '$lib/figuras/poses-kin';
+	import { idDeGesto } from '$lib/figuras/gestos-kin';
 	import { formatearFechaHistorial } from '$lib/mensajes/formato';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import Card from '$lib/components/Card.svelte';
 	import Boton from '$lib/components/Boton.svelte';
-	import ChevronDerecha from '$lib/components/iconos/ChevronDerecha.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
@@ -31,7 +31,7 @@
 	// Valor de datos del evento de dolor; la etiqueta visible vive en M.
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
 	const PAGINAS_CONSEJO = M.consejos.paginas.progreso.map((texto, i) =>
-		i === 1 ? { texto, gesto: KIN_PIE_MUSCULOS_ID } : { texto }
+		i === 1 ? { texto, gesto: idDeGesto('pie', 'musculos') } : { texto }
 	);
 
 	let heading = $state<HTMLElement>();
@@ -151,27 +151,18 @@
 
 			<section aria-labelledby="progreso-historial-titulo">
 				<h2 id="progreso-historial-titulo">{M.progreso.historialTitulo}</h2>
-				<ul class="list-none m-0 p-0 bg-surface-alt border-2 border-borde-bloque rounded-lg divide-y divide-border overflow-hidden">
+				<ul class="list-none m-0 p-0 grupo-filas">
 					{#each historial as sesion (sesion.id)}
 						<li>
-							<button
-								type="button"
+							<FilaEnlace
 								id="fila-{sesion.id}"
-								aria-label={M.progreso.resumenSesionHistorial(fechaEnPalabras(sesion.fecha), etiquetaTipoSesion(sesion.tipo).toLowerCase(), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
-								class="w-full min-h-12 flex items-center gap-3 text-left px-4 py-3 transition-colors hover:bg-surface-raised active:bg-surface-raised focus-visible:outline-2 focus-visible:outline-acento focus-visible:-outline-offset-2 group"
+								titulo={fechaEnPalabras(sesion.fecha)}
+								etiqueta={M.progreso.resumenSesionHistorial(fechaEnPalabras(sesion.fecha), etiquetaTipoSesion(sesion.tipo).toLowerCase(), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
+								detalle={M.progreso.lineaTipoDuracion(etiquetaTipoSesion(sesion.tipo), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
+								numerico
+								destacado
 								onclick={() => abrir(sesion)}
-							>
-								<div class="flex-1 min-w-0">
-									<span class="block font-semibold text-text-primary tabular-nums">
-										{fechaEnPalabras(sesion.fecha)}
-									</span>
-									<span class="block text-sm text-text-secondary">
-										{M.progreso.lineaTipoDuracion(etiquetaTipoSesion(sesion.tipo), sesion.duracion_minutos, sesion.cancelada_por_dolor)}
-									</span>
-								</div>
-								<ChevronDerecha tamano="1.25em"
-									clase="text-text-secondary shrink-0 transition-transform group-hover:translate-x-0.5" />
-							</button>
+							/>
 						</li>
 					{/each}
 				</ul>

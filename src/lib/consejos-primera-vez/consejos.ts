@@ -2,15 +2,7 @@
 // cuáles ya se mostraron. Sin respuesta en el registro, la fábrica depende
 // de si hay perfil: con perfil los consejos arrancan apagados.
 
-import {
-	guardarInterruptor,
-	guardarTexto,
-	leerInterruptor,
-	leerTexto
-} from '$lib/preferencias/guardadas';
-
-const CLAVE_ACTIVADOS = 'consejos-de-kin';
-const CLAVE_VISTOS = 'consejos-vistos';
+import { AJUSTES } from '$lib/preferencias/ajustes';
 
 export type IdConsejo =
 	| 'inicio'
@@ -21,7 +13,7 @@ export type IdConsejo =
 	| 'primer-entrenamiento';
 
 function vistos(): IdConsejo[] {
-	const crudo = leerTexto(CLAVE_VISTOS);
+	const crudo = AJUSTES.consejos.vistos.leer();
 	if (crudo === null) return [];
 	try {
 		const datos: unknown = JSON.parse(crudo);
@@ -32,11 +24,11 @@ function vistos(): IdConsejo[] {
 }
 
 export function activados(hayPerfil = false): boolean {
-	return leerInterruptor(CLAVE_ACTIVADOS, !hayPerfil);
+	return AJUSTES.consejos.activados.leer(!hayPerfil);
 }
 
 export function activar(encendidos: boolean): void {
-	guardarInterruptor(CLAVE_ACTIVADOS, encendidos);
+	AJUSTES.consejos.activados.guardar(encendidos);
 }
 
 export function tocaMostrar(id: IdConsejo, hayPerfil = false): boolean {
@@ -46,9 +38,9 @@ export function tocaMostrar(id: IdConsejo, hayPerfil = false): boolean {
 export function marcarVisto(id: IdConsejo): void {
 	const actuales = vistos();
 	if (actuales.includes(id)) return;
-	guardarTexto(CLAVE_VISTOS, JSON.stringify([...actuales, id]));
+	AJUSTES.consejos.vistos.guardar(JSON.stringify([...actuales, id]));
 }
 
 export function olvidarVistos(): void {
-	guardarTexto(CLAVE_VISTOS, JSON.stringify([]));
+	AJUSTES.consejos.vistos.guardar(JSON.stringify([]));
 }

@@ -233,7 +233,7 @@ function prepararOnboarding(): void {
 const PREPARACION: Record<string, () => void> = {};
 for (const nombre of [
 	'onboarding',
-	'onboarding/disclaimer',
+	'onboarding/disclaimer', 'onboarding/recuperar',
 	'onboarding/datos',
 	'onboarding/objetivo',
 	'onboarding/equipamiento',

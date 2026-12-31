@@ -47,8 +47,8 @@ describe('MusicaSesion', () => {
 	}
 
 	function filaAtenuar(): HTMLButtonElement | undefined {
-		return Array.from(document.body.querySelectorAll('button')).find(
-			(el) => el.getAttribute('aria-label')?.startsWith(M.sesion.atenuarMusica)
+		return Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="switch"]')).find(
+			(el) => el.textContent?.includes(M.sesion.atenuarMusica)
 		);
 	}
 
@@ -121,11 +121,11 @@ describe('MusicaSesion', () => {
 		expect(atenuar).toBeDefined();
 		expect(atenuar?.previousElementSibling).toBe(filaMusica());
 		expect(atenuar?.textContent).toContain(M.sesion.atenuarMusica);
-		expect(atenuar?.getAttribute('aria-label')).toBe(M.sesion.ariaAtenuarMusica.desactivado);
+		expect(atenuar?.getAttribute('aria-checked')).toBe('false');
 		expect(atenuar?.querySelector('[aria-hidden="true"]')).not.toBeNull();
 	});
 
-	it('al tocar atenuar avisa, cambia el nombre accesible y mantiene el foco', () => {
+	it('al tocar atenuar avisa, cambia aria-checked y mantiene el foco', () => {
 		instancia = mount(MusicaSesion, { target: document.body });
 		flushSync();
 		const atenuar = filaAtenuar() as HTMLButtonElement;
@@ -135,12 +135,12 @@ describe('MusicaSesion', () => {
 		flushSync();
 
 		expect(estadoMock.atenuar).toHaveBeenLastCalledWith(true);
-		expect(atenuar.getAttribute('aria-label')).toBe(M.sesion.ariaAtenuarMusica.activado);
+		expect(atenuar.getAttribute('aria-checked')).toBe('true');
 		expect(estadoMock.avisar).toHaveBeenLastCalledWith(M.sesion.avisoMusicaAtenuada, 'exito');
 		expect(document.activeElement).toBe(atenuar);
 	});
 
-	it('al desactivar atenuar avisa y vuelve el nombre accesible', () => {
+	it('al desactivar atenuar avisa y vuelve aria-checked', () => {
 		instancia = mount(MusicaSesion, { target: document.body });
 		flushSync();
 		const atenuar = filaAtenuar() as HTMLButtonElement;
@@ -151,7 +151,7 @@ describe('MusicaSesion', () => {
 		flushSync();
 
 		expect(estadoMock.atenuar).toHaveBeenLastCalledWith(false);
-		expect(atenuar.getAttribute('aria-label')).toBe(M.sesion.ariaAtenuarMusica.desactivado);
+		expect(atenuar.getAttribute('aria-checked')).toBe('false');
 		expect(estadoMock.avisar).toHaveBeenLastCalledWith(M.sesion.avisoMusicaSinAtenuar, 'exito');
 	});
 
@@ -170,7 +170,7 @@ describe('MusicaSesion', () => {
 
 		fila.click();
 		flushSync();
-		expect(filaAtenuar()?.getAttribute('aria-label')).toBe(M.sesion.ariaAtenuarMusica.activado);
+		expect(filaAtenuar()?.getAttribute('aria-checked')).toBe('true');
 		expect(document.activeElement).toBe(fila);
 	});
 
@@ -183,6 +183,6 @@ describe('MusicaSesion', () => {
 		instancia = mount(MusicaSesion, { target: document.body });
 		flushSync();
 
-		expect(filaAtenuar()?.getAttribute('aria-label')).toBe(M.sesion.ariaAtenuarMusica.desactivado);
+		expect(filaAtenuar()?.getAttribute('aria-checked')).toBe('false');
 	});
 });

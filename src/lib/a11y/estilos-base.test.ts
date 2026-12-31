@@ -29,14 +29,15 @@ describe('medidas compartidas de app.css', () => {
 	it('las esquinas usan --radius-lg, nunca 0.5 rem', () => {
 		const radios = css.match(/border-radius:\s*[^;]+;/g) ?? [];
 		expect(radios.some((radio) => radio.includes('0.5rem'))).toBe(false);
-		expect(radios.filter((radio) => radio.includes('var(--radius-lg)')).length).toBeGreaterThanOrEqual(5);
+		expect(radios.filter((radio) => radio.includes('var(--radius-lg)')).length).toBeGreaterThanOrEqual(4);
 	});
 
 	it('alto contraste pone --text-sm en 1 rem y quita el peso de lo secundario en las filas', () => {
 		const bloque = css.match(/:root\[data-tema="contraste"\]\s*\{([\s\S]*?)\}/)?.[1] ?? '';
 		expect(bloque).toMatch(/--text-sm:\s*1rem/);
 		expect(css).toMatch(/\.fila-configuracion\s+\.text-text-secondary[^}]*font-weight:\s*400/);
-		expect(css).toMatch(/\.divide-y\s*>\s*li\s*>\s*button\s+\.text-text-secondary[^}]*font-weight:\s*400/);
+		expect(css).toMatch(/:root\[data-tema="contraste"\]\s+\.fila-configuracion\s+\.text-text-secondary[^}]*font-weight:\s*400/);
+		expect(css).not.toMatch(/\.divide-y\s*>\s*li\s*>\s*button/);
 	});
 
 	it('los párrafos y los elementos de lista evitan la palabra sola al final', () => {

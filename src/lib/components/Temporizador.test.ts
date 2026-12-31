@@ -380,6 +380,27 @@ describe('Temporizador - reloj visible y texto del lector', () => {
 		}
 	});
 
+	it('con total 45 el texto oculto no cambia en los segundos de aviso', () => {
+		const casos: [number, string][] = [
+			[45, 'Descanso: 45 segundos'],
+			[30, 'Descanso: menos de 40 segundos'],
+			[29, 'Descanso: menos de 30 segundos'],
+			[20, 'Descanso: menos de 30 segundos'],
+			[10, 'Descanso: menos de 30 segundos'],
+			[5, 'Descanso: menos de 30 segundos'],
+		];
+		for (const [restantes, esperado] of casos) {
+			instancia = mount(Temporizador, {
+				target: document.body,
+				props: { segundos: 45, restantesIniciales: restantes, reloj: false },
+			});
+			flushSync();
+			expect(document.querySelector('.sr-only')?.textContent?.trim(), `faltan ${restantes}`).toBe(esperado);
+			unmount(instancia);
+			instancia = undefined;
+		}
+	});
+
 	it('el reloj grande y el anillo no existen para el lector', () => {
 		instancia = mount(Temporizador, {
 			target: document.body,

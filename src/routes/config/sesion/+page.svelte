@@ -1,7 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { pantallaEncendidaActivada, establecerPantallaEncendida } from '$lib/pantalla/despierta';
 	import {
@@ -19,7 +16,7 @@
 		type Velocidad
 	} from '$lib/sesion/ajustes-sesion';
 	import { M } from '$lib/mensajes/ui';
-	import Cabecera from '$lib/components/Cabecera.svelte';
+	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Boton from '$lib/components/Boton.svelte';
 	import FilaInterruptor from '$lib/components/FilaInterruptor.svelte';
@@ -45,8 +42,6 @@
 		lento: M.configuracion.sesion.velocidadLento
 	};
 
-	let heading = $state<HTMLElement>();
-
 	// Cada entrada a la ruta remonta el componente: el estado se relee
 	// del almacén, así si otra parte del sistema lo cambió, la UI no se
 	// desincroniza.
@@ -56,14 +51,6 @@
 
 	// Pantalla encendida (preferencia de dispositivo, localStorage).
 	let pantallaEncendida = $state(pantallaEncendidaActivada());
-
-	function volver() {
-		goto(resolve('/config'));
-	}
-
-	$effect(() => {
-		enfocarPrincipal(heading);
-	});
 
 	// Como los ajustes de pantalla de Android: elegir una opción la
 	// aplica y la guarda al instante, sin botones de confirmación.
@@ -98,14 +85,17 @@
 	}
 </script>
 
-<svelte:head><title>{M.configuracion.indice.sesion.titulo}</title></svelte:head>
-
-<Cabecera onclick={volver}>
-	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.indice.sesion.titulo}</h1>
-</Cabecera>
+<PantallaConfig titulo={M.configuracion.indice.sesion.titulo} volverA="/config">
+<div class="mt-4 flex flex-col gap-2">
+	<FilaInterruptor
+		nombre={M.configuracion.indice.general.mantenerPantallaEncendida}
+		estado={pantallaEncendida ? M.configuracion.indice.estado.activado : M.configuracion.indice.estado.desactivado}
+		activado={pantallaEncendida}
+		onclick={alternarPantalla}
+	/>
+</div>
 
 <GrupoSeleccion
-	primero
 	leyenda={M.configuracion.sesion.leyendaModo}
 	nombre="modo-sesion"
 	opciones={MODOS.map((opcion) => ({
@@ -165,13 +155,4 @@
 		</div>
 	</section>
 {/if}
-
-<div class="mt-8 flex flex-col gap-2">
-	<FilaInterruptor
-		nombre={M.configuracion.indice.general.mantenerPantallaEncendida}
-		etiqueta={pantallaEncendida ? M.configuracion.indice.pantallaEncendida.activado : M.configuracion.indice.pantallaEncendida.desactivado}
-		estado={pantallaEncendida ? M.configuracion.indice.estado.activado : M.configuracion.indice.estado.desactivado}
-		activado={pantallaEncendida}
-		onclick={alternarPantalla}
-	/>
-</div>
+</PantallaConfig>

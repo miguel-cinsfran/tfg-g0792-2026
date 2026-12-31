@@ -104,10 +104,13 @@ describe('los lados de Kin al festejar', () => {
 		expect(festejo).not.toMatch(/lejano|short-lejos|ropa-lejos/);
 	});
 
-	it('solo la pose de festejo lleva lados iguales: las figuras de frente del catálogo quedan como estaban', () => {
-		expect(POSICIONES_KIN[KIN_FESTEJO_ID]!.ladosIguales).toBe(true);
-		for (const figura of Object.values(FIGURAS)) expect(figura.ladosIguales).toBeUndefined();
-		expect(dibujo({ id: 'ej-030-pull-v-dead-hang', panel: true })).toMatch(/lejano|ropa-lejos/);
+	it('las figuras de frente no tienen lado apagado ni ladosIguales', () => {
+		for (const id of Object.keys(FIGURAS).filter((id) => FIGURAS[id]!.frente)) {
+			expect(dibujo({ id, panel: true })).not.toMatch(/lejano|short-lejos|ropa-lejos/);
+		}
+		for (const figura of [...Object.values(FIGURAS), ...Object.values(POSICIONES_KIN)]) {
+			expect(figura).not.toHaveProperty('ladosIguales');
+		}
 	});
 });
 
@@ -180,7 +183,7 @@ describe('la sonrisa de Kin al celebrar', () => {
 			flushSync();
 			const sonrisa = document.querySelector<SVGPathElement>('path.sonrisa');
 			expect(sonrisa, nivel).not.toBeNull();
-			expect(sonrisa?.getAttribute('d')).toBe('M46.4 17.3Q50 21.3 53.6 17.3');
+			expect(sonrisa?.getAttribute('d')).toBe('M46.7 18.8Q50 22.5 53.3 18.8');
 			expect(sonrisa?.getAttribute('style')).toContain('stroke-width: 1.2');
 			unmount(instancia);
 		}

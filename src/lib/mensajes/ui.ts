@@ -75,9 +75,9 @@ export const M = {
 		temas: TEMAS_AYUDA,
 		interruptorConsejos: {
 			nombre: 'Mostrar los consejos',
-			aria: {
-				activado: 'Mostrar los consejos: activados',
-				desactivado: 'Mostrar los consejos: desactivados'
+			aviso: {
+				activado: 'Consejos activados',
+				desactivado: 'Consejos desactivados'
 			},
 			visible: {
 				activado: 'Activados',
@@ -226,7 +226,7 @@ export const M = {
 		proximaSesionTitulo: 'Tu próxima sesión',
 		proximaSesionResumen: (tipo: string, ejercicios: number, minutos: number) =>
 			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, unos ${formatearTiempo(minutos * 60)}`,
-		nombreBotonKin: () => 'Kin',
+		nombreBotonKin: (texto: string) => `${kin.prefijo}${texto}`,
 		patronesSinPool: (patrones: string) =>
 			`Hoy no hay ejercicios de ${patrones} compatibles con tus zonas con dolor.`,
 		progresoTitulo: 'Progreso',
@@ -310,7 +310,8 @@ export const M = {
 		temporizador: {
 			descanso: 'Descanso',
 			// Singular con una sola unidad: el tiempo llega formateado y empieza con "1 ".
-			faltan: (tiempo: string) => `${tiempo.startsWith('1 ') ? 'Falta' : 'Faltan'} ${tiempo}`
+			faltan: (tiempo: string) => `${tiempo.startsWith('1 ') ? 'Falta' : 'Faltan'} ${tiempo}`,
+			menosDe: (tiempo: string) => `menos de ${tiempo}`
 		},
 		contadorReps: {
 			grupoRepeticiones: 'Repeticiones',

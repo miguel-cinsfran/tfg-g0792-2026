@@ -67,7 +67,7 @@ describe('catálogo de sonidos', () => {
 			expect(entrada.nombre.trim().length, `nombre de ${entrada.clave}`).toBeGreaterThan(0);
 			expect(entrada.motivo.trim().length, `motivo de ${entrada.clave}`).toBeGreaterThan(0);
 			const familia = entrada.familia === 'kin'
-				? kin.sonidos.familia
+				? kin.sonidos.cuandoSeOye
 				: configuracion.audio.familias[entrada.familia];
 			expect(familia?.trim().length, `familia de ${entrada.clave}`).toBeGreaterThan(0);
 		}
@@ -152,9 +152,19 @@ describe('catálogo de sonidos', () => {
 	it('fijarSonido apaga una encendida de fábrica y restablecerSonidos la devuelve', () => {
 		fijarSonido('inicio-serie', false);
 		expect(sonidoEncendido('inicio-serie')).toBe(false);
-		restablecerSonidos();
+		restablecerSonidos(['entrenamiento', 'logros', 'avisos', 'confirmaciones', 'navegacion']);
 		expect(sonidoEncendido('inicio-serie')).toBe(true);
 		expect(localStorage.getItem('sonidos-elegidos')).toBeNull();
+	});
+
+	it('restablecerSonidos borra solo las familias dadas y conserva lo elegido de Kin', () => {
+		fijarSonido('serie-completada', false);
+		fijarSonido('kin-inicio', false);
+		restablecerSonidos(['entrenamiento', 'logros', 'avisos', 'confirmaciones', 'navegacion']);
+
+		expect(sonidoEncendido('serie-completada')).toBe(true);
+		expect(sonidoEncendido('kin-inicio')).toBe(false);
+		expect(localStorage.getItem('sonidos-elegidos')).toBe('{"kin-inicio":false}');
 	});
 
 	it('tic y tac comparten el interruptor de reloj', () => {
@@ -163,8 +173,8 @@ describe('catálogo de sonidos', () => {
 		expect(sonidoEncendido('tic')).toBe(false);
 	});
 
-	it('la familia Kin tiene sus seis nombres y suena de fábrica', () => {
-		expect(kin.sonidos.familia).toBe('Kin');
+	it('el grupo Kin tiene sus seis nombres y suena de fábrica', () => {
+		expect(kin.sonidos.cuandoSeOye).toBe('Cuándo se oye');
 		expect(CATALOGO_SONIDOS.filter((e) => e.familia === 'kin').map((e) => e.clave)).toEqual([
 			'kin-inicio',
 			'kin-doble-toque',
@@ -179,7 +189,7 @@ describe('catálogo de sonidos', () => {
 		}
 		fijarSonido('kin-inicio', false);
 		expect(sonidoEncendido('kin-inicio')).toBe(false);
-		restablecerSonidos();
+		restablecerSonidos(['kin']);
 		expect(sonidoEncendido('kin-inicio')).toBe(true);
 	});
 

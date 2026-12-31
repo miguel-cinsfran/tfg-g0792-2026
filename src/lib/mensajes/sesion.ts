@@ -72,10 +72,6 @@ export const sesion = {
 
 	// La atenuación vale solo mientras la pantalla de la sesión está abierta.
 	atenuarMusica: 'Atenuar música',
-	ariaAtenuarMusica: {
-		activado: 'Atenuar música: activado',
-		desactivado: 'Atenuar música: desactivado'
-	},
 	avisoMusicaAtenuada: 'Música atenuada',
 	avisoMusicaSinAtenuar: 'Música sin atenuar',
 

@@ -230,9 +230,9 @@
 	<div class="mt-4 flex flex-col gap-2">
 		{#if entreEjercicios && ejercicioSiguiente}
 			<Boton variante="secundario" onclick={abrirComoHacer}>
-				<span class="inline-flex items-center gap-2">
+				<span class="inline-flex items-center gap-2 text-left">
 					<Informacion tamano="1.25em" />
-					{M.sesion.tituloComoHacer(ejercicioSiguiente.nombre)}
+					<span class="text-balance">{M.sesion.tituloComoHacer(ejercicioSiguiente.nombre)}</span>
 				</span>
 			</Boton>
 		{/if}

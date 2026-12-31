@@ -45,7 +45,8 @@ vi.mock('$lib/onboarding/estado', () => ({
 	obtener: () => estadoMock.obtenerMock(),
 	actualizar: (...args: unknown[]) => estadoMock.actualizarMock(...args),
 	pasoPendiente: () => '/siguiente',
-	puedeVisitar: () => true
+	puedeVisitar: () => true,
+	pasoAnterior: () => null
 }));
 
 // Spy del canal assertivo: el contrato del cambio es que la página

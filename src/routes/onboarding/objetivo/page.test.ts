@@ -37,7 +37,8 @@ vi.mock('$lib/onboarding/estado', () => ({
 	obtener: () => estadoMock.obtenerMock(),
 	actualizar: (...args: unknown[]) => estadoMock.actualizarMock(...args),
 	pasoPendiente: () => '/onboarding/equipamiento',
-	puedeVisitar: () => true
+	puedeVisitar: () => true,
+	pasoAnterior: () => null
 }));
 
 vi.mock('$lib/a11y/live-region', () => ({

@@ -1,18 +1,21 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { M } from '$lib/mensajes/ui';
 
-// Recorrido estructural de las 27 pantallas con cabecera: lee cada
+// Recorrido estructural de las pantallas con cabecera: lee cada
 // archivo de ruta como texto (patrón de contraste-tokens.test.ts) y
 // fija el contrato de la cabecera unificada. El orden real del DOM lo
-// cubre Cabecera.test.ts; acá se fija que la pantalla usa el componente
-// con el h1 dentro, sin cambios de texto, foco ni encabezados.
+// cubre Cabecera.test.ts y PantallaConfig.test.ts; acá se fija que cada
+// pantalla use su marco (Cabecera o PantallaConfig a través de los
+// componentes que la envuelven), sin cambios de texto, foco ni encabezados.
 
 type Pantalla = {
 	ruta: string;
 	// Contenido esperado del h1: el literal o la interpolación {M.x.y}
-	// tal cual aparece en el archivo. Más de un valor = ramas
-	// {#if}/{:else} excluyentes (un solo h1 renderizado).
+	// tal cual aparece en el archivo (o en el prop titulo del marco de
+	// Configuración). Más de un valor = ramas {#if}/{:else} excluyentes
+	// (un solo h1 renderizado).
 	titulos: string[];
 	// El h1 no lleva bind:this (el foco va a una subvista, como en la
 	// sesión, cuyo componente de cierre enfoca su h1).
@@ -22,16 +25,15 @@ type Pantalla = {
 	soloPrimeraRamaConCabecera?: boolean;
 };
 
+const MARCO_CONFIG = 'src/lib/components/PantallaConfig.svelte';
+const COMPONENTES_CON_MARCO = ['ElegirAlInstante', 'ConfirmarBorrado'];
+const RE_MARCO_CONFIG = /<\s*(PantallaConfig|ElegirAlInstante|ConfirmarBorrado)\b/;
+
+function esConfig(ruta: string): boolean {
+	return ruta === 'config' || ruta.startsWith('config/');
+}
+
 const PANTALLAS: Pantalla[] = [
-	{ ruta: 'onboarding/objetivo', titulos: ['{M.onboarding.objetivo.titulo}'] },
-	{ ruta: 'onboarding/dolor-preexistente', titulos: ['{M.onboarding.dolor.titulo}'] },
-	{ ruta: 'onboarding/datos', titulos: ['{M.onboarding.datos.titulo}'] },
-	{ ruta: 'onboarding/disponibilidad', titulos: ['{M.onboarding.disponibilidad.titulo}'] },
-	{ ruta: 'onboarding/equipamiento', titulos: ['{M.onboarding.equipamiento.titulo}'] },
-	{ ruta: 'onboarding/evaluacion/pull', titulos: ['{M.onboarding.evaluacion.pull.titulo}'] },
-	{ ruta: 'onboarding/evaluacion/legs', titulos: ['{M.onboarding.evaluacion.legs.titulo}'] },
-	{ ruta: 'onboarding/evaluacion/push', titulos: ['{M.onboarding.evaluacion.push.titulo}'] },
-	{ ruta: 'onboarding/evaluacion/core', titulos: ['{M.onboarding.evaluacion.core.titulo}'] },
 	{ ruta: 'ayuda', titulos: ['{M.ayuda.titulo}'] },
 	{
 		ruta: 'ayuda/[tema]',
@@ -85,6 +87,11 @@ const PANTALLAS: Pantalla[] = [
 		titulos: ['{M.configuracion.borrarConfirmar.titulo}'],
 	},
 	{ ruta: 'config/audio', titulos: ['{M.configuracion.audio.titulo}'] },
+	{ ruta: 'config/audio/musica', titulos: ['{M.configuracion.audio.musica}'] },
+	{ ruta: 'config/audio/efectos', titulos: ['{M.configuracion.audio.efectosDeSonido}'] },
+	{ ruta: 'config/audio/kin', titulos: ['{M.configuracion.audio.vozKin}'] },
+	{ ruta: 'config/audio/sonidos', titulos: ['{M.configuracion.audio.elegirSonidos}'] },
+	{ ruta: 'config/audio/voz', titulos: ['{M.configuracion.audio.voz.titulo}'] },
 	{ ruta: 'config/reportar', titulos: ['{M.configuracion.reportar.titulo}'] },
 	{
 		ruta: 'config/equipamiento',
@@ -109,6 +116,7 @@ const PANTALLAS: Pantalla[] = [
 	{ ruta: 'config/pantalla', titulos: ['{M.configuracion.indice.pantalla.titulo}'] },
 	{ ruta: 'config/tus-datos', titulos: ['{M.configuracion.indice.tusDatos.titulo}'] },
 	{ ruta: 'config/aspecto', titulos: ['{M.configuracion.aspecto.titulo}'] },
+	{ ruta: 'config/animaciones', titulos: ['{M.configuracion.animaciones.titulo}'] },
 	{ ruta: 'config/importar', titulos: ['{M.configuracion.importar.titulo}'] },
 	{ ruta: 'config/rehacer', titulos: ['{M.configuracion.rehacer.titulo}'] },
 	{
@@ -146,9 +154,15 @@ const RETORNOS: Retorno[] = [
 	{ ruta: 'progreso/[id]', destino: '/progreso' },
 	{ ruta: 'sesion', destino: '/' },
 	{ ruta: 'config/audio', destino: '/config' },
+	{ ruta: 'config/audio/musica', destino: '/config/audio' },
+	{ ruta: 'config/audio/efectos', destino: '/config/audio' },
+	{ ruta: 'config/audio/kin', destino: '/config/audio' },
+	{ ruta: 'config/audio/sonidos', destino: '/config/audio/efectos' },
+	{ ruta: 'config/audio/voz', destino: '/config/audio' },
 	{ ruta: 'config/reportar', destino: '/config' },
 	{ ruta: 'config', destino: '/perfil' },
 	{ ruta: 'config/aspecto', destino: '/config/pantalla' },
+	{ ruta: 'config/animaciones', destino: '/config/pantalla' },
 	{ ruta: 'config/borrar', destino: '/config/tus-datos' },
 	{ ruta: 'config/borrar/confirmar', destino: '/config/borrar' },
 	{ ruta: 'config/datos', destino: '/config/plan' },
@@ -168,6 +182,21 @@ describe('cabecera unificada en las pantallas con cabecera', () => {
 	for (const pantalla of PANTALLAS) {
 		it(`${pantalla.ruta} usa la cabecera unificada sin cambiar texto, foco ni encabezados`, () => {
 			const archivo = readFileSync(`src/routes/${pantalla.ruta}/+page.svelte`, 'utf-8');
+
+			if (esConfig(pantalla.ruta)) {
+				expect(archivo, 'usa el marco compartido de Configuración').toMatch(RE_MARCO_CONFIG);
+				expect(archivo, 'no dibuja su propia Cabecera').not.toMatch(/<\s*Cabecera\b/);
+				expect(archivo, 'no repite el h1').not.toMatch(RE_H1);
+				expect(archivo, 'el título es el mismo de siempre').toContain(
+					`titulo=${pantalla.titulos[0]}`
+				);
+				for (const titulo of pantalla.titulos) {
+					if (titulo.startsWith('{M.')) {
+						expect(resolverM(titulo).length, `referencia ${titulo} resuelve a texto`).toBeGreaterThan(0);
+					}
+				}
+				return;
+			}
 
 			// El componente compartido está presente (patrón de barra).
 			expect(archivo).toMatch(/<\s*Cabecera\b/);
@@ -201,13 +230,6 @@ describe('cabecera unificada en las pantallas con cabecera', () => {
 				}
 			}
 
-			// Las referencias a mensajes resuelven a texto visible.
-			for (const titulo of pantalla.titulos) {
-				if (titulo.startsWith('{M.')) {
-					expect(resolverM(titulo).length).toBeGreaterThan(0);
-				}
-			}
-
 			// El foco a la pantalla sigue vivo aunque el h1 no se bindee:
 			// el componente del cierre enfoca su h1 y la página lo monta.
 			if (pantalla.sinBinding) {
@@ -215,36 +237,168 @@ describe('cabecera unificada en las pantallas con cabecera', () => {
 				expect(componente).toMatch(/bind:this=\{refCierre\}/);
 				expect(archivo).toMatch(/<\s*CierreSesion\b/);
 			}
+
+			// Las referencias a mensajes resuelven a texto visible.
+			for (const titulo of pantalla.titulos) {
+				if (titulo.startsWith('{M.')) {
+					expect(resolverM(titulo).length).toBeGreaterThan(0);
+				}
+			}
 		});
 	}
 });
 
+describe('marco compartido de las pantallas de Configuración y del registro', () => {
+	it('PantallaConfig pone Cabecera, h1 enfocable, foco inicial y título de la ventana', () => {
+		const marco = readFileSync(MARCO_CONFIG, 'utf-8');
+		expect(marco).toMatch(/<\s*Cabecera\b/);
+		expect(marco).toMatch(/<h1\b[^>]*tabindex="-1"[^>]*bind:this=\{heading\}/);
+		expect(marco).toMatch(/enfocarPrincipal\(heading\)/);
+		expect(marco).toMatch(/<svelte:head><title>\{titulo\}<\/title><\/svelte:head>/);
+		expect(marco).toMatch(/goto\(volverA\)/);
+		expect(marco).toMatch(/alVolver\(\)/);
+	});
+
+	it('PantallaPaso delega la cabecera y el foco en PantallaConfig', () => {
+		const marco = readFileSync('src/routes/onboarding/PantallaPaso.svelte', 'utf-8');
+		expect(marco).toMatch(/<\s*PantallaConfig\b/);
+		expect(marco).toMatch(/alVolver=\{atras\}/);
+		expect(marco).toMatch(/\{idTitulo\}/);
+	});
+
+	for (const nombre of COMPONENTES_CON_MARCO) {
+		it(`${nombre} arma su pantalla con PantallaConfig`, () => {
+			const codigo = readFileSync(`src/lib/components/${nombre}.svelte`, 'utf-8');
+			expect(codigo).toMatch(/<\s*PantallaConfig\b/);
+			expect(codigo).toMatch(/\{titulo\}/);
+			expect(codigo).toMatch(/\{volverA\}/);
+		});
+	}
+});
+
+function etiquetaDeApertura(archivo: string, nombre: string): string | null {
+	const inicio = archivo.search(new RegExp(`<\\s*${nombre}\\b`));
+	if (inicio === -1) return null;
+	let llaves = 0;
+	let comilla: string | null = null;
+	for (let i = inicio; i < archivo.length; i += 1) {
+		const caracter = archivo[i];
+		if (comilla !== null) {
+			if (caracter === comilla) comilla = null;
+			continue;
+		}
+		if (caracter === '"' || caracter === "'" || caracter === '`') {
+			comilla = caracter;
+		} else if (caracter === '{') {
+			llaves += 1;
+		} else if (caracter === '}') {
+			llaves -= 1;
+		} else if (caracter === '>' && llaves === 0) {
+			return archivo.slice(inicio, i + 1);
+		}
+	}
+	return null;
+}
+
+function listarPaginasConIdTitulo(raiz: string): string[] {
+	const encontradas: string[] = [];
+	for (const entrada of readdirSync(raiz)) {
+		const completa = join(raiz, entrada);
+		if (statSync(completa).isDirectory()) {
+			encontradas.push(...listarPaginasConIdTitulo(completa));
+		} else if (
+			entrada === '+page.svelte' &&
+			readFileSync(completa, 'utf-8').includes('const idTitulo =')
+		) {
+			encontradas.push(completa.slice('src/routes/'.length, -'/+page.svelte'.length));
+		}
+	}
+	return encontradas.sort();
+}
+
+const PANTALLAS_CON_GRUPO = listarPaginasConIdTitulo('src/routes');
+
 describe('etiquetadoPor nombra un encabezado presente', () => {
-	const PANTALLAS_CON_GRUPO = [
-		'config/aspecto',
-		'config/objetivo',
-		'config/dolor',
-		'onboarding/objetivo',
-		'onboarding/dolor-preexistente',
-	];
+	it('el recorrido encuentra las pantallas que declaran idTitulo', () => {
+		expect(PANTALLAS_CON_GRUPO).toEqual([
+			'config/animaciones',
+			'config/aspecto',
+			'config/dolor',
+			'config/objetivo',
+			'onboarding/dolor-preexistente',
+			'onboarding/objetivo',
+		]);
+	});
 
 	for (const ruta of PANTALLAS_CON_GRUPO) {
 		it(`${ruta} apunta al encabezado que da nombre al grupo`, () => {
 			const archivo = readFileSync(`src/routes/${ruta}/+page.svelte`, 'utf-8');
 			const id = archivo.match(/const idTitulo = '([^']+)'/)?.[1];
 			expect(id, 'declara el id del encabezado').toBeDefined();
-			expect(archivo, 'el id pertenece a un encabezado de la pantalla').toMatch(
-				new RegExp(`<h[12] id="${id}"`),
+			expect(readFileSync(MARCO_CONFIG, 'utf-8'), 'el marco da id al h1').toMatch(/<h1 id=\{idTitulo\}/);
+			if (!esConfig(ruta)) {
+				expect(readFileSync('src/routes/onboarding/PantallaPaso.svelte', 'utf-8'), 'PantallaPaso pasa el id al marco').toMatch(/\{idTitulo\}/);
+			}
+			const enPagina = new RegExp(`<h[12] id="${id}"`).test(archivo);
+			const nombresMarco = esConfig(ruta)
+				? ['PantallaConfig', 'ElegirAlInstante', 'ConfirmarBorrado']
+				: ['PantallaPaso'];
+			const etiquetas = nombresMarco
+				.map((nombre) => etiquetaDeApertura(archivo, nombre))
+				.filter((etiqueta): etiqueta is string => etiqueta !== null);
+			expect(etiquetas.length, 'la pantalla usa el marco compartido').toBeGreaterThan(0);
+			const llegaAlMarco = etiquetas.some((etiqueta) =>
+				new RegExp(
+					`(\\{idTitulo\\}|\\bidTitulo\\s*=\\s*(?:\\{['"]${id}['"]\\}|['"]${id}['"]))`
+				).test(etiqueta)
 			);
+			expect(
+				llegaAlMarco || enPagina,
+				'el id pertenece a un encabezado de la pantalla o llega a la etiqueta del marco'
+			).toBe(true);
 		});
 	}
+});
+
+function listarSvelte(raiz: string): string[] {
+	const encontrados: string[] = [];
+	for (const entrada of readdirSync(raiz)) {
+		const completa = join(raiz, entrada);
+		if (statSync(completa).isDirectory()) {
+			encontrados.push(...listarSvelte(completa));
+		} else if (entrada.endsWith('.svelte')) {
+			encontrados.push(completa);
+		}
+	}
+	return encontrados;
+}
+
+describe('sin desplegables nativos', () => {
+	it('ningún componente ni pantalla usa <details> o <summary>, y app.css no los estiliza', () => {
+		const conDesplegable = listarSvelte('src').filter((ruta) =>
+			/<\s*\/?\s*(details|summary)\b/i.test(readFileSync(ruta, 'utf-8'))
+		);
+		expect(conDesplegable, `desplegables en: ${conDesplegable.join(', ')}`).toEqual([]);
+		expect(readFileSync('src/app.css', 'utf-8'), 'app.css no lleva reglas de details ni summary').not.toMatch(
+			/\b(details|summary)\b/
+		);
+	});
 });
 
 describe('destino de retorno declarado por pantalla', () => {
 	for (const retorno of RETORNOS) {
 		it(`${retorno.ruta} vuelve a ${retorno.destino}`, () => {
 			const archivo = readFileSync(`src/routes/${retorno.ruta}/+page.svelte`, 'utf-8');
-			if (retorno.condicional) {
+			if (esConfig(retorno.ruta)) {
+				const conRuta = archivo.includes(`volverA="${retorno.destino}"`);
+				const conFuncion =
+					/alVolver=/.test(archivo) &&
+					new RegExp(`goto\\(resolve\\('${retorno.destino}'\\)\\)`).test(archivo);
+				expect(
+					conRuta || conFuncion,
+					`${retorno.ruta} debe volver a ${retorno.destino}`,
+				).toBe(true);
+			} else if (retorno.condicional) {
 				// Caso Ayuda: ?de=config -> /config, resto history.back()
 				expect(archivo, `${retorno.ruta} debe distinguir ?de=config`).toMatch(/searchParams\.get\('de'\)\s*===\s*'config'/);
 				expect(archivo, `${retorno.ruta} debe ir a ${retorno.destino}`).toMatch(new RegExp(`goto\\(resolve\\('${retorno.destino}'\\)\\)`));

@@ -475,6 +475,7 @@ describe('P5: la canción mantiene un solo volumen', () => {
 
 describe('volumen único de la canción', () => {
 	it('al cambiar de canción no cambia la ganancia ni el filtro, y atenuar baja a la mitad', async () => {
+		localStorage.setItem('volumen-musica', '0.2');
 		const contexto = new ContextoFalso();
 		const mesa = mesaCon(contexto);
 		await mesa.encender();

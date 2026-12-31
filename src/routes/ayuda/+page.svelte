@@ -20,8 +20,8 @@
 		activar(consejosActivos);
 		avisar(
 			consejosActivos
-				? M.ayuda.interruptorConsejos.aria.activado
-				: M.ayuda.interruptorConsejos.aria.desactivado,
+				? M.ayuda.interruptorConsejos.aviso.activado
+				: M.ayuda.interruptorConsejos.aviso.desactivado,
 			'exito'
 		);
 	}
@@ -80,9 +80,6 @@
 			{#if grupo.id === 'consejos'}
 				<FilaInterruptor
 					nombre={M.ayuda.interruptorConsejos.nombre}
-					etiqueta={consejosActivos
-						? M.ayuda.interruptorConsejos.aria.activado
-						: M.ayuda.interruptorConsejos.aria.desactivado}
 					estado={consejosActivos
 						? M.ayuda.interruptorConsejos.visible.activado
 						: M.ayuda.interruptorConsejos.visible.desactivado}

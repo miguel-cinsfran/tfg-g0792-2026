@@ -1,8 +1,6 @@
 <script module lang="ts">
-	import {
-		KIN_DE_PIE_ID, KIN_REPOSO_ID, GESTOS_PIE, GESTOS_SENTADO, POSICIONES_KIN,
-	} from '$lib/figuras/poses-kin';
-	import type { Gesto } from '$lib/kin/gestos';
+	import { GESTOS_PIE, GESTOS_SENTADO, type Gesto } from '$lib/figuras/gestos-kin';
+	import { KIN_DE_PIE_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 	import { M } from '$lib/mensajes/ui';
 	import { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
 
@@ -12,41 +10,12 @@
 	const CUADRO_SENTADO = cuadroRecortadoDe([
 		POSICIONES_KIN[KIN_REPOSO_ID]!, ...GESTOS_SENTADO.map((id) => POSICIONES_KIN[id]!),
 	]);
-
-	const DESCRIPCIONES: Record<Gesto, string> = {
-		anteojos: M.kin.anteojos,
-		mirar: M.kin.mirar,
-		estirar: M.kin.estirar,
-		respirar: M.kin.respirar,
-		peso: M.kin.peso,
-		saludar: M.kin.saluda,
-		musculos: M.kin.musculos,
-		vincha: M.kin.vincha,
-		rodilla: M.kin.rodilla,
-		puntas: M.kin.puntas,
-		sentadilla: M.kin.sentadilla,
-		ritmo: M.kin.ritmo,
-		cintura: M.kin.cintura,
-		golpe: M.kin.golpe,
-		saltitos: M.kin.saltitos,
-		oreja: M.kin.oreja,
-		marcha: M.kin.marcha,
-		pies: M.kin.pies,
-		rodillas: M.kin.rodillas,
-		frente: M.kin.frente,
-		dobla: M.kin.dobla,
-		moverPies: M.kin.moverPies,
-		atras: M.kin.atras,
-	};
-
-	export function descripcionGesto(gesto: Gesto): string {
-		return DESCRIPCIONES[gesto];
-	}
 </script>
 
 <script lang="ts">
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
-	import { gestoDeId, siguienteGesto } from '$lib/kin/gestos';
+	import { gestoDeId } from '$lib/figuras/gestos-kin';
+	import { siguienteGesto } from '$lib/kin/gestos';
 	import { tocaVozAmbiente } from '$lib/sonido/voces-kin';
 	import { sonar } from '$lib/sonido/reproducir';
 	import FiguraEjercicio from './FiguraEjercicio.svelte';
@@ -61,6 +30,10 @@
 		cancelar = (id: Id) => clearTimeout(id),
 		alGesto,
 		conVoz = true,
+		decorativo = false,
+		cuadro,
+		pedido = null,
+		fundido = false,
 	}: {
 		postura: 'pie' | 'sentado';
 		gestoInicial?: string;
@@ -69,6 +42,10 @@
 		cancelar?: (id: Id) => void;
 		alGesto?: (gesto: Gesto | null) => void;
 		conVoz?: boolean;
+		decorativo?: boolean;
+		cuadro?: string;
+		pedido?: { gesto: string; vez: number } | null;
+		fundido?: boolean;
 	} = $props();
 
 	let raiz = $state<HTMLDivElement>();
@@ -77,14 +54,15 @@
 	let ultimo: string | null = null;
 	let proximo: Id | null = null;
 	let finGesto: Id | null = null;
+	let vezProcesada = 0;
 	let idEspera = $derived(postura === 'pie' ? KIN_DE_PIE_ID : KIN_REPOSO_ID);
-	let cuadroComun = $derived(postura === 'pie' ? CUADRO_PIE : CUADRO_SENTADO);
+	let cuadroComun = $derived(cuadro ?? (postura === 'pie' ? CUADRO_PIE : CUADRO_SENTADO));
 	let idFigura = $derived(gestoId ?? idEspera);
 	let gestoActual = $derived(gestoId === null ? null : gestoDeId(gestoId));
 	let descripcion = $derived(
 		gestoActual === null
 			? postura === 'pie' ? M.kin.dePie : M.kin.sentado
-			: descripcionGesto(gestoActual),
+			: M.kin.gestos[gestoActual],
 	);
 
 	$effect(() => {
@@ -156,9 +134,33 @@
 			cancelarTodo();
 		};
 	});
+
+	$effect(() => {
+		const pedidoActual = pedido;
+		if (pedidoActual === null || pedidoActual.vez === vezProcesada) return;
+		vezProcesada = pedidoActual.vez;
+		if (!hayMovimiento() || document.hidden) return;
+		const gestos = postura === 'pie' ? GESTOS_PIE : GESTOS_SENTADO;
+		cancelarTodo();
+		gestoId = pedidoActual.gesto;
+		pendientes = gestos.filter((id) => id !== pedidoActual.gesto);
+		ultimo = pedidoActual.gesto;
+		const vueltas = POSICIONES_KIN[pedidoActual.gesto]?.gesto ?? 1;
+		finGesto = agendar(() => {
+			finGesto = null;
+			gestoId = null;
+			programar(gestos);
+		}, 1400 * vueltas);
+	});
 </script>
 
-<div data-figura={idFigura} role="img" aria-label={descripcion} bind:this={raiz}>
+<div
+	data-figura={idFigura}
+	aria-hidden={decorativo ? 'true' : undefined}
+	role={decorativo ? undefined : 'img'}
+	aria-label={decorativo ? undefined : descripcion}
+	bind:this={raiz}
+>
 	{#key idFigura}
 		<FiguraEjercicio
 			id={idFigura}
@@ -166,7 +168,7 @@
 			encuadrar
 			animada={gestoId !== null}
 			cuadroFijo={cuadroComun}
-			clase="w-full h-auto"
+			clase="w-full h-auto{fundido && gestoId === null ? ' figura-entra' : ''}"
 		/>
 	{/key}
 </div>

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
-// La parte de Voz de Sonido y música: el interruptor, las tres velocidades
-// y el volumen se guardan; cambiar velocidad o volumen dice una muestra,
-// salvo que haya un lector activo.
+// Contenido de la pantalla de Voz de la sesión: el párrafo, el interruptor,
+// el volumen y las tres velocidades. Cambiar velocidad o volumen dice una
+// muestra, salvo que haya un lector activo.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import AjustesVoz from './AjustesVoz.svelte';
@@ -66,15 +66,16 @@ describe('AjustesVoz', () => {
 		instancia = undefined;
 	});
 
-	it('muestra el título, la línea, el interruptor, las tres velocidades y el volumen de fábrica', () => {
+	it('muestra la línea, el interruptor, el volumen y las tres velocidades de fábrica', () => {
 		instancia = mount(AjustesVoz, { target: document.body });
 		flushSync();
 
-		expect(document.querySelector('h2')?.textContent).toBe(M.configuracion.audio.voz.titulo);
+		expect(document.querySelector('h2')).toBeNull();
 		expect(document.body.textContent).toContain(M.configuracion.audio.voz.descripcion);
-		expect(document.querySelector('button.fila-configuracion')?.getAttribute('aria-label')).toBe(
-			M.configuracion.audio.voz.ariaActivada
-		);
+		const interruptor = document.querySelector('button.fila-configuracion');
+		expect(interruptor?.getAttribute('role')).toBe('switch');
+		expect(interruptor?.getAttribute('aria-checked')).toBe('true');
+		expect(interruptor?.textContent).toContain(M.configuracion.audio.voz.titulo);
 		const etiquetas = [...document.querySelectorAll('label')].map((l) => l.textContent?.trim());
 		expect(etiquetas).toContain(M.configuracion.audio.voz.velocidadNormal);
 		expect(etiquetas).toContain(M.configuracion.audio.voz.velocidadRapida);
@@ -84,19 +85,17 @@ describe('AjustesVoz', () => {
 		expect(deslizador().getAttribute('aria-valuetext')).toBe('100 %');
 	});
 
-	it('el recorrido va del título al volumen y el foco no se mueve al cambiar', () => {
+	it('el recorrido va de la línea al interruptor, el volumen y las velocidades sin mover el foco', () => {
 		instancia = mount(AjustesVoz, { target: document.body });
 		flushSync();
 
-		const titulo = document.querySelector('h2')!;
 		const linea = [...document.querySelectorAll('p')].find((p) => p.textContent === M.configuracion.audio.voz.descripcion)!;
 		const interruptor = document.querySelector('button.fila-configuracion') as HTMLButtonElement;
-		const grupo = document.querySelector('fieldset')!;
 		const deslizadorControl = deslizador();
-		expect(titulo.compareDocumentPosition(linea) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		const grupo = document.querySelector('fieldset')!;
 		expect(linea.compareDocumentPosition(interruptor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		expect(interruptor.compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		expect(grupo.compareDocumentPosition(deslizadorControl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(interruptor.compareDocumentPosition(deslizadorControl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(deslizadorControl.compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
 		interruptor.focus();
 		interruptor.click();
@@ -113,7 +112,7 @@ describe('AjustesVoz', () => {
 		flushSync();
 
 		expect(localStorage.getItem('voz-activada')).toBe('0');
-		expect(interruptor.getAttribute('aria-label')).toBe(M.configuracion.audio.voz.ariaDesactivada);
+		expect(interruptor.getAttribute('aria-checked')).toBe('false');
 		expect(estado.avisar).toHaveBeenCalledWith(M.configuracion.audio.voz.avisoDesactivada, 'exito');
 		expect(estado.speak).not.toHaveBeenCalled();
 	});

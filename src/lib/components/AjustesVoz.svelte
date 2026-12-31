@@ -11,9 +11,9 @@
 		volumenVoz
 	} from '$lib/voz/ajustes-voz';
 	import { decirMuestraVoz } from '$lib/voz/voz-propia';
-	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
-	import FilaInterruptor from '$lib/components/FilaInterruptor.svelte';
 	import DeslizadorVolumen from '$lib/components/DeslizadorVolumen.svelte';
+	import FilaInterruptor from '$lib/components/FilaInterruptor.svelte';
+	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 
 	let activada = $state(vozActivada());
 	let velocidad = $state(String(velocidadVoz()));
@@ -47,16 +47,22 @@
 	}
 </script>
 
-<h2 class="text-text-primary font-semibold">{M.configuracion.audio.voz.titulo}</h2>
 <div class="flex flex-col gap-4">
 	<p class="text-text-secondary">{M.configuracion.audio.voz.descripcion}</p>
 
 	<FilaInterruptor
-		nombre={M.configuracion.audio.voz.activada}
-		etiqueta={activada ? M.configuracion.audio.voz.ariaActivada : M.configuracion.audio.voz.ariaDesactivada}
+		nombre={M.configuracion.audio.voz.titulo}
 		estado={activada ? M.configuracion.audio.voz.estadoActivada : M.configuracion.audio.voz.estadoDesactivada}
 		activado={activada}
 		onclick={alternar}
+	/>
+
+	<DeslizadorVolumen
+		rotulo={M.configuracion.audio.voz.volumen}
+		valor={volumenPct}
+		textoValor={M.configuracion.audio.voz.valor}
+		alMover={alMoverVolumen}
+		alSoltar={onCambiarVolumen}
 	/>
 
 	<GrupoSeleccion
@@ -69,13 +75,5 @@
 			{ valor: '1.6', etiqueta: M.configuracion.audio.voz.velocidadMuyRapida }
 		]}
 		bind:valor={velocidad}
-	/>
-
-	<DeslizadorVolumen
-		rotulo={M.configuracion.audio.voz.volumen}
-		valor={volumenPct}
-		textoValor={M.configuracion.audio.voz.valor}
-		alMover={alMoverVolumen}
-		alSoltar={onCambiarVolumen}
 	/>
 </div>

@@ -8,7 +8,6 @@
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
-	import ImportarRespaldo from '$lib/components/ImportarRespaldo.svelte';
 
 	const RUTA = '/onboarding/disclaimer';
 
@@ -95,30 +94,11 @@
 	<p id="error-disclaimer" class="mt-1 text-error">{M.onboarding.disclaimer.casillaError}</p>
 {/if}
 
-<!-- Acceso discreto a recuperar una copia de seguridad. El <details>
-     colapsado mantiene la bienvenida y "Aceptar y continuar" al frente:
-     el usuario nuevo, que no tiene archivo, lo ve cerrado y lo ignora;
-     el que reinstaló lo abre. Importar no exige la casilla de
-     consentimiento: el respaldo restaura el perfil completo, que ya
-     trae el consentimiento aceptado antes; re-importar los propios
-     datos no es un nuevo evento de consentimiento. Tras importar, se
-     invalida el load del layout para que el perfil recien cargado se
-     refleje en la UI (sin location.reload). -->
-<details class="mt-8 desplegable desplegable-fila">
-	<summary>{M.onboarding.disclaimer.respaldoTitulo}</summary>
-	<p class="mt-2">
-		{M.onboarding.disclaimer.respaldoCuerpo}
-	</p>
-	<div class="mt-2">
-		<ImportarRespaldo
-			etiquetaBoton={M.onboarding.disclaimer.respaldoBoton}
-			variante="secundario"
-			onImportado={() => {
-				void goto(resolve('/'), { invalidateAll: true });
-			}}
-		/>
-	</div>
-</details>
+<div class="mt-8">
+	<Boton variante="secundario" onclick={() => void goto(resolve('/onboarding/recuperar'))}>
+		{M.onboarding.disclaimer.respaldoTitulo}
+	</Boton>
+</div>
 
 <BarraAccion>
 	{#snippet primaria()}

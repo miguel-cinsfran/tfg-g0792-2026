@@ -3,45 +3,32 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import EscenarioKin from './EscenarioKin.svelte';
-import FiguraEjercicio from './FiguraEjercicio.svelte';
-import { KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
+import FiguraEjercicio, { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
+import { GESTOS_PIE, GESTOS_SENTADO, idDeGesto } from '$lib/figuras/gestos-kin';
+import { KIN_DE_PIE_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+import { FIGURAS } from '$lib/figuras/figuras';
 import { anunciarAssertive, anunciarPolite } from '$lib/a11y/live-region';
+import { precargar, sonar } from '$lib/sonido/reproducir';
+import { respuestasDeKin } from '$lib/mensajes/saludos-kin';
 
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: vi.fn(),
 	anunciarAssertive: vi.fn(),
 }));
 
+vi.mock('$lib/sonido/reproducir', () => ({
+	sonar: vi.fn(),
+	precargar: vi.fn(),
+}));
+
 const anunciarPoliteMock = vi.mocked(anunciarPolite);
 const anunciarAssertiveMock = vi.mocked(anunciarAssertive);
-
-const peticiones: string[] = [];
-
-class BufferFalso {
-	constructor(readonly archivo: string) {}
-}
-
-class ContextoFalso {
-	destination = {};
-	state = 'running';
-	createBufferSource() {
-		return { connect() {}, start() {}, stop() {}, onended: null, buffer: null };
-	}
-	createGain() {
-		return { gain: { value: 1 }, connect() {} };
-	}
-	decodeAudioData(datos: { archivo: string }): Promise<AudioBuffer> {
-		return Promise.resolve(new BufferFalso(datos.archivo) as unknown as AudioBuffer);
-	}
-	resume(): Promise<void> { return Promise.resolve(); }
-	suspend(): Promise<void> { return Promise.resolve(); }
-}
+const sonarMock = vi.mocked(sonar);
+const precargarMock = vi.mocked(precargar);
 
 const EJERCICIO = 'ej-001-push-h-flexion-pared';
 const TEXTO = 'Cuerpo completo, 6 ejercicios, unos 20 minutos';
 const NOMBRE = 'Flexión de rodillas';
-const DESCRIPCION_BASE =
-	'Soy Kin. Tengo la cabeza grande y redonda, una vincha terracota con dos cintas que me quedan atrás, y lentes oscuros, como los que usan muchas personas ciegas. Visto camiseta terracota, y short y zapatillas azul marino.';
 
 function respuestaMedia(matches: boolean, consulta: string) {
 	return {
@@ -68,6 +55,16 @@ function dibujoReferencia(id: string): string {
 	return dibujo;
 }
 
+function cuadroEsperado(id: string, sentado: boolean): string {
+	const espera = sentado ? KIN_REPOSO_ID : KIN_DE_PIE_ID;
+	const gestos = sentado ? GESTOS_SENTADO : GESTOS_PIE;
+	return cuadroRecortadoDe([
+		POSICIONES_KIN[espera]!,
+		...gestos.map((g) => POSICIONES_KIN[g]!),
+		...(FIGURAS[id] ? [FIGURAS[id]!] : []),
+	]);
+}
+
 describe('EscenarioKin', () => {
 	let instancia: ReturnType<typeof mount>;
 	const matchMediaOriginal = window.matchMedia;
@@ -75,17 +72,12 @@ describe('EscenarioKin', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		localStorage.clear();
-		peticiones.length = 0;
 		anunciarPoliteMock.mockClear();
 		anunciarAssertiveMock.mockClear();
+		sonarMock.mockClear();
+		precargarMock.mockClear();
 		vi.spyOn(Math, 'random').mockReturnValue(0);
 		vi.useFakeTimers();
-		vi.stubGlobal('AudioContext', function () { return new ContextoFalso(); });
-		vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-			const archivo = String(url).split('/').pop() ?? '';
-			peticiones.push(archivo);
-			return { ok: true, arrayBuffer: async () => ({ archivo }) };
-		}));
 		vi.stubGlobal('matchMedia', vi.fn((consulta: string) => respuestaMedia(false, consulta)));
 	});
 
@@ -115,32 +107,43 @@ describe('EscenarioKin', () => {
 		return tarima;
 	}
 
-	it('al tocar Kin pide el primer sonido en el toque y el segundo a los 2200 ms del último', async () => {
+	function boton(): HTMLButtonElement {
+		return sobreLaTarima().querySelector('button')!;
+	}
+
+	function fraseGlobo(): string {
+		return sobreLaTarima().querySelector('.globo span:not(.sr-only):not(.cola)')?.textContent?.trim()
+			?? sobreLaTarima().querySelector('.globo')?.textContent?.trim()
+			?? '';
+	}
+
+	it('precarga los dos sonidos del doble toque al montar', () => {
 		montar('lista', EJERCICIO);
-		const boton = document.querySelector('button')!;
-		boton.click();
-		flushSync();
-		await Promise.resolve();
-		expect(peticiones).toEqual(['doble-toque-1-1.ogg']);
-		await vi.advanceTimersByTimeAsync(1000);
-		boton.click();
-		flushSync();
-		await Promise.resolve();
-		await vi.advanceTimersByTimeAsync(2199);
-		await Promise.resolve();
-		expect(peticiones).not.toContain('doble-toque-2-1.ogg');
-		await vi.advanceTimersByTimeAsync(1);
-		await Promise.resolve();
-		expect(peticiones.filter((p) => p === 'doble-toque-2-1.ogg')).toHaveLength(1);
+		expect(precargarMock).toHaveBeenCalledWith('kin-doble-toque-1');
+		expect(precargarMock).toHaveBeenCalledWith('kin-doble-toque-2');
 	});
 
-	it('en lista muestra Kin de pie esperando y el globo dice el resumen', () => {
+	it('al tocar Kin pide el primer sonido en el toque y el segundo a los 2200 ms de la demostración', async () => {
+		montar('lista', EJERCICIO);
+		const b = boton();
+		b.click();
+		flushSync();
+		expect(sonarMock).toHaveBeenCalledWith('kin-doble-toque-1');
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-doble-toque-2');
+		await vi.advanceTimersByTimeAsync(2199);
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-doble-toque-2');
+		await vi.advanceTimersByTimeAsync(1);
+		expect(sonarMock.mock.calls.filter((c) => c[0] === 'kin-doble-toque-2')).toHaveLength(1);
+	});
+
+	it('en lista muestra Kin de pie esperando y el globo dice el saludo', () => {
 		const esperado = dibujoReferencia(KIN_DE_PIE_ID);
 		montar('lista', EJERCICIO);
 		const tarima = sobreLaTarima();
 		const svg = tarima.querySelector('svg')!;
 		expect(svg.innerHTML).toBe(esperado);
-		expect(tarima.querySelector('p')?.textContent).toBe(TEXTO);
+		expect(fraseGlobo()).toBe(TEXTO);
+		expect(boton().getAttribute('aria-label')).toBe(`Kin: ${TEXTO}`);
 		expect(tarima.querySelector('.cola')?.getAttribute('aria-hidden')).toBe('true');
 	});
 
@@ -167,7 +170,7 @@ describe('EscenarioKin', () => {
 	it('en lista muestra el ejercicio al activar y vuelve a esperar al terminar', async () => {
 		montar('lista', EJERCICIO);
 		const espera = document.querySelector('svg')!.outerHTML;
-		document.querySelector('button')!.click();
+		boton().click();
 		flushSync();
 		expect(document.querySelector('svg')!.outerHTML).not.toBe(espera);
 		expect(document.querySelector('[data-figura]')).toBeNull();
@@ -196,59 +199,226 @@ describe('EscenarioKin', () => {
 		expect(document.querySelector('svg')!.outerHTML).toBe(alMontar);
 	});
 
-	it('en lista el control se llama Kin y la figura queda oculta al lector', () => {
+	it('en lista la escena entera es un solo botón con «Kin: » y el saludo', () => {
 		montar('lista', EJERCICIO);
-		const boton = document.querySelector('button')!;
-		expect(boton.getAttribute('aria-label')).toBe('Kin');
-		expect(boton.getAttribute('type')).toBe('button');
+		const tarima = sobreLaTarima();
+		const b = boton();
+		expect(tarima.querySelectorAll('button')).toHaveLength(1);
+		expect(b.getAttribute('aria-label')).toBe(`Kin: ${TEXTO}`);
+		expect(b.getAttribute('type')).toBe('button');
+		expect(b.className).toContain('hundirse');
+		expect(b.querySelector('svg')).not.toBeNull();
+		expect(b.querySelector('.globo')).not.toBeNull();
+		expect(b.querySelectorAll('p, h1, h2, h3')).toHaveLength(0);
+		expect(b.querySelector('[aria-hidden="true"]')).not.toBeNull();
 		expect(document.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
 	});
 
-	it('en descanso el control también se llama Kin', () => {
+	it('en descanso el control también se llama «Kin: » y el saludo', () => {
 		montar('descansando', KIN_REPOSO_ID, '');
-		expect(document.querySelector('button')?.getAttribute('aria-label')).toBe('Kin');
+		expect(boton().getAttribute('aria-label')).toBe(`Kin: ${TEXTO}`);
 	});
 
-	it('al activarlo en lista anuncia su descripción, repite la demostración y conserva el foco', () => {
+	it('cinco toques dan las cuatro respuestas y el saludo, en el globo, el nombre y el anuncio', async () => {
 		montar('lista', EJERCICIO);
-		const boton = document.querySelector('button')!;
-		const figuraAntes = document.querySelector('svg')!;
-		boton.focus();
-		boton.click();
-		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith(
-			`${DESCRIPCION_BASE} Estoy haciendo un par de movimientos de ${NOMBRE}, el primero de tu próxima sesión.`
-		);
-		expect(document.querySelector('svg')).not.toBe(figuraAntes);
-		expect(document.activeElement).toBe(boton);
+		const b = boton();
+		b.focus();
+		const respuestas = respuestasDeKin('lista', NOMBRE);
+		const frases = [...respuestas.map((r) => r.texto), TEXTO];
+		for (const [i, frase] of frases.entries()) {
+			b.click();
+			flushSync();
+			expect(fraseGlobo(), `globo en el toque ${i + 1}`).toBe(frase);
+			expect(b.getAttribute('aria-label'), `nombre en el toque ${i + 1}`).toBe(`Kin: ${frase}`);
+			expect(anunciarPoliteMock, `anuncio en el toque ${i + 1}`).toHaveBeenLastCalledWith(frase);
+			expect(document.activeElement).toBe(b);
+			expect(sobreLaTarima().querySelector('button')).toBe(b);
+			await vi.advanceTimersByTimeAsync(5000);
+			flushSync();
+		}
+		expect(anunciarPoliteMock).toHaveBeenCalledTimes(5);
 	});
 
-	it('al activarlo en curso anuncia dónde quedó la sesión', () => {
-		montar('en_curso', EJERCICIO);
-		document.querySelector('button')!.click();
+	it('un toque a los 1000 ms de la demostración cambia la frase sin desmontar su figura', async () => {
+		montar('lista', EJERCICIO);
+		const b = boton();
+		b.click();
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith(
-			`${DESCRIPCION_BASE} Estoy haciendo un par de movimientos de ${NOMBRE}, el de tu sesión en curso.`
-		);
+		const dibujo = document.querySelector('svg')!;
+		await vi.advanceTimersByTimeAsync(1000);
+		b.click();
+		flushSync();
+		expect(document.querySelector('svg')).toBe(dibujo);
+		expect(b.getAttribute('aria-label')).toBe(`Kin: ${respuestasDeKin('lista', NOMBRE)[1]!.texto}`);
+		await vi.advanceTimersByTimeAsync(3400);
+		flushSync();
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_DE_PIE_ID);
 	});
 
-	it('en curso, después de activar, la figura repite la demostración', async () => {
-		montar('en_curso', EJERCICIO);
-		const quieto = document.querySelector('svg')!.outerHTML;
-		document.querySelector('button')!.click();
+	it('el segundo sonido no suena cuando el movimiento no es la demostración', async () => {
+		montar('lista', EJERCICIO);
+		boton().click();
 		flushSync();
-		await vi.advanceTimersByTimeAsync(2000);
+		await vi.advanceTimersByTimeAsync(4500);
 		flushSync();
-		expect(document.querySelector('svg')!.outerHTML).not.toBe(quieto);
+		sonarMock.mockClear();
+		boton().click();
+		flushSync();
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(sonarMock).toHaveBeenCalledWith('kin-doble-toque-1');
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-doble-toque-2');
 	});
 
-	it('al activarlo en descanso anuncia que hoy ya entrenó', () => {
+	it('el viewBox es el mismo antes, durante y después de la demostración', async () => {
+		for (const id of [
+			'ej-070-core-plancha',
+			'ej-051-hinge-puente-gluteos',
+			'ej-032-pull-v-dominada-negativa',
+		]) {
+			if (instancia) unmount(instancia);
+			document.body.innerHTML = '';
+			montar('lista', id, FIGURAS[id] ? NOMBRE : '');
+			const esperado = cuadroEsperado(id, false);
+			expect(document.querySelector('svg')!.getAttribute('viewBox'), `${id} antes`).toBe(esperado);
+			boton().click();
+			flushSync();
+			expect(document.querySelector('svg')!.getAttribute('viewBox'), `${id} durante`).toBe(esperado);
+			await vi.advanceTimersByTimeAsync(4400);
+			flushSync();
+			expect(document.querySelector('svg')!.getAttribute('viewBox'), `${id} después`).toBe(esperado);
+		}
+	});
+
+	it('cada turno pide el gesto que acompaña a su frase, de pie y sentado', async () => {
+		montar('lista', EJERCICIO);
+		boton().click();
+		flushSync();
+		expect(document.querySelector('[data-figura]')).toBeNull();
+		expect(document.querySelector('svg')?.getAttribute('viewBox')).toBe(cuadroEsperado(EJERCICIO, false));
+		await vi.advanceTimersByTimeAsync(4500);
+		flushSync();
+		const gestosPie = [
+			idDeGesto('pie', 'vincha'), idDeGesto('pie', 'anteojos'),
+			idDeGesto('pie', 'musculos'), idDeGesto('pie', 'saludar'),
+		];
+		for (const gesto of gestosPie) {
+			boton().click();
+			flushSync();
+			expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(gesto);
+			await vi.advanceTimersByTimeAsync(4500);
+			flushSync();
+		}
+		unmount(instancia);
+		document.body.innerHTML = '';
+
 		montar('descansando', KIN_REPOSO_ID, '');
-		document.querySelector('button')!.click();
+		const gestosSentado = [
+			idDeGesto('sentado', 'estirar'), idDeGesto('sentado', 'vincha'),
+			idDeGesto('sentado', 'anteojos'), idDeGesto('sentado', 'mover-pies'),
+			idDeGesto('sentado', 'saludar'),
+		];
+		for (const gesto of gestosSentado) {
+			boton().click();
+			flushSync();
+			expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(gesto);
+			await vi.advanceTimersByTimeAsync(4500);
+			flushSync();
+		}
+	});
+
+	it('un gesto pedido con un toque no se anuncia y cuenta para la espera de treinta segundos', async () => {
+		montar('lista', EJERCICIO);
+		boton().click();
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith(
-			`${DESCRIPCION_BASE} Hoy ya entrenaste, así que estoy descansando.`
+		await vi.advanceTimersByTimeAsync(4500);
+		flushSync();
+		boton().click();
+		flushSync();
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(idDeGesto('pie', 'vincha'));
+		expect(anunciarPoliteMock).toHaveBeenCalledTimes(2);
+		await vi.advanceTimersByTimeAsync(11_000);
+		flushSync();
+		expect(anunciarPoliteMock).toHaveBeenCalledTimes(2);
+		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
+	});
+
+	it('con quitar animaciones la frase cambia y Kin no se mueve', async () => {
+		localStorage.setItem('animaciones', 'desactivadas');
+		montar('lista', EJERCICIO);
+		const figurita = document.querySelector('[data-figura]');
+		expect(figurita?.getAttribute('data-figura')).toBe(KIN_DE_PIE_ID);
+		boton().click();
+		flushSync();
+		expect(boton().getAttribute('aria-label')).toBe(
+			`Kin: ${respuestasDeKin('lista', NOMBRE)[0]!.texto}`,
 		);
+		expect(document.querySelector('[data-figura]')).toBe(figurita);
+		await vi.advanceTimersByTimeAsync(20_000);
+		flushSync();
+		expect(document.querySelector('[data-figura]')).toBe(figurita);
+	});
+
+	it('la reserva contiene el saludo y las cuatro respuestas, invisible al lector y sin cambiar el botón', () => {
+		montar('lista', EJERCICIO);
+		const b = boton();
+		const frases = [TEXTO, ...respuestasDeKin('lista', NOMBRE).map((r) => r.texto)];
+		const reservas = [...sobreLaTarima().querySelectorAll('.reserva')];
+		expect(reservas.map((r) => r.textContent?.trim())).toEqual(frases);
+		for (const r of reservas) {
+			expect(r.getAttribute('aria-hidden')).toBe('true');
+			expect(r.getAttribute('style')).toContain('visibility: hidden');
+		}
+		expect(b.getAttribute('aria-label')).toBe(`Kin: ${TEXTO}`);
+		expect(fraseGlobo()).toBe(TEXTO);
+		b.click();
+		flushSync();
+		expect(b.getAttribute('aria-label')).toBe(`Kin: ${frases[1]}`);
+		expect(fraseGlobo()).toBe(frases[1]);
+		expect(sobreLaTarima().querySelectorAll('.reserva')).toHaveLength(5);
+	});
+
+	it('la figura del ejercicio y Kin al volver entran con fundido, no el primer dibujo', async () => {
+		montar('lista', EJERCICIO);
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(false);
+		boton().click();
+		flushSync();
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(true);
+		await vi.advanceTimersByTimeAsync(4400);
+		flushSync();
+		expect(document.querySelector('svg')?.classList.contains('figura-entra')).toBe(true);
+	});
+
+	it('un toque durante un gesto de espera cambia la frase sin cortarlo ni pedir otro', async () => {
+		montar('lista', EJERCICIO);
+		await vi.advanceTimersByTimeAsync(8000);
+		flushSync();
+		const gestoEspera = idDeGesto('pie', 'anteojos');
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(gestoEspera);
+		const dibujoEspera = document.querySelector('svg')!;
+		anunciarPoliteMock.mockClear();
+		sonarMock.mockClear();
+
+		const b = boton();
+		b.click();
+		flushSync();
+		const frase = respuestasDeKin('lista', NOMBRE)[0]!.texto;
+		expect(b.getAttribute('aria-label')).toBe(`Kin: ${frase}`);
+		expect(fraseGlobo()).toBe(frase);
+		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith(frase);
+		expect(sonarMock).toHaveBeenCalledWith('kin-doble-toque-1');
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-doble-toque-2');
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(gestoEspera);
+		expect(document.querySelector('svg')).toBe(dibujoEspera);
+
+		const duracion = 1400 * (POSICIONES_KIN[gestoEspera]!.gesto ?? 1);
+		await vi.advanceTimersByTimeAsync(duracion);
+		flushSync();
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_DE_PIE_ID);
+
+		b.click();
+		flushSync();
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(idDeGesto('pie', 'vincha'));
+		expect(anunciarPoliteMock).toHaveBeenLastCalledWith(respuestasDeKin('lista', NOMBRE)[1]!.texto);
 	});
 
 	it('anuncia cortésmente el primer gesto de espera', async () => {
@@ -286,5 +456,4 @@ describe('EscenarioKin', () => {
 		flushSync();
 		expect(anunciarPoliteMock).not.toHaveBeenCalled();
 	});
-
 });

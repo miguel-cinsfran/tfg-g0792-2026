@@ -30,10 +30,10 @@ export const ESTILO_PERSONAJE = {
 		cinturon: 3.6,
 	},
 
-	radioCabeza: 10.6,
+	radioCabeza: 9.6,
 
 	cabeza: {
-		cuello: 5.2,
+		cuello: 4.2,
 		pisoMargen: 1.1,
 		alturaVincha: 0.42,
 	},

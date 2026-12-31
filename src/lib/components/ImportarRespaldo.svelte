@@ -1,6 +1,6 @@
 <!--
   Control de importación de respaldo (.json), reutilizado por config y
-  por la bienvenida del onboarding. Encapsula SOLO el control; el
+  por la pantalla de recuperación del onboarding. Encapsula SOLO el control; el
   párrafo de contexto lo pone cada pantalla. Tras éxito, llama a
   `onImportado` y el host decide adónde ir.
 -->
@@ -22,13 +22,11 @@
 
 	let {
 		onImportado,
-		etiquetaBoton = M.componentes.importarRespaldo.etiquetaBoton,
-		variante = 'primario'
+		etiquetaBoton = M.componentes.importarRespaldo.etiquetaBoton
 	}: {
 		// Llamado tras éxito. El host decide a dónde ir.
 		onImportado: () => void;
 		etiquetaBoton?: string;
-		variante?: 'primario' | 'secundario';
 	} = $props();
 
 	contadorInstancias = contadorInstancias + 1;
@@ -90,7 +88,7 @@
 <!-- El error se muestra via el aviso visible: una sola llamada a
      `avisar` cubre lector + pantalla, no se renderiza inline. -->
 <div class="mt-6 flex flex-col gap-2">
-	<Boton {variante} onclick={manejarImportar} deshabilitado={guardando}>
+	<Boton onclick={manejarImportar} deshabilitado={guardando}>
 		{etiquetaBoton}
 	</Boton>
 </div>

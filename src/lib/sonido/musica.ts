@@ -1,29 +1,17 @@
 import { base } from '$app/paths';
-import {
-	leerTexto,
-	guardarTexto,
-	leerInterruptor,
-	guardarInterruptor,
-	leerNivel,
-	guardarNivel
-} from '$lib/preferencias/guardadas';
+import { AJUSTES } from '$lib/preferencias/ajustes';
 import { contextoDeAudio, despertar, dormir } from './contexto-compartido';
 
-export const PISTAS_FONDO = ['fondo-guitarra.ogg', 'fondo-electronica.ogg'] as const;
-
-const CLAVE_ACTIVADA = 'musica-activada';
-const CLAVE_VOLUMEN = 'volumen-musica';
-const CLAVE_PISTA_FONDO = 'pista-fondo';
-const VOLUMEN_POR_DEFECTO = 0.2;
+export { PISTAS_FONDO } from '$lib/preferencias/ajustes';
 
 export function musicaActivada(): boolean {
-	// A 0,2 el volumen de fábrica no compite con TalkBack ni con los
+	// A 0,15 el volumen de fábrica no compite con TalkBack ni con los
 	// efectos, así que la música puede arrancar activada.
-	return leerInterruptor(CLAVE_ACTIVADA, true);
+	return AJUSTES.musica.activada.leer();
 }
 
 export function establecerMusicaActivada(activada: boolean): void {
-	guardarInterruptor(CLAVE_ACTIVADA, activada);
+	AJUSTES.musica.activada.guardar(activada);
 	if (fondoCallado) return;
 	if (activada) {
 		intentarPlay();
@@ -33,25 +21,21 @@ export function establecerMusicaActivada(activada: boolean): void {
 }
 
 export function volumenMusica(): number {
-	return leerNivel(CLAVE_VOLUMEN, VOLUMEN_POR_DEFECTO);
+	return AJUSTES.musica.volumen.leer();
 }
 
 export function pistaFondo(): string {
-	const guardada = leerTexto(CLAVE_PISTA_FONDO);
-	if (guardada !== null && (PISTAS_FONDO as readonly string[]).includes(guardada)) {
-		return guardada;
-	}
-	return PISTAS_FONDO[0];
+	return AJUSTES.musica.pista.leer();
 }
 
 export function establecerPistaFondo(pista: string): void {
-	guardarTexto(CLAVE_PISTA_FONDO, pista);
+	AJUSTES.musica.pista.guardar(pista);
 	if (fondoCallado || !musicaActivada()) return;
 	intentarPlay();
 }
 
 export function establecerVolumenMusica(v: number): void {
-	const n = guardarNivel(CLAVE_VOLUMEN, v);
+	const n = AJUSTES.musica.volumen.guardar(v);
 	// Aplicar en vivo si hay una pista sonando: feedback inmediato del slider.
 	if (ganancia === null) return;
 	try {

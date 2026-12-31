@@ -101,9 +101,25 @@ describe('datos de la ayuda cruzados con el código', () => {
 			expect(musicaActivada()).toBe(true);
 		});
 
+		it('la ayuda dice los caminos nuevos de los sonidos y las voces', () => {
+			expect(textoDe('kin')).toContain('Configuración, Sonido y música, Voz de Kin');
+			expect(textoDe('avisos')).toContain('Configuración, Sonido y música, Efectos de sonido, «Elegir sonidos»');
+			expect(textoDe('avisos')).toContain('Configuración, Sonido y música, Música');
+			expect(textoDe('avisos')).toContain('Configuración, Sonido y música, Voz de la sesión');
+		});
+
 		it('las animaciones dicen que vienen activadas y así arrancan', () => {
 			expect(textoDe('pantalla')).toContain('activadas de forma predeterminada');
 			expect(leerAnimaciones()).toBe('activadas');
 		});
+	});
+});
+
+describe('ayuda del tema Kin', () => {
+	it('explica que Kin y su globo son un solo botón con respuestas distintas', () => {
+		const parte = TEMAS_AYUDA.kin.partes.find((p) => p.subtitulo === 'En Inicio');
+		expect(parte?.parrafos).toEqual([
+			'Kin y su globo son un solo botón. Cada vez que lo tocas dice algo distinto: primero muestra el ejercicio con el que empieza tu próxima sesión, después cuenta cómo es, y al final vuelve a saludar. Si ya entrenaste hoy, descansa.',
+		]);
 	});
 });

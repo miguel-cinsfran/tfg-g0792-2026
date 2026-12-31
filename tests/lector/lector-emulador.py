@@ -155,6 +155,20 @@ def instalar(ruta_windows, *opciones, tiempo=180):
     return salida.splitlines()[-1]
 
 
+def activar_lector():
+    shell(f"settings put secure enabled_accessibility_services {SERVICIO}; "
+          "settings put secure accessibility_enabled 1")
+    time.sleep(6)
+
+
+def servicio_conectado():
+    """Mira en dumpsys accessibility si quedó enlazado algún servicio."""
+    for linea in shell("dumpsys accessibility").splitlines():
+        if "Bound services" in linea:
+            return "Service[" in linea
+    return False
+
+
 def arrancar(apk=None):
     subprocess.run([ADB, "start-server"], stdin=subprocess.DEVNULL,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
@@ -196,9 +210,13 @@ def arrancar(apk=None):
             shell(f"pm disable-user --user 0 {otro}")
     shell(f"pm enable {paquete}")
     shell(f"pm grant {paquete} android.permission.POST_NOTIFICATIONS")
-    shell(f"settings put secure enabled_accessibility_services {SERVICIO}; "
-          "settings put secure accessibility_enabled 1")
-    time.sleep(6)
+    activar_lector()
+    if not servicio_conectado():
+        shell("settings put secure enabled_accessibility_services ''; "
+              "settings put secure accessibility_enabled 0")
+        activar_lector()
+        if not servicio_conectado():
+            sys.exit("[lector] El lector no se conectó al servicio de accesibilidad.")
     print("[lector] Listo:", shell("settings get secure enabled_accessibility_services").strip())
     if enciende:
         lanzar_vigia()

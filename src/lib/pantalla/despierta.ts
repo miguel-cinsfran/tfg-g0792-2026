@@ -9,17 +9,15 @@
 // allowSleep() lo permite.
 
 import { KeepAwake } from '@capacitor-community/keep-awake';
-import { leerInterruptor, guardarInterruptor } from '$lib/preferencias/guardadas';
-
-const CLAVE_AJUSTE = 'pantalla-encendida';
+import { AJUSTES } from '$lib/preferencias/ajustes';
 
 export function pantallaEncendidaActivada(): boolean {
-	return leerInterruptor(CLAVE_AJUSTE, true);
+	return AJUSTES.sesion.pantallaEncendida.leer();
 }
 
 /** Persiste la elección sin tocar el plugin: el efecto vive solo en /sesion. */
 export function establecerPantallaEncendida(activada: boolean): void {
-	guardarInterruptor(CLAVE_AJUSTE, activada);
+	AJUSTES.sesion.pantallaEncendida.guardar(activada);
 }
 
 /** Entrada a /sesion: si la preferencia sigue activada, pide keepAwake. */

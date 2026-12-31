@@ -3,7 +3,9 @@
 // La fila que navega decide si pinta botón o enlace y qué lleva al lado
 // del título. El nombre accesible sale de la etiqueta o del propio texto.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mount, unmount, flushSync } from 'svelte';
+import { mount, unmount, flushSync, createRawSnippet } from 'svelte';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import FilaEnlace from './FilaEnlace.svelte';
 import Calendario from './iconos/Calendario.svelte';
 
@@ -106,5 +108,83 @@ describe('FilaEnlace', () => {
 		expect(fila?.querySelector('span.block')?.className).toContain('text-error');
 		const flecha = fila?.querySelector('svg');
 		expect(flecha?.getAttribute('class')).toContain('text-error');
+	});
+
+	it('el fragmento antes va delante del título y es decorativo', () => {
+		const antes = createRawSnippet(() => ({
+			render: () => '<div class="w-[18%] max-w-[3rem]" aria-hidden="true"><svg></svg></div>'
+		}));
+		instancia = mount(FilaEnlace, {
+			target: document.body,
+			props: {
+				titulo: 'Flexión en pared',
+				etiqueta: 'Flexión en pared, nivel principiante',
+				antes,
+				onclick: () => {}
+			}
+		});
+		flushSync();
+
+		const fila = document.body.querySelector('button.fila-configuracion');
+		expect(fila?.getAttribute('aria-label')).toBe('Flexión en pared, nivel principiante');
+		expect(fila?.firstElementChild?.className).toContain('w-[18%]');
+		expect(fila?.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+		expect(fila?.textContent?.trim()).toBe('Flexión en pared');
+		expect(fila?.querySelectorAll('svg')).toHaveLength(2);
+	});
+
+	it('destacado pone el título en seminegrita y sin destacado no lo pone', () => {
+		instancia = mount(FilaEnlace, {
+			target: document.body,
+			props: { titulo: 'Flexión en pared', destacado: true, onclick: () => {} }
+		});
+		flushSync();
+		expect(document.body.querySelector('span.block')?.className).toContain('font-semibold');
+
+		unmount(instancia);
+		document.body.innerHTML = '';
+
+		instancia = mount(FilaEnlace, {
+			target: document.body,
+			props: { titulo: 'Mi plan', onclick: () => {} }
+		});
+		flushSync();
+		expect(document.body.querySelector('span.block')?.className).not.toContain('font-semibold');
+	});
+
+	it('el detalle acepta un fragmento para el estado con color', () => {
+		const detalle = createRawSnippet(() => ({
+			render: () => '<span><span class="font-bold text-accion">Variante actual</span>, nivel principiante</span>'
+		}));
+		instancia = mount(FilaEnlace, {
+			target: document.body,
+			props: { titulo: 'Flexión de rodillas', detalle, onclick: () => {} }
+		});
+		flushSync();
+
+		const lineas = [...document.body.querySelectorAll('span.block')];
+		expect(lineas).toHaveLength(2);
+		expect(lineas[1]?.textContent?.trim()).toBe('Variante actual, nivel principiante');
+		expect(lineas[1]?.querySelector('.font-bold.text-accion')).not.toBeNull();
+	});
+});
+
+describe('filas de las rutas', () => {
+	function* enlistarSvelte(raiz: string): Generator<string> {
+		for (const entrada of readdirSync(raiz)) {
+			const completa = join(raiz, entrada);
+			if (statSync(completa).isDirectory()) {
+				yield* enlistarSvelte(completa);
+			} else if (entrada.endsWith('.svelte')) {
+				yield completa;
+			}
+		}
+	}
+
+	it('ninguna pantalla de src/routes arma a mano una fila con ChevronDerecha', () => {
+		const culpables = [...enlistarSvelte('src/routes')].filter((archivo) =>
+			readFileSync(archivo, 'utf-8').includes('ChevronDerecha')
+		);
+		expect(culpables).toEqual([]);
 	});
 });

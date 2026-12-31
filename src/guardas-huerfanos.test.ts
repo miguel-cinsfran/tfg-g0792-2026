@@ -120,6 +120,13 @@ describe('guarda de huérfanos', () => {
 				const padreUsado = pantallas.some((r) => readFileSync(r, 'utf-8').includes(padre));
 				if (padreUsado) continue;
 			}
+			// Caso gestos: acceso dinámico via M.kin.gestos[gesto] desde los
+			// componentes, que recorren las fichas de los gestos de Kin.
+			if (clave.startsWith('M.kin.gestos.')) {
+				const padre = 'M.kin.gestos';
+				const padreUsado = pantallas.some((r) => readFileSync(r, 'utf-8').includes(padre)) || componentes.some((r) => readFileSync(r, 'utf-8').includes(padre));
+				if (padreUsado) continue;
+			}
 			if (typeof valor === 'string' && pantallas.some((r) => readFileSync(r, 'utf-8').includes(valor))) continue;
 			huerfanas.push(clave);
 		}

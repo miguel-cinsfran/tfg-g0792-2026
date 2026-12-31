@@ -26,9 +26,10 @@
 	const M = ESTILO_PERSONAJE.miembro;
 
 	let p = $derived(personaje(z, figura));
-	let encima = $derived(!figura.frente
-		&& p.arriba[1] < -0.7
-		&& z.brazos[0]![2]![1] < z.hombro[1] - 4);
+	let encima = $derived(
+		(z.brazos[0]![2]![0] - z.hombro[0]) * p.arriba[0]
+			+ (z.brazos[0]![2]![1] - z.hombro[1]) * p.arriba[1] > 4,
+	);
 
 	function pieza(a: Punto, b: Punto, r1: number, r2: number, clase: string): Pieza {
 		return { d: capsula(a, b, r1, r2), clase: `pieza ${clase}` };
@@ -46,7 +47,7 @@
 
 	function pierna(puntos: Punto[], cerca: boolean): Pieza[] {
 		const [cadera, rodilla, tobillo, punta] = puntos;
-		const pleno = cerca || figura.ladosIguales === true;
+		const pleno = cerca || figura.frente;
 		const cuerpo = pleno ? 'piel' : 'lejano';
 		const short = pleno ? 'short' : 'short-lejos';
 		const salida: Pieza[] = [];
@@ -63,7 +64,7 @@
 
 	function brazo(puntos: Punto[], cerca: boolean, filete: boolean): Pieza[] {
 		const [hombro, codo, mano] = puntos;
-		const pleno = cerca || figura.lateral || figura.ladosIguales === true;
+		const pleno = cerca || figura.lateral || figura.frente;
 		const cuerpo = pleno ? 'piel' : 'lejano';
 		const manga = pleno ? 'ropa' : 'ropa-lejos';
 		const salida: Pieza[] = [];
@@ -80,7 +81,7 @@
 
 	let piernaLejana = $derived(pierna(z.piernas[1]!, false));
 	let piernaCercana = $derived(pierna(z.piernas[0]!, true));
-	let brazoLejano = $derived(brazo(z.brazos[1]!, false, false));
+	let brazoLejano = $derived(brazo(z.brazos[1]!, Boolean(figura.frente), Boolean(figura.frente)));
 	let brazoCercano = $derived(brazo(z.brazos[0]!, true, true));
 	let torso = $derived(figura.frente
 		? []

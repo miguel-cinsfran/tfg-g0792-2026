@@ -45,19 +45,35 @@ export const SALUDOS_KIN: Record<SituacionKin, readonly string[]> = {
 	],
 };
 
-const DESCRIPCION_BASE =
-	'Soy Kin. Tengo la cabeza grande y redonda, una vincha terracota con dos cintas que me quedan atrás, y lentes oscuros, como los que usan muchas personas ciegas. Visto camiseta terracota, y short y zapatillas azul marino.';
+export type TemaRespuestaKin = 'ejercicio' | 'vincha' | 'lentes' | 'ropa';
+export type RespuestaKin = { tema: TemaRespuestaKin; texto: string };
 
-export function descripcionAlTocar(
-	estado: 'lista' | 'en_curso' | 'descansando',
+type Estado = 'lista' | 'en_curso' | 'descansando';
+
+const VINCHA: RespuestaKin = {
+	tema: 'vincha',
+	texto: '¡Ah! Yo soy Kin. Tengo la cabeza grande y redonda, y una vincha naranja con dos cintas.',
+};
+
+const LENTES: RespuestaKin = {
+	tema: 'lentes',
+	texto: 'Por cierto, uso lentes oscuros, como los que usan muchas personas ciegas.',
+};
+
+const ROPA: RespuestaKin = {
+	tema: 'ropa',
+	texto: 'Y para entrenar me pongo camiseta naranja, y short y zapatillas azules.',
+};
+
+export function respuestasDeKin(
+	estado: Estado,
 	ejercicio: string,
-): string {
-	switch (estado) {
-		case 'lista':
-			return `${DESCRIPCION_BASE} Estoy haciendo un par de movimientos de ${ejercicio}, el primero de tu próxima sesión.`;
-		case 'en_curso':
-			return `${DESCRIPCION_BASE} Estoy haciendo un par de movimientos de ${ejercicio}, el de tu sesión en curso.`;
-		case 'descansando':
-			return `${DESCRIPCION_BASE} Hoy ya entrenaste, así que estoy descansando.`;
-	}
+): readonly RespuestaKin[] {
+	const textoEjercicio =
+		estado === 'lista'
+			? `¡Bueno! Este es el primer ejercicio que nos toca: ${ejercicio}.`
+			: estado === 'en_curso'
+				? `¡Vamos! Nos quedamos en este ejercicio: ${ejercicio}.`
+				: 'Hoy ya entrenamos, así que ahora me quedo aquí descansando.';
+	return [{ tema: 'ejercicio', texto: textoEjercicio }, VINCHA, LENTES, ROPA];
 }

@@ -1,7 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import {
 		CATALOGO_SONIDOS,
@@ -14,13 +11,21 @@
 	} from '$lib/sonido/catalogo';
 	import { sonarMuestra, sonidosActivados } from '$lib/sonido/reproducir';
 	import { M } from '$lib/mensajes/ui';
-	import Cabecera from '$lib/components/Cabecera.svelte';
+	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import GrupoSeleccionMultiple from '$lib/components/GrupoSeleccionMultiple.svelte';
 	import Boton from '$lib/components/Boton.svelte';
 
-	const FAMILIAS: FamiliaSonido[] = [
+	type FamiliaElegir = Exclude<FamiliaSonido, 'kin'>;
+	type ClaveElegir = Exclude<ClaveEntrada,
+		| 'kin-inicio'
+		| 'kin-doble-toque'
+		| 'kin-descanso'
+		| 'kin-celebra-serie'
+		| 'kin-celebra-sesion'
+		| 'kin-feliz'>;
+
+	const FAMILIAS: FamiliaElegir[] = [
 		'entrenamiento',
-		'kin',
 		'logros',
 		'avisos',
 		'confirmaciones',
@@ -30,16 +35,15 @@
 	// La guarda de huérfanos exige que cada clave de M aparezca en una
 	// pantalla: los nombres se citan acá con su ruta con puntos (el
 	// acceso real también es con puntos) y el catálogo da el orden.
-	const NOMBRES_FAMILIA: Record<FamiliaSonido, string> = {
+	const NOMBRES_FAMILIA: Record<FamiliaElegir, string> = {
 		entrenamiento: M.configuracion.audio.familias.entrenamiento,
-		kin: M.kin.sonidos.familia,
 		logros: M.configuracion.audio.familias.logros,
 		avisos: M.configuracion.audio.familias.avisos,
 		confirmaciones: M.configuracion.audio.familias.confirmaciones,
 		navegacion: M.configuracion.audio.familias.navegacion
 	};
 
-	const NOMBRES: Record<ClaveEntrada, string> = {
+	const NOMBRES: Record<ClaveElegir, string> = {
 		'inicio-serie': M.configuracion.audio.nombres.inicioSerie,
 		'serie-completada': M.configuracion.audio.nombres.serieCompletada,
 		'aviso-descanso': M.configuracion.audio.nombres.avisoDescanso,
@@ -50,12 +54,6 @@
 		'cuenta-largada': M.configuracion.audio.nombres.cuentaLargada,
 		largada: M.configuracion.audio.nombres.largada,
 		repeticion: M.configuracion.audio.nombres.repeticion,
-		'kin-inicio': M.kin.sonidos.nombres.inicio,
-		'kin-doble-toque': M.kin.sonidos.nombres.dobleToque,
-		'kin-descanso': M.kin.sonidos.nombres.descanso,
-		'kin-celebra-serie': M.kin.sonidos.nombres.celebraSerie,
-		'kin-celebra-sesion': M.kin.sonidos.nombres.celebraSesion,
-		'kin-feliz': M.kin.sonidos.nombres.feliz,
 		'sesion-completada': M.configuracion.audio.nombres.sesionCompletada,
 		racha: M.configuracion.audio.nombres.racha,
 		logro: M.configuracion.audio.nombres.logro,
@@ -70,27 +68,26 @@
 		seleccion: M.configuracion.audio.nombres.seleccion
 	};
 
-	let heading = $state<HTMLElement>();
-
 	// Cada entrada a la ruta remonta el componente: se relee lo guardado.
 	let general = $state(sonidosActivados());
 
-	function cargarElegidos(): Record<FamiliaSonido, string[]> {
-		const elegidos: Record<FamiliaSonido, string[]> = {
+	function cargarElegidos(): Record<FamiliaElegir, string[]> {
+		const elegidos: Record<FamiliaElegir, string[]> = {
 			entrenamiento: [],
-			kin: [],
 			logros: [],
 			avisos: [],
 			confirmaciones: [],
 			navegacion: []
 		};
 		for (const entrada of CATALOGO_SONIDOS) {
-			if (sonidoEncendido(entrada.clave)) elegidos[entrada.familia].push(entrada.clave);
+			if (FAMILIAS.includes(entrada.familia as FamiliaElegir) && sonidoEncendido(entrada.clave)) {
+				elegidos[entrada.familia as FamiliaElegir].push(entrada.clave);
+			}
 		}
 		return elegidos;
 	}
 
-	let elegidos = $state<Record<FamiliaSonido, string[]>>(cargarElegidos());
+	let elegidos = $state<Record<FamiliaElegir, string[]>>(cargarElegidos());
 
 	function mapaActual(): Record<string, boolean> {
 		const mapa: Record<string, boolean> = {};
@@ -106,6 +103,7 @@
 	$effect(() => {
 		const actual = mapaActual();
 		for (const entrada of CATALOGO_SONIDOS) {
+			if (!FAMILIAS.includes(entrada.familia as FamiliaElegir)) continue;
 			const ahora = actual[entrada.clave] === true;
 			if (ahora === (previos[entrada.clave] === true)) continue;
 			fijarSonido(entrada.clave, ahora);
@@ -114,12 +112,8 @@
 		previos = actual;
 	});
 
-	$effect(() => {
-		enfocarPrincipal(heading);
-	});
-
 	function volverAFabrica() {
-		restablecerSonidos();
+		restablecerSonidos(FAMILIAS);
 		elegidos = cargarElegidos();
 		// El efecto ve como marcadas de nuevo las que vuelven a
 		// fábrica: se adelanta previos al estado nuevo para que no
@@ -127,18 +121,9 @@
 		previos = mapaActual();
 		avisar(M.configuracion.audio.fabricaRestablecida, 'exito');
 	}
-
-	function volver() {
-		goto(resolve('/config/audio'));
-	}
 </script>
 
-<svelte:head><title>{M.configuracion.audio.sonidosTitulo}</title></svelte:head>
-
-<Cabecera onclick={volver}>
-	<h1 tabindex="-1" bind:this={heading}>{M.configuracion.audio.sonidosTitulo}</h1>
-</Cabecera>
-
+<PantallaConfig titulo={M.configuracion.audio.elegirSonidos} volverA="/config/audio/efectos">
 {#if !general}
 	<p>{M.configuracion.audio.sonidosApagados}</p>
 {/if}
@@ -150,7 +135,7 @@
 			nombre={`sonidos-${familia}`}
 			opciones={CATALOGO_SONIDOS.filter((e) => e.familia === familia).map((e) => ({
 				valor: e.clave,
-				etiqueta: NOMBRES[e.clave]
+				etiqueta: NOMBRES[e.clave as ClaveElegir]
 			}))}
 			bind:valores={elegidos[familia]}
 		/>
@@ -162,3 +147,4 @@
 		{M.configuracion.audio.volverAFabrica}
 	</Boton>
 </div>
+</PantallaConfig>

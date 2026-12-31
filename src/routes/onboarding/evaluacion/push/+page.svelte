@@ -1,13 +1,7 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { M } from '$lib/mensajes/ui';
-	import { obtener, pasoPendiente, puedeVisitar, pasoAnterior, gruposOmitidosPorDolor } from '$lib/onboarding/estado';
-	import Cabecera from '$lib/components/Cabecera.svelte';
+	import { obtener, gruposOmitidosPorDolor } from '$lib/onboarding/estado';
 	import PruebaRepeticiones from '../PruebaRepeticiones.svelte';
-
-	const RUTA = '/onboarding/evaluacion/push';
 
 	// Pruebas que quedan en el orden efectivo: sin anclaje no hay
 	// tracción, y el dolor declarado puede saltear más grupos.
@@ -18,38 +12,19 @@
 		(tieneAnclaje !== false && !omitidos.has('PULL') ? 1 : 0) +
 		(omitidos.has('LEGS') ? 0 : 1) +
 		(omitidos.has('CORE') ? 0 : 1);
-
-	let heading = $state<HTMLElement>();
-
-	$effect(() => {
-		if (!puedeVisitar(RUTA)) {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			goto(pasoPendiente(), { replaceState: true });
-		}
-	});
-
-	$effect(() => {
-		enfocarPrincipal(heading);
-	});
-
-	function atras() {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(pasoAnterior('/onboarding/evaluacion/push') ?? resolve('/onboarding/disponibilidad'));
-	}
 </script>
 
-<svelte:head><title>{M.onboarding.evaluacion.push.titulo}</title></svelte:head>
+<PruebaRepeticiones
+	ruta="/onboarding/evaluacion/push"
+	titulo={M.onboarding.evaluacion.push.titulo}
+	campo="reps_push"
+	idFigura="ej-004-push-h-flexion-estandar"
+>
+	<p class="mt-2">
+		{M.onboarding.evaluacion.push.introduccion(pruebasRestantes)}
+	</p>
 
-<Cabecera onclick={atras}>
-	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.evaluacion.push.titulo}</h1>
-</Cabecera>
-
-<p class="mt-2">
-	{M.onboarding.evaluacion.push.introduccion(pruebasRestantes)}
-</p>
-
-<p class="mt-2">
-	{M.onboarding.evaluacion.push.instruccion}
-</p>
-
-<PruebaRepeticiones ruta={RUTA} campo="reps_push" idFigura="ej-004-push-h-flexion-estandar" />
+	<p class="mt-2">
+		{M.onboarding.evaluacion.push.instruccion}
+	</p>
+</PruebaRepeticiones>

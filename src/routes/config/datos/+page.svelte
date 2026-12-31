@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import { suscribirPerfil } from '$lib/db/consultas';
 	import { actualizarPerfil } from '$lib/db/perfil';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
@@ -16,13 +15,12 @@
 	import type { Perfil } from '$lib/motor/schema';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
-	import Cabecera from '$lib/components/Cabecera.svelte';
+	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import Card from '$lib/components/Card.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 
 	const anioActual = new Date().getFullYear();
 
-	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
 	let nombreEdit = $state('');
@@ -56,10 +54,6 @@
 		pesoEdit = inputs.peso;
 		alturaEdit = inputs.altura;
 		prellenado = true;
-	});
-
-	$effect(() => {
-		enfocarPrincipal(heading);
 	});
 
 	async function guardar() {
@@ -111,22 +105,12 @@
 	}
 </script>
 
-<svelte:head><title>{M.configuracion.datos.titulo}</title></svelte:head>
-
+<PantallaConfig titulo={M.configuracion.datos.titulo} volverA="/config/plan">
 {#if errorLectura !== null}
-	<Cabecera onclick={cancelar}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.datos.titulo}</h1>
-	</Cabecera>
 	<p>{errorLectura}</p>
 {:else if perfil === undefined}
-	<Cabecera onclick={cancelar}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.datos.titulo}</h1>
-	</Cabecera>
 	<p>{M.configuracion.datos.cargando}</p>
 {:else}
-	<Cabecera onclick={cancelar}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.datos.titulo}</h1>
-	</Cabecera>
 	<p class="mt-2">{M.configuracion.datos.introduccion}</p>
 	<form id="form-datos-personales" onsubmit={(e) => { e.preventDefault(); void guardar(); }} novalidate>
 		<Card>
@@ -221,3 +205,4 @@
 		{/snippet}
 	</BarraAccion>
 {/if}
+</PantallaConfig>

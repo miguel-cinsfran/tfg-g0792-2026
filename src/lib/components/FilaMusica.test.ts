@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 //
 // La fila de musica es la misma en Configuracion y en la sesion: un
-// unico boton con interruptor, nombre accesible con estado, aviso y
-// preferencia persistida.
+// interruptor con su nombre, aviso y preferencia persistida.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import FilaMusica from './FilaMusica.svelte';
@@ -42,16 +41,19 @@ describe('FilaMusica', () => {
 		instancia = undefined;
 	});
 
-	it('el nombre accesible cambia al tocar y el foco queda en la fila', () => {
+	it('el estado del interruptor cambia al tocar y el foco queda en la fila', () => {
 		instancia = mount(FilaMusica, { target: document.body });
 		flushSync();
 
-		expect(fila().getAttribute('aria-label')).toBe(M.configuracion.audio.ariaEstadoMusica.activado);
+		expect(fila().getAttribute('role')).toBe('switch');
+		expect(fila().getAttribute('aria-checked')).toBe('true');
+		expect(fila().textContent).toContain(M.configuracion.audio.musica);
+		expect(fila().hasAttribute('aria-label')).toBe(false);
 		fila().focus();
 		fila().click();
 		flushSync();
 
-		expect(fila().getAttribute('aria-label')).toBe(M.configuracion.audio.ariaEstadoMusica.desactivado);
+		expect(fila().getAttribute('aria-checked')).toBe('false');
 		expect(document.activeElement).toBe(fila());
 	});
 

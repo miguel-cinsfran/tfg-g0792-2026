@@ -171,7 +171,7 @@ describe('Pagina de evaluacion pull - comportamiento del conteo', () => {
 
 	function botonContinuar(): HTMLButtonElement {
 		const boton = Array.from(document.body.querySelectorAll('button')).find(
-			(b) => b.textContent?.trim() === M.onboarding.evaluacion.comun.continuar
+			(b) => b.textContent?.trim() === M.onboarding.comun.continuar
 		);
 		if (!boton) throw new Error('No hay boton Continuar');
 		return boton as HTMLButtonElement;

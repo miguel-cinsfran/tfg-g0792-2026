@@ -6,11 +6,8 @@ import KinVivo from './KinVivo.svelte';
 import { anunciarPolite } from '$lib/a11y/live-region';
 import { guardarAnimaciones } from '$lib/aspecto/movimiento';
 import { M } from '$lib/mensajes/ui';
-import type { Gesto } from '$lib/kin/gestos';
-import {
-	KIN_DE_PIE_ID, KIN_PIE_MUSCULOS_ID, KIN_PIE_SALUDAR_ID, KIN_REPOSO_ID,
-	GESTOS_PIE, GESTOS_SENTADO, POSICIONES_KIN,
-} from '$lib/figuras/poses-kin';
+import { GESTOS_PIE, GESTOS_SENTADO, idDeGesto, type Gesto } from '$lib/figuras/gestos-kin';
+import { KIN_DE_PIE_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 
 vi.mock('$lib/a11y/live-region', () => ({ anunciarPolite: vi.fn() }));
 
@@ -122,13 +119,13 @@ describe('Kin saluda al entrar', () => {
 		const boton = document.createElement('button');
 		document.body.appendChild(boton);
 		boton.focus();
-		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, azar: () => 0 });
-		expect(figura()).toBe(KIN_PIE_SALUDAR_ID);
+		montar({ gestoInicial: idDeGesto('pie', 'saludar'), azar: () => 0 });
+		expect(figura()).toBe(idDeGesto('pie', 'saludar'));
 
-		const duracion = 1400 * (POSICIONES_KIN[KIN_PIE_SALUDAR_ID]!.gesto ?? 1);
+		const duracion = 1400 * (POSICIONES_KIN[idDeGesto('pie', 'saludar')]!.gesto ?? 1);
 		await vi.advanceTimersByTimeAsync(duracion - 1);
 		flushSync();
-		expect(figura()).toBe(KIN_PIE_SALUDAR_ID);
+		expect(figura()).toBe(idDeGesto('pie', 'saludar'));
 		await vi.advanceTimersByTimeAsync(1);
 		flushSync();
 		expect(figura()).toBe(KIN_DE_PIE_ID);
@@ -142,7 +139,7 @@ describe('Kin saluda al entrar', () => {
 	it('sin movimiento no saluda ni agenda gestos', async () => {
 		guardarAnimaciones('desactivadas');
 		const agendar = vi.fn((fn: () => void, ms: number) => setTimeout(fn, ms));
-		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, agendar });
+		montar({ gestoInicial: idDeGesto('pie', 'saludar'), agendar });
 		expect(figura()).toBe(KIN_DE_PIE_ID);
 		await vi.advanceTimersByTimeAsync(20000);
 		flushSync();
@@ -214,17 +211,17 @@ describe('Kin mientras espera sentado', () => {
 
 describe('Kin se anuncia como parada del lector', () => {
 	it('el nombre cambia con el gesto y vuelve a Kin de pie', async () => {
-		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, azar: () => 0 });
-		expect(nombre()).toBe(M.kin.saluda);
+		montar({ gestoInicial: idDeGesto('pie', 'saludar'), azar: () => 0 });
+		expect(nombre()).toBe(M.kin.gestos.saludar);
 
-		const duracion = 1400 * (POSICIONES_KIN[KIN_PIE_SALUDAR_ID]!.gesto ?? 1);
+		const duracion = 1400 * (POSICIONES_KIN[idDeGesto('pie', 'saludar')]!.gesto ?? 1);
 		await vi.advanceTimersByTimeAsync(duracion);
 		flushSync();
 		expect(nombre()).toBe(M.kin.dePie);
 
 		await vi.advanceTimersByTimeAsync(8000);
 		flushSync();
-		expect(nombre()).toBe(M.kin.anteojos);
+		expect(nombre()).toBe(M.kin.gestos.anteojos);
 	});
 
 	it('sentado sin gesto dice Kin sentado y al saludar dice Kin saluda', async () => {
@@ -233,13 +230,13 @@ describe('Kin se anuncia como parada del lector', () => {
 		unmount(instancia!);
 		instancia = undefined;
 
-		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, azar: () => 0 });
-		expect(nombre()).toBe(M.kin.saluda);
+		montar({ gestoInicial: idDeGesto('pie', 'saludar'), azar: () => 0 });
+		expect(nombre()).toBe(M.kin.gestos.saludar);
 	});
 
 	it('el gesto de los músculos también se nombra al hacerlo', () => {
-		montar({ gestoInicial: KIN_PIE_MUSCULOS_ID });
-		expect(nombre()).toBe(M.kin.musculos);
+		montar({ gestoInicial: idDeGesto('pie', 'musculos') });
+		expect(nombre()).toBe(M.kin.gestos.musculos);
 	});
 });
 
@@ -304,29 +301,29 @@ describe('Kin mantiene su encuadre', () => {
 	it('de pie no ensancha y gana hasta cuatro unidades de alto', () => {
 		remontar({ azar: () => 0 });
 		const [izquierda, arriba, derecha, abajo] = puntosDelCuadro();
-		expect([izquierda, derecha]).toEqual([4, 96]);
-		expect(abajo).toBeCloseTo(91, 1);
+		expect([izquierda, derecha]).toEqual([2, 98]);
+		expect(abajo).toBeCloseTo(93, 1);
 		expect(arriba).toBeLessThanOrEqual(1.6 + 1e-9);
 		expect(arriba).toBeGreaterThanOrEqual(1.6 - 4 - 1e-9);
 	});
 
-	it('sentado no ensancha y gana hasta una unidad de alto', () => {
+	it('sentado no ensancha y gana hasta siete unidades de alto', () => {
 		remontar({ postura: 'sentado', azar: () => 0 });
 		const [izquierda, arriba, derecha, abajo] = puntosDelCuadro();
-		expect([izquierda, derecha]).toEqual([4, 96]);
-		expect(abajo).toBeLessThanOrEqual(91.5 + 1e-9);
-		expect(arriba).toBeLessThanOrEqual(38.6 + 1e-9);
-		expect(arriba).toBeGreaterThanOrEqual(38.6 - 1 - 1e-9);
+		expect([izquierda, derecha]).toEqual([2, 98]);
+		expect(abajo).toBeLessThanOrEqual(93.5 + 1e-9);
+		expect(arriba).toBeLessThanOrEqual(35.6 + 1e-9);
+		expect(arriba).toBeGreaterThanOrEqual(35.6 - 7 - 1e-9);
 	});
 });
 
 describe('Kin avisa cuándo empieza y termina un gesto', () => {
 	it('avisa el tipo al entrar y null al volver a la espera', async () => {
 		const alGesto = vi.fn<(gesto: Gesto | null) => void>();
-		montar({ gestoInicial: KIN_PIE_SALUDAR_ID, azar: () => 0, alGesto });
+		montar({ gestoInicial: idDeGesto('pie', 'saludar'), azar: () => 0, alGesto });
 		expect(alGesto).toHaveBeenLastCalledWith('saludar');
 
-		const duracion = 1400 * (POSICIONES_KIN[KIN_PIE_SALUDAR_ID]!.gesto ?? 1);
+		const duracion = 1400 * (POSICIONES_KIN[idDeGesto('pie', 'saludar')]!.gesto ?? 1);
 		await vi.advanceTimersByTimeAsync(duracion);
 		flushSync();
 		expect(alGesto).toHaveBeenLastCalledWith(null);

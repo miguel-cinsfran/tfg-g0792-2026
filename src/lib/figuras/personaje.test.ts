@@ -127,10 +127,10 @@ describe('el personaje de las figuras', () => {
 		}
 	});
 
-	it('las de frente no tienen cintas y las de perfil tienen dos', () => {
+	it('las de frente y las laterales no tienen cintas y las de perfil tienen dos', () => {
 		for (const { id, f, k } of posturas()) {
 			expect(personaje(esqueleto(f, k), f).cintas.length, `${id} postura ${k}`)
-				.toBe(f.frente ? 0 : 2);
+				.toBe(f.frente || f.lateral ? 0 : 2);
 		}
 	});
 

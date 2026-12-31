@@ -37,7 +37,7 @@ vi.mock('$app/navigation', () => ({
 	goto: (...args: unknown[]) => estadoMock.gotoMock(...args)
 }));
 
-// resolve se usa en el onImportado del respaldo; en jsdom no hay rutas.
+// resolve se usa al navegar a la pantalla de respaldo; en jsdom no hay rutas.
 vi.mock('$app/paths', () => ({
 	resolve: (ruta: string) => ruta
 }));
@@ -62,14 +62,6 @@ vi.mock('$lib/a11y/live-region', () => ({
 // Boton y BotonVolver suenan al interactuar; silenciar en tests.
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args)
-}));
-
-// ImportarRespaldo vive en la página pero no se toca en este escenario.
-// Su cadena llega a Dexie; el test del componente ya la aísla igual
-// (ImportarRespaldo.test.ts), así que este test de página no depende de
-// la base local.
-vi.mock('$lib/importar/importar', () => ({
-	importarDatos: (...args: unknown[]) => estadoMock.actualizarMock(...args)
 }));
 
 describe('Pagina de disclaimer', () => {
@@ -213,5 +205,32 @@ describe('Pagina de disclaimer', () => {
 			(p) => p.textContent?.trim() === M.onboarding.disclaimer.duranteCuerpo
 		);
 		expect(parrafo?.classList.contains('mt-4')).toBe(true);
+	});
+
+	it('el botón de recuperar abre la pantalla propia sin marcar la casilla, entre la casilla y continuar', () => {
+		instancia = mount(PaginaDisclaimer, { target: document.body });
+		flushSync();
+
+		const casilla = document.getElementById('cb-disclaimer') as HTMLInputElement;
+		const botonRecuperar = [...document.body.querySelectorAll('button')].find(
+			(b) => b.textContent?.trim() === 'Recuperar tu copia de seguridad'
+		);
+		const botonContinuar = [...document.body.querySelectorAll('button')].find(
+			(b) => b.textContent?.trim() === 'Aceptar y continuar'
+		);
+		expect(botonRecuperar).toBeDefined();
+		expect(botonRecuperar?.classList.contains('bg-accion')).toBe(false);
+
+		const controles = [...document.body.querySelectorAll('input, button')];
+		expect(controles.indexOf(casilla)).toBeLessThan(controles.indexOf(botonRecuperar as Element));
+		expect(controles.indexOf(botonRecuperar as Element)).toBeLessThan(controles.indexOf(botonContinuar as Element));
+
+		botonRecuperar?.click();
+		flushSync();
+
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/onboarding/recuperar');
+		expect(casilla.checked).toBe(false);
+		expect(estadoMock.actualizarMock).not.toHaveBeenCalled();
+		expect(estadoMock.anunciarAssertiveMock).not.toHaveBeenCalled();
 	});
 });

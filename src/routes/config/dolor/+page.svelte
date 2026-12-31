@@ -4,7 +4,6 @@
 	import { suscribirPerfil, suscribirBloqueados } from '$lib/db/consultas';
 	import { actualizarPerfil } from '$lib/db/perfil';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
 	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { CODIGO_ESCRITURA_FALLIDA } from '$lib/errores/mensajes';
@@ -13,13 +12,12 @@
 	import { etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
 	import GrupoSeleccionMultiple from '$lib/components/GrupoSeleccionMultiple.svelte';
-	import Cabecera from '$lib/components/Cabecera.svelte';
+	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 
 	const FORMATO_FECHA = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long' });
 	const idTitulo = 'sec-dolor-zonas';
 
-	let heading = $state<HTMLElement>();
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
 	let zonasElegidas = $state<Zona[]>([]);
@@ -48,10 +46,6 @@
 		if (perfil === null || perfil === undefined) return;
 		zonasElegidas = [...(perfil.zonas_dolor_preexistente ?? [])];
 		prellenado = true;
-	});
-
-	$effect(() => {
-		enfocarPrincipal(heading);
 	});
 
 	function mismaSeleccion(a: Zona[], b: Zona[]): boolean {
@@ -87,28 +81,14 @@
 		}
 	}
 
-	function volver() {
-		goto(resolve('/config'));
-	}
 </script>
 
-<svelte:head><title>{M.configuracion.dolor.titulo}</title></svelte:head>
-
+<PantallaConfig titulo={M.configuracion.dolor.titulo} volverA="/config">
 {#if errorLectura !== null}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.dolor.titulo}</h1>
-	</Cabecera>
 	<p>{errorLectura}</p>
 {:else if perfil === undefined}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.dolor.titulo}</h1>
-	</Cabecera>
 	<p>{M.configuracion.dolor.cargando}</p>
 {:else}
-	<Cabecera onclick={volver}>
-		<h1 tabindex="-1" bind:this={heading}>{M.configuracion.dolor.titulo}</h1>
-	</Cabecera>
-
 	<section aria-labelledby="sec-dolor-zonas" class="mt-4">
 		<h2 id="sec-dolor-zonas">{M.configuracion.dolor.zonasPermanentes}</h2>
 		<p>{M.configuracion.dolor.explicacion}</p>
@@ -146,3 +126,4 @@
 		{/if}
 	</section>
 {/if}
+</PantallaConfig>

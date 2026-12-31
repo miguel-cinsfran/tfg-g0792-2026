@@ -7,6 +7,7 @@
 		children,
 		onclick,
 		variante = 'primario',
+		peligro = false,
 		tamano = 'normal',
 		deshabilitado = false,
 		type = 'button',
@@ -20,6 +21,8 @@
 		children: Snippet;
 		onclick?: () => void;
 		variante?: 'primario' | 'secundario';
+		// peligro pinta de error el texto y el borde del botón secundario.
+		peligro?: boolean;
 		// 'grande': la acción principal de una pantalla (ancho completo).
 		tamano?: 'normal' | 'grande';
 		deshabilitado?: boolean;
@@ -60,7 +63,7 @@
 		`${
 			variante === 'primario'
 				? `${claseBase} bg-accion hover:bg-accion-hover text-sobre-accion border-2 border-accion-borde font-bold`
-				: `${claseBase} bg-surface-alt border border-border-strong text-text-primary font-medium hover:bg-surface-raised`
+				: `${claseBase} bg-surface-alt border ${peligro ? 'border-error text-error' : 'border-border-strong text-text-primary'} font-medium hover:bg-surface-raised`
 		}${enLinea ? ' w-auto' : ' w-full'}${tamano === 'grande' ? ' py-4 text-lg' : ''}`
 	);
 </script>

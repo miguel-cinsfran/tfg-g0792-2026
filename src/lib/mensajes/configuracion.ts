@@ -42,8 +42,7 @@ export const configuracion = {
 		sonidoYMusica: {
 			titulo: 'Sonido y música'
 		},
-		// Estado visible de las filas con interruptor: los toggles de
-		// pantalla encendida muestran 'Activado'/'Desactivado'.
+		// Estado visible junto al nombre de los interruptores.
 		estado: {
 			activado: 'Activado',
 			desactivado: 'Desactivado'
@@ -80,7 +79,7 @@ export const configuracion = {
 		categorias: {
 			tuPlan: 'Objetivo, días, duración, equipo y evaluación',
 			sesion: 'Modo, tiempos y pantalla encendida',
-			sonido: 'Volumen, pistas y efectos',
+			sonido: 'Música, efectos y voces',
 			pantalla: 'Aspecto y animaciones',
 			tusDatos: 'Copia de seguridad y borrar todo',
 			ayuda: 'Cómo usar la app'
@@ -88,13 +87,7 @@ export const configuracion = {
 		general: {
 			mantenerPantallaEncendida: 'Mantener la pantalla encendida durante el entrenamiento'
 		},
-		// El aria-label del interruptor repite el nombre con el
-		// estado: el lector anuncia ambos en un solo gesto.
-		pantallaEncendida: {
-			activado: 'Mantener la pantalla encendida durante el entrenamiento: activado',
-			desactivado: 'Mantener la pantalla encendida durante el entrenamiento: desactivado'
-		},
-		// Anuncio al alternar; la región live dice lo mismo que la fila.
+		// Anuncio al alternar el interruptor de pantalla encendida.
 		pantallaEncendidaAviso: {
 			activado: 'La pantalla permanece encendida',
 			desactivado: 'La pantalla puede apagarse'
@@ -249,57 +242,42 @@ export const configuracion = {
 
 	audio: {
 		titulo: 'Sonido y música',
-		efectosDeSonido: 'Efectos de sonido',
-		// Leyenda del grupo de elección de pista; la fila dice "Música".
-		musicaDeFondo: 'Música de fondo',
-		// Nombre de la fila del interruptor y de la preferencia en la sesión;
-		// el título de la pantalla nombra la sección completa.
 		musica: 'Música',
+		efectosDeSonido: 'Efectos de sonido',
+		vozKin: 'Voz de Kin',
+		// Leyenda del grupo de elección de pista.
+		musicaDeFondo: 'Música de fondo',
 		guitarraAcustica: 'Guitarra acústica',
 		electronica: 'Electrónica',
-		// Anuncio al togglear: la región live confirma el estado.
-		estadoEfectos: {
-			activado: 'Efectos activados',
-			desactivado: 'Efectos desactivados'
-		},
-		estadoMusica: {
-			activado: 'Música activada',
-			desactivado: 'Música desactivada'
-		},
-		// aria-label del interruptor: nombre y estado en un solo gesto.
-		ariaEstadoEfectos: {
-			activado: 'Efectos: activados',
-			desactivado: 'Efectos: desactivados'
-		},
-		ariaEstadoMusica: {
-			activado: 'Música: activada',
-			desactivado: 'Música: desactivada'
-		},
+		// Anuncio al alternar: la región live confirma el estado.
+		estadoEfectos: { activado: 'Efectos activados', desactivado: 'Efectos desactivados' },
+		estadoMusica: { activado: 'Música activada', desactivado: 'Música desactivada' },
+		estadoVozKin: { activado: 'Voz de Kin activada', desactivado: 'Voz de Kin desactivada' },
 		// Estado visible junto al nombre del interruptor.
-		estadoVisibleEfectos: {
-			activado: 'Activados',
-			desactivado: 'Desactivados'
-		},
-			estadoVisibleMusica: {
-				activado: 'Activada',
-				desactivado: 'Desactivada'
-			},
+		estadoVisibleEfectos: { activado: 'Activados', desactivado: 'Desactivados' },
+		estadoVisibleMusica: { activado: 'Activada', desactivado: 'Desactivada' },
+		// Estado y volumen de cada fila de la lista; el aria-label junta
+		// el título y el detalle en una sola parada del lector.
+		detalle: (estado: string, porcentaje: number | null) =>
+			porcentaje === null ? estado : `${estado}, ${porcentaje} %`,
+		etiquetaFila: (titulo: string, detalle: string) => `${titulo}: ${detalle}`,
 		// Nombre del deslizador y valor con el signo de por ciento: el
 		// lector los dice juntos al llegar y en cada paso.
 		volumenEfectos: {
-			grupo: 'Volumen de efectos',
+			grupo: 'Volumen de los efectos',
 			valor: (n: number) => `${n} %`
 		},
 		volumenMusica: {
-			grupo: 'Volumen de música',
+			grupo: 'Volumen de la música',
+			valor: (n: number) => `${n} %`
+		},
+		volumenVozKin: {
+			grupo: 'Volumen de la voz de Kin',
 			valor: (n: number) => `${n} %`
 		},
 		voz: {
-			titulo: 'Voz',
+			titulo: 'Voz de la sesión',
 			descripcion: 'Dice las repeticiones y los avisos de la sesión automática cuando no hay un lector de pantalla activado.',
-			activada: 'Voz en la sesión',
-			ariaActivada: 'Voz en la sesión: activada',
-			ariaDesactivada: 'Voz en la sesión: desactivada',
 			estadoActivada: 'Activada',
 			estadoDesactivada: 'Desactivada',
 			avisoActivada: 'Voz activada',
@@ -319,10 +297,8 @@ export const configuracion = {
 		temaEfectos: 'Efectos',
 		temaTonos: 'Tonos',
 		elegirSonidos: 'Elegir sonidos',
-		sonidosTitulo: 'Sonidos',
-		// Párrafo cuando el interruptor general está apagado: dice dónde
-		// se enciende, sin repetir el nombre de la pantalla actual.
-		sonidosApagados: 'Los efectos están desactivados. Actívalos en Sonido y música.',
+		// Párrafo cuando los efectos están apagados: dice dónde se encienden.
+		sonidosApagados: 'Los efectos están desactivados. Actívalos en Efectos de sonido.',
 		volverAFabrica: 'Restablecer valores predeterminados',
 		fabricaRestablecida: 'Valores predeterminados restablecidos',
 		familias: {
@@ -383,7 +359,7 @@ export const configuracion = {
 	borrar: {
 		titulo: 'Borrar todo',
 		explicacion:
-			'Se borran tu perfil, el historial de sesiones y los reportes de dolor. La configuración de sonido se conserva.',
+			'Se borran tu perfil, el historial de sesiones y los reportes de dolor. La configuración de la app se conserva.',
 		sugerenciaExportar: 'Para conservar una copia, exporta tus datos antes de continuar.',
 		botonExportarPrimero: 'Exportar primero',
 		botonSeguirSinExportar: 'Continuar sin exportar'

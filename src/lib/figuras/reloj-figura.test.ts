@@ -6,7 +6,7 @@ import type { CuadroRitmo } from './ritmo-figura';
 import { cuadroDeSerie, nuevaMemoriaReloj, posturaDemostracion } from './reloj-figura';
 
 const REPOSO: CuadroRitmo = {
-	k: 1, aro: null, estallido: 0, onda: null, chispas: null, aplastado: 0,
+	k: 1, otroLado: false, aro: null, estallido: 0, onda: null, chispas: null, aplastado: 0,
 };
 
 function libre(
@@ -93,7 +93,7 @@ describe('el ciclo libre de la figura', () => {
 describe('el compás de la serie con golpes', () => {
 	it('sin compás conserva la postura y quita los impactos', () => {
 		const anterior: CuadroRitmo = {
-			k: 0.4, aro: 0.5, estallido: 1, onda: 0.2, chispas: 0.3,
+			k: 0.4, otroLado: false, aro: 0.5, estallido: 1, onda: 0.2, chispas: 0.3,
 			aplastado: 0.4,
 		};
 		const resultado = cuadroDeSerie({
@@ -101,7 +101,7 @@ describe('el compás de la serie con golpes', () => {
 			identifica: 1, anterior, memoria: nuevaMemoriaReloj(),
 		});
 		expect(resultado.cuadro).toEqual({
-			k: 0.4, aro: null, estallido: 0, onda: null, chispas: null,
+			k: 0.4, otroLado: false, aro: null, estallido: 0, onda: null, chispas: null,
 			aplastado: 0,
 		});
 	});

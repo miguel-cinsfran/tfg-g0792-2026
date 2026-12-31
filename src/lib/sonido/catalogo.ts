@@ -7,6 +7,7 @@
 // Ajustes ("Reloj que marca los segundos").
 import { configuracion } from '$lib/mensajes/configuracion';
 import { kin } from '$lib/mensajes/kin';
+import { AJUSTES } from '$lib/preferencias/ajustes';
 
 export type EventoSonido =
 	| 'inicio-serie'
@@ -127,13 +128,11 @@ export function muestraDe(entrada: EntradaSonido): EventoSonido {
 	return entrada.clave;
 }
 
-const CLAVE_ELEGIDOS = 'sonidos-elegidos';
-
 // Lo elegido difiere de fábrica: solo eso se guarda, en una sola clave.
 function leerElegidos(): Record<string, boolean> {
+	const crudo = AJUSTES.efectos.elegidos.leer();
+	if (crudo === null) return {};
 	try {
-		const crudo = localStorage.getItem(CLAVE_ELEGIDOS);
-		if (crudo === null) return {};
 		const parsed: unknown = JSON.parse(crudo);
 		if (typeof parsed !== 'object' || parsed === null) return {};
 		return parsed as Record<string, boolean>;
@@ -146,42 +145,38 @@ function leerElegidos(): Record<string, boolean> {
 export function sonidoEncendido(evento: ClaveCatalogo): boolean {
 	const entrada = entradaDe(evento);
 	if (!entrada) return false;
-	try {
-		const crudo = localStorage.getItem(CLAVE_ELEGIDOS);
-		if (crudo === null) return entrada.encendidaPorDefecto;
-		const valor = leerElegidos()[entrada.clave];
-		return typeof valor === 'boolean' ? valor : entrada.encendidaPorDefecto;
-	} catch {
-		return entrada.encendidaPorDefecto;
-	}
+	const valor = leerElegidos()[entrada.clave];
+	return typeof valor === 'boolean' ? valor : entrada.encendidaPorDefecto;
 }
 
 /** Guarda lo elegido al instante; lo igual a fábrica no se guarda. */
 export function fijarSonido(evento: ClaveCatalogo, encendido: boolean): void {
 	const entrada = entradaDe(evento);
 	if (!entrada) return;
-	try {
-		const elegidos = leerElegidos();
-		if (encendido === entrada.encendidaPorDefecto) {
-			delete elegidos[entrada.clave];
-		} else {
-			elegidos[entrada.clave] = encendido;
-		}
-		if (Object.keys(elegidos).length === 0) {
-			localStorage.removeItem(CLAVE_ELEGIDOS);
-		} else {
-			localStorage.setItem(CLAVE_ELEGIDOS, JSON.stringify(elegidos));
-		}
-	} catch {
-		// sin storage la preferencia no persiste
+	const elegidos = leerElegidos();
+	if (encendido === entrada.encendidaPorDefecto) {
+		delete elegidos[entrada.clave];
+	} else {
+		elegidos[entrada.clave] = encendido;
+	}
+	if (Object.keys(elegidos).length === 0) {
+		AJUSTES.efectos.elegidos.borrar();
+	} else {
+		AJUSTES.efectos.elegidos.guardar(JSON.stringify(elegidos));
 	}
 }
 
-/** Borra lo elegido: todo vuelve a fábrica. */
-export function restablecerSonidos(): void {
-	try {
-		localStorage.removeItem(CLAVE_ELEGIDOS);
-	} catch {
-		// sin storage no hay nada que borrar
+/** Borra lo elegido solo en las familias dadas: el resto vuelve a fábrica. */
+export function restablecerSonidos(familias: readonly FamiliaSonido[]): void {
+	const visibles = new Set(familias);
+	const elegidos = leerElegidos();
+	for (const clave of Object.keys(elegidos)) {
+		const entrada = POR_CLAVE.get(clave as ClaveEntrada);
+		if (entrada && visibles.has(entrada.familia)) delete elegidos[clave];
+	}
+	if (Object.keys(elegidos).length === 0) {
+		AJUSTES.efectos.elegidos.borrar();
+	} else {
+		AJUSTES.efectos.elegidos.guardar(JSON.stringify(elegidos));
 	}
 }

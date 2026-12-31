@@ -468,76 +468,51 @@ describe('Detalle: relación, bajar de variante y cadena', () => {
 		expect(document.body.textContent).not.toContain('Cambiar de variante');
 	});
 
-	it('la cadena usa la fila de la lista: nombre arriba y relación y nivel abajo', async () => {
+	it('la cadena sale de FilaEnlace con flecha en las abiertas y fila sin botón para la actual', async () => {
 		await guardarPerfil(perfilBase({ variantes_actuales: ACTUAL_RODILLAS }));
 		instancia = mount(PaginaDetalle, { target: document.body });
 		flushSync();
 
-		const seccion = Array.from(document.body.querySelectorAll('section')).find((s) =>
+		const lista = Array.from(document.body.querySelectorAll('section')).find((s) =>
 			s.querySelector('h2')?.textContent?.trim() === 'Variantes de este movimiento',
-		);
-		expect(seccion, 'sección de la cadena presente').toBeDefined();
+		)?.querySelector('ul.grupo-filas');
+		expect(lista, 'bloque de la cadena presente').not.toBeNull();
 		const esperado = [
-			{
-				nombre: 'Flexión en pared',
-				linea: 'Superada, nivel principiante',
-				accesible: 'Flexión en pared, superada, nivel principiante',
-			},
-			{
-				nombre: 'Flexión inclinada en superficie firme',
-				linea: 'Superada, nivel principiante',
-				accesible: 'Flexión inclinada en superficie firme, superada, nivel principiante',
-			},
-			{
-				nombre: 'Flexión de rodillas',
-				linea: 'Este ejercicio',
-				accesible: 'Flexión de rodillas, este ejercicio',
-			},
-			{
-				nombre: 'Flexión estándar',
-				linea: 'Siguiente variante, nivel intermedio',
-				accesible: 'Flexión estándar, siguiente variante, nivel intermedio',
-			},
+			['Flexión en pared', 'Superada, nivel principiante', 'Flexión en pared, superada, nivel principiante'],
+			['Flexión inclinada en superficie firme', 'Superada, nivel principiante', 'Flexión inclinada en superficie firme, superada, nivel principiante'],
+			['Flexión de rodillas', 'Este ejercicio', 'Flexión de rodillas, este ejercicio'],
+			['Flexión estándar', 'Siguiente variante, nivel intermedio', 'Flexión estándar, siguiente variante, nivel intermedio'],
 		];
 		await vi.waitFor(() => {
-			const filas = Array.from(seccion?.querySelectorAll('li') ?? []).map((li) => {
-				const span = li.querySelectorAll('span');
-				return {
-					nombre: (span[0]?.textContent ?? '').trim(),
-					linea: (span[1]?.textContent ?? '').trim(),
-					accesible: li.querySelector('button')?.getAttribute('aria-label')
+			const filas = Array.from(lista?.querySelectorAll(':scope > li') ?? []);
+			expect(filas).toHaveLength(esperado.length);
+			expect(filas.map((li) => {
+				const lineas = li.querySelectorAll('span.block');
+				return [
+					(lineas[0]?.textContent ?? '').trim(),
+					(lineas[1]?.textContent ?? '').trim(),
+					li.querySelector('button')?.getAttribute('aria-label')
 						?? li.querySelector('span.sr-only')?.textContent?.trim()
 						?? null,
-				};
-			});
-			expect(filas).toEqual(esperado);
+				];
+			})).toEqual(esperado);
 		});
-		const filasBoton = Array.from(seccion?.querySelectorAll('li') ?? []);
-		expect(filasBoton[2]?.querySelector('button')).toBeNull();
-		expect(filasBoton[0]?.querySelector('button')).not.toBeNull();
-		// La fila del ejercicio abierto se lee en una sola parada: el texto
-		// completo va en el sr-only y los dos visibles quedan fuera del árbol.
-		expect(filasBoton[2]?.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(2);
-	});
-
-	it('los nombres de la cadena no se parten con guion y conservan break-words', async () => {
-		await guardarPerfil(perfilBase({ variantes_actuales: ACTUAL_RODILLAS }));
-		instancia = mount(PaginaDetalle, { target: document.body });
+		const filas = Array.from(lista?.querySelectorAll(':scope > li') ?? []);
+		const abiertas = filas.filter((li) => li.querySelector('button.fila-configuracion'));
+		expect(abiertas).toHaveLength(3);
+		for (const li of abiertas) {
+			const nombre = li.querySelector('span.block');
+			expect(nombre?.className).toMatch(/break-words/);
+			expect(nombre?.className).not.toMatch(/hyphens-auto/);
+			expect(li.querySelector('button svg')?.getAttribute('aria-hidden')).toBe('true');
+		}
+		const actual = filas[2];
+		expect(actual?.querySelector('button')).toBeNull();
+		expect(actual?.querySelector('.fila-configuracion')?.tagName).toBe('DIV');
+		expect(actual?.querySelectorAll('svg')).toHaveLength(0);
+		expect(actual?.querySelector('span.sr-only')?.textContent?.trim()).toBe('Flexión de rodillas, este ejercicio');
+		abiertas[0]?.querySelector('button')?.click();
 		flushSync();
-
-		const seccion = Array.from(document.body.querySelectorAll('section')).find((s) =>
-			s.querySelector('h2')?.textContent?.trim() === 'Variantes de este movimiento',
-		);
-		expect(seccion, 'sección de la cadena presente').toBeDefined();
-		await vi.waitFor(() => {
-			const nombres = Array.from(seccion?.querySelectorAll('li') ?? []).map(
-				(li) => li.querySelector('span') as HTMLElement,
-			);
-			expect(nombres.length).toBe(4);
-			for (const nombre of nombres) {
-				expect(nombre.className).not.toMatch(/hyphens-auto/);
-				expect(nombre.className).toMatch(/break-words/);
-			}
-		});
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/biblioteca/ej-001-push-h-flexion-pared');
 	});
 });

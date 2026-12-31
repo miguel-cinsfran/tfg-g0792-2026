@@ -221,4 +221,42 @@ describe('Boton', () => {
 		expect(boton?.classList.contains('text-balance')).toBe(true);
 		expect(boton?.textContent).toBe(texto);
 	});
+
+	it('peligro pone el texto y el borde en error solo en el secundario', () => {
+		instancia = mount(Boton, {
+			target: document.body,
+			props: { children: snippetTexto('Borrar'), variante: 'secundario', peligro: true },
+		});
+		flushSync();
+		const secundario = document.body.querySelector('button') as HTMLButtonElement;
+		expect(secundario.classList.contains('text-error')).toBe(true);
+		expect(secundario.classList.contains('border-error')).toBe(true);
+		expect(secundario.classList.contains('text-text-primary')).toBe(false);
+		expect(secundario.classList.contains('border-border-strong')).toBe(false);
+		unmount(instancia);
+
+		document.body.innerHTML = '';
+		instancia = mount(Boton, {
+			target: document.body,
+			props: { children: snippetTexto('Borrar'), variante: 'primario', peligro: true },
+		});
+		flushSync();
+		const primario = document.body.querySelector('button') as HTMLButtonElement;
+		expect(primario.classList.contains('text-sobre-accion')).toBe(true);
+		expect(primario.classList.contains('border-accion-borde')).toBe(true);
+		expect(primario.classList.contains('text-error')).toBe(false);
+	});
+
+	it('sin peligro el secundario conserva el texto y el borde comunes', () => {
+		instancia = mount(Boton, {
+			target: document.body,
+			props: { children: snippetTexto('Conservar'), variante: 'secundario' },
+		});
+		flushSync();
+		const boton = document.body.querySelector('button') as HTMLButtonElement;
+		expect(boton.classList.contains('text-text-primary')).toBe(true);
+		expect(boton.classList.contains('border-border-strong')).toBe(true);
+		expect(boton.classList.contains('text-error')).toBe(false);
+		expect(boton.classList.contains('border-error')).toBe(false);
+	});
 });

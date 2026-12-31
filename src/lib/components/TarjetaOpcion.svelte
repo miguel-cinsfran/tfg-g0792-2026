@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
+	import Casilla from '$lib/components/iconos/Casilla.svelte';
 
 	type TipoEntrada = 'radio' | 'checkbox';
 
@@ -63,7 +64,9 @@
 			</div>
 		{/if}
 	</div>
-	{#if elegida}
+	{#if tipo === 'checkbox'}
+		<Casilla marcada={elegida} tamano="1.25em" clase="shrink-0" />
+	{:else if elegida}
 		<CirculoCheque tamano="1.25em" clase="shrink-0 text-acento" />
 	{/if}
 </label>

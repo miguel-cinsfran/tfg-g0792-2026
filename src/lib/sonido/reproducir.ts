@@ -7,59 +7,46 @@
 // Contrato: NUNCA lanza. Archivo ausente, navegador sin AudioContext o
 // localStorage no disponible fallan en silencio.
 //
-// `sonidosActivados` es el interruptor maestro (off no suena nada). El
-// volumen es el nivel cuando está on (volumen 0 no es lo mismo que off).
+// Las voces de Kin y los efectos se gobiernan por separado: cada
+// interruptor y cada volumen manda solo sobre su familia de eventos.
 // Cada entrada del catálogo (lib/sonido/catalogo.ts) es un segundo
-// interruptor: sonar() solo suena si ambos están encendidos.
+// interruptor: sonar() solo suena si la familia y la entrada están encendidas.
 
 import { base } from '$app/paths';
 import { sonidoEncendido, type EventoSonido } from './catalogo';
+import { vozKinActivada, volumenVozKin } from './ajustes-kin';
 import { elegirToma, rutasDe, type EventoVozKin, type TomaKin } from './voces-kin';
-import {
-	leerTexto,
-	guardarTexto,
-	leerInterruptor,
-	guardarInterruptor,
-	leerNivel,
-	guardarNivel
-} from '$lib/preferencias/guardadas';
+import { AJUSTES, type OpcionDe } from '$lib/preferencias/ajustes';
 import { contextoDeAudio, despertar } from './contexto-compartido';
 
 export type { EventoSonido } from './catalogo';
 
-export type TemaSonidos = 'efectos' | 'tonos';
+export type TemaSonidos = OpcionDe<typeof AJUSTES.efectos.tema>;
 export type GolpeMuestra = 'caja' | 'bombo';
 
-const CLAVE_AJUSTE = 'sonidos-activados';
-const CLAVE_VOLUMEN = 'volumen-efectos';
-const CLAVE_TEMA = 'tema-sonidos';
-const VOLUMEN_POR_DEFECTO = 1;
-const TEMA_POR_DEFECTO: TemaSonidos = 'efectos';
-
 export function sonidosActivados(): boolean {
-	return leerInterruptor(CLAVE_AJUSTE, true);
+	return AJUSTES.efectos.activados.leer();
 }
 
 export function establecerSonidos(activados: boolean): void {
-	guardarInterruptor(CLAVE_AJUSTE, activados);
+	AJUSTES.efectos.activados.guardar(activados);
 }
 
 export function temaSonidos(): TemaSonidos {
-	const tema = leerTexto(CLAVE_TEMA);
-	return tema === 'tonos' || tema === 'efectos' ? tema : TEMA_POR_DEFECTO;
+	return AJUSTES.efectos.tema.leer();
 }
 
 export function establecerTemaSonidos(tema: TemaSonidos): void {
 	if (tema !== 'tonos' && tema !== 'efectos') return;
-	guardarTexto(CLAVE_TEMA, tema);
+	AJUSTES.efectos.tema.guardar(tema);
 }
 
 export function volumenEfectos(): number {
-	return leerNivel(CLAVE_VOLUMEN, VOLUMEN_POR_DEFECTO);
+	return AJUSTES.efectos.volumen.leer();
 }
 
 export function establecerVolumenEfectos(v: number): void {
-	guardarNivel(CLAVE_VOLUMEN, v);
+	AJUSTES.efectos.volumen.guardar(v);
 }
 
 // Eventos que suenan igual que en la sesión: la ruta no depende del tema.
@@ -99,10 +86,9 @@ async function obtenerBuffer(ctx: AudioContext, ruta: string): Promise<AudioBuff
 	return buffer;
 }
 
-function reproducirBuffer(ruta: string): void {
+function reproducirBuffer(ruta: string, volumen: number): void {
 	const ctx = contextoDeAudio();
 	if (ctx === null) return;
-	const volumen = volumenEfectos();
 	void obtenerBuffer(ctx, ruta).then((buffer) => {
 		if (buffer === null) return;
 		const actual = contextoDeAudio();
@@ -132,26 +118,30 @@ function reproducirBuffer(ruta: string): void {
 }
 
 export function sonar(evento: EventoSonido, toma?: TomaKin): void {
-	if (!sonidosActivados()) return;
+	const voz = esVoz(evento);
+	if (!(voz ? vozKinActivada() : sonidosActivados())) return;
 	if (!sonidoEncendido(evento)) return;
-	reproducirBuffer(rutaDe(evento, temaSonidos(), toma));
+	reproducirBuffer(
+		rutaDe(evento, temaSonidos(), toma),
+		voz ? volumenVozKin() : volumenEfectos()
+	);
 }
 
 // Muestra que la persona pidió en Ajustes: suena aunque el interruptor
-// general o la entrada estén apagados, con el volumen de efectos.
+// o la entrada estén apagados, con el volumen de cada familia.
 export function sonarMuestra(evento: EventoSonido, tema: TemaSonidos = temaSonidos()): void {
 	if (esVoz(evento)) {
-		reproducirBuffer(`kin/${evento.slice(4)}-1.ogg`);
+		reproducirBuffer(`kin/${evento.slice(4)}-1.ogg`, volumenVozKin());
 		return;
 	}
-	reproducirBuffer(rutaDe(evento, tema));
+	reproducirBuffer(rutaDe(evento, tema), volumenEfectos());
 }
 
 // Golpes que se oyen en la Ayuda cuando la persona pide escucharlos: van
 // por la misma ruta que en la sesión y suenan aunque los efectos estén
 // apagados, como cualquier otra muestra pedida.
 export function sonarGolpe(golpe: GolpeMuestra): void {
-	reproducirBuffer(`golpes/${golpe}.ogg`);
+	reproducirBuffer(`golpes/${golpe}.ogg`, volumenEfectos());
 }
 
 // Decodifica sin sonar. La primera reproducción de un buffer frío en la

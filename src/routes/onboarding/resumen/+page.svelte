@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
-	import { obtener, pasoPendiente, puedeVisitar, pasoAnterior } from '$lib/onboarding/estado';
+	import { obtener } from '$lib/onboarding/estado';
 	import { construirPerfil, finalizar } from '$lib/onboarding/finalizar';
 	import { evaluarNivelInicial, PATRONES_POR_GRUPO } from '$lib/motor/evaluacion';
 	import type { ResultadoEvaluacion, GrupoEvaluable } from '$lib/motor/evaluacion';
@@ -18,20 +17,18 @@
 	import { M, formatearTiempo } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
-	import Cabecera from '$lib/components/Cabecera.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import KinConGlobo from '$lib/components/KinConGlobo.svelte';
 	import Tarima from '$lib/components/Tarima.svelte';
+	import PantallaPaso from '../PantallaPaso.svelte';
 
-	const RUTA = '/onboarding/resumen';
 	const idTituloConsejos = 'consejos-titulo';
 	const idDescripcionConsejos = 'consejos-descripcion';
 
 	const GRUPOS: GrupoEvaluable[] = ['PUSH', 'PULL', 'LEGS', 'CORE'];
 
-	let heading = $state<HTMLElement>();
 	let resultado = $state<ResultadoEvaluacion | null>(null);
 	let lineasPruebas = $state<string[]>([]);
 	let pruebasHechas = $state(0);
@@ -47,17 +44,6 @@
 		{ valor: 'si', etiqueta: M.onboarding.resumen.siConsejos },
 		{ valor: 'no', etiqueta: M.onboarding.resumen.noConsejos }
 	];
-
-	$effect(() => {
-		if (!puedeVisitar(RUTA)) {
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			goto(pasoPendiente(), { replaceState: true });
-		}
-	});
-
-	$effect(() => {
-		enfocarPrincipal(heading);
-	});
 
 	// Zonas declaradas que tocan ejercicios del grupo, en minusculas
 	// para la frase ("el dolor en muñecas"). Si ninguna toca (no pasa
@@ -220,11 +206,6 @@
 		}
 	});
 
-	function atras() {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(pasoAnterior('/onboarding/resumen') ?? '/onboarding/evaluacion/core');
-	}
-
 	async function persistirYIr(destino: '/sesion' | '/') {
 		finalizando = true;
 		errorMsg = null;
@@ -254,12 +235,7 @@
 	}
 </script>
 
-<svelte:head><title>{M.onboarding.resumen.titulo}</title></svelte:head>
-
-<Cabecera onclick={atras}>
-	<h1 tabindex="-1" bind:this={heading}>{M.onboarding.resumen.titulo}</h1>
-</Cabecera>
-
+<PantallaPaso ruta="/onboarding/resumen" titulo={M.onboarding.resumen.titulo}>
 {#if resultado}
 	<div class="space-y-4">
 		<Card titulo={M.onboarding.resumen.tituloNivel}>
@@ -351,3 +327,4 @@
 		{/key}
 	{/if}
 {/if}
+</PantallaPaso>

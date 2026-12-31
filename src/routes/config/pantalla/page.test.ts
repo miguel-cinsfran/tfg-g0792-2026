@@ -50,7 +50,7 @@ describe('Pagina Pantalla', () => {
 		return encontrada as HTMLButtonElement;
 	}
 
-	it('tiene h1 Pantalla, Aspecto, Animaciones y los anuncios de Kin, en ese orden', () => {
+	it('tiene h1 Pantalla, Aspecto y Animaciones, en ese orden', () => {
 		instancia = mount(PaginaPantalla, { target: document.body });
 		flushSync();
 
@@ -59,9 +59,9 @@ describe('Pagina Pantalla', () => {
 			.map((b) => b.querySelector('span')?.textContent ?? '');
 		expect(filas).toEqual([
 			M.configuracion.aspecto.titulo,
-			M.configuracion.animaciones.titulo,
-			M.kin.anunciosGestos
+			M.configuracion.animaciones.titulo
 		]);
+		expect(document.body.textContent).not.toContain(M.kin.anunciosGestos);
 	});
 
 	it('las dos filas se oyen en una sola parada con nombre y opción guardada', () => {
@@ -104,46 +104,5 @@ describe('Pagina Pantalla', () => {
 
 		expect(navegar).toHaveBeenCalledWith('/config/animaciones');
 		expect(localStorage.getItem('animaciones')).toBeNull();
-	});
-
-	it('el interruptor de los gestos de Kin está activado de fábrica y conmuta', () => {
-		instancia = mount(PaginaPantalla, { target: document.body });
-		flushSync();
-		const interruptor = fila(M.kin.anunciosGestos);
-
-		expect(interruptor.getAttribute('aria-label')).toBe(
-			'Anuncios de los gestos de Kin: activados'
-		);
-		expect(interruptor.querySelector('.text-text-secondary')?.textContent).toBe('Activados');
-		expect(interruptor.hasAttribute('aria-pressed')).toBe(false);
-		expect(localStorage.getItem('kin-anunciar-gestos')).toBeNull();
-
-		interruptor.click();
-		flushSync();
-		expect(interruptor.getAttribute('aria-label')).toBe(
-			'Anuncios de los gestos de Kin: desactivados'
-		);
-		expect(interruptor.querySelector('.text-text-secondary')?.textContent).toBe('Desactivados');
-		expect(localStorage.getItem('kin-anunciar-gestos')).toBe('0');
-
-		interruptor.click();
-		flushSync();
-		expect(interruptor.getAttribute('aria-label')).toBe(
-			'Anuncios de los gestos de Kin: activados'
-		);
-		expect(interruptor.querySelector('.text-text-secondary')?.textContent).toBe('Activados');
-		expect(localStorage.getItem('kin-anunciar-gestos')).toBe('1');
-	});
-
-	it('el interruptor lee al entrar el valor guardado', () => {
-		localStorage.setItem('kin-anunciar-gestos', '0');
-		instancia = mount(PaginaPantalla, { target: document.body });
-		flushSync();
-
-		const interruptor = fila(M.kin.anunciosGestos);
-		expect(interruptor.getAttribute('aria-label')).toBe(
-			'Anuncios de los gestos de Kin: desactivados'
-		);
-		expect(interruptor.querySelector('.text-text-secondary')?.textContent).toBe('Desactivados');
 	});
 });

@@ -52,26 +52,20 @@ export function fraseQueCabe(opciones: string[], ms: number): string {
 	return opciones.find((texto) => duracionHablada(texto) <= ms) ?? opciones[opciones.length - 1] ?? '';
 }
 
-// Lo que muestra el texto solo para el lector junto al número visible.
-// En cuentas largas baja de diez en diez redondeando hacia arriba, para
-// no anunciar menos de lo que falta y que TalkBack no lea cada segundo;
-// en pausa dice lo que falta exacto.
-export function restantesParaLector(total: number, restantes: number, enPausa: boolean): number {
-	if (enPausa) return restantes;
-	if (total <= 10) return total;
-	if (restantes >= total) return total;
-	return Math.min(total, Math.ceil(restantes / 10) * 10);
-}
-
-// La línea que acompaña al número visible: el mismo texto estable para
-// el descanso y para la cuenta del piloto, con el tiempo en singular.
+// La línea que acompaña al número visible: el mismo texto para el descanso
+// y para la cuenta del piloto. En pausa dice los segundos exactos. El paso
+// se planta en 30: por debajo están los avisos de 20 y de 10 segundos, y un
+// cambio de texto en ese segundo los atrasa.
 export function textoParaLector(
 	etiqueta: string,
 	total: number,
 	restantes: number,
 	enPausa: boolean,
 ): string {
-	return `${etiqueta}: ${formatearTiempo(restantesParaLector(total, restantes, enPausa))}`;
+	if (enPausa) return `${etiqueta}: ${formatearTiempo(restantes)}`;
+	const paso = Math.max(30, (Math.floor(restantes / 10) + 1) * 10);
+	if (paso >= total) return `${etiqueta}: ${formatearTiempo(total)}`;
+	return `${etiqueta}: ${M.componentes.temporizador.menosDe(formatearTiempo(paso))}`;
 }
 
 // Segundo restante en que suena la mitad de un ejercicio por tiempo,

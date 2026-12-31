@@ -10,6 +10,7 @@ import GraficoBarras from './GraficoBarras.svelte';
 import Alerta from './Alerta.svelte';
 import Persona from './Persona.svelte';
 import TramoGuia from './TramoGuia.svelte';
+import Casilla from './Casilla.svelte';
 
 describe.each([
 	['Cronometro', Cronometro],
@@ -208,5 +209,37 @@ describe('ancho del dibujo del ícono', () => {
 		const conClase = document.body.querySelector('svg');
 		expect(conClase?.classList.contains('shrink-0')).toBe(true);
 		expect(conClase?.classList.contains('mi-clase')).toBe(true);
+	});
+});
+
+describe('casilla de las opciones combinables', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+	});
+
+	it('sin marcar dibuja solo el contorno en border-strong y sin tilde', () => {
+		instancia = mount(Casilla, { target: document.body });
+		flushSync();
+		const svg = document.body.querySelector('svg');
+		const rect = svg?.querySelector('rect');
+		expect(svg?.getAttribute('aria-hidden')).toBe('true');
+		expect(svg?.getAttribute('width')).toBe('1.25em');
+		expect(rect?.getAttribute('fill')).toBe('none');
+		expect(rect?.getAttribute('stroke')).toBe('var(--color-border-strong)');
+		expect(Number(rect?.getAttribute('rx'))).toBeLessThan(Number(rect?.getAttribute('width')) / 4);
+		expect(svg?.querySelector('path')).toBeNull();
+	});
+
+	it('marcada rellena en acento y pone el tilde en el color de la superficie', () => {
+		instancia = mount(Casilla, { target: document.body, props: { marcada: true } });
+		flushSync();
+		const rect = document.body.querySelector('svg rect');
+		const tilde = document.body.querySelector('svg path');
+		expect(rect?.getAttribute('fill')).toBe('var(--color-acento)');
+		expect(tilde?.getAttribute('fill')).toBe('var(--color-surface)');
+		expect(tilde?.getAttribute('d')).toContain('176.49,95.51');
 	});
 });

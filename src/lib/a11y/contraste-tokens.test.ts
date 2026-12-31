@@ -195,13 +195,20 @@ describe('la ropa de Kin', () => {
 		}
 	}
 
-	it('el terracota y el azul marino son los acordados, y el logro es lapacho amarillo', () => {
+	it('el short se despega del cuerpo en los tres temas', () => {
+		for (const tema of TEMAS) {
+			expect(contraste(token(tema, 'kin-short'), token(tema, 'text-primary')), tema)
+				.toBeGreaterThanOrEqual(1.7);
+		}
+	});
+
+	it('los colores de la ropa de Kin y del logro son los acordados', () => {
 		expect(token('claro', 'kin-ropa')).toBe('#b4532a');
 		expect(token('oscuro', 'kin-ropa')).toBe('#e3865a');
-		expect(token('contraste', 'kin-ropa')).toBe('#b8b8b8');
-		expect(token('claro', 'kin-short')).toBe('#2f4858');
+		expect(token('contraste', 'kin-ropa')).toBe('#e07a3f');
+		expect(token('claro', 'kin-short')).toBe('#46789a');
 		expect(token('oscuro', 'kin-short')).toBe('#8fb3c4');
-		expect(token('contraste', 'kin-short')).toBe('#8c8c8c');
+		expect(token('contraste', 'kin-short')).toBe('#5b9bd0');
 		expect(token('claro', 'logro')).toBe('#f5c044');
 		expect(token('oscuro', 'logro')).toBe('#f2b84b');
 		expect(token('contraste', 'logro')).toBe('#f2f2f2');
@@ -215,8 +222,9 @@ describe('bloque de filas', () => {
 	it('el contenedor recorta, lleva borde de bloque y separa las filas con una linea fina', () => {
 		expect(css).toMatch(/\.grupo-filas\s*\{[^}]*background-color:\s*var\(--color-surface-alt\)[^}]*border:\s*2px solid var\(--color-borde-bloque\)[^}]*border-radius:\s*var\(--radius-lg\)[^}]*overflow:\s*hidden[^}]*\}/);
 		expect(css).toMatch(/\.grupo-filas \.fila-configuracion\s*\{[^}]*border:\s*0[^}]*\}/);
-		expect(css).toMatch(/\.grupo-filas \.fila-configuracion:not\(:last-child\)\s*\{[^}]*border-bottom:\s*1px solid var\(--color-border\)[^}]*\}/);
+		expect(css).toMatch(/\.grupo-filas li:not\(:last-child\) > \.fila-configuracion,\s*\.grupo-filas \.fila-configuracion:not\(:last-child\)\s*\{[^}]*border-bottom:\s*1px solid var\(--color-border\)[^}]*\}/);
 		expect(css).toMatch(/\.grupo-filas \.fila-configuracion:focus-visible\s*\{[^}]*outline-offset:\s*-2px[^}]*\}/);
+		expect(css).not.toMatch(/\.divide-y\s*>\s*li\s*>\s*button/);
 	});
 
 	it('el color al pasar el puntero solo existe en dispositivos con puntero', () => {

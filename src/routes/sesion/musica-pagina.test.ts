@@ -201,9 +201,8 @@ describe('musica en la pantalla de sesion', () => {
 		estadoMock.musicaActivada = false;
 		await montar('manual', 3);
 
-		expect(ultimoBoton().getAttribute('aria-label')).toBe(
-			M.configuracion.audio.ariaEstadoMusica.desactivado
-		);
+		expect(ultimoBoton().getAttribute('role')).toBe('switch');
+		expect(ultimoBoton().getAttribute('aria-checked')).toBe('false');
 		expect(ultimoBoton().textContent).toContain(M.configuracion.audio.musica);
 	});
 
@@ -216,9 +215,8 @@ describe('musica en la pantalla de sesion', () => {
 		flushSync();
 
 		expect(document.body.textContent).toContain(M.sesion.descansoTitulo);
-		expect(ultimoBoton().getAttribute('aria-label')).toBe(
-			M.configuracion.audio.ariaEstadoMusica.desactivado
-		);
+		expect(ultimoBoton().getAttribute('role')).toBe('switch');
+		expect(ultimoBoton().getAttribute('aria-checked')).toBe('false');
 	});
 
 	it('al entrar se calla el fondo y al salir vuelve a sonar', async () => {
@@ -251,8 +249,8 @@ describe('musica en la pantalla de sesion', () => {
 		estadoMock.musicaActivada = true;
 		await montar('manual', 3);
 
-		const filaMusica = Array.from(document.body.querySelectorAll('button')).find(
-			(b) => b.getAttribute('aria-label') === M.configuracion.audio.ariaEstadoMusica.activado
+		const filaMusica = Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="switch"]')).find(
+			(b) => b.textContent?.includes(M.configuracion.audio.musica)
 		);
 		expect(filaMusica).toBeDefined();
 		filaMusica?.click();

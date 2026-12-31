@@ -9,6 +9,7 @@ export type TipoRitmoConGolpes = Exclude<TipoRitmoFigura, 'libre'>;
 
 export type CuadroRitmo = {
 	k: number;
+	otroLado: boolean;
 	aro: number | null;
 	estallido: number;
 	onda: number | null;
@@ -28,8 +29,8 @@ export function sinImpacto(cuadro: CuadroRitmo | null): CuadroRitmo | null {
 	};
 }
 
-export function cuadroSinImpacto(k: number): CuadroRitmo {
-	return { k, aro: null, ...SIN_IMPACTO };
+export function cuadroSinImpacto(k: number, otroLado = false): CuadroRitmo {
+	return { k, otroLado, aro: null, ...SIN_IMPACTO };
 }
 
 function impacto(golpes: readonly Golpe[], transcurrido: number): Impacto {
@@ -71,6 +72,7 @@ export function cuadroRitmo(
 	golpes: readonly Golpe[],
 	tipo: TipoRitmoConGolpes,
 	identifica: number,
+	alterna = false,
 ): CuadroRitmo {
 	const golpe = impacto(golpes, transcurrido);
 	if (tipo === 'sostener') {
@@ -84,15 +86,17 @@ export function cuadroRitmo(
 			(g) => g.tipo === 'bombo' && g.ms - 600 <= transcurrido && transcurrido <= g.ms,
 		);
 		const aro = bombo === undefined ? null : (transcurrido - (bombo.ms - 600)) / 600;
-		return { k, aro, ...golpe };
+		return { k, otroLado: false, aro, ...golpe };
 	}
 
 	const { anterior, siguiente } = vecinos(golpes, transcurrido);
 	if (anterior === undefined || siguiente === undefined) {
-		return { k: 0, aro: null, ...golpe };
+		return { k: 0, otroLado: false, aro: null, ...golpe };
 	}
+	const av = avance(transcurrido, anterior.ms, siguiente.ms);
 	return {
-		k: suave(2 * avance(transcurrido, anterior.ms, siguiente.ms)),
+		k: suave((alterna ? 4 : 2) * av),
+		otroLado: alterna && av >= 0.5,
 		aro: aroDeRitmo(transcurrido, anterior, siguiente),
 		...golpe,
 	};

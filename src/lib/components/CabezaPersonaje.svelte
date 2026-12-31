@@ -176,7 +176,7 @@
 			style:stroke-width={ESTILO_PERSONAJE.lenteFrente.grosorPuente}
 		/>
 		{#each lenteFrente.centros as centro, i (i)}
-			<g transform={transformacion(centro, 0, 1)}>
+			<g transform={transformacion(centro, lenteFrente.angulo, 1)}>
 				<rect
 					class="lente"
 					x={-lenteFrente.ancho / 2}

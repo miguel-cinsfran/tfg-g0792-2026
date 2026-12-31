@@ -22,13 +22,20 @@ export function nuevaMemoriaReloj(): MemoriaReloj {
 
 export function posturaDemostracion(
 	transcurrido: number,
-	figura: Pick<Figura, 'gesto' | 'quieta'> | undefined,
+	figura: Pick<Figura, 'gesto' | 'quieta' | 'vuelve'> | undefined,
 ): number | null {
 	const gesto = figura?.gesto;
 	if (gesto !== undefined) {
 		const t = transcurrido / (1400 * gesto);
 		if (t >= 1) return null;
-		return suave(2 * gesto * t);
+		const vuelve = figura?.vuelve ?? 0;
+		if (vuelve === 0) return suave(2 * gesto * t);
+		const tramo = Math.min(Math.floor(t * 4), 3);
+		const curva = suave(t * 4 - tramo);
+		if (tramo === 0) return curva;
+		if (tramo === 1) return 1 - (1 - vuelve) * curva;
+		if (tramo === 2) return vuelve + (1 - vuelve) * curva;
+		return 1 - curva;
 	}
 	const quieta = figura?.quieta;
 	const t = transcurrido / (quieta ? 1000 : 4400);
@@ -40,6 +47,15 @@ export function posturaDemostracion(
 	return tramo % 2 === 0 ? curva : 1 - curva;
 }
 
+export function ladoDemostracion(
+	transcurrido: number,
+	figura: Pick<Figura, 'gesto' | 'alterna'> | undefined,
+): boolean {
+	return figura?.alterna === true
+		&& figura.gesto !== undefined
+		&& transcurrido >= 700 * figura.gesto;
+}
+
 export type EntradaCuadroSerie = {
 	ahora: number;
 	tipo: TipoRitmoFigura;
@@ -47,6 +63,7 @@ export type EntradaCuadroSerie = {
 	inicioLibre: number;
 	segPorRep: number;
 	identifica: number;
+	alterna?: boolean;
 	anterior: CuadroRitmo | null;
 	memoria: MemoriaReloj;
 };
@@ -55,19 +72,25 @@ export function cuadroDeSerie(entrada: EntradaCuadroSerie): {
 	cuadro: CuadroRitmo | null;
 	memoria: MemoriaReloj;
 } {
-	const { ahora, tipo, compas, inicioLibre, segPorRep, identifica, anterior, memoria } = entrada;
+	const {
+		ahora, tipo, compas, inicioLibre, segPorRep, identifica, alterna, anterior, memoria,
+	} = entrada;
 	if (tipo === 'libre') {
 		const ciclo = segPorRep * 1000;
 		const fase = (((ahora - inicioLibre) % ciclo) + ciclo) % ciclo / ciclo;
 		const otra = 1 - identifica;
 		return {
-			cuadro: cuadroSinImpacto(identifica + (otra - identifica) * suave(2 * fase)),
+			cuadro: alterna
+				? cuadroSinImpacto(suave(4 * fase), fase >= 0.5)
+				: cuadroSinImpacto(identifica + (otra - identifica) * suave(2 * fase)),
 			memoria,
 		};
 	}
 	if (compas === null) return { cuadro: sinImpacto(anterior), memoria };
 
-	const cuadro = cuadroRitmo(ahora - compas.ceroMs, compas.golpes, tipo, identifica);
+	const cuadro = cuadroRitmo(
+		ahora - compas.ceroMs, compas.golpes, tipo, identifica, alterna,
+	);
 	let memoriaNueva = memoria;
 	if (compas.ceroMs !== memoria.ceroMs) {
 		memoriaNueva = {

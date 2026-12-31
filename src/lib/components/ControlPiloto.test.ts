@@ -113,6 +113,28 @@ describe('ControlPiloto', () => {
 		}
 	});
 
+	it('con total 45 el texto oculto no cambia en los segundos de aviso', () => {
+		const casos: [number, string][] = [
+			[30, 'menos de 40 segundos'],
+			[29, 'menos de 30 segundos'],
+			[20, 'menos de 30 segundos'],
+			[10, 'menos de 30 segundos'],
+			[5, 'menos de 30 segundos'],
+		];
+		for (const accion of ['preparar', 'sostener']) {
+			const etiqueta = accion === 'preparar' ? 'Preparación' : 'Sosteniendo';
+			for (const [restantes, menos] of casos) {
+				document.body.innerHTML = '';
+				piloto.estado = { accion, restantes, duracion: 45, enPausa: false, ciclo: 1 };
+				const montado = mount(ControlPiloto, { target: document.body });
+				flushSync();
+				expect(textoAccesible(), `${etiqueta} faltan ${restantes}`)
+					.toContain(`${M.sesion.botonPausar} ${etiqueta}: ${menos}`);
+				unmount(montado);
+			}
+		}
+	});
+
 	it('en ritmo el lector calla en marcha y oye la repetición al pausar', () => {
 		piloto.estado = { accion: 'ritmo', repeticion: 1, total: 10, enPausa: false, ciclo: 1 };
 		instancia = mount(ControlPiloto, { target: document.body });

@@ -75,7 +75,7 @@ describe('Pagina de la biblioteca', () => {
 		expect(dibujo.getAttribute('class')).toMatch(/max-w-full/);
 		expect(dibujo.getAttribute('class')).toMatch(/h-auto/);
 		for (const fila of document.body.querySelectorAll<HTMLElement>('button[id^="ej-"]')) {
-			const nombre = fila.querySelector('span') as HTMLElement;
+			const nombre = fila.querySelector('span.block') as HTMLElement;
 			expect(nombre.className).not.toMatch(/hyphens-auto/);
 			expect(nombre.className).toMatch(/break-words/);
 			expect(nombre.className).not.toMatch(/overflow-wrap:anywhere/);
@@ -191,7 +191,7 @@ describe('Biblioteca: segunda línea de la fila', () => {
 	function segundaLinea(ejercicioId: string): string {
 		const boton = document.getElementById(`ej-${ejercicioId}`);
 		expect(boton, `botón para ${ejercicioId} presente`).not.toBeNull();
-		const lineas = boton?.querySelectorAll('span');
+		const lineas = boton?.querySelectorAll('span.block');
 		expect(lineas?.length, 'nombre y segunda línea presentes').toBeGreaterThanOrEqual(2);
 		return normalizar(lineas?.[1]?.textContent);
 	}
@@ -245,6 +245,28 @@ describe('Biblioteca: segunda línea de la fila', () => {
 			/^\d+ ejercicios$/.test(p.textContent?.trim() ?? '')
 		);
 		expect(conteos).toEqual([]);
+	});
+
+	it('cada fila sale de FilaEnlace con figura, título seminegrita y estado con color', async () => {
+		await guardarPerfil(perfilBase({
+			variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
+		}));
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(segundaLinea('ej-003-push-h-flexion-rodillas')).toBe('Variante actual, nivel principiante');
+		});
+		const fila = document.getElementById('ej-ej-003-push-h-flexion-rodillas');
+		expect(fila?.className).toContain('fila-configuracion');
+		expect(fila?.closest('ul')?.className).toContain('grupo-filas');
+		expect(fila?.firstElementChild?.className).toContain('w-[18%]');
+		const titulo = fila?.querySelector('span.block');
+		expect(titulo?.className).toContain('font-semibold');
+		expect(titulo?.className).toContain('break-words');
+		const detalle = fila?.querySelectorAll('span.block')[1];
+		expect(detalle?.querySelector('.font-bold.text-accion')?.textContent?.trim()).toBe('Variante actual');
+		expect(fila?.querySelectorAll('svg')).toHaveLength(2);
 	});
 });
 
@@ -308,7 +330,7 @@ describe('Biblioteca: relación del ejercicio con la persona', () => {
 	}
 
 	function segundaLinea(id: string): string {
-		return (fila(id).querySelectorAll('span')[1]?.textContent ?? '')
+		return (fila(id).querySelectorAll('span.block')[1]?.textContent ?? '')
 			.replace(/\s+/g, ' ')
 			.trim();
 	}

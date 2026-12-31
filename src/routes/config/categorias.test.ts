@@ -103,6 +103,7 @@ describe('Indice de configuracion por categorias', () => {
 		expect(lista[2]).toContain(M.configuracion.indice.dolor.titulo);
 		expect(lista[3]).toContain(M.configuracion.indice.sonidoYMusica.titulo);
 		expect(lista[3]).toContain(M.configuracion.indice.categorias.sonido);
+		expect(lista[3]).toContain('Música, efectos y voces');
 		expect(lista[4]).toContain(M.configuracion.indice.pantalla.titulo);
 		expect(lista[4]).toContain(M.configuracion.indice.categorias.pantalla);
 		expect(lista[5]).toContain(M.configuracion.indice.tusDatos.titulo);

@@ -6,7 +6,8 @@ import { mount, unmount, flushSync } from 'svelte';
 import FiguraEjercicio from './FiguraEjercicio.svelte';
 import EjercicioSesion from './EjercicioSesion.svelte';
 import { FIGURAS } from '$lib/figuras/figuras';
-import { KIN_PIE_ESTIRAR_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+import { idDeGesto } from '$lib/figuras/gestos-kin';
+import { POSICIONES_KIN } from '$lib/figuras/poses-kin';
 import type { Punto } from '$lib/figuras/figuras';
 import { esqueleto } from '$lib/figuras/esqueleto';
 import { personaje } from '$lib/figuras/personaje';
@@ -239,7 +240,7 @@ describe('la figura sigue el compás de la serie', () => {
 
 	it('con ritmo la postura va a los golpes y el estallido aparece en el bombo', async () => {
 		vi.useFakeTimers();
-		compas.visible = { ceroMs: 0, golpes: partituraDeRitmo(1, 2) };
+		compas.visible = { ceroMs: 0, golpes: partituraDeRitmo(2, 2) };
 		instancia = mount(FiguraEjercicio, {
 			target: document.body,
 			props: { id: ID, panel: true, ritmo: 'ritmo' },
@@ -259,6 +260,8 @@ describe('la figura sigue el compás de la serie', () => {
 		await vi.advanceTimersByTimeAsync(1000);
 		flushSync();
 		expect(svg.querySelector('.ritmo-onda')).not.toBeNull();
+		await vi.advanceTimersByTimeAsync(16);
+		flushSync();
 		expect(postura(svg)).toBe(alEmpezar);
 		expect(compas.consultas).toBeGreaterThan(100);
 		expect(instancia).toBeDefined();
@@ -853,7 +856,7 @@ describe('dónde se dibuja cada parte de Kin', () => {
 
 	it('al levantar el brazo cercano, este pasa por delante de la cabeza', async () => {
 		vi.useFakeTimers();
-		const svg = dibujar({ id: KIN_PIE_ESTIRAR_ID, animada: true });
+		const svg = dibujar({ id: idDeGesto('pie', 'estirar'), animada: true });
 		expect(indice(svg, 'brazo-cerca')).toBeLessThan(indice(svg, 'cab'));
 		await vi.advanceTimersByTimeAsync(700);
 		flushSync();

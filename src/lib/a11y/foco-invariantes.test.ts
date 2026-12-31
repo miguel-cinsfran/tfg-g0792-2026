@@ -28,6 +28,13 @@ import {
 const RAIZ_PROYECTO = fileURLToPath(new URL('../../..', import.meta.url));
 const RAIZ_RUTAS = join(RAIZ_PROYECTO, 'src', 'routes');
 const RAIZ_COMPONENTES = join(RAIZ_PROYECTO, 'src', 'lib', 'components');
+const MARCO_CONFIG = join(RAIZ_COMPONENTES, 'PantallaConfig.svelte');
+const RE_MARCO_COMPARTIDO =
+	/<\s*(PantallaConfig|ElegirAlInstante|ConfirmarBorrado|PantallaPaso|PruebaRepeticiones)\b/;
+
+function usaMarcoCompartido(plantilla: string): boolean {
+	return RE_MARCO_COMPARTIDO.test(plantilla);
+}
 
 // La puente de onboarding redirige en load antes del primer render: no
 // se monta ni toma foco, así que el invariante no le corre.
@@ -83,10 +90,17 @@ describe('invariantes de foco y encabezados en rutas', () => {
 		describe(rel, () => {
 			it('declara exactamente un h1 simultaneo (ramas excluyentes cuentan una sola)', () => {
 				const max = maxH1s(nodos);
+				const delegado = usaMarcoCompartido(plantilla);
+				const esperado = delegado ? 0 : 1;
 				expect(
 					max,
-					`se esperaba 1 h1 simultaneo, hay ${max}; revisar si hay h1s en ramas NO excluyentes del mismo archivo`
-				).toBe(1);
+					`se esperaban ${esperado} h1 simultaneos, hay ${max}; revisar si hay h1s en ramas NO excluyentes del mismo archivo`
+				).toBe(esperado);
+				if (delegado) {
+					const marco = readFileSync(MARCO_CONFIG, 'utf-8');
+					const plantillaMarco = limpiar(marco);
+					expect(maxH1s(parsear(plantillaMarco, 0, plantillaMarco.length))).toBe(1);
+				}
 			});
 
 			it('no salta niveles de encabezado en ningun camino de render', () => {
@@ -103,6 +117,14 @@ describe('invariantes de foco y encabezados en rutas', () => {
 			});
 
 			it('exige al menos una llamada a enfocarPrincipal al entrar', () => {
+				if (usaMarcoCompartido(plantilla)) {
+					const marco = readFileSync(MARCO_CONFIG, 'utf-8');
+					expect(
+						/\benfocarPrincipal\(/.test(sinComentarios(marco)),
+						`Falta enfocarPrincipal en el marco compartido ${MARCO_CONFIG}`
+					).toBe(true);
+					return;
+				}
 				expect(
 					/\benfocarPrincipal\(/.test(sinComentarios(fuente)),
 					`Falta enfocarPrincipal en ${rel}`

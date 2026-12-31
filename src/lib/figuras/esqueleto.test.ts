@@ -4,8 +4,9 @@
 import { describe, it, expect } from 'vitest';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { FIGURAS, LARGO } from './figuras';
-import type { Punto } from './figuras';
-import { esqueleto } from './esqueleto';
+import type { Postura, Punto } from './figuras';
+import { esqueleto, mezcla } from './esqueleto';
+import { POSICIONES_KIN } from './poses-kin';
 
 const PASOS = [0, 0.25, 0.5, 0.75, 1];
 
@@ -39,6 +40,13 @@ describe('esqueleto', () => {
 		return Math.hypot(b[0] - a[0], b[1] - a[1]);
 	}
 
+	function angulo(a: Punto, b: Punto, c: Punto): number {
+		const u: Punto = [a[0] - b[0], a[1] - b[1]];
+		const v: Punto = [c[0] - b[0], c[1] - b[1]];
+		const coseno = (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v));
+		return (Math.acos(Math.max(-1, Math.min(1, coseno))) * 180) / Math.PI;
+	}
+
 	function esperarHueso(medido: number, esperado: number, detalle: string): void {
 		expect(Math.abs(medido - esperado), detalle).toBeLessThanOrEqual(0.1);
 	}
@@ -61,12 +69,22 @@ describe('esqueleto', () => {
 				esperarHueso(
 					distancia(z.hombro, z.cabeza), LARGO.cabeza, `${id} k=${k} cabeza`,
 				);
+				const a = figura.medio && k > 0.5 ? figura.medio : figura.a;
+				const b = figura.medio && k <= 0.5 ? figura.medio : figura.b;
+				const paso = figura.medio ? (k <= 0.5 ? k * 2 : (k - 0.5) * 2) : k;
+				const factorDe = (p: Postura, i: number): number =>
+					Array.isArray(p.brazo) ? p.brazo[i]! : p.brazo ?? 1;
 				for (const [i, brazo] of z.brazos.entries()) {
+					const factor = mezcla(factorDe(a, i), factorDe(b, i), paso);
+					const antebrazo = (i === 0 && figura.lateral
+						? LARGO.antebrazo
+						: LARGO.antebrazo * (figura.escorzo?.antebrazo ?? 1)) * factor;
 					esperarHueso(
-						distancia(brazo[0], brazo[1]), LARGO.brazo, `${id} k=${k} brazo ${i}`,
+						distancia(brazo[0], brazo[1]), LARGO.brazo * factor,
+						`${id} k=${k} brazo ${i}`,
 					);
 					esperarHueso(
-						distancia(brazo[1], brazo[2]), LARGO.antebrazo, `${id} k=${k} antebrazo ${i}`,
+						distancia(brazo[1], brazo[2]), antebrazo, `${id} k=${k} antebrazo ${i}`,
 					);
 				}
 				for (const [i, pierna] of z.piernas.entries()) {
@@ -74,10 +92,69 @@ describe('esqueleto', () => {
 						distancia(pierna[0], pierna[1]), LARGO.muslo, `${id} k=${k} muslo ${i}`,
 					);
 					esperarHueso(
-						distancia(pierna[1], pierna[2]), LARGO.pierna, `${id} k=${k} pierna ${i}`,
+						distancia(pierna[1], pierna[2]), LARGO.pierna * (figura.escorzo?.pierna ?? 1),
+						`${id} k=${k} pierna ${i}`,
 					);
 				}
 			}
+		}
+	});
+
+	it('con pivote la cadera conserva el radio y el cuerpo recto sigue recto a mitad de camino', () => {
+		const rectos = ['001', '002', '004', '020', '022'];
+		for (const [id, f] of Object.entries(FIGURAS)) {
+			if (!f.pivote) continue;
+			const radioA = distancia(f.a.c, f.pivote);
+			const radioB = distancia(f.b.c, f.pivote);
+			for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+				const z = esqueleto(f, k);
+				const radio = distancia(z.c, f.pivote);
+				expect(radio, `${id} k=${k} radio`).toBeGreaterThanOrEqual(Math.min(radioA, radioB) - 0.01);
+				expect(radio, `${id} k=${k} radio`).toBeLessThanOrEqual(Math.max(radioA, radioB) + 0.01);
+				if (k === 0.5 && rectos.some((prefijo) => id.startsWith(`ej-${prefijo}-`))) {
+					expect(angulo(z.hombro, z.c, z.piernas[0]![1]!), `${id} cuerpo a mitad de camino`)
+						.toBeGreaterThanOrEqual(172);
+				}
+			}
+		}
+	});
+
+	it('con postura intermedia, en 0, 0,5 y 1 da exactamente las tres posturas', () => {
+		for (const [id, f] of Object.entries(FIGURAS)) {
+			if (!f.medio) continue;
+			for (const [k, postura] of [[0, f.a], [0.5, f.medio], [1, f.b]] as const) {
+				const esperado = esqueleto({
+					...f, a: postura, b: postura, medio: undefined, pivote: undefined,
+				}, k);
+				expect(esqueleto(f, k), `${id} k=${k}`).toEqual(esperado);
+			}
+		}
+	});
+
+	it('ningún punto del esqueleto salta entre pasos consecutivos', () => {
+		const pasos = Array.from({ length: 101 }, (_, i) => Number((i * 0.01).toFixed(2)));
+		const puntos = (z: ReturnType<typeof esqueleto>): Punto[] => [
+			z.c, z.hombro, z.cabeza, ...z.brazos.flat(), ...z.piernas.flat(),
+		];
+		for (const [id, f] of Object.entries({ ...FIGURAS, ...POSICIONES_KIN })) {
+			let anterior = puntos(esqueleto(f, 0));
+			for (const k of pasos.slice(1)) {
+				const actual = puntos(esqueleto(f, k));
+				for (let i = 0; i < actual.length; i++) {
+					expect(distancia(anterior[i]!, actual[i]!), `${id} punto ${i} k=${k}`)
+						.toBeLessThanOrEqual(3);
+				}
+				anterior = actual;
+			}
+		}
+	});
+
+	it('sin medio ni pivote, la cadera a mitad de camino es el punto medio exacto', () => {
+		for (const [id, f] of Object.entries({ ...FIGURAS, ...POSICIONES_KIN })) {
+			if (f.medio || f.pivote) continue;
+			const medio: Punto = [(f.a.c[0] + f.b.c[0]) / 2, (f.a.c[1] + f.b.c[1]) / 2];
+			expect(esqueleto(f, 0.5).c[0], `${id} x`).toBeCloseTo(medio[0], 9);
+			expect(esqueleto(f, 0.5).c[1], `${id} y`).toBeCloseTo(medio[1], 9);
 		}
 	});
 });

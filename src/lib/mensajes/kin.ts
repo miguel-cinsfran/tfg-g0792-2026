@@ -1,35 +1,40 @@
 // Lo que Kin dice y lo que el lector oye mientras Kin se mueve.
 
+import type { Gesto } from '$lib/figuras/gestos-kin';
+
 export const kin = {
-	saluda: 'Kin saluda',
-	anteojos: 'Kin se acomoda los lentes',
-	mirar: 'Kin levanta la mirada',
-	estirar: 'Kin se estira',
-	respirar: 'Kin respira hondo',
-	peso: 'Kin cambia el peso de pierna',
-	musculos: 'Kin muestra los músculos',
-	vincha: 'Kin se acomoda la vincha',
-	rodilla: 'Kin levanta una rodilla',
-	puntas: 'Kin se pone en puntas de pie',
-	sentadilla: 'Kin hace media sentadilla',
-	ritmo: 'Kin lleva el ritmo con la cabeza',
-	cintura: 'Kin pone las manos en la cintura',
-	golpe: 'Kin lanza dos golpes al aire',
-	saltitos: 'Kin da dos saltitos',
-	oreja: 'Kin se lleva una mano a la oreja',
-	marcha: 'Kin marcha en el lugar',
-	pies: 'Kin se estira hasta los pies',
-	rodillas: 'Kin se abraza las rodillas',
-	frente: 'Kin se seca la frente',
-	dobla: 'Kin dobla una rodilla',
-	moverPies: 'Kin mueve los pies',
-	atras: 'Kin se echa hacia atrás',
+	prefijo: 'Kin: ',
+	gestos: {
+		anteojos: 'Kin se acomoda los lentes',
+		mirar: 'Kin levanta la mirada',
+		estirar: 'Kin se estira',
+		respirar: 'Kin respira hondo',
+		peso: 'Kin cambia el peso de pierna',
+		saludar: 'Kin saluda',
+		musculos: 'Kin muestra los músculos',
+		vincha: 'Kin se acomoda la vincha',
+		rodilla: 'Kin levanta una rodilla',
+		puntas: 'Kin se pone en puntas de pie',
+		sentadilla: 'Kin hace media sentadilla',
+		ritmo: 'Kin lleva el ritmo con la cabeza',
+		cintura: 'Kin pone las manos en la cintura',
+		golpe: 'Kin lanza dos golpes al aire',
+		saltitos: 'Kin da dos saltitos',
+		oreja: 'Kin se lleva una mano a la oreja',
+		marcha: 'Kin marcha en el lugar',
+		pies: 'Kin se estira hasta los pies',
+		rodillas: 'Kin se abraza las rodillas',
+		frente: 'Kin se seca la frente',
+		dobla: 'Kin dobla una rodilla',
+		'mover-pies': 'Kin mueve los pies',
+		atras: 'Kin se echa hacia atrás'
+	} satisfies Record<Gesto, string>,
 	dePie: 'Kin, de pie',
 	sentado: 'Kin, sentado',
 	festeja: 'Kin festeja con los brazos en alto',
 	ariaCierre: 'Kin, con los brazos en alto',
 	sonidos: {
-		familia: 'Kin',
+		cuandoSeOye: 'Cuándo se oye',
 		nombres: {
 			inicio: 'Mientras se mueve',
 			dobleToque: 'Al tocar a Kin en Inicio',
@@ -40,9 +45,9 @@ export const kin = {
 		}
 	},
 	anunciosGestos: 'Anuncios de los gestos de Kin',
-	ariaAnunciosGestos: {
-		activado: 'Anuncios de los gestos de Kin: activados',
-		desactivado: 'Anuncios de los gestos de Kin: desactivados'
+	avisoAnunciosGestos: {
+		activado: 'Anuncios de los gestos activados',
+		desactivado: 'Anuncios de los gestos desactivados'
 	},
 	estadoVisibleAnunciosGestos: {
 		activado: 'Activados',

@@ -4,12 +4,11 @@
 
 import { Capacitor } from '@capacitor/core';
 import { M } from '$lib/mensajes/ui';
-import { leerTexto, guardarTexto } from '$lib/preferencias/guardadas';
+import { AJUSTES, type OpcionDe } from '$lib/preferencias/ajustes';
 
-export type PreferenciaAspecto = 'sistema' | 'claro' | 'oscuro' | 'contraste';
+export type PreferenciaAspecto = OpcionDe<typeof AJUSTES.pantalla.aspecto>;
 export type TemaAspecto = 'claro' | 'oscuro' | 'contraste';
 
-const CLAVE_ASPECTO = 'aspecto';
 const CONSULTA_OSCURO = '(prefers-color-scheme: dark)';
 
 // Fondo de cada tema: la meta theme-color y la barra de estado nativa
@@ -21,15 +20,11 @@ const COLOR_TEMA: Record<TemaAspecto, string> = {
 };
 
 export function leerAspecto(): PreferenciaAspecto {
-	const crudo = leerTexto(CLAVE_ASPECTO);
-	if (crudo === 'sistema' || crudo === 'claro' || crudo === 'oscuro' || crudo === 'contraste') {
-		return crudo;
-	}
-	return 'sistema';
+	return AJUSTES.pantalla.aspecto.leer();
 }
 
 export function guardarAspecto(preferencia: PreferenciaAspecto): void {
-	guardarTexto(CLAVE_ASPECTO, preferencia);
+	AJUSTES.pantalla.aspecto.guardar(preferencia);
 }
 
 /** Etiqueta visible de la preferencia guardada (la fila del índice la muestra). */

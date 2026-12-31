@@ -136,11 +136,11 @@ describe('Índice de ayuda', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
-		const imagen = [...document.body.querySelectorAll('[role="img"]')].find((e) =>
-			e.getAttribute('aria-label')?.includes('Kin')
+		const imagen = [...document.body.querySelectorAll('[data-figura]')].find((e) =>
+			e.getAttribute('aria-hidden') === 'true'
 		);
 		expect(imagen).toBeTruthy();
-		const globo = [...document.body.querySelectorAll('p')].find((p) => p.textContent?.trim() === M.ayuda.globo);
+		const globo = [...document.body.querySelectorAll('p')].find((p) => p.textContent?.trim() === `Kin: ${M.ayuda.globo}`);
 		expect(globo).toBeTruthy();
 		const tarima = document.body.querySelector('header')?.nextElementSibling;
 		expect(tarima?.contains(imagen as Node)).toBe(true);
@@ -164,8 +164,8 @@ describe('Ayuda: consejos de Kin al final del índice', () => {
 	let instancia: ReturnType<typeof mount>;
 
 	function interruptor(): HTMLButtonElement | undefined {
-		return [...document.querySelectorAll('button')].find(
-			(b) => b.getAttribute('aria-label')?.startsWith(M.ayuda.interruptorConsejos.nombre)
+		return [...document.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find(
+			(b) => b.textContent?.includes(M.ayuda.interruptorConsejos.nombre)
 		);
 	}
 
@@ -201,24 +201,30 @@ describe('Ayuda: consejos de Kin al final del índice', () => {
 		expect(filas[1].tagName).toBe('BUTTON');
 	});
 
-	it('el interruptor dice nombre y estado en una parada y cambia la preferencia', () => {
+	it('el interruptor lleva solo el nombre, cambia aria-checked y la preferencia', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
-		expect(interruptor()?.getAttribute('aria-label')).toBe(
-			M.ayuda.interruptorConsejos.aria.activado
-		);
+		expect(interruptor()?.getAttribute('aria-checked')).toBe('true');
+		expect(interruptor()?.hasAttribute('aria-label')).toBe(false);
 		interruptor()?.click();
 		flushSync();
 
-		expect(interruptor()?.getAttribute('aria-label')).toBe(
-			M.ayuda.interruptorConsejos.aria.desactivado
-		);
+		expect(interruptor()?.getAttribute('aria-checked')).toBe('false');
 		expect(localStorage.getItem('consejos-de-kin')).toBe('0');
-		expect(estadoMock.avisarMock).toHaveBeenCalledWith(
-			M.ayuda.interruptorConsejos.aria.desactivado,
-			'exito'
+		expect(interruptor()?.querySelector('.text-text-secondary')?.textContent?.trim()).toBe(
+			M.ayuda.interruptorConsejos.visible.desactivado
 		);
+		expect(estadoMock.avisarMock).toHaveBeenCalledWith('Consejos desactivados', 'exito');
+
+		interruptor()?.click();
+		flushSync();
+
+		expect(interruptor()?.getAttribute('aria-checked')).toBe('true');
+		expect(interruptor()?.querySelector('.text-text-secondary')?.textContent?.trim()).toBe(
+			M.ayuda.interruptorConsejos.visible.activado
+		);
+		expect(estadoMock.avisarMock).toHaveBeenCalledWith('Consejos activados', 'exito');
 	});
 
 	it('la fila de consejos es como la de Sonido y música, con nombre, estado e interruptor en orden', () => {
@@ -244,9 +250,7 @@ describe('Ayuda: consejos de Kin al final del índice', () => {
 
 		expect(localStorage.getItem('consejos-vistos')).toBe('[]');
 		expect(localStorage.getItem('consejos-de-kin')).toBe('1');
-		expect(interruptor()?.getAttribute('aria-label')).toBe(
-			M.ayuda.interruptorConsejos.aria.activado
-		);
+		expect(interruptor()?.getAttribute('aria-checked')).toBe('true');
 		expect(estadoMock.avisarMock).toHaveBeenCalledWith(
 			M.ayuda.avisoVolverConsejos,
 			'exito'
