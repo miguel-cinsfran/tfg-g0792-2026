@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
-import { cadaCuadro } from './cuadros';
+import { cadaCuadro, SEPARACION_SERIE } from './cuadros';
 import FiguraEjercicio from '../components/FiguraEjercicio.svelte';
 
 const reloj = vi.hoisted(() => ({
@@ -36,10 +36,10 @@ describe('el bucle compartido de las animaciones por cuadros', () => {
 		vi.unstubAllGlobals();
 	});
 
-	function contar(cuadros: number, pasoMs: number): number {
+	function contar(cuadros: number, pasoMs: number, separacion?: number): number {
 		instalarReloj();
 		let llamadas = 0;
-		cadaCuadro(() => { llamadas += 1; });
+		cadaCuadro(() => { llamadas += 1; }, separacion);
 		for (let i = 0; i < cuadros; i += 1) avanzar(pasoMs);
 		return llamadas;
 	}
@@ -58,6 +58,12 @@ describe('el bucle compartido de las animaciones por cuadros', () => {
 
 	it('a dieciséis milisegundos por cuadro trabaja en cada cuadro', () => {
 		expect(contar(20, 16)).toBe(20);
+	});
+
+	it('con la separación de la serie dibuja treinta veces por segundo en cualquier pantalla', () => {
+		for (const hercios of [60, 90, 120]) {
+			expect(contar(hercios, 1000 / hercios, SEPARACION_SERIE)).toBe(30);
+		}
 	});
 
 	it('se detiene cuando el paso devuelve false', () => {
@@ -115,13 +121,9 @@ describe('la figura libre en el bucle compartido', () => {
 		return cambios;
 	}
 
-	it('no redibuja más de una vez cada diez milisegundos', () => {
-		const lentos = cambiosDePostura(8);
-		expect(lentos).toBeGreaterThan(0);
-		expect(lentos).toBeLessThanOrEqual(10);
-	});
-
-	it('sí dibuja en cada cuadro cuando pasan dieciséis milisegundos', () => {
-		expect(cambiosDePostura(16)).toBeGreaterThan(10);
+	it('durante la serie redibuja un cuadro de cada dos a dieciséis milisegundos', () => {
+		const cambios = cambiosDePostura(16);
+		expect(cambios).toBeGreaterThan(5);
+		expect(cambios).toBeLessThanOrEqual(10);
 	});
 });

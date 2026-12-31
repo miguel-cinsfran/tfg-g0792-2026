@@ -10,7 +10,7 @@ import { mount, unmount, flushSync } from 'svelte';
 import PaginaProgreso from './+page.svelte';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { sesionDelHistorial } from '$lib/../../tests/fixtures/sesion-del-historial';
-import { leerOrigenDetalle, limpiarOrigenDetalle } from '$lib/a11y/origen-detalle.svelte';
+import { leerOrigenDetalle, limpiarOrigenDetalle, registrarOrigenDetalle } from '$lib/a11y/origen-detalle.svelte';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import type { RegistroDolor, SesionCompletada } from '$lib/motor/schema';
@@ -296,6 +296,54 @@ describe('Progreso - la semana en curso, la racha y el historial', () => {
 		expect(nodosDelLector(historial).filter((n) => n.includes('Sesiones completadas:')))
 			.toEqual(['Sesiones completadas: 4']);
 		expect(nodosDelLector(tarjeta(M.progreso.rachaTitulo))).not.toContain('Sesiones completadas: 4');
+	});
+
+	function unaPorSemana(cuantas: number): SesionCompletada[] {
+		return Array.from({ length: cuantas }, (_, i) => {
+			const fecha = new Date(MARTES_22); fecha.setDate(fecha.getDate() - 7 * i);
+			return { ...sesion(fecha.getTime(), []), id: `s${i}` };
+		});
+	}
+	const semanasALaVista = (): number => document.body.querySelectorAll('h3').length;
+	const botonAnteriores = (): HTMLButtonElement | undefined => [...document.body.querySelectorAll('button')]
+		.find((b) => b.textContent?.trim() === 'Ver semanas anteriores');
+
+	it('un historial largo se abre de a ocho semanas y el foco va a la primera nueva', async () => {
+		estadoMock.historial = unaPorSemana(18);
+		await montar();
+		expect(semanasALaVista()).toBe(8);
+		expect(texto()).toContain('Sesiones completadas: 18');
+		botonAnteriores()!.click();
+		await vi.waitFor(() => expect(semanasALaVista()).toBe(16));
+		await vi.waitFor(() => expect(document.activeElement).toBe(document.body.querySelectorAll('h3')[8]));
+		botonAnteriores()!.click();
+		await vi.waitFor(() => expect(semanasALaVista()).toBe(18));
+		await vi.waitFor(() => expect(document.activeElement).toBe(document.body.querySelectorAll('h3')[16]));
+		expect(botonAnteriores()).toBeUndefined();
+	});
+
+	it('con ocho semanas justas no hay botón', async () => {
+		estadoMock.historial = unaPorSemana(8);
+		await montar();
+		expect(semanasALaVista()).toBe(8);
+		expect(botonAnteriores()).toBeUndefined();
+	});
+
+	it('al volver de una sesión vieja la lista se abre hasta ella', async () => {
+		estadoMock.historial = unaPorSemana(18);
+		registrarOrigenDetalle('s12', 'progreso');
+		await montar();
+		await vi.waitFor(() => expect(document.activeElement).toBe(fila('s12')));
+		expect(semanasALaVista()).toBe(13);
+		expect(botonAnteriores()).toBeDefined();
+	});
+
+	it('al volver de una sesión reciente siguen las ocho semanas', async () => {
+		estadoMock.historial = unaPorSemana(18);
+		registrarOrigenDetalle('s2', 'progreso');
+		await montar();
+		await vi.waitFor(() => expect(document.activeElement).toBe(fila('s2')));
+		expect(semanasALaVista()).toBe(8);
 	});
 });
 

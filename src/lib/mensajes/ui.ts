@@ -220,6 +220,7 @@ export const M = {
 		historialTitulo: 'Historial de sesiones',
 		nombreSemana: nombreDeSemana, tituloSemana: tituloDeSemana,
 		tituloFilaConHora: (fecha: string, hora: string) => `${fecha}, ${hora}`,
+		botonSemanasAnteriores: 'Ver semanas anteriores',
 		reportesDolorTitulo: 'Reportes de dolor',
 		botonIniciarPrimeraSesion: 'Iniciar primera sesión',
 		sinSesiones: 'Todavía no hay sesiones.',

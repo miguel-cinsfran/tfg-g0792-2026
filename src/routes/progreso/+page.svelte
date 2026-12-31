@@ -36,6 +36,9 @@
 
 	// Valor de datos del evento de dolor; la etiqueta visible vive en M.
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
+	// Dos años de sesiones pintadas de una vez duplican lo que tarda en abrir.
+	const SEMANAS_POR_TANDA = 8;
+	let semanasALaVista = $state(SEMANAS_POR_TANDA);
 	let paginasConsejo = $state<{ texto: string; gesto?: string }[]>([]);
 
 	let conKin = $state(kinSeMuestra());
@@ -78,6 +81,8 @@
 		if (id !== null) {
 			if (perfil === undefined || historial === undefined || eventosDolor === undefined) return;
 			let cancelado = false;
+			const semanaDeOrigen = semanas.findIndex((s) => s.sesiones.some((x) => x.id === id));
+			semanasALaVista = Math.max(SEMANAS_POR_TANDA, semanaDeOrigen + 1);
 			// El historial puede llegar después del montaje: el foco espera
 			// a que las filas estén pintadas, no solo a que cambien los datos.
 			void tick().then(() => {
@@ -152,6 +157,13 @@
 		return formatearFechaHistorial(fecha, Date.now());
 	}
 
+	async function verSemanasAnteriores(): Promise<void> {
+		const primeraNueva = semanas[semanasALaVista];
+		semanasALaVista += SEMANAS_POR_TANDA;
+		await tick();
+		document.getElementById(`semana-${primeraNueva?.inicio}`)?.focus();
+	}
+
 	function abrir(sesion: SesionCompletada): void {
 		registrarOrigenDetalle(sesion.id, 'progreso');
 		goto(resolve('/progreso/[id]', { id: sesion.id }));
@@ -205,8 +217,8 @@
 			<section aria-labelledby="progreso-historial-titulo">
 				<h2 id="progreso-historial-titulo">{M.progreso.historialTitulo}</h2>
 				<p class="m-0">{M.progreso.completaste(totalCompletadas)}</p>
-				{#each semanas as semanaHistorial (semanaHistorial.inicio)}
-					<h3 class="text-base font-semibold mt-4 mb-2">{M.progreso.tituloSemana(M.progreso.nombreSemana(semanaHistorial.inicio, ahora), semanaHistorial.dias, perfil.dias_semana, semanaHistorial.completa)}</h3>
+				{#each semanas.slice(0, semanasALaVista) as semanaHistorial (semanaHistorial.inicio)}
+					<h3 id="semana-{semanaHistorial.inicio}" tabindex="-1" class="text-base font-semibold mt-4 mb-2">{M.progreso.tituloSemana(M.progreso.nombreSemana(semanaHistorial.inicio, ahora), semanaHistorial.dias, perfil.dias_semana, semanaHistorial.completa)}</h3>
 					<ul class="list-none m-0 p-0 grupo-filas">
 						{#each semanaHistorial.sesiones as sesion (sesion.id)}
 							{@const fecha = fechaEnPalabras(sesion.fecha)}
@@ -227,6 +239,11 @@
 						{/each}
 					</ul>
 				{/each}
+				{#if semanas.length > semanasALaVista}
+					<div class="mt-4">
+						<Boton variante="secundario" onclick={verSemanasAnteriores}>{M.progreso.botonSemanasAnteriores}</Boton>
+					</div>
+				{/if}
 			</section>
 		{/if}
 

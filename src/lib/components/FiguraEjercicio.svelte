@@ -151,7 +151,7 @@
 	import {
 		cuadroDeSerie, ladoDemostracion, nuevaMemoriaReloj, posturaDemostracion,
 	} from '$lib/figuras/reloj-figura';
-	import { cadaCuadro } from '$lib/figuras/cuadros';
+	import { cadaCuadro, SEPARACION_SERIE } from '$lib/figuras/cuadros';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import CuerpoPersonaje from './CuerpoPersonaje.svelte';
 	import EfectosGolpe from './EfectosGolpe.svelte';
@@ -276,7 +276,7 @@
 			});
 			memoria = resultado.memoria;
 			pasoRitmo = resultado.cuadro;
-		});
+		}, SEPARACION_SERIE);
 		return () => {
 			cancelar();
 			pasoRitmo = sinImpacto(pasoRitmo);
