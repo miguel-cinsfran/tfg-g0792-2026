@@ -66,6 +66,11 @@ describe('obtenerVistaPrevia (composicion)', () => {
 		expect(a).toEqual(b);
 	});
 
+	it('sin vuelta devuelve vuelta null y el plan completo', () => {
+		const v = obtenerVistaPrevia(perfilBase(), [], null, catalogo());
+		expect(v.vuelta).toBeNull();
+	});
+
 	it('abre las decisiones con la regla de división que fijó el tipo', () => {
 		const principiante = obtenerVistaPrevia(perfilBase(), [], null, catalogo());
 		expect(principiante.decisiones[0]).toEqual({ regla: 'R-DIV-01' });

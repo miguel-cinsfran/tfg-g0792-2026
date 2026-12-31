@@ -191,3 +191,31 @@ describe('guía de sonidos en la Ayuda', () => {
 		]);
 	});
 });
+
+describe('ayuda de la vuelta y del calentamiento', () => {
+	it('explica la vuelta después de una pausa en Tu plan', () => {
+		const partes = TEMAS_AYUDA.plan.partes;
+		const duracion = partes.findIndex((p) => p.subtitulo === 'Duración');
+		const parte = partes[duracion + 1];
+		expect(parte.subtitulo).toBe('Después de una pausa');
+		expect(parte.parrafos).toEqual([
+			'Si pasas dos semanas o más sin entrenar, la app reduce la cantidad de cada ejercicio: a la mitad la primera semana, y al 70 % la segunda. En Inicio puedes elegir la cantidad completa.',
+		]);
+	});
+
+	it('dice que mientras la cantidad está reducida no hay revisión', () => {
+		const partes = TEMAS_AYUDA.revision.partes;
+		expect(partes.at(-1)?.subtitulo).toBe('Después de una pausa');
+		expect(partes.at(-1)?.parrafos).toEqual(['Mientras la cantidad está reducida no hay revisión.']);
+	});
+
+	it('dice que las sesiones no incluyen calentamiento', () => {
+		const partes = TEMAS_AYUDA.tecnica.partes;
+		const tecnica = partes.findIndex((p) => p.subtitulo === 'La técnica');
+		const parte = partes[tecnica + 1];
+		expect(parte.subtitulo).toBe('El calentamiento');
+		expect(parte.parrafos).toEqual([
+			'Las sesiones no incluyen calentamiento. Si quieres hacerlo, hazlo antes de tocar «Iniciar entrenamiento».',
+		]);
+	});
+});

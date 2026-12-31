@@ -57,7 +57,7 @@ export const REGLAS = [
 	"R-ELE-01", "R-ELE-02", "R-ELE-03", "R-ELE-04", "R-ELE-05", "R-ELE-06", "R-ELE-07", "R-ELE-08", "R-ELE-09",
 	"R-ORD-01",
 	"R-SEL-01", "R-SEL-02", "R-SEL-03", "R-SEL-04", "R-SEL-05", "R-SEL-06", "R-SEL-07", "R-SEL-08", "R-SEL-09", "R-SEL-10",
-	"R-CAN-01", "R-CAN-02", "R-CAN-03", "R-CAN-04", "R-CAN-05", "R-CAN-06", "R-CAN-07",
+	"R-CAN-01", "R-CAN-02", "R-CAN-03", "R-CAN-04", "R-CAN-05", "R-CAN-06", "R-CAN-07", "R-CAN-08",
 	"R-TIE-01", "R-TIE-02", "R-TIE-03",
 	"R-DOL-01", "R-DOL-02", "R-DOL-03", "R-DOL-04", "R-DOL-05", "R-DOL-06",
 	"R-PRO-01", "R-PRO-02", "R-PRO-03", "R-PRO-04", "R-PRO-05", "R-PRO-06", "R-PRO-07", "R-PRO-08", "R-PRO-09",
@@ -201,6 +201,13 @@ export interface EjercicioPlanificado {
 // (src/lib/motor/cierre.ts), que también devuelve los EstadoEjercicio
 // actualizados para que la capa db los persista juntos.
 
+// Vuelta tras una pausa larga: porcentaje aplicado y cantidades completas
+// por id, para no guardar la cantidad reducida como estado del ejercicio.
+export interface VueltaAplicada {
+  porcentaje: number;
+  cantidades: Record<string, number>;
+}
+
 export interface SesionEnCurso {
   tipo: TipoSesion;
   fecha_inicio: number;
@@ -229,6 +236,8 @@ export interface SesionEnCurso {
   // nacen al completar una serie; ausentes en sesiones guardadas antes.
   ultima_serie?: UltimaSerie;
   descanso_pendiente?: DescansoAntes;
+
+  vuelta?: VueltaAplicada;
 }
 
 // ============================================================

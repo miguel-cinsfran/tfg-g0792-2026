@@ -66,6 +66,9 @@ describe('redacción de las frases', () => {
 		expect(frases['R-CAN-05']).toBe(
 			'La cantidad es menor porque el ejercicio estuvo en pausa por dolor.',
 		);
+		expect(frases['R-CAN-08']).toBe(
+			'La cantidad es menor porque vuelves después de una pausa larga.',
+		);
 		expect(frases['R-TIE-01']).toBe('Tiene menos series para respetar la duración elegida.');
 		const comun = 'Reemplaza al ejercicio con dolor y no involucra las zonas que marcaste.';
 		expect(frases['R-DOL-02']).toBe(comun);

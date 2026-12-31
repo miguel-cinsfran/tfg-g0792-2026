@@ -31,6 +31,7 @@
 	import { memoriaDeKin } from '$lib/kin/memoria';
 	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
 	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
+	import { vueltaVigente } from '$lib/sesion/vuelta-elegida';
 	import type { SesionCompletada } from '$lib/motor/schema';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Candado from '$lib/components/iconos/Candado.svelte';
@@ -153,7 +154,8 @@
 	}
 
 	let vistaPrevia = $derived(perfil && estados && historial
-		? obtenerVistaPrevia(perfil, estados, historial[0] ?? null, [...catalogo], segundosParaEstimar())
+		? obtenerVistaPrevia(perfil, estados, historial[0] ?? null, [...catalogo],
+			segundosParaEstimar(), vueltaVigente(historial, Date.now()))
 		: null);
 	let memoria = $derived(perfil && historial
 		? memoriaDeKin({

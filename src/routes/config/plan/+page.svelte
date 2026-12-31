@@ -18,6 +18,7 @@
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
 	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
+	import { vueltaVigente } from '$lib/sesion/vuelta-elegida';
 	import { etiquetaObjetivo } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
 	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
@@ -132,6 +133,7 @@
 				historial[0] ?? null,
 				catalogo,
 				segundosParaEstimar(),
+				vueltaVigente(historial, Date.now()),
 			);
 			descripciones[minutos] = M.configuracion.disponibilidad.descripcionDuracion(
 				redondearMinutos(vista.duracionEstimadaSeg),

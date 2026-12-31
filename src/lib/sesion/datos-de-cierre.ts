@@ -9,6 +9,7 @@ import {
 	evaluarSugerenciasDeCierre,
 	type SugerenciaProgresion,
 } from '$lib/motor/progresion-sugerida';
+import { vueltaVigente } from './vuelta-elegida';
 import type {
 	Ejercicio,
 	EstadoEjercicio,
@@ -47,7 +48,10 @@ export function calcularDatosDeCierre(entrada: EntradaDeCierre): DatosDeCierre {
 	const vistaPrevia =
 		perfil === null
 			? null
-			: obtenerVistaPrevia(perfil, estados, resultado, catalogo, segPorRepeticion);
+			: obtenerVistaPrevia(
+				perfil, estados, resultado, catalogo, segPorRepeticion,
+				vueltaVigente(historial, ahora),
+			);
 	let sonido: SonidoDeCierre = null;
 	if (!resultado.cancelada_por_dolor) {
 		sonido = 'sesion-completada';

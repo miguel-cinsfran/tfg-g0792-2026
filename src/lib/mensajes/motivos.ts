@@ -17,6 +17,7 @@ export const frases: Partial<Record<IdRegla, string>> = {
 	'R-CAN-03': 'La cantidad se calcula a partir de la que hacías en este ejercicio.',
 	'R-CAN-04': 'La cantidad se ajustó al rango de tu objetivo.',
 	'R-CAN-05': 'La cantidad es menor porque el ejercicio estuvo en pausa por dolor.',
+	'R-CAN-08': 'La cantidad es menor porque vuelves después de una pausa larga.',
 	'R-ORD-01': 'Los ejercicios de grupos distintos van en parejas: una serie de cada uno y el descanso al terminar la pareja. Con el objetivo Resistencia, los ejercicios van en circuito: una serie de cada uno y el descanso al terminar la vuelta.',
 	'R-TIE-01': 'Tiene menos series para respetar la duración elegida.',
 	'R-DOL-02': 'Reemplaza al ejercicio con dolor y no involucra las zonas que marcaste.',

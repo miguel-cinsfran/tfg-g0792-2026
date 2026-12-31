@@ -15,7 +15,7 @@ import { limitarAlRango } from './reglas.js';
 // Las reglas de decisión van en otro campo del plan, no en `motivos`.
 export const REGLAS_CON_MOTIVO = [
 	'R-SEL-01', 'R-SEL-02', 'R-SEL-03', 'R-SEL-04', 'R-SEL-05', 'R-SEL-06', 'R-SEL-07', 'R-SEL-08', 'R-SEL-09',
-	'R-CAN-01', 'R-CAN-02', 'R-CAN-03', 'R-CAN-04', 'R-CAN-05',
+	'R-CAN-01', 'R-CAN-02', 'R-CAN-03', 'R-CAN-04', 'R-CAN-05', 'R-CAN-08',
 	'R-ORD-01',
 	'R-TIE-01', 'R-TIE-02',
 	'R-DOL-02', 'R-DOL-03',

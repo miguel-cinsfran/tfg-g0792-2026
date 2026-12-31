@@ -341,3 +341,23 @@ describe('trazabilidad en el cierre', () => {
 		expect(sesion).not.toHaveProperty('decisiones');
 	});
 });
+
+describe('cierre de una sesión reducida por pausa', () => {
+	it('crearEstadoInicial guarda la vuelta y el estado sin previo toma la cantidad completa', () => {
+		const s = crearEstadoInicial(plan(), 'FULL_BODY', INICIO, undefined, {
+			porcentaje: 50, cantidades: { 'ej-a': 10 },
+		});
+		expect(s.vuelta).toEqual({ porcentaje: 50, cantidades: { 'ej-a': 10 } });
+		const reducida: EjercicioPlanificado[] = [
+			{ ...plan()[0], reps_objetivo: 5, motivos: ['R-CAN-08'] },
+		];
+		const enCurso = crearEstadoInicial(reducida, 'FULL_BODY', INICIO, undefined, {
+			porcentaje: 50, cantidades: { 'ej-a': 10 },
+		});
+		const ejecutada = aplicarSerieCompletada(
+			aplicarSerieCompletada(enCurso, 5, null, AHORA), 5, null, AHORA,
+		);
+		const { estados } = cerrarSesionEnCurso(ejecutada, [], AHORA);
+		expect(estados[0].reps_objetivo).toBe(10);
+	});
+});

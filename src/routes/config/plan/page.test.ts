@@ -349,6 +349,7 @@ describe('Pagina Tu plan', () => {
 		const esperada = obtenerVistaPrevia(
 			{ ...estadoMock.perfil, duracion_sesion_min: 20 },
 			[], estadoMock.historial[0], [...obtenerCatalogo()],
+			undefined, { porcentaje: 50 },
 		);
 		expect(descripcionDe('20')).toBe(
 			M.configuracion.disponibilidad.descripcionDuracion(

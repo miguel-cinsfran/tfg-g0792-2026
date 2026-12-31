@@ -8,6 +8,7 @@ import type {
 	SesionCompletada,
 	SesionEnCurso,
 	TipoSesion,
+	VueltaAplicada,
 } from './schema.js';
 import { estadoNuevo } from './progresion.js';
 
@@ -39,6 +40,7 @@ export function crearEstadoInicial(
 	tipo: TipoSesion,
 	ahora: number,
 	decisiones?: DecisionSesion[],
+	vuelta?: VueltaAplicada | null,
 ): SesionEnCurso {
 	return {
 		tipo,
@@ -50,6 +52,7 @@ export function crearEstadoInicial(
 		ejecutados: [],
 		cancelada_por_dolor: false,
 		...(decisiones === undefined ? {} : { decisiones: [...decisiones] }),
+		...(vuelta == null ? {} : { vuelta }),
 	};
 }
 
@@ -90,7 +93,12 @@ export function cerrarSesionEnCurso(
 	const estados: EstadoEjercicio[] = sesion.ejecutados
 		.filter((ejecutado) => ejecutado.series_completadas > 0)
 		.map((ejecutado) =>
-			estadoTrasCierre(ejecutado, previoPorId.get(ejecutado.ejercicio_id), ahora),
+			estadoTrasCierre(
+				ejecutado,
+				previoPorId.get(ejecutado.ejercicio_id),
+				ahora,
+				sesion.vuelta?.cantidades,
+			),
 		);
 
 	return { sesion: completada, estados };
@@ -100,6 +108,7 @@ function estadoTrasCierre(
 	ejecutado: SesionEnCurso['ejecutados'][number],
 	previo: EstadoEjercicio | undefined,
 	ahora: number,
+	cantidades?: Record<string, number>,
 ): EstadoEjercicio {
 	if (previo) {
 		// Reintroducción post-dolor: si estaba en reintroducción,
@@ -120,7 +129,7 @@ function estadoTrasCierre(
 	return estadoNuevo(
 		ejecutado.ejercicio_id,
 		ejecutado.series_planificadas,
-		ejecutado.reps_planificadas,
+		cantidades?.[ejecutado.ejercicio_id] ?? ejecutado.reps_planificadas,
 		ahora,
 	);
 }

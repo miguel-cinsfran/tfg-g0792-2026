@@ -168,14 +168,30 @@ export function aplicarSustitucion(
 	}
 	const slot = sesion.plan[sesion.indice_ejercicio];
 	const estado = estados.find((e) => e.ejercicio_id === sustituto.id);
+	const completa = calcularRepsPlanificadas(estado, sustituto, objetivo);
+	const motivos = motivosDelSustituto(sustituto.regla, estado, sustituto, objetivo);
+	const vuelta = sesion.vuelta;
+	const reducido = vuelta !== undefined && !motivos.includes('R-CAN-05');
 	const plan = [...sesion.plan];
 	plan[sesion.indice_ejercicio] = {
 		...slot,
 		ejercicio_id: sustituto.id,
-		reps_objetivo: calcularRepsPlanificadas(estado, sustituto, objetivo),
-		motivos: motivosDelSustituto(sustituto.regla, estado, sustituto, objetivo),
+		reps_objetivo: reducido
+			? Math.max(1, Math.floor((completa * vuelta.porcentaje) / 100))
+			: completa,
+		motivos: reducido ? [...motivos, 'R-CAN-08'] : motivos,
 	};
-	return { ...sesion, plan, indice_serie: 0 };
+	return {
+		...sesion,
+		plan,
+		indice_serie: 0,
+		...(vuelta === undefined ? {} : {
+			vuelta: {
+				...vuelta,
+				cantidades: { ...vuelta.cantidades, [sustituto.id]: completa },
+			},
+		}),
+	};
 }
 
 // Bloqueos cuya fecha_revision ya venció, para que la UI pregunte al

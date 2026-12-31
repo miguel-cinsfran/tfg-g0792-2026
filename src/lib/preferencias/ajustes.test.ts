@@ -22,6 +22,7 @@ const CLAVES = [
 	'sesion-seg-por-rep',
 	'sesion-preparacion-seg',
 	'pantalla-encendida',
+	'vuelta-cantidad-completa',
 	'musica-activada',
 	'volumen-musica',
 	'pista-fondo',
@@ -47,6 +48,7 @@ const DE_FABRICA: Record<string, unknown> = {
 	'sesion-seg-por-rep': 'normal',
 	'sesion-preparacion-seg': 15,
 	'pantalla-encendida': true,
+	'vuelta-cantidad-completa': null,
 	'musica-activada': true,
 	'volumen-musica': 0.15,
 	'pista-fondo': 'fondo-guitarra.ogg',
@@ -72,6 +74,7 @@ const VALIDO: Record<string, string> = {
 	'sesion-seg-por-rep': '4',
 	'sesion-preparacion-seg': '20',
 	'pantalla-encendida': '0',
+	'vuelta-cantidad-completa': '1781000000000',
 	'musica-activada': '0',
 	'volumen-musica': '0.42',
 	'pista-fondo': 'fondo-electronica.ogg',
@@ -97,6 +100,7 @@ const LEIDO: Record<string, unknown> = {
 	'sesion-seg-por-rep': 'lento',
 	'sesion-preparacion-seg': 20,
 	'pantalla-encendida': false,
+	'vuelta-cantidad-completa': '1781000000000',
 	'musica-activada': false,
 	'volumen-musica': 0.42,
 	'pista-fondo': 'fondo-electronica.ogg',
@@ -122,6 +126,7 @@ const LECTOR: Record<string, () => unknown> = {
 	'sesion-seg-por-rep': leerVelocidad,
 	'sesion-preparacion-seg': leerSegundosDePreparacion,
 	'pantalla-encendida': pantallaEncendidaActivada,
+	'vuelta-cantidad-completa': () => AJUSTES.sesion.vueltaCantidadCompleta.leer(),
 	'musica-activada': musicaActivada,
 	'volumen-musica': volumenMusica,
 	'pista-fondo': pistaFondo,
@@ -173,7 +178,7 @@ describe('declaración única de preferencias', () => {
 		const claves = Object.values(AJUSTES).flatMap((grupo) =>
 			Object.values(grupo).map((entrada) => entrada.clave)
 		);
-		expect(CLAVES).toHaveLength(22);
+		expect(CLAVES).toHaveLength(23);
 		expect(new Set(claves).size).toBe(claves.length);
 		expect(claves).toEqual([...CLAVES]);
 	});

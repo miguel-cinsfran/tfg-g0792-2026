@@ -269,4 +269,35 @@ describe('calcularDatosDeCierre', () => {
 			]);
 		}
 	});
+
+	it('al cerrar tras una pausa la vista previa del cierre trae la duración reducida', () => {
+		const antes = new Date(2026, 4, 1, 12, 0).getTime();
+		const ahora = new Date(2026, 4, 25, 12, 0).getTime();
+		const historial = [sesion(antes, [])];
+		const actual = sesion(ahora, []);
+		const datos = calcularDatosDeCierre({
+			perfil: perfilBase({ dias_semana: 3 }),
+			estados: [],
+			historial: [...historial, actual],
+			resultado: actual,
+			catalogo: catalogo(),
+			reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
+			ahora,
+		});
+		const completa = calcularDatosDeCierre({
+			perfil: perfilBase({ dias_semana: 3 }),
+			estados: [],
+			historial: [],
+			resultado: actual,
+			catalogo: catalogo(),
+			reglaProgresion: REGLA,
+			segPorRepeticion: SEG_POR_REPETICION,
+			ahora,
+		});
+		expect(datos.vistaPrevia?.vuelta?.porcentaje).toBe(50);
+		expect(datos.vistaPrevia?.duracionEstimadaSeg).toBeLessThan(
+			completa.vistaPrevia!.duracionEstimadaSeg,
+		);
+	});
 });

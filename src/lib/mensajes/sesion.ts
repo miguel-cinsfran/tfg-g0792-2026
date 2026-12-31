@@ -11,15 +11,19 @@ function ladoTexto(lado?: Lado): string {
 	return lado === 'primero' ? ', primer lado' : lado === 'segundo' ? ', segundo lado' : '';
 }
 
-function objetivoPartes(cantidad: number, unidad: Unidad, margen: number, porLado = false): {
+function objetivoPartes(cantidad: number, unidad: Unidad, margen: number | null, porLado = false): {
 	rotulo: string;
 	valor: string;
 	resto: string;
 } {
-	// El margen RIR no aplica a segundos: en un sostener no se
-	// mide "reserva", se sostiene lo objetivo.
-	if (unidad === 'segundos') {
-		return { rotulo: 'Sostén', valor: `${formatearCantidad(cantidad, unidad, porLado)}.`, resto: '' };
+	// El margen RIR no aplica a segundos ni a una cantidad reducida: en un
+	// sostener no se mide "reserva", se sostiene lo objetivo.
+	if (unidad === 'segundos' || margen === null) {
+		return {
+			rotulo: unidad === 'segundos' ? 'Sostén' : 'Objetivo:',
+			valor: `${formatearCantidad(cantidad, unidad, porLado)}.`,
+			resto: '',
+		};
 	}
 	return {
 		rotulo: 'Objetivo:',
@@ -111,7 +115,7 @@ export const sesion = {
 	progresoSerie: (s: number, total: number, enLinea = false) =>
 		`${enLinea ? 'serie' : 'Serie'} ${s} de ${total}`,
 	objetivoPartes,
-	objetivo: (cantidad: number, unidad: Unidad, margen: number, porLado = false) => {
+	objetivo: (cantidad: number, unidad: Unidad, margen: number | null, porLado = false) => {
 		const p = objetivoPartes(cantidad, unidad, margen, porLado);
 		return [p.rotulo, p.valor, p.resto].filter((parte) => parte !== '').join(' ');
 	},

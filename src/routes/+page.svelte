@@ -10,6 +10,7 @@
 	import { obtenerSesionEnCurso } from '$lib/db/sesion-en-curso';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { anunciarPolite } from '$lib/a11y/live-region';
+	import { avisar } from '$lib/a11y/avisar.svelte';
 	import { KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
 	import { sonar } from '$lib/sonido/reproducir';
 	import { anunciarError } from '$lib/errores/anunciar';
@@ -33,6 +34,12 @@
 	import { recorrido } from '$lib/sesion/recorrido';
 	import type { DatosSaludoKin, DatosRespuestasKin } from '$lib/mensajes/saludos-kin';
 	import { M } from '$lib/mensajes/ui';
+	import { VUELTA, textoEnInicio } from '$lib/mensajes/vuelta';
+	import {
+		estadoVueltaEnInicio,
+		elegirCantidadCompleta,
+		volverALaReducida,
+	} from '$lib/sesion/vuelta-elegida';
 	import Boton from '$lib/components/Boton.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import Card from '$lib/components/Card.svelte';
@@ -106,10 +113,23 @@
 		enfocarPrincipal(heading);
 	});
 
+	let eleccion = $state(0);
+	let estadoVuelta = $derived(
+		eleccion >= 0 && historial
+			? estadoVueltaEnInicio(historial, Date.now())
+			: { vuelta: null, elegida: false, antesDeVolver: false },
+	);
 	let vistaPrevia = $derived(
 		perfil && estados && historial
-			? obtenerVistaPrevia(perfil, estados, historial[0] ?? null, [...obtenerCatalogo()], segundosParaEstimar())
+			? obtenerVistaPrevia(
+				perfil, estados, historial[0] ?? null, [...obtenerCatalogo()],
+				segundosParaEstimar(),
+				estadoVuelta.vuelta === null || estadoVuelta.elegida ? null : estadoVuelta.vuelta,
+			)
 			: undefined,
+	);
+	let textoVuelta = $derived(
+		textoEnInicio(estadoVuelta.vuelta, estadoVuelta.antesDeVolver, estadoVuelta.elegida),
 	);
 	let vencidos = $derived(estados ? bloqueosVencidos(estados, Date.now()) : []);
 	let estadoKin = $derived.by<'lista' | 'en_curso' | 'descansando'>(() => {
@@ -237,6 +257,16 @@
 		goto(resolve('/sesion'));
 	}
 
+	function manejarCantidadCompleta() {
+		const yaElegida = estadoVuelta.elegida;
+		const actual = estadoVuelta.vuelta;
+		if (yaElegida) volverALaReducida();
+		else if (actual !== null) elegirCantidadCompleta(actual.ultimaAntes);
+		else return;
+		eleccion += 1;
+		avisar(yaElegida ? VUELTA.avisoReducida : VUELTA.avisoCompleta);
+	}
+
 	function terminarConsejo() {
 		const consejo = consejoActual;
 		consejoActual = null;
@@ -292,6 +322,12 @@
 				<section>
 					<h2 class="font-semibold text-text-primary mt-0 mb-2">{M.inicio.proximaSesionTitulo}</h2>
 					<p class="m-0">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}</p>
+					{#if !sesionEnCurso && textoVuelta !== null}
+						<p>{textoVuelta}</p>
+						<Boton variante="secundario" onclick={manejarCantidadCompleta}>
+							{estadoVuelta.elegida ? VUELTA.botonReducir : VUELTA.botonCompleta}
+						</Boton>
+					{/if}
 					{#if vistaPrevia.patrones_sin_pool.length > 0}
 						<p>{M.inicio.patronesSinPool(vistaPrevia.patrones_sin_pool.map((p) => etiquetaPatron(p)).join(', '))}</p>
 					{/if}

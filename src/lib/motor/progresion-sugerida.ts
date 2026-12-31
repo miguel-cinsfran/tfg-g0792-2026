@@ -292,6 +292,7 @@ function recolectarSugerencias(
 		const ejercicio = catalogo.find((e) => e.id === ejecutado.ejercicio_id);
 		if (!ejercicio) continue;
 		if (idsEnReintroduccion.has(ejercicio.id)) continue; // volumen reducido
+		if (ejecutado.motivos?.includes('R-CAN-08')) continue;
 		candidatos.push(
 			...sugerenciasDeEjercicio(ejercicio, historial, sesionActual, regla, objetivo),
 		);
@@ -318,6 +319,7 @@ function sugerenciasPorPiso(
 	const sugerencias: SugerenciaProgresion[] = [];
 	for (const ejecutado of sesionActual.ejercicios) {
 		if (yaSugeridos.has(ejecutado.ejercicio_id) || idsEnReintroduccion.has(ejecutado.ejercicio_id)) continue;
+		if (ejecutado.motivos?.includes('R-CAN-08')) continue;
 		const ejercicio = catalogo.find((e) => e.id === ejecutado.ejercicio_id);
 		if (!ejercicio || ejercicio.regresion_id === null) continue;
 		const piso = ejercicio.medido_en === 'segundos' ? params.seg_min : params.reps_min;

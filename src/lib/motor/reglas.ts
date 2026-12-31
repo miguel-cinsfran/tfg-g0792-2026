@@ -34,6 +34,11 @@ interface RulesShape {
 		'RULE-DOLOR-REINTRO-PORCENTAJE': number;
 		'RULE-DOLOR-REINTRO-SESIONES': number;
 	};
+	vuelta: {
+		'RULE-VUELTA-PAUSA-DIAS': number;
+		'RULE-VUELTA-PORCENTAJE-SEMANA-1': number;
+		'RULE-VUELTA-PORCENTAJE-SEMANA-2': number;
+	};
 	ejercicio_seleccion: {
 		'RULE-SEL-HISTORIAL-SESIONES': number;
 	};

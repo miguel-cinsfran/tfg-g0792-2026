@@ -13,12 +13,9 @@
 		seriesHechas,
 	} from '$lib/motor/serie';
 	import { datosSiguientesDe, textoEnSerie, textoEnSerieSinNombre } from '$lib/sesion/anuncios-de-serie';
-	import {
-		avisarSesion,
-		limpiarAvisoSesion,
-		DEMORA_EN_TURNO,
-		DEMORA_TRAS_FOCO,
-	} from '$lib/sesion/aviso-de-sesion';
+	import { avisarSesion, limpiarAvisoSesion,
+		DEMORA_EN_TURNO, DEMORA_TRAS_FOCO } from '$lib/sesion/aviso-de-sesion';
+	import { avisoDeInicio, vueltaVigente } from '$lib/sesion/vuelta-elegida';
 	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
@@ -215,6 +212,7 @@
 		const catalogo = [...obtenerCatalogo()];
 		const vista = obtenerVistaPrevia(
 			perfil, estados, historial[0] ?? null, catalogo, segundosParaEstimar(),
+			vueltaVigente(historial, Date.now()),
 		);
 
 		if (vista.plan.length === 0) {
@@ -225,14 +223,13 @@
 			return;
 		}
 
-		comenzar(vista.plan, vista.tipo, Date.now(), vista.decisiones);
+		comenzar(vista.plan, vista.tipo, Date.now(), vista.decisiones, vista.vuelta);
 		limpiarAvisoSesion();
 		vibrar('inicio');
-		if (vista.patrones_sin_pool.length > 0) {
-			avisarSesion(M.sesion.anuncioPatronesSinPool, { demora: DEMORA_TRAS_FOCO });
-		} else if (esSesionDeChequeo(historial, Date.now())) {
-			avisarSesion(M.sesion.avisoChequeo, { demora: DEMORA_TRAS_FOCO });
-		}
+		const aviso = avisoDeInicio(vista.patrones_sin_pool.length > 0,
+			vista.vuelta === null && esSesionDeChequeo(historial, Date.now()),
+			vista.vuelta?.porcentaje ?? null);
+		if (aviso !== null) avisarSesion(aviso, { demora: DEMORA_TRAS_FOCO });
 	});
 
 	$effect(() => {
@@ -328,9 +325,8 @@
 	});
 
 	// La pregunta de esfuerzo sale solo en la última serie del chequeo.
-	let esChequeo = $derived(
-		sesion !== null && historial !== undefined && esSesionDeChequeo(historial, sesion.fecha_inicio),
-	);
+	let esChequeo = $derived(sesion !== null && sesion.vuelta === undefined
+		&& historial !== undefined && esSesionDeChequeo(historial, sesion.fecha_inicio));
 	let mostrarPreguntaEsfuerzo = $derived.by(() => {
 		const s = sesion;
 		if (!s || !esChequeo) return false;

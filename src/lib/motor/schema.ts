@@ -37,6 +37,7 @@ export type {
 	DecisionSesion,
 	DescansoAntes,
 	UltimaSerie,
+	VueltaAplicada,
 } from '../../../motor/schema.js';
 
 export const DIAS_POR_SEMANA = [2, 3, 4, 5] as const;

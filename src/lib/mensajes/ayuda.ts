@@ -101,6 +101,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 		partes: [
 			{ parrafos: ['Detén la sesión ante dolor en el pecho, dificultad para respirar, mareo intenso o dolor agudo en una articulación. Si el síntoma continúa, busca atención médica.'], destacado: true },
 			{ subtitulo: 'La técnica', parrafos: ['La app no usa la cámara ni sensores de movimiento, así que no comprueba la técnica. Cambiar de variante y reactivar un ejercicio en pausa también dependen de ti.'] },
+			{ subtitulo: 'El calentamiento', parrafos: ['Las sesiones no incluyen calentamiento. Si quieres hacerlo, hazlo antes de tocar «Iniciar entrenamiento».'] },
 			{ subtitulo: 'La consulta médica', parrafos: ['La app no la reemplaza. Si tienes una condición de salud o dudas sobre un ejercicio, consulta a un profesional.'] },
 		],
 	},
@@ -114,6 +115,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			] },
 			{ subtitulo: 'Días por semana', parrafos: ['Con 2 o 3 días, cada sesión es de cuerpo completo. Con 4 o 5 días, en nivel intermedio o avanzado, se alternan tren superior y tren inferior.'] },
 			{ subtitulo: 'Duración', parrafos: ['La duración que eliges es un máximo, y la sesión puede durar menos. Si el plan la supera, primero se reducen las series y después se quitan los ejercicios de menor prioridad.'] },
+			{ subtitulo: 'Después de una pausa', parrafos: ['Si pasas dos semanas o más sin entrenar, la app reduce la cantidad de cada ejercicio: a la mitad la primera semana, y al 70 % la segunda. En Inicio puedes elegir la cantidad completa.'] },
 			{ subtitulo: 'Cambiar tu plan', parrafos: ['El objetivo, los días, la duración y el equipo se cambian en Configuración, Tu plan, y se aplican desde la próxima sesión. Para una variante más fácil o más difícil, abre el ejercicio en la pestaña Ejercicios.'] },
 			{ subtitulo: 'Volver a hacer la evaluación', parrafos: ['Está en Configuración, Tu plan. Borra tu perfil y abre el registro, pero conserva el historial de sesiones. Requiere dos confirmaciones y no se puede deshacer.'] },
 		],
@@ -134,6 +136,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			{ parrafos: ['Desde la segunda semana, en la primera sesión de cada semana, la app pregunta al final de cada ejercicio cuánto más habrías podido hacer.'] },
 			{ subtitulo: 'Qué cambia con tus respuestas', parrafos: ['Si un ejercicio resulta fácil en dos revisiones seguidas, la app propone subir la cantidad o cambiar a una variante más difícil. Si no alcanzas el objetivo, propone bajar. Los cambios se aplican solo si los confirmas.'] },
 			{ subtitulo: 'Si interrumpes esa sesión', parrafos: ['Si se interrumpe por dolor, la revisión pasa a la siguiente sesión de la semana.'] },
+			{ subtitulo: 'Después de una pausa', parrafos: ['Mientras la cantidad está reducida no hay revisión.'] },
 		],
 	},
 	progreso: {

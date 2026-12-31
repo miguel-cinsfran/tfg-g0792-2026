@@ -9,7 +9,10 @@ import type { Sustituto } from '$lib/motor/dolor';
 import { cerrarSesion } from '$lib/db/sesiones';
 import { guardarSesionEnCurso, borrarSesionEnCurso } from '$lib/db/sesion-en-curso';
 import { obtenerEstadosTodos } from '$lib/db/estado';
-import type { DecisionSesion, EjercicioPlanificado, EstadoEjercicio, Objetivo, TipoSesion, SesionEnCurso, SesionCompletada, Zona } from '$lib/motor/schema';
+import type {
+	DecisionSesion, EjercicioPlanificado, EstadoEjercicio, Objetivo, TipoSesion,
+	SesionEnCurso, SesionCompletada, VueltaAplicada, Zona,
+} from '$lib/motor/schema';
 
 let estado = $state<SesionEnCurso | null>(null);
 
@@ -32,8 +35,9 @@ export function comenzar(
 	tipo: TipoSesion,
 	ahora: number,
 	decisiones?: DecisionSesion[],
+	vuelta?: VueltaAplicada | null,
 ): void {
-	estado = crearEstadoInicial(plan, tipo, ahora, decisiones);
+	estado = crearEstadoInicial(plan, tipo, ahora, decisiones, vuelta);
 	respaldar(ahora);
 }
 

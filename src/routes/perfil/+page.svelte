@@ -8,6 +8,7 @@
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
 	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
+	import { vueltaVigente } from '$lib/sesion/vuelta-elegida';
 	import { calcularImc } from '$lib/salud/imc';
 	import { capitalizar } from '$lib/ui/texto';
 	import type { Perfil, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
@@ -84,6 +85,7 @@
 			historial[0] ?? null,
 			[...obtenerCatalogo()],
 			segundosParaEstimar(),
+			vueltaVigente(historial, Date.now()),
 		);
 		const frases: string[] = [];
 		const fuera = vista.patrones_fuera_del_plan;

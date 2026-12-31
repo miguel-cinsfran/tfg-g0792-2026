@@ -292,6 +292,17 @@
     ]
   },
   {
+    "id": "R-CAN-08",
+    "grupo": "cantidad",
+    "si": "Pasaron {RULE-VUELTA-PAUSA-DIAS} días o más sin completar una sesión.",
+    "entonces": "La cantidad baja al {RULE-VUELTA-PORCENTAJE-SEMANA-1} % la primera semana desde que vuelve y al {RULE-VUELTA-PORCENTAJE-SEMANA-2} % la segunda. La persona puede elegir la cantidad completa.",
+    "parametros": [
+      "RULE-VUELTA-PAUSA-DIAS",
+      "RULE-VUELTA-PORCENTAJE-SEMANA-1",
+      "RULE-VUELTA-PORCENTAJE-SEMANA-2"
+    ]
+  },
+  {
     "id": "R-TIE-01",
     "grupo": "tiempo",
     "si": "El tiempo estimado, con {RULE-PRESUPUESTO-SEG-POR-REPETICION} segundos por repetición, o más si la velocidad elegida es lenta, supera el elegido, contando los descansos y los {RULE-SESION-CAMBIO-LADO-SEG} segundos de cambio en los ejercicios de dos lados.",

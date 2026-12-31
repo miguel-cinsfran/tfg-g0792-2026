@@ -48,8 +48,13 @@
 	let ejercicio = $derived(obtenerEjercicio(slot.ejercicio_id));
 	let unidad = $derived(ejercicio?.medido_en ?? 'repeticiones');
 	let porLado = $derived(ejercicio?.lados === 'por-serie');
+	let margen = $derived(
+		slot.motivos?.some((m) => m === 'R-CAN-05' || m === 'R-CAN-08')
+			? null
+			: slot.rir_objetivo,
+	);
 	let partesObjetivo = $derived(
-		M.sesion.objetivoPartes(slot.reps_objetivo, unidad, slot.rir_objetivo, porLado),
+		M.sesion.objetivoPartes(slot.reps_objetivo, unidad, margen, porLado),
 	);
 	let guia = $derived(recorrido(sesion, true));
 	let estado = $derived(piloto.obtenerEstado());
@@ -138,7 +143,7 @@
 		{M.sesion.progresoEjercicio(sesion.indice_ejercicio + 1, sesion.plan.length)},
 			{M.sesion.progresoSerie(sesion.indice_serie + 1, slot.series, true)}.
 	</p>
-	<p class="m-0 mt-2"><span aria-hidden="true"><span>{partesObjetivo.rotulo}</span>{ESPACIO}<span class="block text-3xl font-bold cantidad-objetivo">{partesObjetivo.valor}</span>{partesObjetivo.resto === '' ? '' : ESPACIO}<span>{partesObjetivo.resto}</span></span><span class="sr-only">{M.sesion.objetivo(slot.reps_objetivo, unidad, slot.rir_objetivo, porLado)}</span></p>
+	<p class="m-0 mt-2"><span aria-hidden="true"><span>{partesObjetivo.rotulo}</span>{ESPACIO}<span class="block text-3xl font-bold cantidad-objetivo">{partesObjetivo.valor}</span>{partesObjetivo.resto === '' ? '' : ESPACIO}<span>{partesObjetivo.resto}</span></span><span class="sr-only">{M.sesion.objetivo(slot.reps_objetivo, unidad, margen, porLado)}</span></p>
 	<div class="mt-6 flex flex-col gap-2">
 		{#if ejercicio}
 			<Boton variante="secundario" onclick={abrirComoHacer}>

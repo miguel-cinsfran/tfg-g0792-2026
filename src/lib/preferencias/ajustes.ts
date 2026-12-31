@@ -62,6 +62,16 @@ export const AJUSTES = {
 		segundosPorRepeticion: texto('sesion-seg-por-rep'),
 		preparacion: texto('sesion-preparacion-seg'),
 		pantallaEncendida: interruptor('pantalla-encendida', true),
+		vueltaCantidadCompleta: (() => {
+			const entrada = texto('vuelta-cantidad-completa');
+			return {
+				...entrada,
+				leer: (): string | null => {
+					const valor = entrada.leer();
+					return valor !== null && /^\d+$/.test(valor) ? valor : null;
+				},
+			};
+		})(),
 	},
 	musica: {
 		activada: interruptor('musica-activada', true),
