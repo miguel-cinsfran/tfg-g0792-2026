@@ -15,6 +15,7 @@ export type Entorno =
 	| { tipo: 'pausa'; x: number; y: number }
 	| { tipo: 'flecha'; d: Punto[] }
 	| { tipo: 'hoja' }
+	| { tipo: 'baston' }
 	| { tipo: 'cuerda' };
 
 export type Postura = {
@@ -31,6 +32,8 @@ export type Postura = {
 	giro?: number;
 	// Bajada del punto medio de la cuerda respecto de las manos; en negativo la levanta.
 	cuerda?: number;
+	// Grados del bastón por debajo de la horizontal.
+	baston?: number;
 };
 
 export type Figura = {
@@ -53,6 +56,10 @@ export type Figura = {
 	alterna?: true;
 	// Hasta dónde baja entre las dos vueltas de un gesto; sin él, hasta el inicio.
 	vuelve?: number;
+	// Duración de una vuelta de un gesto; 1400 ms si no se indica.
+	msVuelta?: number;
+	// Dedo índice visible: sobre la hoja, recogiéndose o a lo largo del bastón.
+	indice?: 'lee' | 'recoge' | 'agarra';
 	medio?: Postura;
 	// Un miembro que viene hacia quien mira se acorta en su proyección.
 	escorzo?: { antebrazo?: number; pierna?: number };

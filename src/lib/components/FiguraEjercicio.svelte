@@ -4,27 +4,15 @@
 	import { esqueleto, mezcla, tramoDe } from '$lib/figuras/esqueleto';
 	import { personaje } from '$lib/figuras/personaje';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
+	import {
+		bastonAcostado, bastonDe, esquinasHoja, puntosBraille, RADIO_PUNTA, RADIO_PUNTO, unionesBaston,
+	} from '$lib/figuras/objetos-kin';
 
 	type Esqueleto = ReturnType<typeof esqueleto>;
 
 	const par = (p: Punto): string => p.map((v) => +v.toFixed(1)).join(' ');
 	const pts = (linea: Punto[]): string => 'M' + linea.map(par).join('L');
 	const poligono = (p: Punto[]): string => `${pts(p)}Z`;
-
-	const esquinasHoja = (mano: Punto): Punto[] => [
-		[mano[0] - 3, mano[1] + 2], [mano[0] + 11, mano[1] - 1], [mano[0] + 15, mano[1] - 20], [mano[0] + 1, mano[1] - 17],
-	];
-
-	function renglonesHoja([a, b, c, d]: Punto[]): string[] {
-		const ancho: Punto = [b![0] - a![0], b![1] - a![1]];
-		const largo = Math.hypot(...ancho) || 1;
-		const margen: Punto = [2.5 * ancho[0] / largo, 2.5 * ancho[1] / largo];
-		return [0.25, 0.45, 0.65, 0.85].map((frac) => {
-			const izq: Punto = [d![0] + (a![0] - d![0]) * frac, d![1] + (a![1] - d![1]) * frac];
-			const der: Punto = [c![0] + (b![0] - c![0]) * frac, c![1] + (b![1] - c![1]) * frac];
-			return pts([[izq[0] + margen[0], izq[1] + margen[1]], [der[0] - margen[0], der[1] - margen[1]]]);
-		});
-	}
 
 	const curvaCuerda = (z: Esqueleto, bajada: number): Punto[] => {
 		const p = z.brazos[0]![2]!, q = z.brazos[1]![2]!, control = bajada / 0.75;
@@ -59,6 +47,7 @@
 			case 'pausa': return [[e.x, e.y], [e.x + 9, e.y + 14]];
 			case 'flecha': return e.d;
 			case 'hoja': return esquinasHoja(z.brazos[1]![2]!);
+			case 'baston': { const palo = bastonDe(z.brazos[1]![2]!, z.baston); return [palo[0], palo[1], ...unionesBaston(palo).flat()]; }
 			case 'cuerda': return [0, 0.25, 0.5, 0.75, 1]
 				.map((t) => puntoEnCurva(curvaCuerda(z, cuerda), t));
 		}
@@ -180,6 +169,7 @@
 		cuadroFijo,
 		segundoLado = false,
 		pila = 0,
+		bastonEnPiso = false,
 	}: {
 		id: string;
 		tamano?: string;
@@ -192,6 +182,7 @@
 		cuadroFijo?: string;
 		segundoLado?: boolean;
 		pila?: number;
+		bastonEnPiso?: boolean;
 	} = $props();
 
 	let figura = $derived(FIGURAS[id] ?? POSICIONES_KIN[id]);
@@ -244,7 +235,7 @@
 				];
 				return `${pts([p, q])}${pts([ala(0.7), q, ala(-0.7)])}`;
 			}
-			case 'hoja': return '';
+			case 'hoja': case 'baston': return '';
 			case 'cuerda': return `M${par(curvaCuerda(z, cuerda)[0]!)} C${curvaCuerda(z, cuerda).slice(1).map(par).join(' ')}`;
 		}
 	}
@@ -319,48 +310,53 @@
 	});
 </script>
 
+{#snippet trazoBaston(palo: [Punto, Punto])}
+	<g class="baston">
+		<line class="contorno" x1={palo[0][0].toFixed(2)} y1={palo[0][1].toFixed(2)} x2={palo[1][0].toFixed(2)} y2={palo[1][1].toFixed(2)} style:stroke-width={3.4} />
+		<line class="relleno" x1={palo[0][0].toFixed(2)} y1={palo[0][1].toFixed(2)} x2={palo[1][0].toFixed(2)} y2={palo[1][1].toFixed(2)} style:stroke-width={1.8} />
+		{#each unionesBaston(palo) as union, u (u)}<line class="union" x1={union[0][0].toFixed(2)} y1={union[0][1].toFixed(2)} x2={union[1][0].toFixed(2)} y2={union[1][1].toFixed(2)} style:stroke-width={0.7} />{/each}
+		<circle class="punta" cx={palo[1][0].toFixed(2)} cy={palo[1][1].toFixed(2)} r={RADIO_PUNTA} style:stroke-width={0.9} />
+	</g>
+{/snippet}
+
 {#if figura && esqueletoActual}
 	{@const z = esqueletoActual}
 	{@const entorno = sobreTarima && pisoFigura !== null
 		? figura.entorno.filter((e) => !esSuelo(e, pisoFigura))
 		: figura.entorno}
 	<svg
-		bind:this={svgElement}
-		xmlns="http://www.w3.org/2000/svg"
-		width={panel ? '100%' : tamano}
-		height={tamano}
-		viewBox={cuadroVisto}
+		bind:this={svgElement} xmlns="http://www.w3.org/2000/svg"
+		width={panel ? '100%' : tamano} height={tamano} viewBox={cuadroVisto}
 		preserveAspectRatio={panel ? (sobreTarima ? 'xMidYMax meet' : 'xMidYMid meet') : undefined}
-		aria-hidden="true"
-		class={clase}
-		style:overflow={encuadrar ? 'hidden' : 'visible'}
+		aria-hidden="true" class={clase} style:overflow={encuadrar ? 'hidden' : 'visible'}
 		style:--personaje-grosor-cinta={ESTILO_PERSONAJE.cintas.grosor}
 		style:--personaje-color-fondo={ESTILO_PERSONAJE.colores.fondo}
 	>
+		{#if bastonEnPiso}
+			{@render trazoBaston(bastonAcostado(pisoFigura ?? 91))}
+		{/if}
 		{#each entorno as e, i (i)}
 			{#if e.tipo === 'caja'}
 				<rect class="sol" x={e.x} y={e.y} width={e.w} height={e.h} rx="2" />
 			{:else if e.tipo === 'tubo'}
 				<circle class="tub" cx={e.x} cy={e.y} r="4" />
 			{:else if e.tipo === 'hoja'}
-				{@const esquinas = esquinasHoja(z.brazos[1]![2]!)}
 				<g class="hoja">
-					<path class="sol" d={poligono(esquinas)} />
-					{#each renglonesHoja(esquinas) as renglon, j (j)}
-						<path class="renglon" style:stroke-width={1.2} d={renglon} />
+					<path class="sol" d={poligono(esquinasHoja(z.brazos[1]![2]!))} />
+					{#each puntosBraille(z.brazos[1]![2]!) as punto, j (j)}
+						<circle class="punto" cx={punto[0].toFixed(2)} cy={punto[1].toFixed(2)} r={RADIO_PUNTO} />
 					{/each}
 				</g>
+			{:else if e.tipo === 'baston'}
+				{@render trazoBaston(bastonDe(z.brazos[1]![2]!, z.baston))}
 			{:else}
-				<path
-					class={e.tipo === 'silla' || e.tipo === 'barra' || e.tipo === 'pausa' ? 'ent g' : 'ent'}
-					d={trazoEntorno(e, z, cuerdaActual)}
-				/>
+				<path class={e.tipo === 'silla' || e.tipo === 'barra' || e.tipo === 'pausa' ? 'ent g' : 'ent'} d={trazoEntorno(e, z, cuerdaActual)} />
 			{/if}
 		{/each}
 		{#if pila > 0}
 			<PilaBaldosas {pila} piso={pisoFigura ?? 91} />
 		{/if}
-		<CuerpoPersonaje {z} {figura} {movimiento} {nivel} transform={transformCuerpo} />
+		<CuerpoPersonaje {z} {figura} {movimiento} {nivel} transform={transformCuerpo} {k} />
 		{#if pasoRitmo}
 			<EfectosGolpe marco={pasoRitmo} centro={centroRitmo} />
 		{/if}
@@ -390,9 +386,10 @@
 		stroke: var(--color-border-strong);
 		stroke-width: 2;
 	}
-	.renglon {
-		stroke: var(--color-border-strong);
-	}
+	.punto { fill: var(--color-text-primary); }
+	.baston .contorno, .baston .union { stroke: var(--color-border-strong); }
+	.baston .relleno { stroke: var(--color-baston); }
+	.baston .punta { fill: var(--color-baston); stroke: var(--color-border-strong); }
 	.tub {
 		fill: var(--color-border-strong);
 	}

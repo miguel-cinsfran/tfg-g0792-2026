@@ -104,7 +104,7 @@ const VINCHA: RespuestaKin = {
 
 const LENTES: RespuestaKin = {
 	tema: 'lentes',
-	texto: 'Uso lentes oscuros, como muchas personas ciegas. Además, me quedan muy bien.',
+	texto: 'No veo, como muchas personas que usan esta app. Los lentes son porque me quedan muy bien.',
 };
 
 const ROPA: RespuestaKin = {

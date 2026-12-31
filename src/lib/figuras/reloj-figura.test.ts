@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { partituraDeRitmo } from '$lib/sonido/partitura';
 import type { CuadroRitmo } from './ritmo-figura';
-import { cuadroDeSerie, nuevaMemoriaReloj, posturaDemostracion } from './reloj-figura';
+import { cuadroDeSerie, msVueltaDe, nuevaMemoriaReloj, posturaDemostracion } from './reloj-figura';
 
 const REPOSO: CuadroRitmo = {
 	k: 1, otroLado: false, aro: null, estallido: 0, onda: null, chispas: null, aplastado: 0,
@@ -53,6 +53,15 @@ describe('un gesto de la figura que espera', () => {
 		expect(posturaDemostracion(2100, { gesto: 2 })).toBe(1);
 		expect(posturaDemostracion(2799, { gesto: 2 })).toBeLessThan(0.001);
 		expect(posturaDemostracion(2800, { gesto: 2 })).toBeNull();
+	});
+
+	it('msVuelta acorta la vuelta del gesto y vale 1400 si falta', () => {
+		expect(msVueltaDe(undefined)).toBe(1400);
+		expect(msVueltaDe({ msVuelta: 700 })).toBe(700);
+		expect(posturaDemostracion(0, { gesto: 1, msVuelta: 700 })).toBe(0);
+		expect(posturaDemostracion(350, { gesto: 1, msVuelta: 700 })).toBe(1);
+		expect(posturaDemostracion(699, { gesto: 1, msVuelta: 700 })).toBeLessThan(0.001);
+		expect(posturaDemostracion(700, { gesto: 1, msVuelta: 700 })).toBeNull();
 	});
 });
 

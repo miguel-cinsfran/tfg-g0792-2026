@@ -43,6 +43,7 @@ const EVENTOS: EventoSonido[] = [
 	'kin-celebra-serie',
 	'kin-celebra-sesion',
 	'kin-feliz',
+	'kin-baston',
 	'kin-perfil',
 	'kin-ejercicios',
 	'kin-progreso',
@@ -55,7 +56,7 @@ beforeEach(() => {
 
 describe('catálogo de sonidos', () => {
 	it('cada EventoSonido tiene su entrada (tic y tac en reloj)', () => {
-		expect(EVENTOS).toHaveLength(34);
+		expect(EVENTOS).toHaveLength(35);
 		for (const evento of EVENTOS) {
 			expect(entradaDe(evento), `entrada de ${evento}`).toBeDefined();
 		}
@@ -196,13 +197,13 @@ describe('catálogo de sonidos', () => {
 		expect(sonidoEncendido('kin-inicio')).toBe(true);
 	});
 
-	it('los cuatro eventos de pestaña y sin rumbo miran la entrada de mientras se mueve', () => {
-		for (const evento of ['kin-perfil', 'kin-ejercicios', 'kin-progreso', 'kin-triste'] as const) {
+	it('el bastón y los cuatro eventos de pestaña y sin rumbo miran la entrada de mientras se mueve', () => {
+		for (const evento of ['kin-baston', 'kin-perfil', 'kin-ejercicios', 'kin-progreso', 'kin-triste'] as const) {
 			expect(entradaDe(evento), evento).toBe(entradaDe('kin-inicio'));
 			expect(sonidoEncendido(evento), evento).toBe(true);
 		}
 		fijarSonido('kin-inicio', false);
-		for (const evento of ['kin-perfil', 'kin-ejercicios', 'kin-progreso', 'kin-triste'] as const) {
+		for (const evento of ['kin-baston', 'kin-perfil', 'kin-ejercicios', 'kin-progreso', 'kin-triste'] as const) {
 			expect(sonidoEncendido(evento), evento).toBe(false);
 		}
 		expect(CATALOGO_SONIDOS.filter((e) => e.familia === 'kin')).toHaveLength(6);

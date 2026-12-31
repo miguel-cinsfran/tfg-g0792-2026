@@ -3,15 +3,19 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import FiguraEjercicio, { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
+import KinVivo from './KinVivo.svelte';
+import { sonar } from '$lib/sonido/reproducir';
 import { esqueleto, mezcla } from '$lib/figuras/esqueleto';
 import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
 import { personaje } from '$lib/figuras/personaje';
-import { GESTOS_CUERDA, idDeGesto } from '$lib/figuras/gestos-kin';
-import {
-	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_LECTURA_ID, POSICIONES_KIN,
-} from '$lib/figuras/poses-kin';
+import { BASE_BASTON, BASE_LECTURA, GESTOS_BASTON, GESTOS_CUERDA, idDeGesto } from '$lib/figuras/gestos-kin';
+import { KIN_BASTON_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_LECTURA_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+import { bastonAcostado, bastonDe, dedoEnHoja, esquinasHoja, LARGO_BASTON, LARGO_DEDO, MANO_HOJA, puntosBraille } from '$lib/figuras/objetos-kin';
 import type { Figura, Punto } from '$lib/figuras/figuras';
 
+vi.mock('$lib/sonido/reproducir', () => ({ sonar: vi.fn(), precargar: vi.fn() }));
+
+const sonarMock = vi.mocked(sonar);
 let instancia: ReturnType<typeof mount> | undefined;
 
 afterEach(() => {
@@ -19,6 +23,7 @@ afterEach(() => {
 	instancia = undefined;
 	document.body.innerHTML = '';
 	vi.useRealTimers();
+	sonarMock.mockClear();
 });
 
 function dibujar(figura: Figura, k: number): SVGElement {
@@ -27,10 +32,8 @@ function dibujar(figura: Figura, k: number): SVGElement {
 	const icono = figura.icono;
 	figura.icono = k === 0 ? 'inicio' : undefined;
 	try {
-		instancia = mount(FiguraEjercicio, {
-			target: document.body,
-			props: { id: Object.keys(POSICIONES_KIN).find((id) => POSICIONES_KIN[id] === figura)!, panel: true },
-		});
+		const id = Object.keys(POSICIONES_KIN).find((clave) => POSICIONES_KIN[clave] === figura)!;
+		instancia = mount(FiguraEjercicio, { target: document.body, props: { id, panel: true } });
 		flushSync();
 		return document.querySelector('svg') as SVGElement;
 	} finally {
@@ -43,47 +46,29 @@ async function dibujarEnPaso(id: string, ms: number): Promise<{ svg: SVGElement;
 	vi.useFakeTimers();
 	document.body.innerHTML = '';
 	const figura = POSICIONES_KIN[id]!;
-	instancia = mount(FiguraEjercicio, {
-		target: document.body,
-		props: { id, panel: true, animada: true },
-	});
+	instancia = mount(FiguraEjercicio, { target: document.body, props: { id, panel: true, animada: true } });
 	flushSync();
 	await vi.advanceTimersByTimeAsync(ms);
 	flushSync();
 	return { svg: document.querySelector('svg') as SVGElement, figura };
 }
 
-function numeros(d: string): number[] {
-	return (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-}
-
 function puntosDe(d: string): Punto[] {
-	const n = numeros(d);
+	const n = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
 	const salida: Punto[] = [];
 	for (let i = 0; i + 1 < n.length; i += 2) salida.push([n[i]!, n[i + 1]!]);
 	return salida;
 }
 
-function esquinasHoja(mano: Punto): Punto[] {
-	return [
-		[mano[0] - 3, mano[1] + 2],
-		[mano[0] + 11, mano[1] - 1],
-		[mano[0] + 15, mano[1] - 20],
-		[mano[0] + 1, mano[1] - 17],
-	];
-}
-
 function hojaDe(svg: SVGElement): Punto[] {
-	const grupo = svg.querySelector('g.hoja');
-	expect(grupo).not.toBeNull();
-	const papel = grupo!.querySelector('path.sol');
+	const papel = svg.querySelector('g.hoja path.sol');
 	expect(papel).not.toBeNull();
 	return puntosDe(papel!.getAttribute('d') ?? '');
 }
 
 function curvaDe(svg: SVGElement): Punto[] {
-	const trazos = [...svg.querySelectorAll('path.ent')].map((p) => p.getAttribute('d') ?? '');
-	const curva = trazos.find((d) => d.includes('C'));
+	const curva = [...svg.querySelectorAll('path.ent')].map((p) => p.getAttribute('d') ?? '')
+		.find((d) => d.includes('C'));
 	expect(curva).toBeDefined();
 	return puntosDe(curva!);
 }
@@ -96,80 +81,166 @@ function bezier(p: Punto[], t: number): Punto {
 }
 
 function factorDe(svg: SVGElement): number {
-	const transform = svg.querySelector(':scope > g')?.getAttribute('transform') ?? '';
-	const escala = transform.match(/scale\((-?\d+(?:\.\d+)?)\s+1\)/);
+	const escala = (svg.querySelector(':scope > g')?.getAttribute('transform') ?? '')
+		.match(/scale\((-?\d+(?:\.\d+)?)\s+1\)/);
 	return escala ? Number(escala[1]) : 1;
 }
 
-function anclaDe(z: ReturnType<typeof esqueleto>): number {
-	return z.piernas[0]![2]![0];
-}
+function anclaDe(z: ReturnType<typeof esqueleto>): number { return z.piernas[0]![2]![0]; }
 
 function centroLenteDe(svg: SVGElement): number {
 	const g = svg.querySelector('rect.lente')!.parentElement!;
-	const traslacion = (g.getAttribute('transform') ?? '').match(/translate\((-?\d+(?:\.\d+)?)/);
-	return Number(traslacion![1]);
+	return Number((g.getAttribute('transform') ?? '').match(/translate\((-?\d+(?:\.\d+)?)/)![1]);
 }
 
-describe('la hoja de Kin en Perfil', () => {
-	it('se dibuja en kin-lectura y no en kin-de-pie', () => {
-		const lectura = POSICIONES_KIN[KIN_LECTURA_ID]!;
-		const svgLectura = dibujar(lectura, 1);
-		const z = esqueleto(lectura, 1);
-		expect(hojaDe(svgLectura)).toEqual(esquinasHoja(z.brazos[1]![2]!));
-		expect(svgLectura.querySelectorAll('g.hoja path.renglon')).toHaveLength(4);
-		for (const renglon of svgLectura.querySelectorAll('g.hoja path.renglon')) {
-			expect((renglon as SVGPathElement).style.strokeWidth).toBe('1.2');
-		}
+function redondear(p: Punto): Punto { return [+p[0].toFixed(1), +p[1].toFixed(1)]; }
 
-		const svgPie = dibujar(POSICIONES_KIN[KIN_DE_PIE_ID]!, 1);
-		expect(svgPie.querySelector('g.hoja')).toBeNull();
+describe('la hoja de Kin en Perfil', () => {
+	it('lleva los dieciséis puntos de las seis letras del boceto, sin renglones de tinta', () => {
+		const lectura = POSICIONES_KIN[KIN_LECTURA_ID]!;
+		const svg = dibujar(lectura, 1);
+		expect(svg.querySelectorAll('g.hoja path.renglon')).toHaveLength(0);
+		const puntos = svg.querySelectorAll('g.hoja circle.punto');
+		const esperados = puntosBraille(esqueleto(lectura, 1).brazos[1]![2]!);
+		expect(puntos).toHaveLength(esperados.length);
+		for (const [i, circulo] of [...puntos].entries()) {
+			expect([+circulo.getAttribute('cx')!, +circulo.getAttribute('cy')!])
+				.toEqual(esperados[i]!.map((v) => +v.toFixed(2)));
+		}
 	});
 
-	it('al acercar la hoja, se mueve lo mismo que la mano lejana', () => {
-		const f = POSICIONES_KIN[idDeGesto('lectura', 'acercar')]!;
-		const z0 = esqueleto(f, 0);
-		const z1 = esqueleto(f, 1);
+	it('se dibuja en kin-lectura y no en kin-de-pie ni en kin-baston', () => {
+		const lectura = POSICIONES_KIN[KIN_LECTURA_ID]!;
+		const z = esqueleto(lectura, 1);
+		expect(hojaDe(dibujar(lectura, 1))).toEqual(esquinasHoja(z.brazos[1]![2]!).map(redondear));
+		expect(dibujar(POSICIONES_KIN[KIN_DE_PIE_ID]!, 1).querySelector('g.hoja')).toBeNull();
+		expect(dibujar(POSICIONES_KIN[KIN_BASTON_ID]!, 1).querySelector('g.hoja')).toBeNull();
+	});
+
+	it('al mostrar la hoja, se mueve lo mismo que la mano lejana', () => {
+		const f = POSICIONES_KIN[idDeGesto('lectura', 'mostrar')]!;
+		const mano0 = esqueleto(f, 0).brazos[1]![2]!;
+		const mano1 = esqueleto(f, 1).brazos[1]![2]!;
 		const c0 = hojaDe(dibujar(f, 0))[0]!;
 		const c1 = hojaDe(dibujar(f, 1))[0]!;
-		const mano0 = z0.brazos[1]![2]!;
-		const mano1 = z1.brazos[1]![2]!;
 		expect(mano1).not.toEqual(mano0);
-		expect([c1[0] - c0[0], c1[1] - c0[1]]).toEqual([
-			mano1[0] - mano0[0], mano1[1] - mano0[1],
-		]);
-		expect(c0).toEqual([mano0[0] - 3, mano0[1] + 2]);
-		expect(c1).toEqual([mano1[0] - 3, mano1[1] + 2]);
+		expect(c1[0] - c0[0]).toBeCloseTo(mano1[0] - mano0[0], 0);
+		expect(c1[1] - c0[1]).toBeCloseTo(mano1[1] - mano0[1], 0);
+		expect(c0).toEqual(redondear(esquinasHoja(mano0)[0]!));
+		expect(c1).toEqual(redondear(esquinasHoja(mano1)[0]!));
 	});
 
-	it('al recorrer la hoja, la mano pasa primero por la mitad de arriba y después por la de abajo', async () => {
+	it('al recorrer la hoja, el dedo pasa por el primer renglón y baja al segundo', async () => {
 		const id = idDeGesto('lectura', 'recorrer');
+		const espera = await dibujarEnPaso(id, 0);
 		const arriba = await dibujarEnPaso(id, 700);
 		const abajo = await dibujarEnPaso(id, 1400);
-		const esquinasArriba = hojaDe(arriba.svg);
-		const esquinasAbajo = hojaDe(abajo.svg);
-		const centroArriba = esquinasArriba.reduce((s, p) => s + p[1], 0) / 4;
-		const centroAbajo = esquinasAbajo.reduce((s, p) => s + p[1], 0) / 4;
-		const manoArriba = esqueleto(arriba.figura, 0.5).brazos[0]![2]!;
-		const manoAbajo = esqueleto(abajo.figura, 1).brazos[0]![2]!;
-		expect(manoArriba[1]).toBeLessThan(centroArriba);
-		expect(manoAbajo[1]).toBeGreaterThan(centroAbajo);
-		expect(manoArriba[0]).toBeGreaterThan(Math.min(...esquinasArriba.map((p) => p[0])));
-		expect(manoArriba[0]).toBeLessThan(Math.max(...esquinasArriba.map((p) => p[0])));
-		expect(manoAbajo[0]).toBeGreaterThan(Math.min(...esquinasAbajo.map((p) => p[0])));
-		expect(manoAbajo[0]).toBeLessThan(Math.max(...esquinasAbajo.map((p) => p[0])));
+		const u: Punto = [1 / Math.hypot(1, -0.35), -0.35 / Math.hypot(1, -0.35)];
+		const manoLejana = MANO_HOJA;
+		for (const [caso, k, fila, columna] of [
+			[espera, 0, 0, 0], [arriba, 0.5, 0, 2], [abajo, 1, 1, 1],
+		] as const) {
+			const mano = esqueleto(caso.figura, k).brazos[0]![2]!;
+			const punta: Punto = [mano[0] + u[0] * LARGO_DEDO, mano[1] + u[1] * LARGO_DEDO];
+			const objetivo = dedoEnHoja(manoLejana, fila, columna);
+			expect(punta[0], `fila ${fila} columna ${columna} x`).toBeCloseTo(objetivo[0], 1);
+			expect(punta[1], `fila ${fila} columna ${columna} y`).toBeCloseTo(objetivo[1], 1);
+		}
+	});
+
+	it('el dedo índice se dibuja en lectura y se recoge al avanzar pensar y rascar', () => {
+		const cercanas = (svg: SVGElement) => [...svg.querySelectorAll('path.brazo-cerca')];
+		const espera = dibujar(BASE_LECTURA, 0);
+		expect(cercanas(espera)).toHaveLength(7);
+		const dedoEspera = cercanas(espera)[5]!.getAttribute('d')!;
+		for (const gesto of ['pensar', 'rascar'] as const) {
+			const f = POSICIONES_KIN[idDeGesto('lectura', gesto)]!;
+			const inicio = cercanas(dibujar(f, 0))[5]!.getAttribute('d')!;
+			const llegada = cercanas(dibujar(f, 1))[5]!.getAttribute('d')!;
+			expect(inicio, `${gesto} inicio`).toBe(dedoEspera);
+			expect(llegada, `${gesto} llegada`).not.toBe(inicio);
+		}
 	});
 
 	it('la hoja entra en el cuadro recortado en las dos posturas y en la del medio', () => {
 		const f = POSICIONES_KIN[idDeGesto('lectura', 'recorrer')]!;
 		const [vx, vy, ancho, alto] = cuadroRecortadoDe([f]).split(/\s+/).map(Number);
 		for (const k of [0, 0.5, 1]) {
-			const z = esqueleto(f, k);
-			for (const p of esquinasHoja(z.brazos[1]![2]!)) {
+			for (const p of esquinasHoja(esqueleto(f, k).brazos[1]![2]!)) {
 				expect(p[0], `hoja k=${k} x`).toBeGreaterThanOrEqual(vx!);
 				expect(p[0], `hoja k=${k} x`).toBeLessThanOrEqual(vx! + ancho!);
 				expect(p[1], `hoja k=${k} y`).toBeGreaterThanOrEqual(vy!);
 				expect(p[1], `hoja k=${k} y`).toBeLessThanOrEqual(vy! + alto!);
+			}
+		}
+	});
+});
+
+describe('el bastón de Kin', () => {
+	function bastonDeSvg(svg: SVGElement): { a: Punto; b: Punto; contorno: SVGLineElement; punta: SVGCircleElement } {
+		const grupo = svg.querySelector('g.baston');
+		expect(grupo).not.toBeNull();
+		const lineas = [...grupo!.querySelectorAll('line')];
+		expect(lineas).toHaveLength(5);
+		const punta = grupo!.querySelector('circle.punta') as SVGCircleElement;
+		expect(punta).not.toBeNull();
+		const contorno = lineas[0] as SVGLineElement;
+		return {
+			a: [+contorno.getAttribute('x1')!, +contorno.getAttribute('y1')!],
+			b: [+contorno.getAttribute('x2')!, +contorno.getAttribute('y2')!],
+			contorno, punta,
+		};
+	}
+
+	it('dibuja el bastón en la espera de Inicio y no en sentado, Progreso ni la bienvenida', () => {
+		const espera = dibujar(BASE_BASTON, 0);
+		const esperado = bastonDe(esqueleto(BASE_BASTON, 0).brazos[1]![2]!, 67);
+		const palo = bastonDeSvg(espera);
+		for (const i of [0, 1]) for (const j of [0, 1]) {
+			expect(palo[i === 0 ? 'a' : 'b'][j]).toBeCloseTo(esperado[i]![j]!, 1);
+		}
+		expect(Math.hypot(palo.b[0] - palo.a[0], palo.b[1] - palo.a[1])).toBeCloseTo(LARGO_BASTON, 0);
+		expect(palo.contorno.style.strokeWidth).toBe('3.4');
+		expect(espera.querySelector('g.baston line.relleno')?.getAttribute('style')).toContain('1.8');
+		expect(palo.punta.getAttribute('r')).toBe('1.9');
+		for (const id of [KIN_REPOSO_ID, KIN_DE_PIE_ID, idDeGesto('perdido', 'girar')]) {
+			expect(dibujar(POSICIONES_KIN[id]!, 1).querySelector('g.baston'), id).toBeNull();
+		}
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+		instancia = mount(FiguraEjercicio, { target: document.body, props: { id: 'ej-001-push-h-flexion-pared', panel: true } });
+		flushSync();
+		expect(document.querySelector('svg')!.querySelector('g.baston')).toBeNull();
+	});
+
+	it('en la demostración dibuja el bastón acostado antes que el cuerpo y el entorno', () => {
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+		instancia = mount(FiguraEjercicio, { target: document.body, props: { id: 'ej-001-push-h-flexion-pared', panel: true, bastonEnPiso: true } });
+		flushSync();
+		const svg = document.querySelector('svg') as SVGElement;
+		const hijos = [...svg.children];
+		const indiceBaston = hijos.findIndex((h) => h.classList.contains('baston'));
+		const indiceEntorno = hijos.findIndex((h) => h.classList.contains('ent') || h.tagName === 'rect');
+		const indiceCuerpo = hijos.findIndex((h) => h.querySelector('path.pieza') !== null);
+		expect(indiceBaston).toBeGreaterThanOrEqual(0);
+		expect(indiceBaston).toBeLessThan(indiceEntorno);
+		expect(indiceBaston).toBeLessThan(indiceCuerpo);
+		const palo = bastonDeSvg(svg);
+		expect(palo.a).toEqual(bastonAcostado(91)[0]);
+		expect(palo.b).toEqual(bastonAcostado(91)[1]);
+	});
+
+	it('el índice del bastón sigue su ángulo y el bastón y sus gestos caben en el cuadro', () => {
+		const f = POSICIONES_KIN[idDeGesto('baston', 'toques')]!;
+		const [vx, vy, ancho, alto] = cuadroRecortadoDe([BASE_BASTON, f]).split(/\s+/).map(Number);
+		for (const k of [0, 0.5, 1]) {
+			const z = esqueleto(f, k);
+			for (const p of bastonDe(z.brazos[1]![2]!, z.baston)) {
+				expect(p[0], `bastón k=${k} x`).toBeGreaterThanOrEqual(vx!);
+				expect(p[0], `bastón k=${k} x`).toBeLessThanOrEqual(vx! + ancho!);
+				expect(p[1], `bastón k=${k} y`).toBeGreaterThanOrEqual(vy!);
+				expect(p[1], `bastón k=${k} y`).toBeLessThanOrEqual(vy! + alto!);
 			}
 		}
 	});
@@ -185,15 +256,14 @@ describe('la cuerda de Kin en Ejercicios', () => {
 		const curvaLlegada = curvaDe(llegada.svg);
 		const zMedio = esqueleto(f, 0.5);
 		const zLlegada = esqueleto(f, 1);
-		expect(curvaMedio[0]![0]).toBeCloseTo(zMedio.brazos[0]![2]![0], 0);
-		expect(curvaMedio[0]![1]).toBeCloseTo(zMedio.brazos[0]![2]![1], 0);
-		expect(curvaLlegada[0]![0]).toBeCloseTo(zLlegada.brazos[0]![2]![0], 0);
-		expect(curvaLlegada[0]![1]).toBeCloseTo(zLlegada.brazos[0]![2]![1], 0);
+		for (const [curva, z] of [[curvaMedio, zMedio], [curvaLlegada, zLlegada]] as const) {
+			expect(curva[0]![0]).toBeCloseTo(z.brazos[0]![2]![0], 0);
+			expect(curva[0]![1]).toBeCloseTo(z.brazos[0]![2]![1], 0);
+		}
 		const puntoMedio = bezier(curvaMedio, 0.5)[1];
 		const puntoLlegada = bezier(curvaLlegada, 0.5)[1];
 		const arribaCabeza = personaje(zMedio, f).centro[1] - ESTILO_PERSONAJE.radioCabeza;
-		const suelas = Math.max(...zLlegada.piernas.map((p) =>
-			p[3]![1] + ESTILO_PERSONAJE.miembro.zapatilla[1]));
+		const suelas = Math.max(...zLlegada.piernas.map((p) => p[3]![1] + ESTILO_PERSONAJE.miembro.zapatilla[1]));
 		expect(puntoMedio).toBeLessThan(arribaCabeza);
 		expect(puntoLlegada).toBeGreaterThan(suelas);
 	});
@@ -208,11 +278,8 @@ describe('la cuerda de Kin en Ejercicios', () => {
 			const cuerda = mezcla(f.inicio.cuerda ?? 0, postura.cuerda ?? 0, paso);
 			const mano = z.brazos[0]![2]!;
 			const otra = z.brazos[1]![2]!;
-			const curva = [
-				mano,
-				[mano[0] + 9, mano[1] + cuerda / 0.75] as Punto,
-				[otra[0] - 9, otra[1] + cuerda / 0.75] as Punto,
-				otra,
+				const curva: Punto[] = [
+				mano, [mano[0] + 9, mano[1] + cuerda / 0.75], [otra[0] - 9, otra[1] + cuerda / 0.75], otra,
 			];
 			for (const t of [0, 0.25, 0.5, 0.75, 1]) {
 				const p = bezier(curva, t);
@@ -230,12 +297,8 @@ describe('la cuerda de Kin en Ejercicios', () => {
 			for (const k of [0, 0.25, 0.5, 0.75, 1]) {
 				const z = esqueleto(f, k);
 				for (let i = 0; i < 2; i += 1) {
-					const cadera = z.piernas[i]![0]![0];
-					const rodilla = z.piernas[i]![1]![0];
-					const pie = z.piernas[i]![2]![0];
-					const adentro = i === 0
-						? rodilla <= cadera && rodilla <= pie
-						: rodilla >= cadera && rodilla >= pie;
+					const cadera = z.piernas[i]![0]![0], rodilla = z.piernas[i]![1]![0], pie = z.piernas[i]![2]![0];
+					const adentro = i === 0 ? rodilla <= cadera && rodilla <= pie : rodilla >= cadera && rodilla >= pie;
 					expect(adentro, `${id} k=${k} pierna ${i}`).toBe(false);
 				}
 			}
@@ -255,10 +318,11 @@ describe('el giro de Kin sin rumbo', () => {
 		expect(factorLlegada).toBeLessThan(-0.9);
 
 		const ancla = anclaDe(esqueleto(f, 1));
-		const ojoInicio = ancla + (centroLenteDe(inicio.svg) - ancla) * factorInicio;
-		const cabezaInicio = ancla + (Number(inicio.svg.querySelector('circle.cab')!.getAttribute('cx')) - ancla) * factorInicio;
-		const ojoLlegada = ancla + (centroLenteDe(llegada.svg) - ancla) * factorLlegada;
-		const cabezaLlegada = ancla + (Number(llegada.svg.querySelector('circle.cab')!.getAttribute('cx')) - ancla) * factorLlegada;
+		const conEscala = (svg: SVGElement, x: number, factor: number) => ancla + (x - ancla) * factor;
+		const ojoInicio = conEscala(inicio.svg, centroLenteDe(inicio.svg), factorInicio);
+		const cabezaInicio = conEscala(inicio.svg, Number(inicio.svg.querySelector('circle.cab')!.getAttribute('cx')), factorInicio);
+		const ojoLlegada = conEscala(llegada.svg, centroLenteDe(llegada.svg), factorLlegada);
+		const cabezaLlegada = conEscala(llegada.svg, Number(llegada.svg.querySelector('circle.cab')!.getAttribute('cx')), factorLlegada);
 		expect(ojoInicio).toBeGreaterThan(cabezaInicio);
 		expect(ojoLlegada).toBeLessThan(cabezaLlegada);
 
@@ -266,5 +330,71 @@ describe('el giro de Kin sin rumbo', () => {
 			const { svg } = await dibujarEnPaso(id, ms);
 			expect(Math.abs(factorDe(svg)), `giro en ${ms} ms`).toBeGreaterThanOrEqual(0.45 - 1e-4);
 		}
+	});
+});
+
+describe('el sonido de los dos toques del bastón', () => {
+	const TOQUES = idDeGesto('baston', 'toques');
+
+	function montarVivo(props: Record<string, unknown> = {}): void {
+		instancia = mount(KinVivo, {
+			target: document.body,
+			props: { postura: 'pie', espera: KIN_BASTON_ID, gestos: GESTOS_BASTON, ...props },
+		});
+		flushSync();
+	}
+
+	function limpiar(): void {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		document.body.innerHTML = '';
+	}
+
+	it('suena el bastón al empezar el gesto y la voz a los 1050 ms, una vez cada uno', async () => {
+		vi.useFakeTimers();
+		montarVivo({ gestoInicial: TOQUES, voz: 'kin-inicio' });
+		expect(sonarMock).toHaveBeenCalledExactlyOnceWith('kin-baston');
+		await vi.advanceTimersByTimeAsync(1049);
+		flushSync();
+		expect(sonarMock).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1);
+		flushSync();
+		expect(sonarMock.mock.calls).toEqual([['kin-baston'], ['kin-inicio']]);
+	});
+
+	it('al tocar a Kin, la voz del pedido llega a los 1050 ms y no al principio', async () => {
+		vi.useFakeTimers();
+		montarVivo({ pedido: { gesto: TOQUES, vez: 1, voz: 'kin-feliz' }, voz: 'kin-inicio' });
+		expect(sonarMock).toHaveBeenCalledExactlyOnceWith('kin-baston');
+		await vi.advanceTimersByTimeAsync(1050);
+		flushSync();
+		expect(sonarMock.mock.calls).toEqual([['kin-baston'], ['kin-feliz']]);
+	});
+
+	it('no suena en otro gesto, con conVoz apagada ni con un modal abierto', () => {
+		vi.useFakeTimers();
+		montarVivo({ gestoInicial: idDeGesto('baston', 'saludar') });
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-baston');
+		limpiar();
+		montarVivo({ gestoInicial: TOQUES, conVoz: false });
+		expect(sonarMock).not.toHaveBeenCalled();
+		limpiar();
+		const modal = document.createElement('div');
+		modal.setAttribute('aria-modal', 'true');
+		document.body.append(modal);
+		montarVivo({ gestoInicial: TOQUES });
+		expect(sonarMock).not.toHaveBeenCalled();
+	});
+
+	it('la voz pendiente se cancela al desmontar y al cambiar de gesto', async () => {
+		vi.useFakeTimers();
+		montarVivo({ gestoInicial: TOQUES, voz: 'kin-inicio' });
+		await vi.advanceTimersByTimeAsync(300);
+		limpiar();
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-inicio');
+		montarVivo({ pedido: { gesto: idDeGesto('baston', 'saludar'), vez: 1 }, voz: 'kin-inicio' });
+		await vi.advanceTimersByTimeAsync(1200);
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-inicio');
 	});
 });

@@ -8,7 +8,7 @@ Hay dos temas con los mismos eventos:
 - tonos: sonidos generados por el proyecto.
 - efectos: efectos elegidos de Mixkit (mixkit.co) y de ElevenLabs (elevenlabs.io), que pide nombrarlo. La licencia de Mixkit permite usarlos dentro de la app y prohíbe repartirlos sueltos, por eso el repositorio no los incluye. El de volver es otro: whoosh.soft, de junggle (freesound.org/s/73263), con licencia CC BY 4.0 (creativecommons.org/licenses/by/4.0), recortado y con menos volumen.
 
-La carpeta kin tiene las grabaciones propias de Kin: su voz suena mientras se mueve, a la mitad del descanso, al terminar una serie y al completar la sesión. Cada momento tiene varias tomas y la app las alterna para que no se repita la misma dos veces seguidas. Estos archivos no dependen del tema elegido.
+La carpeta kin tiene las grabaciones propias de Kin: su voz suena mientras se mueve, a la mitad del descanso, al terminar una serie y al completar la sesión. Cada momento tiene varias tomas y la app las alterna para que no se repita la misma dos veces seguidas. baston-1.ogg no es su voz: son los dos toques de su bastón en el piso, hechos con una grabación de L.Finck (freesound.org/s/815117), con licencia CC0. Estos archivos no dependen del tema elegido.
 
 Eventos:
 

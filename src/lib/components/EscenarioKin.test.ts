@@ -5,8 +5,8 @@ import { mount, unmount, flushSync } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import EscenarioKin from './EscenarioKin.svelte';
 import FiguraEjercicio, { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
-import { GESTOS_PIE, GESTOS_SENTADO, idDeGesto } from '$lib/figuras/gestos-kin';
-import { KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+import { GESTOS_BASTON, GESTOS_SENTADO, idDeGesto } from '$lib/figuras/gestos-kin';
+import { KIN_BASTON_ID, KIN_FESTEJO_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 import { escenaDeInicio, type EscenaKin } from '$lib/kin/escena';
 import { FIGURAS } from '$lib/figuras/figuras';
 import { anunciarAssertive, anunciarPolite } from '$lib/a11y/live-region';
@@ -60,8 +60,8 @@ function dibujoReferencia(id: string): string {
 }
 
 function cuadroEsperado(id: string, sentado: boolean, piso = 91): string {
-	const espera = sentado ? KIN_REPOSO_ID : KIN_DE_PIE_ID;
-	const gestos = sentado ? GESTOS_SENTADO : GESTOS_PIE;
+	const espera = sentado ? KIN_REPOSO_ID : KIN_BASTON_ID;
+	const gestos = sentado ? GESTOS_SENTADO : GESTOS_BASTON;
 	const [x, y, ancho] = cuadroRecortadoDe([
 		POSICIONES_KIN[espera]!,
 		...gestos.map((g) => POSICIONES_KIN[g]!),
@@ -156,7 +156,7 @@ describe('EscenarioKin', () => {
 	});
 
 	it('en lista muestra Kin de pie esperando y el globo dice el saludo', () => {
-		const esperado = dibujoReferencia(KIN_DE_PIE_ID);
+		const esperado = dibujoReferencia(KIN_BASTON_ID);
 		montar('lista', EJERCICIO);
 		const tarima = sobreLaTarima();
 		const svg = tarima.querySelector('svg')!;
@@ -167,7 +167,7 @@ describe('EscenarioKin', () => {
 	});
 
 	it('en curso muestra Kin de pie esperando y no se anima', async () => {
-		const esperado = dibujoReferencia(KIN_DE_PIE_ID);
+		const esperado = dibujoReferencia(KIN_BASTON_ID);
 		montar('en_curso', EJERCICIO);
 		expect(document.querySelector('svg')!.innerHTML).toBe(esperado);
 		const alMontar = document.querySelector('svg')!.outerHTML;
@@ -196,7 +196,7 @@ describe('EscenarioKin', () => {
 		await vi.advanceTimersByTimeAsync(4400);
 		flushSync();
 		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura'))
-			.toBe(KIN_DE_PIE_ID);
+			.toBe(KIN_BASTON_ID);
 	});
 
 	it('con quitar animaciones activado, en lista no se mueve', async () => {
@@ -288,7 +288,7 @@ describe('EscenarioKin', () => {
 		expect(b.getAttribute('aria-label')).toBe(`Kin: ${respuestasDeKin(datos('lista'))[1]!.texto}`);
 		await vi.advanceTimersByTimeAsync(3400);
 		flushSync();
-		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_DE_PIE_ID);
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_BASTON_ID);
 	});
 
 	it('el segundo sonido no suena cuando el movimiento no es la demostración', async () => {
@@ -337,10 +337,10 @@ describe('EscenarioKin', () => {
 		await vi.advanceTimersByTimeAsync(4500);
 		flushSync();
 		const gestosPie = [
-			idDeGesto('pie', 'vincha'), idDeGesto('pie', 'anteojos'),
-			idDeGesto('pie', 'musculos'), idDeGesto('pie', 'mirar'),
-			idDeGesto('pie', 'saltitos'), idDeGesto('pie', 'cintura'),
-			idDeGesto('pie', 'saludar'),
+			idDeGesto('baston', 'vincha'), idDeGesto('baston', 'anteojos'),
+			idDeGesto('baston', 'cintura'), idDeGesto('baston', 'mirar'),
+			idDeGesto('baston', 'saltitos'), idDeGesto('baston', 'toques'),
+			idDeGesto('baston', 'saludar'),
 		];
 		for (const gesto of gestosPie) {
 			boton().click();
@@ -376,7 +376,7 @@ describe('EscenarioKin', () => {
 		flushSync();
 		boton().click();
 		flushSync();
-		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(idDeGesto('pie', 'vincha'));
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(idDeGesto('baston', 'vincha'));
 		expect(anunciarPoliteMock).toHaveBeenCalledTimes(2);
 		await vi.advanceTimersByTimeAsync(11_000);
 		flushSync();
@@ -388,7 +388,7 @@ describe('EscenarioKin', () => {
 		localStorage.setItem('animaciones', 'desactivadas');
 		montar('lista', EJERCICIO);
 		const figurita = document.querySelector('[data-figura]');
-		expect(figurita?.getAttribute('data-figura')).toBe(KIN_DE_PIE_ID);
+		expect(figurita?.getAttribute('data-figura')).toBe(KIN_BASTON_ID);
 		boton().click();
 		flushSync();
 		expect(boton().getAttribute('aria-label')).toBe(
@@ -434,7 +434,7 @@ describe('EscenarioKin', () => {
 		montar('lista', EJERCICIO);
 		await vi.advanceTimersByTimeAsync(8000);
 		flushSync();
-		const gestoEspera = idDeGesto('pie', 'anteojos');
+		const gestoEspera = idDeGesto('baston', 'toques');
 		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(gestoEspera);
 		const dibujoEspera = document.querySelector('svg')!;
 		anunciarPoliteMock.mockClear();
@@ -455,11 +455,11 @@ describe('EscenarioKin', () => {
 		const duracion = 1400 * (POSICIONES_KIN[gestoEspera]!.gesto ?? 1);
 		await vi.advanceTimersByTimeAsync(duracion);
 		flushSync();
-		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_DE_PIE_ID);
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_BASTON_ID);
 
 		b.click();
 		flushSync();
-		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(idDeGesto('pie', 'vincha'));
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(idDeGesto('baston', 'vincha'));
 		expect(anunciarPoliteMock).toHaveBeenLastCalledWith(respuestasDeKin(datos('lista'))[1]!.texto);
 	});
 
@@ -467,7 +467,7 @@ describe('EscenarioKin', () => {
 		montar('lista', EJERCICIO);
 		await vi.advanceTimersByTimeAsync(8000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Kin se acomoda los lentes');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Kin da dos toques con el bastón');
 		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
 	});
 

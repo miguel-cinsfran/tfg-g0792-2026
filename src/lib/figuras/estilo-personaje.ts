@@ -113,6 +113,20 @@ export const ESTILO_PERSONAJE = {
 		grosor: 1.2,
 	},
 
+	// Índice de Kin: medidas de la mano del boceto, en unidades del esqueleto.
+	indice: {
+		direccion: [1, -0.35] as readonly [number, number],
+		largo: 5.6,
+		uno: {
+			palma: [-0.4, 1.5, 2.2, 2.0] as readonly number[],
+			dedo: [1, 0.3, 5.6, 0, 1.15, 0.95] as readonly number[],
+		},
+		puno: {
+			base: [-0.9, 0.9, 3.3, 3.1, 2.6, 2.4] as readonly number[],
+			dedo: [1, 6, 1.8, 1.6, 1.1, 0.9] as readonly number[],
+		},
+	},
+
 	// Mirada.
 	umbralPie: 2,
 	umbralCabeza: 2,

@@ -11,6 +11,13 @@ import { avance, suave } from './curvas';
 
 export type CompasFigura = { ceroMs: number; golpes: readonly Golpe[] };
 
+export const MS_VUELTA = 1400;
+
+/** Duración de una vuelta de un gesto, compartida con los tiempos de KinVivo. */
+export function msVueltaDe(figura: Pick<Figura, 'msVuelta'> | undefined): number {
+	return figura?.msVuelta ?? MS_VUELTA;
+}
+
 export type MemoriaReloj = {
 	ceroMs: number | null;
 	transicion: { inicio: number; desde: number; hasta: number } | null;
@@ -22,11 +29,11 @@ export function nuevaMemoriaReloj(): MemoriaReloj {
 
 export function posturaDemostracion(
 	transcurrido: number,
-	figura: Pick<Figura, 'gesto' | 'quieta' | 'vuelve'> | undefined,
+	figura: Pick<Figura, 'gesto' | 'quieta' | 'vuelve' | 'msVuelta'> | undefined,
 ): number | null {
 	const gesto = figura?.gesto;
 	if (gesto !== undefined) {
-		const t = transcurrido / (1400 * gesto);
+		const t = transcurrido / (msVueltaDe(figura) * gesto);
 		if (t >= 1) return null;
 		const vuelve = figura?.vuelve ?? 0;
 		if (vuelve === 0) return suave(2 * gesto * t);
@@ -49,11 +56,11 @@ export function posturaDemostracion(
 
 export function ladoDemostracion(
 	transcurrido: number,
-	figura: Pick<Figura, 'gesto' | 'alterna'> | undefined,
+	figura: Pick<Figura, 'gesto' | 'alterna' | 'msVuelta'> | undefined,
 ): boolean {
 	return figura?.alterna === true
 		&& figura.gesto !== undefined
-		&& transcurrido >= 700 * figura.gesto;
+		&& transcurrido >= (msVueltaDe(figura) * figura.gesto) / 2;
 }
 
 export type EntradaCuadroSerie = {

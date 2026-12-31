@@ -18,6 +18,7 @@ const EVENTOS: EventoVozKin[] = [
 	'kin-celebra-serie',
 	'kin-celebra-sesion',
 	'kin-feliz',
+	'kin-baston',
 	'kin-perfil',
 	'kin-ejercicios',
 	'kin-progreso',
@@ -121,6 +122,12 @@ describe('elegirToma', () => {
 				elegirToma('kin-triste', () => (i + 0.5) / 9).ruta,
 			);
 		}
+	});
+
+	it('kin-baston tiene una sola toma con los dos golpes del archivo', async () => {
+		const { elegirToma, rutasDe } = await modulo();
+		expect(rutasDe('kin-baston')).toEqual(['kin/baston-1.ogg']);
+		expect(elegirToma('kin-baston', () => 0)).toEqual({ ruta: 'kin/baston-1.ogg', duracion: 0.86 });
 	});
 
 	it('ningún evento devuelve una ruta vacía con el json de verdad', async () => {

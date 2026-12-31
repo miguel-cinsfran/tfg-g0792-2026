@@ -3,6 +3,15 @@
 	import { KIN_DE_PIE_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 	import { M } from '$lib/mensajes/ui';
 	import { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
+	import { msVueltaDe } from '$lib/figuras/reloj-figura';
+	import { idDeGesto } from '$lib/figuras/gestos-kin';
+
+	const TOQUES_ID = idDeGesto('baston', 'toques');
+	const RETARDO_VOZ = 1050;
+	const duracionDe = (id: string): number => {
+		const figura = POSICIONES_KIN[id];
+		return msVueltaDe(figura) * (figura?.gesto ?? 1);
+	};
 
 	const CUADRO_PIE = cuadroRecortadoDe([
 		POSICIONES_KIN[KIN_DE_PIE_ID]!, ...GESTOS_PIE.map((id) => POSICIONES_KIN[id]!),
@@ -52,7 +61,7 @@
 		conVoz?: boolean;
 		decorativo?: boolean;
 		cuadro?: string;
-		pedido?: { gesto: string; vez: number } | null;
+		pedido?: { gesto: string; vez: number; voz?: EventoVozKin } | null;
 		fundido?: boolean;
 		espera?: string;
 		gestos?: readonly string[];
@@ -70,6 +79,7 @@
 	let ultimo: string | null = null;
 	let proximo: Id | null = null;
 	let finGesto: Id | null = null;
+	let vozPendiente: Id | null = null;
 	let entrando: Id | null = null;
 	let ignorarAviso = false;
 	let vezProcesada = 0;
@@ -89,9 +99,15 @@
 		if (alGesto) alGesto(tipo);
 	});
 
+	function cancelarVoz(): void {
+		if (vozPendiente !== null) cancelar(vozPendiente);
+		vozPendiente = null;
+	}
+
 	function cancelarTodo(): void {
 		if (proximo !== null) cancelar(proximo);
 		if (finGesto !== null) cancelar(finGesto);
+		cancelarVoz();
 		if (entrando !== null) cancelar(entrando);
 		proximo = null;
 		finGesto = null;
@@ -99,10 +115,19 @@
 		ignorarAviso = false;
 	}
 
-	function sonarGesto(id: string): void {
+	function sonarGesto(id: string, vozRespuesta?: EventoVozKin): void {
 		if (!conVoz) return;
 		const dialogo = document.querySelector('[aria-modal="true"]');
 		if (dialogo !== null && (raiz === undefined || !dialogo.contains(raiz))) return;
+		if (id === TOQUES_ID) {
+			sonar('kin-baston');
+			const elegida = vozRespuesta ?? voz;
+			vozPendiente = agendar(() => {
+				vozPendiente = null;
+				sonar(elegida);
+			}, RETARDO_VOZ);
+			return;
+		}
 		if (!tocaVozAmbiente(azar)) return;
 		sonar(vocesPropias[id] ?? voz);
 	}
@@ -116,12 +141,11 @@
 			pendientes = elegido.pendientes;
 			ultimo = gestoId;
 			sonarGesto(gestoId);
-			const vueltas = POSICIONES_KIN[gestoId]!.gesto ?? 1;
 			finGesto = agendar(() => {
 				finGesto = null;
 				gestoId = null;
 				programar(gestos);
-			}, 1400 * vueltas);
+			}, duracionDe(gestoId));
 		}, 8000 + azar() * 7000);
 	}
 
@@ -146,25 +170,23 @@
 				gestoId = entrada;
 				pendientes = listaGestos.filter((id) => id !== entrada);
 				ultimo = entrada;
-				const vueltas = POSICIONES_KIN[entrada]?.gesto ?? 1;
 				finGesto = agendar(() => {
 					finGesto = null;
 					ignorarAviso = false;
 					gestoId = null;
 					programar(listaGestos);
-				}, 1400 * vueltas);
+				}, duracionDe(entrada));
 			}, 1000);
 		} else if (gestoInicial && visible && hayMovimiento() && !document.hidden) {
 			gestoId = gestoInicial;
 			pendientes = listaGestos.filter((id) => id !== gestoInicial);
 			ultimo = gestoInicial;
 			sonarGesto(gestoInicial);
-			const vueltas = POSICIONES_KIN[gestoInicial]?.gesto ?? 1;
 			finGesto = agendar(() => {
 				finGesto = null;
 				gestoId = null;
 				programar(listaGestos);
-			}, 1400 * vueltas);
+			}, duracionDe(gestoInicial));
 		} else {
 			programar(listaGestos);
 		}
@@ -184,12 +206,14 @@
 		gestoId = pedidoActual.gesto;
 		pendientes = listaGestos.filter((id) => id !== pedidoActual.gesto);
 		ultimo = pedidoActual.gesto;
-		const vueltas = POSICIONES_KIN[pedidoActual.gesto]?.gesto ?? 1;
+		if (pedidoActual.gesto === TOQUES_ID) {
+			sonarGesto(pedidoActual.gesto, pedidoActual.voz);
+		}
 		finGesto = agendar(() => {
 			finGesto = null;
 			gestoId = null;
 			programar(listaGestos);
-		}, 1400 * vueltas);
+		}, duracionDe(pedidoActual.gesto));
 	});
 </script>
 

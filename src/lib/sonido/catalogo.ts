@@ -40,6 +40,7 @@ export type EventoSonido =
 	| 'kin-celebra-serie'
 	| 'kin-celebra-sesion'
 	| 'kin-feliz'
+	| 'kin-baston'
 	| 'kin-perfil'
 	| 'kin-ejercicios'
 	| 'kin-progreso'
@@ -57,11 +58,12 @@ export type FamiliaSonido =
 export type ClaveCatalogo = EventoSonido | 'reloj' | 'kin-doble-toque';
 
 // Claves con entrada propia: todas menos tic y tac, que miran reloj,
-// los dos del doble toque, que miran la entrada compartida, y los cuatro
-// de las pestañas y sin rumbo, que miran la de mientras se mueve.
+// los dos del doble toque, que miran la entrada compartida, y el bastón
+// y los cuatro de las pestañas y sin rumbo, que miran la de mientras se mueve.
 export type ClaveEntrada = Exclude<
 	ClaveCatalogo,
 	| 'tic' | 'tac' | 'kin-doble-toque-1' | 'kin-doble-toque-2'
+	| 'kin-baston'
 	| 'kin-perfil' | 'kin-ejercicios' | 'kin-progreso' | 'kin-triste'
 >;
 
@@ -112,15 +114,15 @@ const POR_CLAVE = new Map<ClaveEntrada, EntradaSonido>(
 );
 
 // tic y tac miran la entrada reloj; los dos del doble toque comparten
-// la entrada kin-doble-toque; los cuatro de las pestañas y sin rumbo
-// comparten la entrada kin-inicio.
+// la entrada kin-doble-toque; el bastón y los cuatro de las pestañas
+// y sin rumbo comparten la entrada kin-inicio.
 function normalizar(evento: ClaveCatalogo): ClaveEntrada {
 	if (evento === 'tic' || evento === 'tac') return 'reloj';
 	if (evento === 'kin-doble-toque-1' || evento === 'kin-doble-toque-2') {
 		return 'kin-doble-toque';
 	}
 	if (
-		evento === 'kin-perfil' || evento === 'kin-ejercicios'
+		evento === 'kin-baston' || evento === 'kin-perfil' || evento === 'kin-ejercicios'
 		|| evento === 'kin-progreso' || evento === 'kin-triste'
 	) return 'kin-inicio';
 	return evento;

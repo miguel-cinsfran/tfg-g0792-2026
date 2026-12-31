@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { escenaDeInicio } from './escena';
-import { GESTOS_PIE, GESTOS_SENTADO, idDeGesto } from '$lib/figuras/gestos-kin';
-import { KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
+import { GESTOS_BASTON, GESTOS_SENTADO, idDeGesto } from '$lib/figuras/gestos-kin';
+import { KIN_BASTON_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 import { respuestasDeKin, type DatosRespuestasKin } from '$lib/mensajes/saludos-kin';
 
 const EJERCICIO = 'ej-001-push-h-flexion-pared';
@@ -20,23 +20,34 @@ function datos(overrides: Partial<DatosRespuestasKin> = {}): DatosRespuestasKin 
 }
 
 describe('la escena de Inicio', () => {
+	it('de pie espera con bastón y ninguno de sus gestos lo suelta', () => {
+		const escena = escenaDeInicio('lista', EJERCICIO, datos());
+		expect(escena.espera).toBe(KIN_BASTON_ID);
+		expect(POSICIONES_KIN[escena.espera]?.entorno.some((e) => e.tipo === 'baston')).toBe(true);
+		for (const id of escena.gestos) {
+			expect(POSICIONES_KIN[id]?.entorno.some((e) => e.tipo === 'baston'), id).toBe(true);
+		}
+		expect(escena.respuestas.some((r) => r.movimiento.tipo === 'gesto'
+			&& r.movimiento.id === idDeGesto('baston', 'toques'))).toBe(true);
+	});
+
 	it('en lista espera de pie, saluda de pie, demuestra el ejercicio y trae las siete respuestas', () => {
 		const d = datos();
 		const escena = escenaDeInicio('lista', EJERCICIO, d);
 		const respuestas = respuestasDeKin(d);
 		const movimientos = [
 			{ tipo: 'demostrar', id: EJERCICIO },
-			{ tipo: 'gesto', id: idDeGesto('pie', 'vincha') },
-			{ tipo: 'gesto', id: idDeGesto('pie', 'anteojos') },
-			{ tipo: 'gesto', id: idDeGesto('pie', 'musculos') },
-			{ tipo: 'gesto', id: idDeGesto('pie', 'mirar') },
-			{ tipo: 'gesto', id: idDeGesto('pie', 'saltitos') },
-			{ tipo: 'gesto', id: idDeGesto('pie', 'cintura') },
+			{ tipo: 'gesto', id: idDeGesto('baston', 'vincha') },
+			{ tipo: 'gesto', id: idDeGesto('baston', 'anteojos') },
+			{ tipo: 'gesto', id: idDeGesto('baston', 'cintura') },
+			{ tipo: 'gesto', id: idDeGesto('baston', 'mirar') },
+			{ tipo: 'gesto', id: idDeGesto('baston', 'saltitos') },
+			{ tipo: 'gesto', id: idDeGesto('baston', 'toques') },
 		];
 		expect(escena.clave).toBe('lista');
-		expect(escena.espera).toBe(KIN_DE_PIE_ID);
-		expect(escena.gestos).toBe(GESTOS_PIE);
-		expect(escena.saludo).toEqual({ tipo: 'gesto', id: idDeGesto('pie', 'saludar') });
+		expect(escena.espera).toBe(KIN_BASTON_ID);
+		expect(escena.gestos).toBe(GESTOS_BASTON);
+		expect(escena.saludo).toEqual({ tipo: 'gesto', id: idDeGesto('baston', 'saludar') });
 		expect(escena.respuestas.map((r) => [r.texto, r.movimiento, r.sonido])).toEqual(
 			respuestas.map((r, i) => [r.texto, movimientos[i], r.sonido]),
 		);

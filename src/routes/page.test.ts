@@ -11,7 +11,7 @@ import 'fake-indexeddb/auto';
 import { mount, unmount, flushSync } from 'svelte';
 import PaginaInicio from './+page.svelte';
 import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
-import { KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
+import { KIN_BASTON_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
@@ -325,7 +325,7 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 		estadoMock.plan = ids.map(slot);
 		const esperados = ids.map((id) =>
 			dibujoReferencia(id, { tamano: '3rem', clase: 'max-w-full h-auto shrink-0' }));
-		const esperadoGrande = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' }, true);
+		const esperadoGrande = dibujoReferencia(KIN_BASTON_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' }, true);
 		instancia = mount(PaginaInicio, { target: document.body });
 		flushSync();
 
@@ -472,7 +472,7 @@ describe('Inicio - el estado de Kin', () => {
 	}
 
 	it('con sesión en curso muestra a Kin esperando de pie', async () => {
-		const esperado = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		const esperado = dibujoReferencia(KIN_BASTON_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
 		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue({
 			id: 1,
 			guardada_en: Date.now(),
@@ -510,7 +510,7 @@ describe('Inicio - el estado de Kin', () => {
 	});
 
 	it('con una sesión completada ayer muestra a Kin esperando de pie', async () => {
-		const esperado = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		const esperado = dibujoReferencia(KIN_BASTON_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
 		estadoMock.historial = [{
 			id: 'ayer',
 			fecha: Date.now() - 24 * 60 * 60 * 1000,
@@ -526,7 +526,7 @@ describe('Inicio - el estado de Kin', () => {
 	});
 
 	it('con una sesión cancelada hoy muestra a Kin esperando de pie', async () => {
-		const esperado = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		const esperado = dibujoReferencia(KIN_BASTON_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
 		estadoMock.historial = [{
 			id: 'hoy-cancelada',
 			fecha: Date.now(),

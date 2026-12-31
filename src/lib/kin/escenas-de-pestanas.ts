@@ -61,7 +61,7 @@ export function escenaDePerfil(perfil: Perfil, ahora: number): EscenaKin {
 			...(perfil.zonas_dolor_preexistente.length > 0
 				? [{ texto: KIN_PESTANAS.perfil.zonas(perfil.zonas_dolor_preexistente), movimiento: gesto(idDeGesto('lectura', 'rascar')) }]
 				: []),
-			{ texto: KIN_PESTANAS.perfil.cambiar(nombre), movimiento: gesto(idDeGesto('lectura', 'acercar')) },
+			{ texto: KIN_PESTANAS.perfil.cambiar(nombre), movimiento: gesto(idDeGesto('lectura', 'mostrar')) },
 		],
 		voz: 'kin-perfil',
 		pila: 0,

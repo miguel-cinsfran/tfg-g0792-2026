@@ -18,7 +18,7 @@ describe('respuestasDeKin', () => {
 		expect(respuestasDeKin(datos())).toEqual([
 			{ tema: 'ejercicio', texto: '¡Hola, Ana! Esto es flexión de rodillas, lo primero que nos toca.' },
 			{ tema: 'vincha', texto: '¿Que cómo soy? Cabeza grande y redonda, y una cinta naranja con un nudo atrás.' },
-			{ tema: 'lentes', texto: 'Uso lentes oscuros, como muchas personas ciegas. Además, me quedan muy bien.' },
+			{ tema: 'lentes', texto: 'No veo, como muchas personas que usan esta app. Los lentes son porque me quedan muy bien.' },
 			{ tema: 'ropa', texto: 'Hoy me puse camiseta naranja, short azul y zapatillas azules. Ayer también. Y mañana…' },
 			{ tema: 'sesiones', texto: 'Llevamos 4 sesiones, Ana. La primera fue el 3 de diciembre.' },
 			{ tema: 'cosquillas', texto: '¡Ja! ¡Me haces cosquillas, Ana!', sonido: 'kin-feliz' },

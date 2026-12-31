@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Figura, Punto } from '$lib/figuras/figuras';
-	import { esqueleto, mezcla } from '$lib/figuras/esqueleto';
+	import { esqueleto, tramoDe, mezcla } from '$lib/figuras/esqueleto';
 	import { capsula } from '$lib/figuras/capsula';
+	import { direccionBaston } from '$lib/figuras/objetos-kin';
 	import { personaje, type NivelDetalle } from '$lib/figuras/personaje';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
 	import CabezaPersonaje from './CabezaPersonaje.svelte';
@@ -15,15 +16,18 @@
 		movimiento,
 		nivel,
 		transform,
+		k = 1,
 	}: {
 		z: Esqueleto;
 		figura: Figura;
 		movimiento: boolean;
 		nivel: NivelDetalle;
 		transform: string | undefined;
+		k?: number;
 	} = $props();
 
 	const M = ESTILO_PERSONAJE.miembro;
+	const I = ESTILO_PERSONAJE.indice;
 
 	let p = $derived(personaje(z, figura));
 	let encima = $derived(
@@ -62,6 +66,41 @@
 		return salida;
 	}
 
+	function marcoDeDedos(p: Punto, direccion: readonly [number, number]): (x: number, y: number) => Punto {
+		const largo = Math.hypot(direccion[0], direccion[1]) || 1;
+		const u: Punto = [direccion[0] / largo, direccion[1] / largo];
+		let n: Punto = [-u[1], u[0]];
+		if (n[1] > 0) n = [-n[0], -n[1]];
+		return (x, y) => [p[0] + u[0] * x + n[0] * y, p[1] + u[1] * x + n[1] * y];
+	}
+
+	function manoIndice(
+		p: Punto, direccion: readonly [number, number], clase: string,
+		tipo: 'uno' | 'puno', factor = 1,
+	): Pieza[] {
+		const P = marcoDeDedos(p, direccion);
+		if (tipo === 'uno') {
+			const palma = I.uno.palma;
+			const dedo = I.uno.dedo;
+			return [
+				pieza(P(palma[0], palma[1]), P(palma[2], palma[3]), palma[4], palma[5], clase),
+				pieza(
+					P(dedo[0], dedo[1] * factor),
+					P(dedo[0] + (dedo[2] - dedo[0]) * factor, dedo[3] * factor),
+					dedo[4], dedo[5], clase,
+				),
+			];
+		}
+		const base = I.puno.base;
+		const dedo = I.puno.dedo;
+		return [
+			pieza(P(base[0], 0), P(base[1], 0), base[2], base[3], 'filete'),
+			pieza(P(dedo[0], 0), P(dedo[1], 0), dedo[2], dedo[3], 'filete'),
+			pieza(P(base[0], 0), P(base[1], 0), base[4], base[5], clase),
+			pieza(P(dedo[0], 0), P(dedo[1], 0), dedo[4], dedo[5], clase),
+		];
+	}
+
 	function brazo(puntos: Punto[], cerca: boolean, filete: boolean): Pieza[] {
 		const [hombro, codo, mano] = puntos;
 		const pleno = cerca || figura.lateral || figura.frente;
@@ -74,7 +113,14 @@
 		}
 		salida.push(pieza(hombro, codo, M.brazo[0], M.brazo[1], cuerpo));
 		salida.push(pieza(codo, mano, M.brazo[2], M.brazo[3], cuerpo));
-		salida.push(circulo(mano, M.mano, cuerpo));
+		if (cerca && (figura.indice === 'lee' || figura.indice === 'recoge')) {
+			const factor = figura.indice === 'recoge' ? 1 - tramoDe(figura, k).paso : 1;
+			salida.push(...manoIndice(mano, I.direccion, cuerpo, 'uno', factor));
+		} else if (!cerca && figura.indice === 'agarra') {
+			salida.push(...manoIndice(mano, direccionBaston(z.baston), cuerpo, 'puno'));
+		} else {
+			salida.push(circulo(mano, M.mano, cuerpo));
+		}
 		salida.push(pieza(hombro, mezcla(hombro, codo, 0.38), M.manga[0], M.manga[1], manga));
 		return salida;
 	}

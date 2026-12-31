@@ -10,13 +10,15 @@ import { esqueleto } from './esqueleto';
 import { ESTILO_PERSONAJE } from './estilo-personaje';
 import { personaje } from './personaje';
 import {
-	entradasDe, GESTOS_BALDOSAS, GESTOS_CUERDA, GESTOS_LECTURA,
-	GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SENTADO, idDeGesto, type PosturaKin,
+	BASE_BASTON, BASE_LECTURA, entradasDe, FICHAS, GESTOS_BALDOSAS, GESTOS_BASTON,
+	GESTOS_CUERDA, GESTOS_LECTURA, GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SENTADO,
+	idDeGesto, type PosturaKin,
 } from './gestos-kin';
 import {
-	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
+	KIN_BASTON_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
 	KIN_PERDIDO_ID, KIN_REPOSO_ID, POSICIONES_KIN,
 } from './poses-kin';
+import { bastonDe, dedoEnHoja, LARGO_BASTON, manoEnHoja, MANO_HOJA, RADIO_PUNTA } from './objetos-kin';
 import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 
@@ -130,6 +132,119 @@ describe('la postura de espera de pie de Kin', () => {
 		expect(figura.llegada).toBe(figura.inicio);
 		expect(figura.quieta).toBe(true);
 		expect(figura.gesto).toBeUndefined();
+	});
+});
+
+describe('la postura de espera con bastón de Kin', () => {
+	it('sostiene el bastón abierto en la mano lejana con el índice a lo largo', () => {
+		const figura = POSICIONES_KIN[KIN_BASTON_ID]!;
+		expect(figura).toBe(BASE_BASTON);
+		expect(figura.inicio).toEqual({
+			...dePie(50), manos: [[53, 55.2], [61, 45]], baston: 67,
+		});
+		expect(figura.llegada).toBe(figura.inicio);
+		expect(figura.quieta).toBe(true);
+		expect(figura.indice).toBe('agarra');
+		expect(figura.entorno).toContainEqual({ tipo: 'baston' });
+		const [a, b] = bastonDe(figura.inicio.manos[1]!, 67);
+		expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeCloseTo(LARGO_BASTON, 8);
+		expect(b[1] + RADIO_PUNTA).toBeLessThanOrEqual(91);
+	});
+});
+
+describe('los gestos con bastón de Kin', () => {
+	it('van en el orden decidido y toques baja y sube la punta en una vuelta de 700 ms', () => {
+		expect(GESTOS_BASTON).toEqual([
+			'kin-baston-toques', 'kin-baston-saludar', 'kin-baston-anteojos',
+			'kin-baston-vincha', 'kin-baston-oreja', 'kin-baston-mirar',
+			'kin-baston-respirar', 'kin-baston-ritmo', 'kin-baston-peso',
+			'kin-baston-cintura', 'kin-baston-saltitos',
+		]);
+		const toques = POSICIONES_KIN[idDeGesto('baston', 'toques')]!;
+		expect(toques.gesto).toBe(1);
+		expect(toques.msVuelta).toBe(700);
+		expect(toques.medio?.baston).toBe(57);
+		expect(toques.llegada.baston).toBe(67);
+		expect(toques.llegada.cuello).toBe(86);
+		const espera = bastonDe(BASE_BASTON.inicio.manos[1]!, 67)[1];
+		const subida = bastonDe(BASE_BASTON.inicio.manos[1]!, 57)[1];
+		expect(subida[1]).toBeLessThan(espera[1] - 2);
+	});
+
+	it('en saltitos sube la mano lejana sin alternar y ningún gesto suelta el bastón', () => {
+		const saltitos = POSICIONES_KIN[idDeGesto('baston', 'saltitos')]!;
+		expect(saltitos.llegada.manos[1]).toEqual([61, 41]);
+		expect(saltitos.alterna).toBeUndefined();
+		for (const id of GESTOS_BASTON) {
+			const figura = POSICIONES_KIN[id]!;
+			expect(figura.indice, id).toBe('agarra');
+			expect(figura.entorno, id).toContainEqual({ tipo: 'baston' });
+			for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+				const z = esqueleto(figura, k);
+				const mano = z.brazos[1]![2]!;
+				const [a, b] = bastonDe(mano, z.baston);
+				expect(Math.hypot(b[0] - a[0], b[1] - a[1]), `${id} k=${k}`).toBeCloseTo(LARGO_BASTON, 6);
+				const dx = b[0] - a[0], dy = b[1] - a[1];
+				const cruz = (mano[0] - a[0]) * dy - (mano[1] - a[1]) * dx;
+				expect(Math.abs(cruz), `${id} k=${k} mano sobre el bastón`).toBeLessThanOrEqual(0.01);
+				expect(b[0], `${id} k=${k} x`).toBeGreaterThan(0);
+				expect(b[0], `${id} k=${k} x`).toBeLessThan(100);
+				expect(b[1] + RADIO_PUNTA, `${id} k=${k} y`).toBeLessThanOrEqual(94);
+			}
+		}
+	});
+});
+
+describe('la postura y los gestos de lectura de Kin', () => {
+	it('tiene la cabeza levantada y el índice sobre la hoja en la espera', () => {
+		expect(BASE_LECTURA.inicio).toEqual({
+			...dePie(50), cuello: 98, manos: [[61.67, 41.06], [61.83, 52.78]],
+		});
+		expect(BASE_LECTURA.quieta).toBe(true);
+		expect(BASE_LECTURA.indice).toBe('lee');
+		expect(BASE_LECTURA.entorno).toContainEqual({ tipo: 'hoja' });
+		const z = esqueleto(BASE_LECTURA, 1);
+		const dedo = [z.brazos[0]![2]![0] + 5.283, z.brazos[0]![2]![1] - 1.849];
+		const esperado = dedoEnHoja(MANO_HOJA, 0, 0);
+		expect(dedo[0]).toBeCloseTo(esperado[0], 1);
+		expect(dedo[1]).toBeCloseTo(esperado[1], 1);
+	});
+
+	it('recorre el primer renglón y baja al segundo en línea recta', () => {
+		const recorrer = FICHAS.lectura.recorrer;
+		expect(recorrer.arco).toBeUndefined();
+		expect(recorrer.medio?.manos[0]).toEqual(manoEnHoja(MANO_HOJA, 0, 2).map((v) => +v.toFixed(2)));
+		expect(recorrer.llegada.manos[0]).toEqual(manoEnHoja(MANO_HOJA, 1, 1).map((v) => +v.toFixed(2)));
+		expect(recorrer.medio?.cuello).toBe(98);
+		expect(recorrer.llegada.cuello).toBe(98);
+		expect(recorrer.medio?.manos[1]).toEqual(BASE_LECTURA.inicio.manos[1]);
+		const medio = esqueleto(recorrer, 0.25).brazos[0]![2]!;
+		const a = BASE_LECTURA.inicio.manos[0], b = recorrer.medio!.manos[0];
+		const cruz = (medio[0] - a[0]) * (b[1] - a[1]) - (medio[1] - a[1]) * (b[0] - a[0]);
+		expect(Math.abs(cruz)).toBeLessThanOrEqual(0.01);
+	});
+
+	it('muestra la ficha, recoge el índice al pensar y rascar y asiente con el cuello erguido', () => {
+		expect('acercar' in FICHAS.lectura).toBe(false);
+		expect(FICHAS.lectura.mostrar.llegada.manos).toEqual([[69.84, 34.28], [70, 46]]);
+		expect(FICHAS.lectura.mostrar.llegada.cuello).toBe(98);
+		expect(FICHAS.lectura.pensar.indice).toBe('recoge');
+		expect(FICHAS.lectura.pensar.llegada.cuello).toBe(108);
+		expect(FICHAS.lectura.rascar.indice).toBe('recoge');
+		expect(FICHAS.lectura.rascar.llegada.cuello).toBe(94);
+		expect(FICHAS.lectura.asentir.llegada.cuello).toBe(82);
+		for (const { id, figura } of entradasDe('lectura')) {
+			expect(figura.entorno, id).toContainEqual({ tipo: 'hoja' });
+			const reposoMano = esqueleto(BASE_LECTURA, 0).brazos[1]![2]!;
+			const quieta = (mano: Punto, cuando: string): void => {
+				expect(mano[0], `${id} ${cuando} x`).toBeCloseTo(reposoMano[0], 1);
+				expect(mano[1], `${id} ${cuando} y`).toBeCloseTo(reposoMano[1], 1);
+			};
+			quieta(esqueleto(figura, 0).brazos[1]![2]!, 'inicio mano lejana');
+			if (id !== idDeGesto('lectura', 'mostrar')) {
+				quieta(esqueleto(figura, 1).brazos[1]![2]!, 'llegada mano lejana');
+			}
+		}
 	});
 });
 
@@ -269,11 +384,13 @@ describe('los gestos sentados de Kin', () => {
 describe('todas las fichas de gestos de Kin', () => {
 	it('cada lista mantiene su cantidad de gestos y el reposo de las nuevas posturas', () => {
 		expect(GESTOS_PIE).toHaveLength(17);
+		expect(GESTOS_BASTON).toHaveLength(11);
 		expect(GESTOS_SENTADO).toHaveLength(13);
 		expect(GESTOS_LECTURA).toHaveLength(6);
 		expect(GESTOS_BALDOSAS).toHaveLength(4);
 		expect(GESTOS_PERDIDO).toHaveLength(7);
 		expect(GESTOS_CUERDA).toHaveLength(4);
+		expect(POSICIONES_KIN[KIN_BASTON_ID]!.quieta).toBe(true);
 		expect(POSICIONES_KIN[KIN_LECTURA_ID]!.quieta).toBe(true);
 		expect(POSICIONES_KIN[KIN_PERDIDO_ID]!.quieta).toBe(true);
 		expect(POSICIONES_KIN[KIN_CUERDA_ID]!.frente).toBe(true);
@@ -282,7 +399,7 @@ describe('todas las fichas de gestos de Kin', () => {
 
 	it('ninguna mano ni la cabeza se pasa de los bordes laterales', () => {
 		const posturas: readonly PosturaKin[] = [
-			'pie', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda',
+			'pie', 'baston', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda',
 		];
 		for (const postura of posturas) {
 			for (const { id } of entradasDe(postura)) {

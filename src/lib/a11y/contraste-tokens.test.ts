@@ -189,6 +189,20 @@ describe('anteojos del personaje', () => {
 	});
 });
 
+describe('bastón, hoja, puntos y dedo de Kin', () => {
+	for (const tema of TEMAS) {
+		it(`el bastón es blanco y se despega de la tarima en ${tema}`, () => {
+			expect(token(tema, 'baston')).toBe('#ffffff');
+			expect(Math.max(
+				contraste(token(tema, 'baston'), token(tema, 'tarima')),
+				contraste(token(tema, 'border-strong'), token(tema, 'tarima')),
+			)).toBeGreaterThanOrEqual(3);
+			expect(contraste(token(tema, 'text-primary'), token(tema, 'surface-alt')))
+				.toBeGreaterThanOrEqual(3);
+		});
+	}
+});
+
 describe('la ropa de Kin', () => {
 	for (const tema of TEMAS) {
 		for (const prenda of ['kin-ropa', 'kin-short']) {

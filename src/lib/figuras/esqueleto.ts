@@ -109,6 +109,7 @@ export function esqueleto(f: Figura, k: number, otroLado = false) {
 	const puntas = mezcla(par(inicio.puntas), par(llegada.puntas), paso);
 	const pies = mezcla(inicio.pies, llegada.pies, paso);
 	const sube = mezcla(inicio.hombros ?? 0, llegada.hombros ?? 0, paso);
+	const baston = mezcla(inicio.baston ?? 0, llegada.baston ?? 0, paso);
 	const hombros = hombrosDe(f, cadera, tronco, sube);
 	const hombrosInicio = hombrosDe(f, inicio.cadera, inicio.tronco, inicio.hombros ?? 0);
 	const hombrosLlegada = hombrosDe(f, llegada.cadera, llegada.tronco, llegada.hombros ?? 0);
@@ -143,7 +144,7 @@ export function esqueleto(f: Figura, k: number, otroLado = false) {
 		];
 	});
 	return {
-		cadera, hombro, cabeza, hombros,
+		cadera, hombro, cabeza, hombros, baston,
 		brazos: otroLado ? [brazos[1]!, brazos[0]!] : brazos,
 		piernas: otroLado ? [piernas[1]!, piernas[0]!] : piernas,
 	};

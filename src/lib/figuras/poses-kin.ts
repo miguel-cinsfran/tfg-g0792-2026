@@ -3,7 +3,7 @@
 
 import type { Figura } from './figuras';
 import {
-	BASE_CUERDA, BASE_LECTURA, BASE_PERDIDO, BASE_PIE, BASE_SENTADO,
+	BASE_BASTON, BASE_CUERDA, BASE_LECTURA, BASE_PERDIDO, BASE_PIE, BASE_SENTADO,
 	entradasDe, type PosturaKin,
 } from './gestos-kin';
 import { esqueleto } from './esqueleto';
@@ -12,6 +12,7 @@ import { ESTILO_PERSONAJE } from './estilo-personaje';
 
 export const KIN_REPOSO_ID = 'kin-reposo';
 export const KIN_DE_PIE_ID = 'kin-de-pie';
+export const KIN_BASTON_ID = 'kin-baston';
 export const KIN_FESTEJO_ID = 'kin-festejo';
 export const KIN_LECTURA_ID = 'kin-lectura';
 export const KIN_PERDIDO_ID = 'kin-perdido';
@@ -23,6 +24,7 @@ const figurasDe = (postura: PosturaKin): Record<string, Figura> =>
 export const POSICIONES_KIN: Record<string, Figura> = {
 	[KIN_REPOSO_ID]: BASE_SENTADO,
 	[KIN_DE_PIE_ID]: BASE_PIE,
+	[KIN_BASTON_ID]: BASE_BASTON,
 	[KIN_LECTURA_ID]: BASE_LECTURA,
 	[KIN_PERDIDO_ID]: BASE_PERDIDO,
 	[KIN_CUERDA_ID]: BASE_CUERDA,
@@ -42,6 +44,7 @@ export const POSICIONES_KIN: Record<string, Figura> = {
 		},
 	},
 	...figurasDe('pie'),
+	...figurasDe('baston'),
 	...figurasDe('sentado'),
 	...figurasDe('lectura'),
 	...figurasDe('baldosas'),

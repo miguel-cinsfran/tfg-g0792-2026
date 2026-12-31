@@ -2,12 +2,13 @@
 	import { anunciarPolite } from '$lib/a11y/live-region';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import { FIGURAS } from '$lib/figuras/figuras';
-	import type { Gesto } from '$lib/figuras/gestos-kin';
-	import { POSICIONES_KIN } from '$lib/figuras/poses-kin';
+	import { idDeGesto, type Gesto } from '$lib/figuras/gestos-kin';
+	import { KIN_BASTON_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
 	import { anunciosDeGestosActivados, puedeAnunciarGesto } from '$lib/kin/gestos';
 	import type { EscenaKin } from '$lib/kin/escena';
 	import { M } from '$lib/mensajes/ui';
 	import { precargar, sonar } from '$lib/sonido/reproducir';
+	import type { EventoVozKin } from '$lib/sonido/voces-kin';
 	import { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
 	import Tarima from './Tarima.svelte';
 	import FiguraEjercicio from './FiguraEjercicio.svelte';
@@ -40,7 +41,7 @@
 	let demostrando = $state(false);
 	let idDemostracion = $state('');
 	let fundidoKin = $state(false);
-	let pedido = $state<{ gesto: string; vez: number } | null>(null);
+	let pedido = $state<{ gesto: string; vez: number; voz?: EventoVozKin } | null>(null);
 	let gestoEnCurso = $state<Gesto | null>(null);
 	let vezPedido = 0;
 	let temporizador: ReturnType<typeof setTimeout> | null = null;
@@ -78,6 +79,7 @@
 	$effect(() => {
 		precargar('kin-doble-toque-1');
 		precargar('kin-doble-toque-2');
+		precargar('kin-baston');
 		for (const r of escena.respuestas) {
 			if (r.sonido) precargar(r.sonido);
 		}
@@ -119,7 +121,10 @@
 		anunciarPolite(textoVisible);
 		ultimoAnuncio = Date.now();
 		if (!aLaVista) return;
-		sonar(sonidoPropio ?? 'kin-doble-toque-1');
+		const tocaBaston = movimiento.tipo === 'gesto'
+			&& movimiento.id === idDeGesto('baston', 'toques')
+			&& !demostrando && gestoEnCurso === null && hayMovimiento();
+		if (!tocaBaston) sonar(sonidoPropio ?? 'kin-doble-toque-1');
 		if (demostrando || gestoEnCurso !== null || !hayMovimiento()) return;
 		if (movimiento.tipo === 'demostrar') {
 			demostrando = true;
@@ -135,7 +140,7 @@
 			}, DURACION_DEMOSTRACION);
 		} else {
 			vezPedido += 1;
-			pedido = { gesto: movimiento.id, vez: vezPedido };
+			pedido = { gesto: movimiento.id, vez: vezPedido, voz: sonidoPropio };
 		}
 	}
 
@@ -175,6 +180,7 @@
 					animada
 					encuadrar
 					cuadroFijo={cuadro}
+					bastonEnPiso={escena.espera === KIN_BASTON_ID}
 					pila={escena.pila}
 					clase="w-full h-auto figura-entra"
 				/>

@@ -3,22 +3,23 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-	entradasDe, FICHAS, GESTOS_BALDOSAS, GESTOS_CUERDA, GESTOS_LECTURA,
+	entradasDe, FICHAS, GESTOS_BALDOSAS, GESTOS_BASTON, GESTOS_CUERDA, GESTOS_LECTURA,
 	GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SENTADO, gestoDeId,
 	type Gesto, type PosturaKin,
 } from './gestos-kin';
 import {
-	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
+	KIN_BASTON_ID, KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
 	KIN_PERDIDO_ID, KIN_REPOSO_ID, POSICIONES_KIN,
 } from './poses-kin';
 import { M } from '$lib/mensajes/ui';
 
 const POSTURAS: readonly PosturaKin[] = [
-	'pie', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda',
+	'pie', 'baston', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda',
 ];
 
 const REPOSO: Record<PosturaKin, string> = {
 	pie: KIN_DE_PIE_ID,
+	baston: KIN_BASTON_ID,
 	sentado: KIN_REPOSO_ID,
 	lectura: KIN_LECTURA_ID,
 	baldosas: KIN_DE_PIE_ID,
@@ -28,6 +29,7 @@ const REPOSO: Record<PosturaKin, string> = {
 
 const LISTAS: Record<PosturaKin, readonly string[]> = {
 	pie: GESTOS_PIE,
+	baston: GESTOS_BASTON,
 	sentado: GESTOS_SENTADO,
 	lectura: GESTOS_LECTURA,
 	baldosas: GESTOS_BALDOSAS,
@@ -64,14 +66,14 @@ describe('las fichas de los gestos de Kin', () => {
 			);
 		}
 		expect([...Object.keys(POSICIONES_KIN)].sort()).toEqual([
-			KIN_REPOSO_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
+			KIN_REPOSO_ID, KIN_DE_PIE_ID, KIN_BASTON_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
 			KIN_PERDIDO_ID, KIN_CUERDA_ID,
 			...POSTURAS.flatMap((postura) => LISTAS[postura]),
 		].sort());
 	});
 
 	it('los gestos nuevos no entran en las listas de Inicio ni del descanso', () => {
-		const nuevos = [...GESTOS_LECTURA, ...GESTOS_BALDOSAS, ...GESTOS_PERDIDO, ...GESTOS_CUERDA];
+		const nuevos = [...GESTOS_BASTON, ...GESTOS_LECTURA, ...GESTOS_BALDOSAS, ...GESTOS_PERDIDO, ...GESTOS_CUERDA];
 		for (const id of nuevos) {
 			expect(GESTOS_PIE, id).not.toContain(id);
 			expect(GESTOS_SENTADO, id).not.toContain(id);

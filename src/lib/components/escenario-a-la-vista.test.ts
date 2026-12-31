@@ -7,8 +7,8 @@ import { escenaDeInicio, type EscenaKin } from '$lib/kin/escena';
 import { escenaDePerfil, escenaDeEjercicios, escenaDeProgreso } from '$lib/kin/escenas-de-pestanas';
 import { memoriaDeKin, type MemoriaKin } from '$lib/kin/memoria';
 import { KIN_PESTANAS } from '$lib/mensajes/kin-pestanas';
-import { idDeGesto } from '$lib/figuras/gestos-kin';
-import { KIN_LECTURA_ID, KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
+import { GESTOS_SENTADO, idDeGesto } from '$lib/figuras/gestos-kin';
+import { KIN_LECTURA_ID, KIN_BASTON_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
 import { anunciarPolite, anunciarAssertive } from '$lib/a11y/live-region';
 import { precargar, sonar } from '$lib/sonido/reproducir';
 import { perfilBase } from '../../../tests/fixtures/perfil-base';
@@ -71,48 +71,36 @@ function escenaInicio(estado: 'lista' | 'descansando', id: string, ejercicio: st
 }
 
 type Entrada = { objetivo: Element | null; ratio: number };
+type Observador = { entrada: Entrada; notificar: () => void };
 
 let ratioActual = 0;
-let observadores: {
-	callback: IntersectionObserverCallback;
-	entrada: Entrada;
-	notificar: () => void;
-}[] = [];
+let observadores: Observador[] = [];
 let instancia: ReturnType<typeof mount> | undefined;
 let IntersectionObserverOriginal: typeof IntersectionObserver | undefined;
 
 function instalarObservador(): void {
 	IntersectionObserverOriginal = globalThis.IntersectionObserver;
 	class ObservadorFalso {
-		callback: IntersectionObserverCallback;
 		entrada: Entrada = { objetivo: null, ratio: ratioActual };
 		root = null;
 		rootMargin = '';
 		thresholds = [0.5];
 		notificar: () => void;
 		constructor(cb: IntersectionObserverCallback) {
-			this.callback = cb;
-			this.notificar = () => {
-				cb([{
-					target: this.entrada.objetivo!,
-					intersectionRatio: this.entrada.ratio,
-					isIntersecting: this.entrada.ratio > 0,
-					boundingClientRect: {} as DOMRectReadOnly,
-					intersectionRect: {} as DOMRectReadOnly,
-					rootBounds: null,
-					time: 0,
-				}], this as unknown as IntersectionObserver);
-			};
+			this.notificar = () => cb([{
+				target: this.entrada.objetivo!,
+				intersectionRatio: this.entrada.ratio,
+				isIntersecting: this.entrada.ratio > 0,
+				boundingClientRect: {} as DOMRectReadOnly,
+				intersectionRect: {} as DOMRectReadOnly,
+				rootBounds: null,
+				time: 0,
+			}], this as unknown as IntersectionObserver);
 			observadores.push(this);
 		}
-		observe(objetivo: Element): void {
-			this.entrada.objetivo = objetivo;
-			this.notificar();
-		}
+		observe(objetivo: Element): void { this.entrada.objetivo = objetivo; this.notificar(); }
 		unobserve(): void {}
-		disconnect(): void {
-			observadores = observadores.filter((o) => o.notificar !== this.notificar);
-		}
+		disconnect(): void { observadores = observadores.filter((o) => o.notificar !== this.notificar); }
 		takeRecords(): IntersectionObserverEntry[] { return []; }
 	}
 	globalThis.IntersectionObserver = ObservadorFalso as unknown as typeof IntersectionObserver;
@@ -120,10 +108,7 @@ function instalarObservador(): void {
 
 function vista(ratio: number): void {
 	ratioActual = ratio;
-	for (const o of observadores) {
-		o.entrada.ratio = ratio;
-		o.notificar();
-	}
+	for (const o of observadores) { o.entrada.ratio = ratio; o.notificar(); }
 	flushSync();
 }
 
@@ -136,8 +121,15 @@ function figura(): string | null {
 	return document.querySelector('[data-figura]')?.getAttribute('data-figura') ?? null;
 }
 
-function boton(): HTMLButtonElement {
-	return document.querySelector('[style*="--figura-fondo"] button')!;
+function boton(): HTMLButtonElement { return document.querySelector('[style*="--figura-fondo"] button')!; }
+
+async function hastaOtraVez(b: HTMLButtonElement): Promise<void> {
+	for (let i = 0; i < 5; i += 1) {
+		b.click();
+		flushSync();
+		await vi.advanceTimersByTimeAsync(5000);
+		flushSync();
+	}
 }
 
 describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
@@ -149,17 +141,13 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		observadores = [];
 		ratioActual = 0;
 		instalarObservador();
-		anunciarPoliteMock.mockClear();
-		anunciarAssertiveMock.mockClear();
-		sonarMock.mockClear();
-		precargarMock.mockClear();
+		anunciarPoliteMock.mockClear(); anunciarAssertiveMock.mockClear();
+		sonarMock.mockClear(); precargarMock.mockClear();
 		vi.spyOn(Math, 'random').mockReturnValue(0);
 		vi.useFakeTimers();
 		vi.stubGlobal('matchMedia', vi.fn(() => ({
-			matches: false, media: '', onchange: null,
-			addListener: vi.fn(), removeListener: vi.fn(),
-			addEventListener: vi.fn(), removeEventListener: vi.fn(),
-			dispatchEvent: vi.fn(),
+			matches: false, media: '', onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
+			addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
 		})));
 	});
 
@@ -168,8 +156,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		instancia = undefined;
 		sonarMock.mockReset();
 		vi.useRealTimers();
-		vi.restoreAllMocks();
-		vi.unstubAllGlobals();
+		vi.restoreAllMocks(); vi.unstubAllGlobals();
 		window.matchMedia = matchMediaOriginal;
 		globalThis.IntersectionObserver = IntersectionObserverOriginal!;
 	});
@@ -178,24 +165,20 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		vista(0.4);
 		montar(escenaPerfil());
 		expect(figura()).toBe(KIN_LECTURA_ID);
-		await vi.advanceTimersByTimeAsync(120_000);
-		flushSync();
+		await vi.advanceTimersByTimeAsync(120_000); flushSync();
 		expect(figura()).toBe(KIN_LECTURA_ID);
 		expect(sonarMock).not.toHaveBeenCalled();
 		expect(anunciarPoliteMock).not.toHaveBeenCalled();
 		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
 
 		vista(0.5);
-		await vi.advanceTimersByTimeAsync(1000);
-		flushSync();
+		await vi.advanceTimersByTimeAsync(1000); flushSync();
 		expect(figura()).toBe(idDeGesto('lectura', 'recorrer'));
 		expect(anunciarPoliteMock).not.toHaveBeenCalled();
-		await vi.advanceTimersByTimeAsync(1400 + 8000);
-		flushSync();
+		await vi.advanceTimersByTimeAsync(1400 + 8000); flushSync();
 		expect(figura()).toBe(idDeGesto('lectura', 'pensar'));
 		expect(anunciarPoliteMock).toHaveBeenCalledWith('Kin se queda pensando');
-		await vi.advanceTimersByTimeAsync(1400 + 8000);
-		flushSync();
+		await vi.advanceTimersByTimeAsync(1400 + 8000); flushSync();
 		expect(sonarMock).toHaveBeenCalledWith('kin-perfil');
 	});
 
@@ -208,10 +191,9 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		await vi.advanceTimersByTimeAsync(1000);
 		expect(document.querySelector('[data-figura]')).toBeNull();
 		vista(0.2);
-		await vi.advanceTimersByTimeAsync(5000);
-		flushSync();
+		await vi.advanceTimersByTimeAsync(5000); flushSync();
 		expect(sonarMock).not.toHaveBeenCalledWith('kin-doble-toque-2');
-		expect(figura()).toBe(KIN_DE_PIE_ID);
+		expect(figura()).toBe(KIN_BASTON_ID);
 		expect(document.querySelector('svg')?.querySelector('path.pieza')).not.toBeNull();
 	});
 
@@ -233,11 +215,9 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 			sonarMock.mockClear();
 			anunciarPoliteMock.mockClear();
 			expect(figura(), `${escena.clave} al montar`).toBe(escena.espera);
-			await vi.advanceTimersByTimeAsync(999);
-			flushSync();
+			await vi.advanceTimersByTimeAsync(999); flushSync();
 			expect(figura(), `${escena.clave} a los 999 ms`).toBe(escena.espera);
-			await vi.advanceTimersByTimeAsync(1);
-			flushSync();
+			await vi.advanceTimersByTimeAsync(1); flushSync();
 			expect(figura(), `${escena.clave} a los 1000 ms`).toBe(esperado);
 			expect(sonarMock, `${escena.clave} sin sonido`).not.toHaveBeenCalled();
 			expect(anunciarPoliteMock, `${escena.clave} sin anuncio`).not.toHaveBeenCalled();
@@ -251,19 +231,15 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 	it('un toque antes del primer segundo lo cancela', async () => {
 		vista(0.6);
 		montar(escenaPerfil());
-		await vi.advanceTimersByTimeAsync(500);
-		boton().click();
-		flushSync();
+		await vi.advanceTimersByTimeAsync(500); flushSync();
+		boton().click(); flushSync();
 		anunciarPoliteMock.mockClear();
 		expect(figura()).toBe(idDeGesto('lectura', 'pensar'));
-		await vi.advanceTimersByTimeAsync(500);
-		flushSync();
+		await vi.advanceTimersByTimeAsync(500); flushSync();
 		expect(figura()).toBe(idDeGesto('lectura', 'pensar'));
-		await vi.advanceTimersByTimeAsync(1400);
-		flushSync();
+		await vi.advanceTimersByTimeAsync(1400); flushSync();
 		expect(figura()).toBe(KIN_LECTURA_ID);
-		await vi.advanceTimersByTimeAsync(8000);
-		flushSync();
+		await vi.advanceTimersByTimeAsync(8000); flushSync();
 		expect(figura()).toBe(idDeGesto('lectura', 'recorrer'));
 	});
 
@@ -295,7 +271,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 				.getAttribute('viewBox')!.split(/\s+/).map(Number);
 			expect(ancho, `${escena.clave} ancho`).toBe(98);
 			expect(x! + ancho! / 2, `${escena.clave} centro`).toBeCloseTo(50, 1);
-			if (instancia) unmount(instancia);
+			unmount(instancia!);
 			instancia = undefined;
 			document.body.innerHTML = '';
 		}
@@ -307,8 +283,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		const sonidos: [string, string][] = [];
 		let llamadas = 0;
 		for (let paso = 0; paso < 450; paso += 1) {
-			await vi.advanceTimersByTimeAsync(100);
-			flushSync();
+			await vi.advanceTimersByTimeAsync(100); flushSync();
 			if (sonarMock.mock.calls.length > llamadas) {
 				llamadas = sonarMock.mock.calls.length;
 				const gesto = figura();
@@ -340,8 +315,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		const frase = KIN_PESTANAS.perfil.objetivo('hipertrofia', 'Persona de prueba');
 		expect(b.getAttribute('aria-label')).toBe(`Kin: ${frase}`);
 		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith(frase);
-		await vi.advanceTimersByTimeAsync(20_000);
-		flushSync();
+		await vi.advanceTimersByTimeAsync(20_000); flushSync();
 		expect(sonarMock).not.toHaveBeenCalled();
 		expect(figura()).toBe(KIN_LECTURA_ID);
 	});
@@ -352,16 +326,74 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		const svg = document.querySelector('[style*="--figura-fondo"] svg')!;
 		expect(svg.classList.contains('figura-entra')).toBe(true);
 		expect(svg.classList.contains('sin-subida')).toBe(true);
-		expect(document.querySelector('[style*="--figura-fondo"]')?.classList.contains('figura-entra'))
-			.toBe(false);
+		expect(document.querySelector('[style*="--figura-fondo"]')?.classList.contains('figura-entra')).toBe(false);
 		expect(document.querySelector('.globo')?.classList.contains('figura-entra')).toBe(false);
-
-		if (instancia) unmount(instancia);
+		unmount(instancia!);
 		instancia = undefined;
 		document.body.innerHTML = '';
 		localStorage.setItem('animaciones', 'desactivadas');
 		montar(escenaPerfil());
-		expect(document.querySelector('[style*="--figura-fondo"] svg')?.classList.contains('figura-entra'))
-			.toBe(false);
+		expect(document.querySelector('[style*="--figura-fondo"] svg')?.classList.contains('figura-entra')).toBe(false);
+	});
+
+	it('al demostrar un ejercicio en Inicio el bastón queda acostado en el piso y vuelve a la mano', async () => {
+		vista(0.6);
+		montar(escenaInicio('lista', 'ej-001-push-h-flexion-pared', 'Flexión en pared'));
+		const enMano = document.querySelector('[style*="--figura-fondo"] svg g.baston line.contorno')!;
+		expect(enMano.getAttribute('x1')).not.toBe('24.00');
+		boton().click();
+		flushSync();
+		const enPiso = document.querySelector('[style*="--figura-fondo"] svg g.baston line.contorno')!;
+		expect(enPiso.getAttribute('x1')).toBe('24.00');
+		expect(enPiso.getAttribute('x2')).toBe('77.00');
+		await vi.advanceTimersByTimeAsync(4400); flushSync();
+		const vuelto = document.querySelector('[style*="--figura-fondo"] svg g.baston line.contorno')!;
+		expect(vuelto.getAttribute('x1')).not.toBe('24.00');
+	});
+
+	it('al tocar Kin para otraVez suena el bastón y a los 1050 ms la voz de la respuesta', async () => {
+		vista(0.6);
+		montar(escenaInicio('lista', 'ej-001-push-h-flexion-pared', 'Flexión en pared'));
+		const b = boton();
+		await hastaOtraVez(b);
+		sonarMock.mockClear();
+		b.click();
+		flushSync();
+		expect(figura()).toBe(idDeGesto('baston', 'toques'));
+		expect(sonarMock).toHaveBeenCalledExactlyOnceWith('kin-baston');
+		await vi.advanceTimersByTimeAsync(1049); flushSync();
+		expect(sonarMock).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1); flushSync();
+		expect(sonarMock.mock.calls).toEqual([['kin-baston'], ['kin-feliz']]);
+	});
+
+	it('la voz pendiente del bastón no suena si Kin se va de la vista', async () => {
+		vista(0.6);
+		montar(escenaInicio('lista', 'ej-001-push-h-flexion-pared', 'Flexión en pared'));
+		const b = boton();
+		await hastaOtraVez(b);
+		sonarMock.mockClear();
+		b.click();
+		flushSync();
+		expect(sonarMock).toHaveBeenCalledExactlyOnceWith('kin-baston');
+		await vi.advanceTimersByTimeAsync(500);
+		vista(0.2);
+		await vi.advanceTimersByTimeAsync(1000); flushSync();
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-feliz');
+	});
+
+	it('una escena que espera sentada y demuestra un ejercicio no dibuja ningún bastón', () => {
+		vista(0.6);
+		const escena: EscenaKin = {
+			clave: 'sentado-demuestra', texto: 'Texto de prueba',
+			espera: KIN_REPOSO_ID, gestos: GESTOS_SENTADO, voz: 'kin-inicio', pila: 0,
+			saludo: { tipo: 'gesto', id: idDeGesto('sentado', 'saludar') },
+			respuestas: [{ texto: 'Demostración', movimiento: { tipo: 'demostrar', id: 'ej-001-push-h-flexion-pared' } }],
+		};
+		montar(escena);
+		expect(document.querySelector('g.baston')).toBeNull();
+		boton().click();
+		flushSync();
+		expect(document.querySelector('[style*="--figura-fondo"] svg g.baston')).toBeNull();
 	});
 });
