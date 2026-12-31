@@ -125,13 +125,13 @@ describe('ayuda del tema Kin', () => {
 	it('explica que Kin y su globo son un solo botón con respuestas distintas', () => {
 		const parte = TEMAS_AYUDA.kin.partes.find((p) => p.subtitulo === 'En Inicio');
 		expect(parte?.parrafos).toEqual([
-			'Kin y su globo son un solo botón. Cada vez que lo tocas dice algo distinto: primero muestra el ejercicio con el que empieza tu próxima sesión, después cuenta cómo es, y al final vuelve a saludar. Si ya entrenaste hoy, descansa.',
+			'Kin y su globo son un solo botón. Cada vez que tocas a Kin dice algo distinto: primero muestra el ejercicio con el que empieza tu próxima sesión y después responde sobre su aspecto y sobre lo que entrenaron. Si ya entrenaste hoy, descansa.',
 		]);
 	});
 
 	it('explica qué hace Kin en las otras pestañas y que calla fuera de la vista', () => {
 		expect(TEMAS_AYUDA.kin.partes.find((p) => p.subtitulo === 'En las otras pestañas')?.parrafos).toEqual([
-			'En Ejercicios, Kin salta la cuerda y dice en qué variante estás. En Progreso se sube a una pila con una baldosa por cada semana de tu racha. En Perfil repasa tu ficha.',
+			'En Ejercicios, Kin salta la cuerda y dice en qué variante estás de cada movimiento. En Progreso se sube a una pila con una baldosa por cada semana de tu racha. En Perfil repasa tu ficha. Al tocar a Kin, en todas dice algo más.',
 		]);
 		expect(textoDe('kin')).toContain('Cuando Kin no está a la vista, no se mueve ni suena.');
 	});

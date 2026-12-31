@@ -1,11 +1,12 @@
 // De qué habla Kin en Inicio. Puro: recibe la hora y los datos, sin leer
 // Dexie, el DOM ni el reloj por su cuenta.
 
-import { SALUDOS_KIN } from '$lib/mensajes/saludos-kin';
+import { SALUDOS_KIN, type DatosSaludoKin } from '$lib/mensajes/saludos-kin';
 import { inicioDia } from '$lib/motor/racha';
 import type { SesionCompletada } from '$lib/motor/schema';
 import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
 import { DIA_MS } from '$lib/motor/dias';
+import { diaCorrido } from './memoria';
 
 export type SituacionKin =
 	| 'aMedias'
@@ -17,6 +18,7 @@ export type SituacionKin =
 	| 'volvio'
 	| 'faltaUna'
 	| 'semanaNueva'
+	| 'semanaSinEmpezar'
 	| 'normal';
 
 const SIETE_DIAS_MS = 7 * DIA_MS;
@@ -53,16 +55,16 @@ export function situacionDeKin({
 	if (hechas >= meta) return 'semanaCompleta';
 	if (ahora - completadas[0]!.fecha > SIETE_DIAS_MS) return 'volvio';
 	if (hechas > 0 && hechas === meta - 1) return 'faltaUna';
-	if (hechas === 0) return 'semanaNueva';
+	if (hechas === 0) {
+		return (new Date(ahora).getDay() + 6) % 7 === 0 ? 'semanaNueva' : 'semanaSinEmpezar';
+	}
 	return 'normal';
 }
 
-export function fraseDeKin(
-	situacion: SituacionKin,
-	{ racha, ahora }: { racha: number; ahora: number },
-): string {
-	const frases = situacion === 'faltaUna' && racha === 0
-		? SALUDOS_KIN.faltaUna.slice(0, 1)
-		: SALUDOS_KIN[situacion];
-	return frases[new Date(ahora).getDate() % frases.length]!;
+export function fraseDeKin(situacion: SituacionKin, datos: DatosSaludoKin): string {
+	const disponibles = SALUDOS_KIN[situacion]
+		.map((frase) => frase(datos))
+		.filter((texto) => texto !== '');
+	if (disponibles.length === 0) return SALUDOS_KIN.normal[2]!(datos);
+	return disponibles[diaCorrido(datos.ahora) % disponibles.length]!;
 }

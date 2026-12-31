@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { formatearCantidad, formatearDuracionSesion, formatearReloj } from './formato';
+import {
+	formatearCantidad, formatearDiaSemana, formatearDuracionSesion, formatearFechaCorta,
+	formatearReloj, formatearTiempoTotal,
+} from './formato';
 
 describe('formatearDuracionSesion', () => {
 	it('menos de un minuto se dice con palabras, sin segundos', () => {
@@ -10,6 +13,31 @@ describe('formatearDuracionSesion', () => {
 		expect(formatearDuracionSesion(1)).toBe('1 minuto');
 		expect(formatearDuracionSesion(24)).toBe('24 minutos');
 		expect(formatearDuracionSesion(61)).toBe('61 minutos');
+	});
+});
+
+describe('formatearTiempoTotal', () => {
+	it('dice horas y minutos, con singular y menos de un minuto', () => {
+		expect(formatearTiempoTotal(0)).toBe('menos de 1 minuto');
+		expect(formatearTiempoTotal(45)).toBe('45 minutos');
+		expect(formatearTiempoTotal(60)).toBe('1 hora');
+		expect(formatearTiempoTotal(61)).toBe('1 hora y 1 minuto');
+		expect(formatearTiempoTotal(200)).toBe('3 horas y 20 minutos');
+	});
+});
+
+describe('formatearFechaCorta', () => {
+	it('dice día y mes, y agrega el año solo si no es el actual', () => {
+		const ahora = new Date(2026, 11, 23, 12).getTime();
+		expect(formatearFechaCorta(new Date(2026, 11, 3, 12).getTime(), ahora)).toBe('3 de diciembre');
+		expect(formatearFechaCorta(new Date(2025, 11, 3, 12).getTime(), ahora)).toBe('3 de diciembre de 2025');
+	});
+});
+
+describe('formatearDiaSemana', () => {
+	it('dice el día de la semana en minúscula, sin fecha', () => {
+		expect(formatearDiaSemana(new Date(2026, 11, 22, 12).getTime())).toBe('martes');
+		expect(formatearDiaSemana(new Date(2026, 11, 24, 12).getTime())).toBe('jueves');
 	});
 });
 

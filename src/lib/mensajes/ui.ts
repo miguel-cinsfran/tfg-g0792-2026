@@ -14,6 +14,7 @@ import { GRUPOS_AYUDA, TEMAS_AYUDA } from './ayuda';
 import { configuracion } from './configuracion';
 import { consejos } from './consejos';
 import { kin } from './kin';
+import { conNombre } from '$lib/ui/texto';
 import { motivos } from './motivos';
 import {
 	enlistar,
@@ -61,8 +62,8 @@ export const M = {
 
 	ayuda: {
 		titulo: 'Ayuda',
-		globo:
-			'¡Hola! Aquí está explicado cómo funciona todo. En caso de que quieras volver a ver mis consejos, los tienes al final.',
+		globo: (nombre: string): string =>
+			`¿Tienes alguna duda${conNombre(nombre)}? Aquí está explicado cómo funciona todo. Mis consejos están al final.`,
 		muestras: {
 			caja: 'Escuchar la caja',
 			bombo: 'Escuchar el bombo'
@@ -198,14 +199,12 @@ export const M = {
 		dolorZonas: (zonas: string[]) => `Dolor: ${enlistar(zonas.map((z) => z.toLowerCase()))}.`,
 		tituloNoEncontrado: 'Sesión no encontrada',
 		textoNoEncontrado: 'Esta sesión no está en el historial.',
-		// Estados vacíos del contrato de voz: el dato se da con su rótulo.
+		// Estado vacío del contrato de voz: el dato se da con su rótulo.
 		sinRacha: 'Racha actual: ninguna',
-		sinSesiones: 'Todavía no hay sesiones. Cuando termines la primera, la anoto aquí.',
 	},
 
 	inicio: {
-		// El sufijo con el nombre lo arma la ruta; el módulo solo compone.
-		titulo: (sufijo: string) => `Tu entrenamiento${sufijo}`,
+		titulo: 'Tu entrenamiento',
 		cargando: 'Cargando…',
 		botonEmpezarEntrenamiento: 'Iniciar entrenamiento',
 		// Con una sesión guardada, el botón dice a dónde lleva: reanudar.

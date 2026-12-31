@@ -22,6 +22,17 @@ export function formatearDuracionSesion(minutos: number): string {
 	return formatearTiempo(minutos * 60);
 }
 
+/** Tiempo total entrenado en horas y minutos. */
+export function formatearTiempoTotal(minutos: number): string {
+	if (minutos < 1) return 'menos de 1 minuto';
+	const horas = Math.floor(minutos / 60);
+	const resto = minutos % 60;
+	const parteHoras = horas === 1 ? '1 hora' : `${horas} horas`;
+	if (horas === 0) return `${resto} ${resto === 1 ? 'minuto' : 'minutos'}`;
+	if (resto === 0) return parteHoras;
+	return `${parteHoras} y ${resto} ${resto === 1 ? 'minuto' : 'minutos'}`;
+}
+
 /** Reloj de cuenta atrás: minutos y segundos con dos cifras, sin bajar de cero. */
 export function formatearReloj(segundos: number): string {
 	const total = Math.max(0, Math.floor(segundos));
@@ -55,6 +66,18 @@ export function enlistar(valores: string[]): string {
 	}
 	if (valores.length < 2) return valores[0] ?? '';
 	return `${valores.slice(0, -1).join(', ')} y ${valores[valores.length - 1]}`;
+}
+
+/** Día de la semana en minúscula, para «La última vez fue el martes». */
+export function formatearDiaSemana(fecha: number): string {
+	return new Intl.DateTimeFormat('es', { weekday: 'long' }).format(fecha);
+}
+
+/** Fecha corta de la primera sesión: día y mes, y el año si no es el actual. */
+export function formatearFechaCorta(fecha: number, ahora: number): string {
+	const texto = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long' }).format(fecha);
+	const anio = new Date(fecha).getFullYear();
+	return anio === new Date(ahora).getFullYear() ? texto : `${texto} de ${anio}`;
 }
 
 /** Fecha del historial en palabras. El año solo aparece si no es el actual. */

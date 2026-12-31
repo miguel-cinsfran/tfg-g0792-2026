@@ -270,7 +270,7 @@ describe('Perfil: Kin repasa la ficha', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		popularCatalogo(catalogoRaw);
-		estadoMock.perfil = perfilBase();
+		estadoMock.perfil = perfilBase({ nombre: 'Ana' });
 		estadoMock.anunciarPoliteMock.mockClear();
 	});
 
@@ -289,24 +289,32 @@ describe('Perfil: Kin repasa la ficha', () => {
 		expect(paradas[0]?.tagName).toBe('H1');
 		expect(paradas[1]?.getAttribute('aria-label')).toBe('Configuración');
 		expect(paradas[2]).toBe(kin());
+		expect(kin().getAttribute('aria-label')).toContain('Ana');
+		expect(document.querySelector('.globo')?.textContent).toContain('Ana');
 		expect(document.body.querySelector('h2')?.textContent?.trim()).toBe('Tu plan');
 	});
 
-	it('cada toque dice otra frase hasta volver a la primera', () => {
+	it('cada toque dice otra frase hasta volver al saludo', () => {
 		instancia = mount(PaginaPerfil, { target: document.body });
 		flushSync();
 		const frases = [
-			'Con esta ficha armo tus sesiones, así que la leo enterita.',
-			'¿Cambió algo? Toca Configuración y lo corregimos, que yo tomo nota.',
-			'¡Bueno! Ya casi me la sé de memoria.',
-			'¡A ver, a ver! Estoy repasando tus datos, que no se me escape nada.',
+			'Hmmm… Elegiste ganar masa muscular, Ana. Yo ya estoy practicando la pose para la selfie frente al espejo.',
+			'Conque 3 días por semana, Ana. ¡Bueno, espero verte por aquí con frecuencia, entonces!',
+			'Uy, hasta 30 minutos por sesión. A mí se me pasan volando.',
+			'Tienes dónde colgarte, así que también te pongo ejercicios de tirar.',
+			'¿Cambió algo, Ana? Corrígelo en Configuración y lo uso desde la próxima sesión.',
 		];
+		const saludo = kin().getAttribute('aria-label')!;
+		expect(saludo).toContain('Ana');
 		for (const [i, frase] of frases.entries()) {
 			kin().click();
 			flushSync();
 			expect(kin().getAttribute('aria-label'), `toque ${i + 1}`).toBe(`Kin: ${frase}`);
 			expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(frase);
 		}
+		kin().click();
+		flushSync();
+		expect(kin().getAttribute('aria-label')).toBe(saludo);
 	});
 
 	it('sin perfil no hay escenario de Kin', () => {

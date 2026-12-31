@@ -61,6 +61,7 @@
 				: []),
 	])));
 
+	let sonidoPropio = $derived(escena.respuestas[turno - 1]?.sonido);
 	let clave = $derived(`${escena.clave}|${texto}`);
 	let claveAnterior: string | null = null;
 	$effect(() => {
@@ -77,6 +78,9 @@
 	$effect(() => {
 		precargar('kin-doble-toque-1');
 		precargar('kin-doble-toque-2');
+		for (const r of escena.respuestas) {
+			if (r.sonido) precargar(r.sonido);
+		}
 	});
 
 	$effect(() => {
@@ -115,7 +119,7 @@
 		anunciarPolite(textoVisible);
 		ultimoAnuncio = Date.now();
 		if (!aLaVista) return;
-		sonar('kin-doble-toque-1');
+		sonar(sonidoPropio ?? 'kin-doble-toque-1');
 		if (demostrando || gestoEnCurso !== null || !hayMovimiento()) return;
 		if (movimiento.tipo === 'demostrar') {
 			demostrando = true;

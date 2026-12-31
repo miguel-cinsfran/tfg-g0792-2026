@@ -102,6 +102,29 @@ describe('Pagina de datos', () => {
 		boton?.click();
 	}
 
+	it('el campo Nombre pide solo el nombre de pila y muestra la ayuda debajo', () => {
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		const nombre = document.getElementById('nombre') as HTMLInputElement;
+		expect(nombre.getAttribute('autocomplete')).toBe('given-name');
+		expect(nombre.getAttribute('aria-describedby')).toBe('ayuda-nombre');
+		expect(document.getElementById('ayuda-nombre')?.textContent).toBe('Kin te llamará así.');
+		expect(document.getElementById('ayuda-nombre')?.compareDocumentPosition(nombre))
+			.toBe(Node.DOCUMENT_POSITION_PRECEDING);
+	});
+
+	it('con error, el nombre describe la ayuda y el error', () => {
+		instancia = mount(PaginaDatos, { target: document.body });
+		flushSync();
+
+		clickContinuar();
+		flushSync();
+
+		expect(document.getElementById('nombre')?.getAttribute('aria-describedby'))
+			.toBe('ayuda-nombre error-nombre');
+	});
+
 	it('nombre vacio: anuncia MENSAJE_NOMBRE_VACIO en el mismo tick y enfoca #nombre', () => {
 		instancia = mount(PaginaDatos, { target: document.body });
 		flushSync();

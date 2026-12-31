@@ -4,7 +4,7 @@ import {
 	GESTOS_PIE, GESTOS_SENTADO, idDeGesto,
 } from '$lib/figuras/gestos-kin';
 import { KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
-import { respuestasDeKin, type TemaRespuestaKin } from '$lib/mensajes/saludos-kin';
+import { respuestasDeKin, type DatosRespuestasKin, type TemaRespuestaKin } from '$lib/mensajes/saludos-kin';
 import type { EventoVozKin } from '$lib/sonido/voces-kin';
 
 export type MovimientoDeKin =
@@ -14,6 +14,7 @@ export type MovimientoDeKin =
 export type RespuestaEscenaKin = {
 	texto: string;
 	movimiento: MovimientoDeKin;
+	sonido?: 'kin-feliz';
 };
 
 export type EscenaKin = {
@@ -29,26 +30,32 @@ export type EscenaKin = {
 	alEntrar?: string;
 };
 
-type EstadoInicio = 'lista' | 'en_curso' | 'descansando';
+type EstadoInicio = DatosRespuestasKin['estado'];
 
 const GESTO_DE_PIE: Record<TemaRespuestaKin, string> = {
 	ejercicio: '',
 	vincha: idDeGesto('pie', 'vincha'),
 	lentes: idDeGesto('pie', 'anteojos'),
 	ropa: idDeGesto('pie', 'musculos'),
+	sesiones: idDeGesto('pie', 'mirar'),
+	cosquillas: idDeGesto('pie', 'saltitos'),
+	otraVez: idDeGesto('pie', 'cintura'),
 };
 
 const GESTO_SENTADO: Record<TemaRespuestaKin, string> = {
-	ejercicio: idDeGesto('sentado', 'estirar'),
+	ejercicio: idDeGesto('sentado', 'respirar'),
 	vincha: idDeGesto('sentado', 'vincha'),
 	lentes: idDeGesto('sentado', 'anteojos'),
 	ropa: idDeGesto('sentado', 'mover-pies'),
+	sesiones: idDeGesto('sentado', 'mirar'),
+	cosquillas: idDeGesto('sentado', 'atras'),
+	otraVez: idDeGesto('sentado', 'atras'),
 };
 
 export function escenaDeInicio(
 	estado: EstadoInicio,
 	idEjercicio: string,
-	nombreEjercicio: string,
+	datos: DatosRespuestasKin,
 ): EscenaKin {
 	const sentado = estado === 'descansando';
 	const gestosDelTema = sentado ? GESTO_SENTADO : GESTO_DE_PIE;
@@ -60,8 +67,9 @@ export function escenaDeInicio(
 		// cálculo reiniciaría la espera de Kin.
 		gestos: sentado ? GESTOS_SENTADO : GESTOS_PIE,
 		saludo: { tipo: 'gesto', id: idDeGesto(sentado ? 'sentado' : 'pie', 'saludar') },
-		respuestas: respuestasDeKin(estado, nombreEjercicio).map((r) => ({
+		respuestas: respuestasDeKin(datos).map((r) => ({
 			texto: r.texto,
+			sonido: r.sonido,
 			movimiento: r.tema === 'ejercicio' && !sentado
 				? { tipo: 'demostrar', id: idEjercicio }
 				: { tipo: 'gesto', id: gestosDelTema[r.tema] },

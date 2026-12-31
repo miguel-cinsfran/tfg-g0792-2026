@@ -17,6 +17,13 @@ const estadoMock = vi.hoisted(() => ({
 	de: null as string | null,
 }));
 
+vi.mock('$lib/db/consultas', () => ({
+	suscribirPerfil: (alRecibir: (perfil: unknown) => void) => {
+		alRecibir({ nombre: 'Ana' });
+		return () => {};
+	},
+}));
+
 vi.mock('$app/navigation', () => ({
 	goto: (...args: unknown[]) => estadoMock.gotoMock(...args),
 }));
@@ -140,8 +147,9 @@ describe('Índice de ayuda', () => {
 			e.getAttribute('aria-hidden') === 'true'
 		);
 		expect(imagen).toBeTruthy();
-		const globo = [...document.body.querySelectorAll('p')].find((p) => p.textContent?.trim() === M.ayuda.globo);
+		const globo = [...document.body.querySelectorAll('p')].find((p) => p.textContent?.trim() === M.ayuda.globo('Ana'));
 		expect(globo).toBeTruthy();
+		expect(globo?.textContent).toContain('Ana');
 		const tarima = document.body.querySelector('header')?.nextElementSibling;
 		expect(tarima?.contains(imagen as Node)).toBe(true);
 		expect(tarima?.contains(globo as Node)).toBe(true);

@@ -19,7 +19,7 @@ export function situacionProgreso(
 ): SituacionProgreso {
 	if (historial.length === 0) return 'sinSesiones';
 	if (calcularRacha([...historial], diasSemana, ahora) >= 1) return 'conRacha';
-	if (historial.some((s) => s.cancelada_por_dolor && ahora - s.fecha <= CATORCE_DIAS_MS)) {
+	if (historial[0]?.cancelada_por_dolor === true && ahora - historial[0].fecha <= CATORCE_DIAS_MS) {
 		return 'trasDolor';
 	}
 	if (calcularMejorRacha([...historial], diasSemana, ahora) >= 1) return 'rachaPerdida';

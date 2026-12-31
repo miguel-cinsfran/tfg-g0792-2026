@@ -44,9 +44,9 @@ vi.mock('$lib/sonido/reproducir', () => ({
 
 const TITULO = '¡Hola! Soy Kin';
 const PAGINA_1 =
-	'¡Te doy la bienvenida a Kinalan! Aquí armo tus entrenamientos con el peso del cuerpo, sin pesas ni máquinas, y te guío con sonidos y voz en cada serie. Kinalan está pensada para usarse con un lector de pantalla, ¡pero también puedes usarla si no tienes problemas de visión!';
+	'¡Te doy la bienvenida a Kinalan! Yo armo tus entrenamientos con el peso del cuerpo, sin máquinas, y te guío con sonidos y voz. La app está pensada para usarse con un lector de pantalla, ¡y si no usas uno, también funciona!';
 const PAGINA_2 =
-	'Antes de entrenar, necesito conocerte un poco: unas preguntas sobre ti, tu objetivo y tu tiempo, y cuatro pruebas cortas para medir tu nivel. Son unos diez minutos. ¿Empezamos?';
+	'Primero quiero conocerte. Te hago unas preguntas y después cuatro pruebas cortas para saber tu nivel. Son unos diez minutos. ¿Empezamos?';
 
 function antes(a: Element, b: Element): boolean {
 	return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

@@ -16,11 +16,30 @@ import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { M } from '$lib/mensajes/ui';
+import { formatearFechaCorta } from '$lib/mensajes/formato';
 import { fraseDeKin } from '$lib/kin/situacion';
+import type { DatosSaludoKin } from '$lib/mensajes/saludos-kin';
 import { etiquetaTipoSesion } from '$lib/catalogo/etiquetas';
 import { sesionBase } from '$lib/../../tests/fixtures/sesion-base';
 import type { SesionEnCursoGuardada } from '$lib/db/db';
 import type { EjercicioPlanificado, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
+
+function datosSaludo(overrides: Partial<DatosSaludoKin> = {}): DatosSaludoKin {
+	return {
+		nombre: 'Persona de prueba',
+		ahora: Date.now(),
+		diasSemana: 3,
+		meta: 3,
+		hechasSemana: 0,
+		faltanSemana: 3,
+		racha: 0,
+		ejercicio: 'flexión en pared',
+		aMediasFaltan: 0,
+		diaUltima: 'ayer',
+		saludoTemporal: 'Buenas tardes',
+		...overrides,
+	};
+}
 
 const estadoMock = vi.hoisted(() => ({
 	perfil: null as unknown,
@@ -132,7 +151,7 @@ describe('Inicio sin anuncio de llegada', () => {
 		const anuncios = estadoMock.anunciarPoliteMock.mock.calls.flat().join(' | ');
 		expect(`${anuncios} ${document.body.textContent}`).not.toContain('Inicio listo');
 		expect(document.body.textContent).not.toContain(M.inicio.progresoTitulo);
-		expect(document.body.textContent).toContain(fraseDeKin('primera', { racha: 0, ahora: Date.now() }));
+		expect(document.body.textContent).toContain(fraseDeKin('primera', datosSaludo()));
 	});
 });
 
@@ -487,7 +506,7 @@ describe('Inicio - el estado de Kin', () => {
 		flushSync();
 
 		expect(await dibujoDeLaTarima()).toBe(esperado);
-		expect(document.body.textContent).toContain(fraseDeKin('entrenoHoy', { racha: 0, ahora: Date.now() }));
+		expect(document.body.textContent).toContain(fraseDeKin('entrenoHoy', datosSaludo({ hechasSemana: 1, faltanSemana: 2 })));
 	});
 
 	it('con una sesión completada ayer muestra a Kin esperando de pie', async () => {
@@ -648,6 +667,81 @@ describe('la risa de Kin en Inicio', () => {
 	});
 });
 
+describe('Inicio - los datos del saludo de aMedias y normal', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase({ nombre: 'Ana', dias_semana: 3 });
+		estadoMock.historial = [];
+		estadoMock.estados = [];
+		estadoMock.sesionEnCurso = null;
+		popularCatalogo(catalogoRaw);
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date(2026, 11, 23, 12, 0, 0));
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		vi.useRealTimers();
+	});
+
+	function slot(ejercicio_id: string): EjercicioPlanificado {
+		return { ejercicio_id, series: 3, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 };
+	}
+
+	it('aMedias no cuenta los ejercicios omitidos anteriores al actual', async () => {
+		estadoMock.sesionEnCurso = {
+			id: 1,
+			guardada_en: Date.now(),
+			sesion: {
+				tipo: 'FULL_BODY',
+				fecha_inicio: Date.now(),
+				plan: [
+					slot('ej-001-push-h-flexion-pared'),
+					slot('ej-002-push-h-flexion-inclinada'),
+					slot('ej-003-push-h-flexion-rodillas'),
+					slot('ej-004-push-h-flexion-estandar'),
+				],
+				indice_ejercicio: 1,
+				indice_serie: 0,
+				ejecutados: [],
+				cancelada_por_dolor: false,
+			},
+		};
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(estadoMock.sesionEnCurso);
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+
+		expect(document.querySelector('.globo')?.textContent)
+			.toContain('Bueno, bueno. ¡Aquí te tengo de nuevo! Te estaba esperando, Ana. ¡Nos faltan 3 ejercicios!');
+	});
+
+	it('normal dice el día de la semana de la última sesión', async () => {
+		vi.setSystemTime(new Date(2026, 11, 24, 12, 0, 0));
+		estadoMock.perfil = perfilBase({ nombre: 'Ana', dias_semana: 4 });
+		estadoMock.historial = [{
+			id: 'martes',
+			fecha: new Date(2026, 11, 22, 12, 0, 0).getTime(),
+			tipo: 'FULL_BODY',
+			ejercicios: [],
+			duracion_minutos: 20,
+			cancelada_por_dolor: false,
+		}];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+
+		expect(document.querySelector('.globo')?.textContent)
+			.toContain('La última vez fue el martes, Ana. ¿Hacemos otra?');
+	});
+});
+
 describe('Inicio - el tipo de la próxima sesión', () => {
 	let instancia: ReturnType<typeof mount>;
 
@@ -678,5 +772,139 @@ describe('Inicio - el tipo de la próxima sesión', () => {
 			);
 		});
 		expect(document.body.textContent).not.toContain(etiquetaTipoSesion('UPPER'));
+	});
+});
+
+describe('Inicio - cableado de las frases de Kin con el nombre', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase({ nombre: 'Ana' });
+		estadoMock.historial = [];
+		estadoMock.estados = [];
+		estadoMock.plan = [{ ejercicio_id: 'ej-001-push-h-flexion-pared', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 }];
+		popularCatalogo(catalogoRaw);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		estadoMock.sonarMock.mockClear();
+		estadoMock.anunciarPoliteMock.mockClear();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	it('el botón de Kin dice el nombre en el saludo y al llegar a las cosquillas suena kin-feliz, no kin-doble-toque-1', async () => {
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+		const kin = await vi.waitFor(() => {
+			const b = document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]' );
+			expect(b).not.toBeNull();
+			return b!;
+		});
+		expect(kin.getAttribute('aria-label')).toContain('Ana');
+		expect(document.querySelector('.globo')?.textContent).toContain('Ana');
+
+		for (let i = 0; i < 4; i += 1) {
+			kin.click();
+			flushSync();
+			await new Promise((r) => setTimeout(r, 0));
+			flushSync();
+		}
+		estadoMock.sonarMock.mockClear();
+		kin.click();
+		flushSync();
+		expect(kin.getAttribute('aria-label')).toBe('Kin: ¡Ja! ¡Me haces cosquillas, Ana!');
+		expect(estadoMock.sonarMock).toHaveBeenCalledWith('kin-feliz');
+		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('kin-doble-toque-1');
+	});
+});
+
+describe('Inicio - el historial en las respuestas de Kin', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase({ nombre: 'Ana' });
+		estadoMock.historial = [];
+		estadoMock.estados = [];
+		estadoMock.plan = [{ ejercicio_id: 'ej-001-push-h-flexion-pared', series: 2, reps_objetivo: 10, rir_objetivo: 2, descanso_segundos: 60 }];
+		popularCatalogo(catalogoRaw);
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+	});
+
+	async function kinBoton(): Promise<HTMLButtonElement> {
+		return vi.waitFor(() => {
+			const b = document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]');
+			expect(b).not.toBeNull();
+			return b!;
+		});
+	}
+
+	it('con una sesión completada hoy, ningún toque de Kin pregunta si íbamos a entrenar', async () => {
+		estadoMock.historial = [{
+			id: 'hoy',
+			fecha: Date.now(),
+			tipo: 'FULL_BODY',
+			ejercicios: [],
+			duracion_minutos: 20,
+			cancelada_por_dolor: false,
+		}];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+		const kin = await kinBoton();
+		const frases: string[] = [];
+		for (let i = 0; i < 7; i += 1) {
+			kin.click();
+			flushSync();
+			frases.push(kin.getAttribute('aria-label') ?? '');
+			await new Promise((r) => setTimeout(r, 0));
+			flushSync();
+		}
+		expect(frases.some((f) => f.includes('¿No íbamos a entrenar'))).toBe(false);
+		expect(frases).toContain('Kin: Dame un minuto, Ana, que estoy recuperando el aire.');
+	});
+
+	it('con dos sesiones completadas, Kin dice cuántas llevan y la fecha de la primera', async () => {
+		const primera = Date.now() - 3 * 24 * 60 * 60 * 1000;
+		estadoMock.perfil = perfilBase({ nombre: 'Ana', fecha_primera_sesion: primera });
+		estadoMock.historial = [
+			{
+				id: 'reciente',
+				fecha: Date.now() - 2 * 24 * 60 * 60 * 1000,
+				tipo: 'FULL_BODY',
+				ejercicios: [],
+				duracion_minutos: 20,
+				cancelada_por_dolor: false,
+			},
+			{
+				id: 'primera',
+				fecha: primera,
+				tipo: 'FULL_BODY',
+				ejercicios: [],
+				duracion_minutos: 20,
+				cancelada_por_dolor: false,
+			},
+		];
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+		const kin = await kinBoton();
+		const frases: string[] = [];
+		for (let i = 0; i < 5; i += 1) {
+			kin.click();
+			flushSync();
+			frases.push(kin.getAttribute('aria-label') ?? '');
+			await new Promise((r) => setTimeout(r, 0));
+			flushSync();
+		}
+		expect(frases).toContain(
+			`Kin: Llevamos 2 sesiones, Ana. La primera fue el ${formatearFechaCorta(primera, Date.now())}.`,
+		);
 	});
 });

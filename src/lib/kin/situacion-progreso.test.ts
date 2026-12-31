@@ -20,12 +20,19 @@ describe('la situación de Kin en Progreso', () => {
 			.toBe('conRacha');
 	});
 
-	it('el dolor de hace 13 días sin racha da trasDolor', () => {
+	it('el dolor de hace 13 días como última sesión sin racha da trasDolor', () => {
 		expect(situacionProgreso(
 			[sesionBase({ fecha: AHORA - 13 * DIA_MS, cancelada_por_dolor: true })],
 			3,
 			AHORA,
 		)).toBe('trasDolor');
+	});
+
+	it('un dolor reciente en la penúltima con una completa después no da trasDolor', () => {
+		expect(situacionProgreso([
+			sesionBase({ id: 'completa', fecha: AHORA - 2 * DIA_MS }),
+			sesionBase({ id: 'dolor', fecha: AHORA - 4 * DIA_MS, cancelada_por_dolor: true }),
+		], 3, AHORA)).toBe('sinRachaAun');
 	});
 
 	it('el dolor de hace 15 días sin racha ni mejor racha da sinRachaAun', () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { suscribirPerfil, suscribirBloqueados } from '$lib/db/consultas';
@@ -26,7 +27,7 @@
 	let perfil = $state<Perfil | null | undefined>(undefined);
 	let errorLectura = $state<string | null>(null);
 	let bloqueados = $state<EstadoEjercicio[] | undefined>(undefined);
-	const PAGINAS_CONSEJO = M.consejos.paginas.configuracion.map((texto) => ({ texto }));
+	let paginasConsejo = $state<{ texto: string }[]>([]);
 
 	$effect(() => {
 		return suscribirPerfil(
@@ -40,6 +41,16 @@
 			(v) => { bloqueados = v; },
 			(m) => { errorLectura = m; }
 		);
+	});
+
+	$effect(() => {
+		if (perfil === null || perfil === undefined) return;
+		if (untrack(() => paginasConsejo.length === 0)) {
+			const nombre = perfil.nombre;
+			untrack(() => {
+				paginasConsejo = M.consejos.paginas.configuracion(nombre).map((texto) => ({ texto }));
+			});
+		}
 	});
 
 	// Resumen de hoy para la categoría Dolor: las zonas declaradas y
@@ -141,12 +152,14 @@
 			}}
 		/>
 	</div>
-	<ConsejoPrimeraVez
-		id="configuracion"
-		titulo={M.consejos.titulo.configuracion}
-		paginas={PAGINAS_CONSEJO}
-		textoFinal={M.consejos.entendido}
-		hayPerfil={perfil !== null}
-	/>
+	{#if perfil !== null}
+		<ConsejoPrimeraVez
+			id="configuracion"
+			titulo={M.consejos.titulo.configuracion}
+			paginas={paginasConsejo}
+			textoFinal={M.consejos.entendido}
+			hayPerfil
+		/>
+	{/if}
 {/if}
 </PantallaConfig>

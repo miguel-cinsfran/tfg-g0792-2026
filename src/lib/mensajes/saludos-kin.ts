@@ -1,79 +1,151 @@
-// Lo que Kin dice en el globo de Inicio y cuando se lo toca. Acá vive todo
-// texto que la persona lee u oye de él fuera del diálogo de los consejos.
+// Lo que Kin dice en el globo de Inicio y cuando se lo toca.
 
 import type { SituacionKin } from '$lib/kin/situacion';
+import { conNombre } from '$lib/ui/texto';
 
-export const SALUDOS_KIN: Record<SituacionKin, readonly string[]> = {
+export type DatosSaludoKin = {
+	nombre: string;
+	ahora: number;
+	diasSemana: number;
+	meta: number;
+	hechasSemana: number;
+	faltanSemana: number;
+	racha: number;
+	ejercicio: string;
+	aMediasFaltan: number;
+	diaUltima: string;
+	saludoTemporal: string;
+};
+
+export type FraseSaludo = (datos: DatosSaludoKin) => string;
+
+const conEjercicio = (
+	frase: (datos: DatosSaludoKin, ejercicio: string) => string,
+): FraseSaludo => (datos) => datos.ejercicio.trim() === '' ? '' : frase(datos, datos.ejercicio);
+
+export const SALUDOS_KIN: Record<SituacionKin, readonly FraseSaludo[]> = {
 	primera: [
-		'¡Bueno! Ya está todo listo para nuestra primera sesión. ¿Empezamos?',
+		(d) => `¡Hola${conNombre(d.nombre)}! ¡Ahora sí que ya te conozco mejor, por lo que ya tengo nuestra primera sesión preparada con lo que me contaste!`,
+		(d) => d.nombre.trim() === ''
+			? 'Todavía no entrenamos nunca. ¡Tengo muchas ganas de entrenar contigo!'
+			: `${d.nombre.trim()}, todavía no entrenamos nunca. ¡Tengo muchas ganas de entrenar contigo!`,
 	],
 	aMedias: [
-		'¡Eh! Nos quedó una sesión a medias. Cuando quieras, la seguimos.',
-		'Todavía tenemos una sesión sin terminar. ¿La seguimos?',
+		(d) => d.aMediasFaltan < 1
+			? ''
+			: `Bueno, bueno. ¡Aquí te tengo de nuevo! Te estaba esperando${conNombre(d.nombre)}. ¡Nos ${d.aMediasFaltan === 1 ? 'falta un ejercicio' : `faltan ${d.aMediasFaltan} ejercicios`}!`,
+		conEjercicio((d, ejercicio) =>
+			`¡Dale, que se te enfrían los músculos! Íbamos por ${ejercicio}, cuando quieras continuar.`),
 	],
 	entrenoHoy: [
-		'¡Por hoy ya está! Ya entrenamos, así que ahora me siento a descansar.',
-		'¡Qué buena sesión! Ahora descansa un poco, que yo voy a hacer lo mismo.',
+		(d) => `¡Listo por hoy${conNombre(d.nombre)}! Yo me siento a descansar. Pero tampoco diría que no si queremos hacer una sesión más…`,
+		(d) => `Hoy ya entrenamos. Nos ${d.faltanSemana === 1 ? 'queda una sesión' : `quedan ${d.faltanSemana} sesiones`} esta semana${conNombre(d.nombre)}.`,
 	],
 	completoHoy: [
-		'¡Completamos la semana! Ahora sí, a descansar.',
-		'¡Eso! Ya hicimos todas las sesiones de esta semana.',
+		(d) => `¡Y con esta van ${d.hechasSemana}! Semana completa${conNombre(d.nombre)}. ¡Felicidades!`,
+		(d) => `¡Lo hicimos${conNombre(d.nombre)}! Ya no queda ninguna sesión esta semana.`,
 	],
 	semanaCompleta: [
-		'Esta semana ya cumplimos, pero en caso de que tengas ganas, aquí hay otra.',
+		(d) => `No me debes ninguna sesión${conNombre(d.nombre)}. Hoy puedes descansar.`,
+		() => 'Esta semana ya cumplimos. Si igual tienes ganas, aquí hay otra sesión.',
 	],
 	faltaUna: [
-		'Nos falta una sola sesión para completar la semana. ¡Vamos!',
-		'Una más y completamos la semana. ¡Mantengamos nuestra racha!',
+		(d) => `¡Una más, y no podemos más! ¡Vamos${conNombre(d.nombre)}! ¿La hacemos hoy?`,
+		(d) => d.racha < 1 ? '' : `Si hacemos una hoy, llegamos a ${d.racha + 1} semanas seguidas${conNombre(d.nombre)}.`,
 	],
 	volvio: [
-		'¡Qué bueno que volviste! Seguimos desde donde lo dejamos.',
-		'¡Hola de nuevo! Ya te preparé la próxima sesión.',
+		(d) => `¡Volviste${conNombre(d.nombre)}! Yo ya me estaba oxidando.`,
+		(d) => d.nombre.trim() === ''
+			? '¡Cuánto tiempo! Te guardé la sesión que seguía.'
+			: `¡${d.nombre.trim()}! ¡Cuánto tiempo! Te guardé la sesión que seguía.`,
 	],
 	semanaNueva: [
-		'¡Semana nueva! ¿Hacemos la primera sesión?',
-		'¡Bueno! Empezamos otra semana. Cuando quieras, vamos con la primera.',
+		(d) => `¡Semana nueva${conNombre(d.nombre)}! Nos tocan ${d.diasSemana} sesiones.`,
+	],
+	semanaSinEmpezar: [
+		(d) => `Esta semana todavía no entrenamos${conNombre(d.nombre)}. ¿Hacemos la primera hoy?`,
+		conEjercicio((d, ejercicio) => `¿Arrancamos la semana con ${ejercicio}${conNombre(d.nombre)}?`),
 	],
 	normal: [
-		'¡Hola! Ya tengo lista tu próxima sesión. ¿Vamos?',
-		'Yo ya estoy calentando. Cuando quieras, empezamos.',
-		'¿Entrenamos hoy? La sesión ya está lista.',
-		'Ya que estamos aquí, ¿hacemos la sesión de hoy?',
+		conEjercicio((d, ejercicio) => `¡${d.saludoTemporal}${conNombre(d.nombre)}! Hoy empezamos con ${ejercicio}.`),
+		(d) => d.diaUltima === ''
+			? ''
+			: `La última vez fue ${d.diaUltima === 'ayer' ? 'ayer' : `el ${d.diaUltima}`}${conNombre(d.nombre)}. ¿Hacemos otra?`,
+		() => 'Justo estaba calentando. ¿Te sumas?',
+		(d) => `Llevamos ${d.hechasSemana} de ${d.meta} sesiones esta semana. ¿Vamos por otra${conNombre(d.nombre)}?`,
 	],
 	trasDolor: [
-		'Tu próxima sesión ya está lista. Empezamos cuando te sientas bien.',
+		(d) => `¿Cómo te sientes${conNombre(d.nombre)}? Si todavía te duele, la sesión puede esperar.`,
 	],
 };
 
-export type TemaRespuestaKin = 'ejercicio' | 'vincha' | 'lentes' | 'ropa';
-export type RespuestaKin = { tema: TemaRespuestaKin; texto: string };
+export type EstadoRespuestaKin = 'lista' | 'en_curso' | 'descansando';
+export type TemaRespuestaKin =
+	| 'ejercicio' | 'vincha' | 'lentes' | 'ropa' | 'sesiones' | 'cosquillas' | 'otraVez';
+export type RespuestaKin = {
+	tema: TemaRespuestaKin;
+	texto: string;
+	sonido?: 'kin-feliz';
+};
 
-type Estado = 'lista' | 'en_curso' | 'descansando';
+export type DatosRespuestasKin = {
+	nombre: string;
+	estado: EstadoRespuestaKin;
+	ejercicio: string;
+	sesiones: number;
+	fechaPrimera: string;
+	entrenoHoy: boolean;
+};
 
 const VINCHA: RespuestaKin = {
 	tema: 'vincha',
-	texto: '¡Ah! Yo soy Kin. Tengo la cabeza grande y redonda, y una vincha naranja con dos cintas.',
+	texto: '¿Que cómo soy? Cabeza grande y redonda, y una cinta naranja con un nudo atrás.',
 };
 
 const LENTES: RespuestaKin = {
 	tema: 'lentes',
-	texto: 'Por cierto, uso lentes oscuros, como los que usan muchas personas ciegas.',
+	texto: 'Uso lentes oscuros, como muchas personas ciegas. Además, me quedan muy bien.',
 };
 
 const ROPA: RespuestaKin = {
 	tema: 'ropa',
-	texto: 'Y para entrenar me pongo camiseta naranja, y short y zapatillas azules.',
+	texto: 'Hoy me puse camiseta naranja, short azul y zapatillas azules. Ayer también. Y mañana…',
 };
 
-export function respuestasDeKin(
-	estado: Estado,
-	ejercicio: string,
-): readonly RespuestaKin[] {
-	const textoEjercicio =
-		estado === 'lista'
-			? `¡Bueno! Este es el primer ejercicio que nos toca: ${ejercicio}.`
-			: estado === 'en_curso'
-				? `¡Vamos! Nos quedamos en este ejercicio: ${ejercicio}.`
-				: 'Hoy ya entrenamos, así que ahora me quedo aquí descansando.';
-	return [{ tema: 'ejercicio', texto: textoEjercicio }, VINCHA, LENTES, ROPA];
+export function respuestasDeKin(datos: DatosRespuestasKin): readonly RespuestaKin[] {
+	const c = conNombre(datos.nombre);
+	const respuestas: RespuestaKin[] = [];
+	if (datos.estado === 'descansando') {
+		respuestas.push({
+			tema: 'ejercicio',
+			texto: `Dame un minuto${c}, que estoy recuperando el aire.`,
+		});
+	} else if (datos.ejercicio.trim() !== '') {
+		respuestas.push({
+			tema: 'ejercicio',
+			texto: datos.estado === 'lista'
+				? `¡Hola${c}! Esto es ${datos.ejercicio}, lo primero que nos toca.`
+				: `En esto estábamos${c}: ${datos.ejercicio}.`,
+		});
+	}
+	respuestas.push(VINCHA, LENTES, ROPA);
+	if (datos.sesiones >= 2) {
+		respuestas.push({
+			tema: 'sesiones',
+			texto: `Llevamos ${datos.sesiones} sesiones${c}. La primera fue el ${datos.fechaPrimera}.`,
+		});
+	}
+	respuestas.push({
+		tema: 'cosquillas',
+		texto: `¡Ja! ¡Me haces cosquillas${c}!`,
+		sonido: 'kin-feliz',
+	});
+	if (!datos.entrenoHoy) {
+		respuestas.push({
+			tema: 'otraVez',
+			texto: `¡Otra vez! ¿No íbamos a entrenar${c}?`,
+			sonido: 'kin-feliz',
+		});
+	}
+	return respuestas;
 }

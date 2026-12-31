@@ -39,6 +39,8 @@
 	let errorMsg = $state<string | null>(null);
 	let respuestaConsejos = $state<'si' | 'no' | null>('si');
 	let consejoPrimero = $state(0);
+	let nombre = $state('');
+	let paginasPrimerEntrenamiento = $state<{ texto: string }[]>([]);
 
 	const OPCIONES_CONSEJOS: { valor: 'si' | 'no'; etiqueta: string }[] = [
 		{ valor: 'si', etiqueta: M.onboarding.resumen.siConsejos },
@@ -170,6 +172,7 @@
 	// persona volvió atrás y corrigió un dato, la re-entrada lo refleja.
 	$effect(() => {
 		const e = obtener();
+		nombre = e.nombre ?? '';
 		// Local y no `resultado`: el efecto ESCRIBE ese state y leerlo
 		// acá mismo sería un loop de actualizaciones.
 		const res = calcularEvaluacion(e, Date.now());
@@ -223,6 +226,8 @@
 	function elegirDestino(destino: '/sesion' | '/') {
 		activar(respuestaConsejos === 'si');
 		if (destino === '/sesion' && tocaMostrar('primer-entrenamiento', false)) {
+			paginasPrimerEntrenamiento = M.consejos.paginas.primerEntrenamiento(nombre)
+				.map((texto) => ({ texto }));
 			consejoPrimero = 1;
 			return;
 		}
@@ -282,7 +287,7 @@
 		<h2 id={idTituloConsejos}>{M.onboarding.resumen.tituloConsejos}</h2>
 		<Tarima>
 			<KinConGlobo
-				texto={M.onboarding.resumen.descripcionConsejos}
+				texto={M.onboarding.resumen.descripcionConsejos(nombre)}
 				id={idDescripcionConsejos}
 			/>
 		</Tarima>
@@ -318,7 +323,7 @@
 			<ConsejoPrimeraVez
 				id="primer-entrenamiento"
 				titulo={M.consejos.titulo.primerEntrenamiento}
-				paginas={M.consejos.paginas.primerEntrenamiento.map((texto) => ({ texto }))}
+				paginas={paginasPrimerEntrenamiento}
 				textoFinal={M.consejos.entendidoEmpezar}
 				marcarAlCerrar={false}
 				alCerrar={() => { consejoPrimero = 0; }}

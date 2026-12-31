@@ -2,6 +2,7 @@
 import type { Nivel } from '$lib/motor/schema';
 import type { GrupoEvaluable, ResultadoEvaluacion } from '$lib/motor/evaluacion';
 import { formatearDias } from './formato';
+import { conNombre } from '$lib/ui/texto';
 
 // Si se afloja a Record<string, string>, un patrón nuevo del motor se
 // lee como "undefined" en la frase del punto flojo.
@@ -49,6 +50,7 @@ export const onboarding = {
 	},
 	datos: {
 		titulo: 'Tus datos',
+		ayudaNombre: 'Kin te llamará así.',
 		avisoEdad: 'Si tienes 40 años o más, considera una consulta médica previa.',
 		errorAlturaCm: 'Ingresa tu altura en centímetros, entre 100 y 230, o déjala vacía.'
 	},
@@ -155,8 +157,8 @@ export const onboarding = {
 		botonIrInicio: 'Ir a Inicio',
 		botonAyuda: 'Ayuda',
 		tituloConsejos: 'Consejos de Kin',
-		descripcionConsejos:
-			'Por cierto, puedo darte un consejo corto la primera vez que entras a cada sección de la app. Puedes apagarlos o volver a verlos desde Ayuda.',
+		descripcionConsejos: (nombre: string): string =>
+			`Si quieres${conNombre(nombre)}, te doy un consejo corto la primera vez que entres a cada sección. Después puedes apagarlos o repetirlos desde Ayuda.`,
 		siConsejos: 'Sí',
 		noConsejos: 'No',
 		tituloNivel: 'Tu nivel',

@@ -10,7 +10,8 @@
 	import { relacionConPersona } from '$lib/motor/variante-actual';
 	import type { RelacionVariante } from '$lib/motor/variante-actual';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
-	import { suscribirBloqueados, suscribirPerfil } from '$lib/db/consultas';
+	import { obtenerEjercicio } from '$lib/catalogo/consultas';
+	import { suscribirBloqueados, suscribirEstados, suscribirHistorial, suscribirPerfil } from '$lib/db/consultas';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import {
 		registrarOrigenDetalle,
@@ -26,6 +27,10 @@
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
 	import { escenaDeEjercicios } from '$lib/kin/escenas-de-pestanas';
+	import { memoriaDeKin } from '$lib/kin/memoria';
+	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
+	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
+	import type { SesionCompletada } from '$lib/motor/schema';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import Candado from '$lib/components/iconos/Candado.svelte';
 
@@ -47,7 +52,6 @@
 	});
 
 	const catalogo = obtenerCatalogo();
-	const PAGINAS_CONSEJO = M.consejos.paginas.ejercicios.map((texto) => ({ texto }));
 
 	let errorLectura = $state<string | null>(null);
 	let bloqueos = $state<Map<string, EstadoEjercicio>>(new Map());
@@ -60,11 +64,35 @@
 
 	// null = sin perfil: sin marcas de fuera del plan.
 	let perfil = $state<Perfil | null | undefined>(undefined);
+	let estados = $state<EstadoEjercicio[] | undefined>(undefined);
+	let historial = $state<SesionCompletada[] | undefined>(undefined);
+	let paginasConsejo = $state<{ texto: string }[]>([]);
 	$effect(() => {
 		return suscribirPerfil(
 			(v) => { perfil = v; },
 			(m) => { errorLectura = m; },
 		);
+	});
+	$effect(() => {
+		return suscribirEstados(
+			(v) => { estados = v; },
+			(m) => { errorLectura = m; },
+		);
+	});
+	$effect(() => {
+		return suscribirHistorial(
+			(v) => { historial = v; },
+			(m) => { errorLectura = m; },
+		);
+	});
+	$effect(() => {
+		if (perfil === null || perfil === undefined) return;
+		if (untrack(() => paginasConsejo.length === 0)) {
+			const nombre = perfil.nombre;
+			untrack(() => {
+				paginasConsejo = M.consejos.paginas.ejercicios(nombre).map((texto) => ({ texto }));
+			});
+		}
 	});
 
 	// La relación manda: primero lo que impide entrenar, después la
@@ -122,8 +150,29 @@
 		};
 	}
 
+	let vistaPrevia = $derived(perfil && estados && historial
+		? obtenerVistaPrevia(perfil, estados, historial[0] ?? null, [...catalogo], segundosParaEstimar())
+		: null);
+	let memoria = $derived(perfil && historial
+		? memoriaDeKin({
+			perfil,
+			historial: [...historial],
+			ahora: Date.now(),
+			nombreDeEjercicio: (id) => obtenerEjercicio(id)?.nombre,
+		})
+		: null);
 	let escenaKin = $derived(
-		escenaDeEjercicios(perfil, [...bloqueos.values()], [...catalogo]),
+		escenaDeEjercicios({
+			perfil,
+			estados: [...bloqueos.values()],
+			catalogo,
+			nombre: perfil?.nombre ?? '',
+			ahora: Date.now(),
+			memoria,
+			primerEjercicio: vistaPrevia?.plan[0]
+				? obtenerEjercicio(vistaPrevia.plan[0].ejercicio_id)?.nombre ?? ''
+				: '',
+		}),
 	);
 
 	const grupos = PATRONES
@@ -145,7 +194,9 @@
 {#if errorLectura !== null}
 	<EstadoLectura error={errorLectura} />
 {:else}
-	<EscenarioKin escena={escenaKin} />
+	{#if perfil !== undefined && historial !== undefined}
+		<EscenarioKin escena={escenaKin} />
+	{/if}
 {#each grupos as grupo (grupo.patron)}
 	<section aria-labelledby="patron-{grupo.patron}">
 		<div class="mt-6">
@@ -190,13 +241,13 @@
 	</section>
 {/each}
 
-{#if perfil !== undefined}
+{#if perfil !== undefined && perfil !== null}
 	<ConsejoPrimeraVez
 		id="ejercicios"
 		titulo={M.consejos.titulo.ejercicios}
-		paginas={PAGINAS_CONSEJO}
+		paginas={paginasConsejo}
 		textoFinal={M.consejos.entendido}
-		hayPerfil={perfil !== null}
+		hayPerfil
 	/>
 {/if}
 {/if}

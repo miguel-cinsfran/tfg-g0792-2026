@@ -7,12 +7,13 @@ import {
 	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_LECTURA_ID, KIN_PERDIDO_ID,
 } from '$lib/figuras/poses-kin';
 import { KIN_PESTANAS } from '$lib/mensajes/kin-pestanas';
-import { M } from '$lib/mensajes/ui';
+import { formatearTiempoTotal } from '$lib/mensajes/formato';
 import { etiquetaPatron } from '$lib/catalogo/etiquetas';
-import { PATRONES } from '$lib/motor/schema';
-import type { Ejercicio, EstadoEjercicio, Perfil } from '$lib/motor/schema';
-import { relacionConPersona } from '$lib/motor/variante-actual';
+import { PATRONES, type Ejercicio, type EstadoEjercicio, type Patron, type Perfil } from '$lib/motor/schema';
+import { cadenaDe, relacionConPersona } from '$lib/motor/variante-actual';
+import { enMinuscula } from '$lib/ui/texto';
 import type { EscenaKin, RespuestaEscenaKin } from './escena';
+import type { MemoriaKin } from './memoria';
 import type { SituacionProgreso } from './situacion-progreso';
 
 const gesto = (id: string): { tipo: 'gesto'; id: string } => ({ tipo: 'gesto', id });
@@ -42,87 +43,140 @@ const VOZ_SALTOS: Readonly<Partial<Record<string, 'kin-ejercicios'>>> = {
 	[idDeGesto('cuerda', 'en-un-pie')]: 'kin-ejercicios',
 };
 
-const ESCENA_PERFIL: EscenaKin = {
-	clave: 'perfil',
-	texto: KIN_PESTANAS.perfil.saludo,
-	espera: KIN_LECTURA_ID,
-	gestos: GESTOS_LECTURA,
-	saludo: gesto(idDeGesto('lectura', 'asentir')),
-	respuestas: [
-		{ texto: KIN_PESTANAS.perfil.recorrer, movimiento: gesto(idDeGesto('lectura', 'recorrer')) },
-		{ texto: KIN_PESTANAS.perfil.acercar, movimiento: gesto(idDeGesto('lectura', 'acercar')) },
-		{ texto: KIN_PESTANAS.perfil.pensar, movimiento: gesto(idDeGesto('lectura', 'pensar')) },
-	],
-	voz: 'kin-perfil',
-	pila: 0,
-	alEntrar: idDeGesto('lectura', 'recorrer'),
-};
+const PATRONES_VERBO: ReadonlySet<Patron> = new Set(['PUSH_H', 'PUSH_V', 'PULL_H', 'PULL_V']);
 
-const LEJOS: RespuestaEscenaKin = {
-	texto: KIN_PESTANAS.progreso.conRacha.lejos,
-	movimiento: gesto(idDeGesto('baldosas', 'lejos')),
-};
-const TANTEAR: RespuestaEscenaKin = {
-	texto: KIN_PESTANAS.progreso.conRacha.tantear,
-	movimiento: gesto(idDeGesto('baldosas', 'tantear')),
-};
-const FESTEJAR_SIN_MEJOR: RespuestaEscenaKin = {
-	texto: KIN_PESTANAS.progreso.conRacha.festejar(0),
-	movimiento: gesto(idDeGesto('baldosas', 'festejar')),
-};
-const FESTEJAR_CON_MEJOR = (mejor: number): RespuestaEscenaKin => ({
-	texto: KIN_PESTANAS.progreso.conRacha.festejar(mejor),
-	movimiento: gesto(idDeGesto('baldosas', 'festejar')),
-});
-
-const RESPUESTAS_RACHA_PERDIDA: readonly RespuestaEscenaKin[] = [
-	{ texto: KIN_PESTANAS.progreso.rachaPerdida.suspirar, movimiento: gesto(idDeGesto('perdido', 'suspirar')) },
-	{ texto: KIN_PESTANAS.progreso.rachaPerdida.buscar, movimiento: gesto(idDeGesto('perdido', 'buscar')) },
-	{ texto: KIN_PESTANAS.progreso.rachaPerdida.animarse, movimiento: gesto(idDeGesto('perdido', 'animarse')) },
-];
-const RESPUESTAS_SIN_RACHA_AUN: readonly RespuestaEscenaKin[] = [
-	{ texto: KIN_PESTANAS.progreso.sinRachaAun.girar, movimiento: gesto(idDeGesto('perdido', 'girar')) },
-	{ texto: KIN_PESTANAS.progreso.sinRachaAun.animarse, movimiento: gesto(idDeGesto('perdido', 'animarse')) },
-];
-const RESPUESTAS_SIN_SESIONES: readonly RespuestaEscenaKin[] = [
-	{ texto: KIN_PESTANAS.progreso.sinSesiones.buscar, movimiento: gesto(idDeGesto('perdido', 'buscar')) },
-	{ texto: KIN_PESTANAS.progreso.sinSesiones.animarse, movimiento: gesto(idDeGesto('perdido', 'animarse')) },
-];
-const RESPUESTAS_TRAS_DOLOR: readonly RespuestaEscenaKin[] = [
-	{ texto: KIN_PESTANAS.progreso.trasDolor.saludar, movimiento: gesto(idDeGesto('pie', 'saludar')) },
-];
-
-export function escenaDePerfil(): EscenaKin {
-	return ESCENA_PERFIL;
+export function escenaDePerfil(perfil: Perfil, ahora: number): EscenaKin {
+	const nombre = perfil.nombre ?? '';
+	return {
+		clave: 'perfil',
+		texto: KIN_PESTANAS.perfil.saludo(nombre, ahora),
+		espera: KIN_LECTURA_ID,
+		gestos: GESTOS_LECTURA,
+		saludo: gesto(idDeGesto('lectura', 'asentir')),
+		respuestas: [
+			{ texto: KIN_PESTANAS.perfil.objetivo(perfil.objetivo, nombre), movimiento: gesto(idDeGesto('lectura', 'pensar')) },
+			{ texto: KIN_PESTANAS.perfil.dias(perfil.dias_semana, nombre), movimiento: gesto(idDeGesto('lectura', 'asentir')) },
+			{ texto: KIN_PESTANAS.perfil.duracion(perfil.duracion_sesion_min), movimiento: gesto(idDeGesto('lectura', 'acomodar')) },
+			{ texto: KIN_PESTANAS.perfil.anclaje(perfil.tiene_anclaje), movimiento: gesto(idDeGesto('lectura', 'recorrer')) },
+			...(perfil.zonas_dolor_preexistente.length > 0
+				? [{ texto: KIN_PESTANAS.perfil.zonas(perfil.zonas_dolor_preexistente), movimiento: gesto(idDeGesto('lectura', 'rascar')) }]
+				: []),
+			{ texto: KIN_PESTANAS.perfil.cambiar(nombre), movimiento: gesto(idDeGesto('lectura', 'acercar')) },
+		],
+		voz: 'kin-perfil',
+		pila: 0,
+		alEntrar: idDeGesto('lectura', 'recorrer'),
+	};
 }
 
-export function escenaDeEjercicios(
+function respuestaSobreEjercicio(
+	memoria: MemoriaKin | null,
+	primerEjercicio: string,
+	nombre: string,
+): RespuestaEscenaKin | undefined {
+	if (memoria?.ejercicioMasHecho) {
+		return {
+			texto: KIN_PESTANAS.ejercicios.masHecho(
+				enMinuscula(memoria.ejercicioMasHecho.nombre),
+				memoria.ejercicioMasHecho.series,
+				nombre,
+			),
+			movimiento: gesto(idDeGesto('cuerda', 'en-un-pie')),
+		};
+	}
+	if (primerEjercicio !== '') {
+		return {
+			texto: KIN_PESTANAS.ejercicios.primero(enMinuscula(primerEjercicio), nombre),
+			movimiento: gesto(idDeGesto('cuerda', 'en-un-pie')),
+		};
+	}
+	return undefined;
+}
+
+function fraseVarianteActual(
+	actual: Ejercicio,
+	patron: Patron,
+	perfil: Perfil,
+	estados: readonly EstadoEjercicio[],
+	catalogo: readonly Ejercicio[],
+	nombre: string,
+): string {
+	const cadena = cadenaDe(actual, catalogo);
+	const indice = cadena.findIndex((e) => e.id === actual.id);
+	const siguiente = cadena[indice + 1];
+	const relacion = siguiente === undefined
+		? undefined
+		: relacionConPersona(siguiente, perfil, estados, catalogo);
+	const movimiento = `${PATRONES_VERBO.has(patron) ? 'Para' : 'En'} ${etiquetaPatron(patron)}`;
+	return KIN_PESTANAS.ejercicios.variantes(
+		movimiento,
+		enMinuscula(actual.nombre),
+		nombre,
+		siguiente === undefined
+			? undefined
+			: { nombre: enMinuscula(siguiente.nombre), esSiguiente: relacion === 'siguiente' },
+	);
+}
+
+function respuestasPorMovimiento(
 	perfil: Perfil | null | undefined,
 	estados: readonly EstadoEjercicio[],
 	catalogo: readonly Ejercicio[],
-): EscenaKin {
-	const respuestas: RespuestaEscenaKin[] = [];
-	if (perfil) {
-		for (const [i, patron] of PATRONES.entries()) {
-			const nombres = catalogo
-				.filter((ej) => ej.patron === patron
-					&& relacionConPersona(ej, perfil, estados, catalogo) === 'actual')
-				.map((ej) => ej.nombre);
-			if (nombres.length > 0) {
-				respuestas.push({
-					texto: KIN_PESTANAS.ejercicios.variantes(etiquetaPatron(patron), nombres),
-					movimiento: gesto(GESTOS_CUERDA[i % GESTOS_CUERDA.length]!),
-				});
-			}
+	nombre: string,
+	memoria: MemoriaKin | null,
+	primerEjercicio: string,
+): RespuestaEscenaKin[] {
+	const respuestas: RespuestaEscenaKin[] = [
+		{ texto: KIN_PESTANAS.ejercicios.perdido, movimiento: gesto(idDeGesto('cuerda', 'saltar')) },
+	];
+	if (!perfil) {
+		return respuestas;
+	}
+	const sobreEjercicio = respuestaSobreEjercicio(memoria, primerEjercicio, nombre);
+	if (sobreEjercicio) {
+		respuestas.push(sobreEjercicio);
+	}
+	let indiceMovimiento = 0;
+	for (const patron of PATRONES) {
+		const actuales = catalogo.filter((ej) => ej.patron === patron
+			&& relacionConPersona(ej, perfil, estados, catalogo) === 'actual');
+		for (const actual of actuales) {
+			respuestas.push({
+				texto: fraseVarianteActual(actual, patron, perfil, estados, catalogo, nombre),
+				movimiento: gesto(GESTOS_CUERDA[indiceMovimiento % GESTOS_CUERDA.length]!),
+			});
+			indiceMovimiento += 1;
 		}
 	}
+	return respuestas;
+}
+
+export function escenaDeEjercicios({
+	perfil,
+	estados,
+	catalogo,
+	nombre,
+	ahora,
+	memoria,
+	primerEjercicio,
+}: {
+	perfil: Perfil | null | undefined;
+	estados: readonly EstadoEjercicio[];
+	catalogo: readonly Ejercicio[];
+	nombre: string;
+	ahora: number;
+	memoria: MemoriaKin | null;
+	primerEjercicio: string;
+}): EscenaKin {
 	return {
 		clave: 'ejercicios',
-		texto: KIN_PESTANAS.ejercicios.saludo,
+		texto: KIN_PESTANAS.ejercicios.saludo(nombre, ahora),
 		espera: KIN_CUERDA_ID,
 		gestos: GESTOS_CUERDA,
 		saludo: gesto(idDeGesto('cuerda', 'saltar')),
-		respuestas,
+		respuestas: respuestasPorMovimiento(
+			perfil, estados, catalogo, nombre, memoria, primerEjercicio,
+		),
 		voz: 'kin-inicio',
 		vocesPropias: VOZ_SALTOS,
 		pila: 0,
@@ -130,80 +184,109 @@ export function escenaDeEjercicios(
 	};
 }
 
-const ESCENA_RACHA_PERDIDA: EscenaKin = {
-	clave: 'rachaPerdida',
-	texto: KIN_PESTANAS.progreso.rachaPerdida.saludo,
-	espera: KIN_PERDIDO_ID,
-	gestos: GESTOS_RACHA_PERDIDA,
-	saludo: gesto(idDeGesto('perdido', 'girar')),
-	respuestas: RESPUESTAS_RACHA_PERDIDA,
-	voz: 'kin-triste',
-	pila: 0,
-	alEntrar: idDeGesto('perdido', 'girar'),
-};
-
-const ESCENA_SIN_RACHA_AUN: EscenaKin = {
-	clave: 'sinRachaAun',
-	texto: KIN_PESTANAS.progreso.sinRachaAun.saludo,
-	espera: KIN_PERDIDO_ID,
-	gestos: GESTOS_SIN_RACHA,
-	saludo: gesto(idDeGesto('perdido', 'buscar')),
-	respuestas: RESPUESTAS_SIN_RACHA_AUN,
-	voz: 'kin-inicio',
-	pila: 0,
-	alEntrar: idDeGesto('perdido', 'buscar'),
-};
-
-const ESCENA_SIN_SESIONES: EscenaKin = {
-	clave: 'sinSesiones',
-	texto: M.progreso.sinSesiones,
-	espera: KIN_PERDIDO_ID,
-	gestos: GESTOS_SIN_RACHA,
-	saludo: gesto(idDeGesto('perdido', 'buscar')),
-	respuestas: RESPUESTAS_SIN_SESIONES,
-	voz: 'kin-inicio',
-	pila: 0,
-	alEntrar: idDeGesto('perdido', 'buscar'),
-};
-
-const ESCENA_TRAS_DOLOR: EscenaKin = {
-	clave: 'trasDolor',
-	texto: KIN_PESTANAS.progreso.trasDolor.saludo,
-	espera: KIN_DE_PIE_ID,
-	gestos: GESTOS_TRAS_DOLOR,
-	saludo: gesto(idDeGesto('pie', 'respirar')),
-	respuestas: RESPUESTAS_TRAS_DOLOR,
-	voz: 'kin-inicio',
-	pila: 0,
-	alEntrar: idDeGesto('pie', 'respirar'),
-};
-
-const ESCENAS_SIN_DATOS: Record<Exclude<SituacionProgreso, 'conRacha'>, EscenaKin> = {
-	rachaPerdida: ESCENA_RACHA_PERDIDA,
-	sinRachaAun: ESCENA_SIN_RACHA_AUN,
-	sinSesiones: ESCENA_SIN_SESIONES,
-	trasDolor: ESCENA_TRAS_DOLOR,
-};
-
-function escenaConRacha(racha: number, mejorRacha: number): EscenaKin {
+function escenaConRacha(m: MemoriaKin): EscenaKin {
+	const c = KIN_PESTANAS.progreso.conRacha;
 	return {
 		clave: 'conRacha',
-		texto: KIN_PESTANAS.progreso.conRacha.saludo(racha),
+		texto: c.saludo(m.racha, m.nombre),
 		espera: KIN_DE_PIE_ID,
 		gestos: GESTOS_CON_RACHA,
 		saludo: gesto(idDeGesto('baldosas', 'festejar')),
-		respuestas: [LEJOS, TANTEAR, mejorRacha > racha ? FESTEJAR_CON_MEJOR(mejorRacha) : FESTEJAR_SIN_MEJOR],
+		respuestas: [
+			{ texto: c.lejos(formatearTiempoTotal(m.tiempoMinutos), m.nombre), movimiento: gesto(idDeGesto('baldosas', 'lejos')) },
+			{ texto: c.tantear(m.meta), movimiento: gesto(idDeGesto('baldosas', 'tantear')) },
+			{ texto: c.festejar(m.racha, m.mejorRacha, m.nombre, m.semanaCompleta), movimiento: gesto(idDeGesto('baldosas', 'festejar')) },
+		],
 		voz: 'kin-progreso',
-		pila: Math.min(racha, 6),
+		pila: Math.min(m.racha, 6),
 		alEntrar: idDeGesto('baldosas', 'lejos'),
 	};
 }
 
-export function escenaDeProgreso(
-	situacion: SituacionProgreso,
-	{ racha, mejorRacha }: { racha: number; mejorRacha: number },
-): EscenaKin {
-	return situacion === 'conRacha'
-		? escenaConRacha(racha, mejorRacha)
-		: ESCENAS_SIN_DATOS[situacion];
+function escenaRachaPerdida(m: MemoriaKin): EscenaKin {
+	const c = KIN_PESTANAS.progreso.rachaPerdida;
+	const alcanzan = m.faltanSemana <= m.diasRestantes;
+	return {
+		clave: 'rachaPerdida',
+		texto: c.saludo(m.nombre),
+		espera: KIN_PERDIDO_ID,
+		gestos: GESTOS_RACHA_PERDIDA,
+		saludo: gesto(idDeGesto('perdido', 'girar')),
+		respuestas: [
+			{ texto: c.suspirar(m.semanasDesdeCorte ?? 1), movimiento: gesto(idDeGesto('perdido', 'rascar')) },
+			{ texto: c.buscar(m.sesiones, m.nombre), movimiento: gesto(idDeGesto('perdido', 'buscar')) },
+			{
+				texto: c.animarse(m.faltanSemana, m.diasRestantes, m.nombre),
+				movimiento: gesto(idDeGesto('perdido', alcanzan ? 'animarse' : 'suspirar')),
+			},
+		],
+		voz: 'kin-triste',
+		pila: 0,
+		alEntrar: idDeGesto('perdido', 'girar'),
+	};
+}
+
+function escenaSinRachaAun(m: MemoriaKin): EscenaKin {
+	const c = KIN_PESTANAS.progreso.sinRachaAun;
+	return {
+		clave: 'sinRachaAun',
+		texto: c.saludo(m.nombre),
+		espera: KIN_PERDIDO_ID,
+		gestos: GESTOS_SIN_RACHA,
+		saludo: gesto(idDeGesto('perdido', 'buscar')),
+		respuestas: [
+			{ texto: c.girar(m.hechasSemana, m.meta, m.nombre), movimiento: gesto(idDeGesto('perdido', 'girar')) },
+			...(m.sesiones > 0
+				? [{ texto: c.rascar(formatearTiempoTotal(m.tiempoMinutos)), movimiento: gesto(idDeGesto('perdido', 'rascar')) }]
+				: []),
+		],
+		voz: 'kin-inicio',
+		pila: 0,
+		alEntrar: idDeGesto('perdido', 'buscar'),
+	};
+}
+
+function escenaSinSesiones(m: MemoriaKin): EscenaKin {
+	const c = KIN_PESTANAS.progreso.sinSesiones;
+	return {
+		clave: 'sinSesiones',
+		texto: c.saludo(m.nombre),
+		espera: KIN_PERDIDO_ID,
+		gestos: GESTOS_SIN_RACHA,
+		saludo: gesto(idDeGesto('perdido', 'buscar')),
+		respuestas: [
+			{ texto: c.buscar, movimiento: gesto(idDeGesto('perdido', 'buscar')) },
+			{ texto: c.animarse(m.nombre), movimiento: gesto(idDeGesto('perdido', 'animarse')) },
+		],
+		voz: 'kin-inicio',
+		pila: 0,
+		alEntrar: idDeGesto('perdido', 'buscar'),
+	};
+}
+
+function escenaTrasDolor(m: MemoriaKin): EscenaKin {
+	const c = KIN_PESTANAS.progreso.trasDolor;
+	return {
+		clave: 'trasDolor',
+		texto: c.saludo(m.nombre),
+		espera: KIN_DE_PIE_ID,
+		gestos: GESTOS_TRAS_DOLOR,
+		saludo: gesto(idDeGesto('pie', 'respirar')),
+		respuestas: [
+			{ texto: c.saludar, movimiento: gesto(idDeGesto('pie', 'saludar')) },
+		],
+		voz: 'kin-inicio',
+		pila: 0,
+		alEntrar: idDeGesto('pie', 'respirar'),
+	};
+}
+
+export function escenaDeProgreso(situacion: SituacionProgreso, m: MemoriaKin): EscenaKin {
+	switch (situacion) {
+		case 'conRacha': return escenaConRacha(m);
+		case 'rachaPerdida': return escenaRachaPerdida(m);
+		case 'sinRachaAun': return escenaSinRachaAun(m);
+		case 'sinSesiones': return escenaSinSesiones(m);
+		case 'trasDolor': return escenaTrasDolor(m);
+	}
 }

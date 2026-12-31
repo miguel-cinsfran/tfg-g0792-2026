@@ -120,12 +120,13 @@
 						id="nombre"
 						aria-labelledby="etiqueta-nombre"
 						bind:value={nombre}
-						autocomplete="name"
+						autocomplete="given-name"
 						autocapitalize="words"
 						aria-invalid={errorNombre !== null ? 'true' : undefined}
-						aria-describedby={errorNombre !== null ? 'error-nombre' : undefined}
+						aria-describedby={'ayuda-nombre' + (errorNombre !== null ? ' error-nombre' : '')}
 						required
 					/>
+					<p id="ayuda-nombre" class="mt-1 text-text-secondary">{M.onboarding.datos.ayudaNombre}</p>
 					{#if errorNombre}
 						<p id="error-nombre" class="mt-1 text-error">
 							{errorNombre}

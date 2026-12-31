@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { suscribirPerfil, suscribirEstados, suscribirHistorial } from '$lib/db/consultas';
@@ -33,7 +34,7 @@
 	// null = sin cargar (sin frases, sin ruido).
 	let estados = $state<EstadoEjercicio[] | null>(null);
 	let historial = $state<SesionCompletada[] | null>(null);
-	const PAGINAS_CONSEJO = M.consejos.paginas.perfil.map((texto) => ({ texto }));
+	let paginasConsejo = $state<{ texto: string }[]>([]);
 
 	$effect(() => {
 		enfocarPrincipal(heading);
@@ -58,6 +59,16 @@
 			(v) => { historial = v; },
 			(m) => { errorLectura = m; },
 		);
+	});
+
+	$effect(() => {
+		if (perfil === null || perfil === undefined) return;
+		if (untrack(() => paginasConsejo.length === 0)) {
+			const nombre = perfil.nombre;
+			untrack(() => {
+				paginasConsejo = M.consejos.paginas.perfil(nombre).map((texto) => ({ texto }));
+			});
+		}
 	});
 
 	// Mismas frases de fuera del plan que el resumen del alta, con la
@@ -103,7 +114,7 @@
 	{/if}
 </header>
 {#if errorLectura === null && perfil !== undefined && perfil !== null}
-	<EscenarioKin escena={escenaDePerfil()} />
+	<EscenarioKin escena={escenaDePerfil(perfil, Date.now())} />
 {/if}
 {#if errorLectura !== null || perfil === undefined}
 	<EstadoLectura error={errorLectura} cargando={M.perfil.cargando} />
@@ -175,8 +186,8 @@
 	<ConsejoPrimeraVez
 		id="perfil"
 		titulo={M.consejos.titulo.perfil}
-		paginas={PAGINAS_CONSEJO}
+		paginas={paginasConsejo}
 		textoFinal={M.consejos.entendido}
-		hayPerfil={perfil !== null}
+		hayPerfil
 	/>
 {/if}

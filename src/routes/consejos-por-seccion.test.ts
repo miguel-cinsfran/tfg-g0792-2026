@@ -88,25 +88,25 @@ const CASOS = [
 		id: 'ejercicios' as const,
 		pagina: PaginaBiblioteca,
 		titulo: M.consejos.titulo.ejercicios,
-		primera: M.consejos.paginas.ejercicios[0]
+		primera: M.consejos.paginas.ejercicios('Persona de prueba')[0]
 	},
 	{
 		id: 'progreso' as const,
 		pagina: PaginaProgreso,
 		titulo: M.consejos.titulo.progreso,
-		primera: M.consejos.paginas.progreso[0]
+		primera: M.consejos.paginas.progreso('Persona de prueba')[0]
 	},
 	{
 		id: 'perfil' as const,
 		pagina: PaginaPerfil,
 		titulo: M.consejos.titulo.perfil,
-		primera: M.consejos.paginas.perfil[0]
+		primera: M.consejos.paginas.perfil('Persona de prueba')[0]
 	},
 	{
 		id: 'configuracion' as const,
 		pagina: PaginaConfiguracion,
 		titulo: M.consejos.titulo.configuracion,
-		primera: M.consejos.paginas.configuracion[0]
+		primera: M.consejos.paginas.configuracion('Persona de prueba')[0]
 	}
 ];
 
@@ -158,7 +158,8 @@ describe.each(CASOS)('consejo de $id', (caso) => {
 		expect(dialogo()?.querySelector('h2')?.textContent?.trim()).toBe(caso.titulo);
 		expect(dialogo()?.querySelector('[data-globo]')?.textContent).toContain(caso.primera);
 
-		for (let i = 1; i < M.consejos.paginas[caso.id].length; i++) {
+		const paginas = M.consejos.paginas[caso.id]('Persona de prueba');
+		for (let i = 1; i < paginas.length; i++) {
 			boton(M.kin.dialogo.siguiente)?.click();
 			flushSync();
 			await tick();

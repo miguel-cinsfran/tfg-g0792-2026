@@ -27,22 +27,22 @@ export const kin = {
 		dobla: 'Kin dobla una rodilla',
 		'mover-pies': 'Kin mueve los pies',
 		atras: 'Kin se echa hacia atrás',
-		recorrer: 'Kin repasa tu ficha de principio a fin',
+		recorrer: 'Kin repasa tu ficha',
 		pensar: 'Kin se queda pensando',
 		rascar: 'Kin se rasca la cabeza',
 		asentir: 'Kin asiente',
 		acercar: 'Kin se acerca la ficha',
 		acomodar: 'Kin se acomoda',
 		lejos: 'Kin mira a lo lejos',
-		tantear: 'Kin tantea las baldosas con el pie',
+		tantear: 'Kin prueba las baldosas con el pie',
 		abajo: 'Kin mira las baldosas',
 		festejar: 'Kin festeja',
-		girar: 'Kin mira para un lado y para el otro',
+		girar: 'Kin mira a los lados',
 		tambalear: 'Kin se tambalea',
 		suspirar: 'Kin suspira',
-		buscar: 'Kin busca por el piso',
+		buscar: 'Kin busca en el suelo',
 		patear: 'Kin patea una piedrita',
-		animarse: 'Kin levanta los brazos y se anima',
+		animarse: 'Kin levanta los brazos',
 		saltar: 'Kin salta la cuerda',
 		'en-un-pie': 'Kin salta la cuerda en un pie',
 		balancear: 'Kin se balancea',
@@ -78,9 +78,9 @@ export const kin = {
 		pagina: (actual: number, total: number) => `Página ${actual} de ${total}`,
 		bienvenida: {
 			pagina1:
-				'¡Te doy la bienvenida a Kinalan! Aquí armo tus entrenamientos con el peso del cuerpo, sin pesas ni máquinas, y te guío con sonidos y voz en cada serie. Kinalan está pensada para usarse con un lector de pantalla, ¡pero también puedes usarla si no tienes problemas de visión!',
+				'¡Te doy la bienvenida a Kinalan! Yo armo tus entrenamientos con el peso del cuerpo, sin máquinas, y te guío con sonidos y voz. La app está pensada para usarse con un lector de pantalla, ¡y si no usas uno, también funciona!',
 			pagina2:
-				'Antes de entrenar, necesito conocerte un poco: unas preguntas sobre ti, tu objetivo y tu tiempo, y cuatro pruebas cortas para medir tu nivel. Son unos diez minutos. ¿Empezamos?'
+				'Primero quiero conocerte. Te hago unas preguntas y después cuatro pruebas cortas para saber tu nivel. Son unos diez minutos. ¿Empezamos?'
 		}
 	}
 } as const;

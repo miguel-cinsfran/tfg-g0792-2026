@@ -40,7 +40,7 @@ const TEXTOS = {
 	detenerCronometro: 'Detener',
 	empezarPrimerEntrenamiento: 'Iniciar mi primer entrenamiento',
 	paginaBienvenida1: '¡Te doy la bienvenida a Kinalan!',
-	paginaBienvenida2: 'Antes de entrenar, necesito conocerte un poco',
+	paginaBienvenida2: 'Primero quiero conocerte.',
 	siguienteBienvenida: 'Siguiente',
 	empezarBienvenida: 'Empezar',
 	comoSeHace: 'Cómo se hace',

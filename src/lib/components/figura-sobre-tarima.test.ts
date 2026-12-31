@@ -11,8 +11,6 @@ import { escenaDeInicio } from '$lib/kin/escena';
 import { ejercicioBase } from '../../../tests/fixtures/ejercicio-base';
 import type { SesionEnCurso } from '$lib/motor/schema';
 
-const NOMBRE = 'Flexión de rodillas';
-
 const CON_SUELO = ['ej-001-push-h-flexion-pared', 'ej-032-pull-v-dominada-negativa'];
 const SIN_SUELO = ['ej-030-pull-v-dead-hang', 'ej-031-pull-v-retraccion-escapular'];
 const SUELO: Record<string, number> = {
@@ -99,7 +97,14 @@ describe('la figura sobre la tarima', () => {
 		instancia = mount(EscenarioKin, {
 			target: document.body,
 			props: {
-				escena: escenaDeInicio('lista', 'ej-001-push-h-flexion-pared', NOMBRE),
+				escena: escenaDeInicio('lista', 'ej-001-push-h-flexion-pared', {
+					nombre: 'Ana',
+					estado: 'lista',
+					ejercicio: 'flexión de rodillas',
+					sesiones: 0,
+					fechaPrimera: '3 de diciembre',
+					entrenoHoy: false,
+				}),
 				texto: 'Hola',
 			},
 		});

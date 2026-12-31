@@ -17,15 +17,20 @@
 	import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
 	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { bloqueosVencidos } from '$lib/motor/dolor';
-	import { calcularRacha } from '$lib/motor/racha';
+	import { inicioDia } from '$lib/motor/racha';
 	import { DIA_MS } from '$lib/motor/dias';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { etiquetaTipoSesion, etiquetaPatron } from '$lib/catalogo/etiquetas';
 	import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
 	import { escenaDeInicio } from '$lib/kin/escena';
+	import { memoriaDeKin } from '$lib/kin/memoria';
 	import { entrenoHoy, fraseDeKin, situacionDeKin } from '$lib/kin/situacion';
 	import { tocaMostrar } from '$lib/consejos-primera-vez/consejos';
+	import { formatearDiaSemana, formatearFechaCorta } from '$lib/mensajes/formato';
+	import { enMinuscula } from '$lib/ui/texto';
+	import { recorrido } from '$lib/sesion/recorrido';
+	import type { DatosSaludoKin, DatosRespuestasKin } from '$lib/mensajes/saludos-kin';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
@@ -62,14 +67,15 @@
 	let consejoActual = $state<'inicio' | 'primer-entrenamiento' | null>(null);
 	let claveConsejo = $state(0);
 
-	const PAGINAS_INICIO = M.consejos.paginas.inicio.map((texto) => ({ texto }));
-	const PAGINAS_PRIMERO = M.consejos.paginas.primerEntrenamiento.map((texto) => ({ texto }));
+	let paginasConsejo = $state<{ texto: string }[]>([]);
 
 	$effect(() => {
 		if (consejoActual !== null || perfil === undefined || perfil === null) return;
 		if (tocaMostrar('inicio', true)) {
 			consejoActual = 'inicio';
 			claveConsejo += 1;
+			const nombre = perfil?.nombre ?? '';
+			paginasConsejo = M.consejos.paginas.inicio(nombre).map((texto) => ({ texto }));
 		}
 	});
 
@@ -116,14 +122,59 @@
 		}
 		return vistaPrevia?.plan[0]?.ejercicio_id ?? '';
 	});
-	let racha = $derived(perfil && historial ? calcularRacha(historial, perfil.dias_semana, Date.now()) : 0);
+	let memoria = $derived(perfil && historial
+		? memoriaDeKin({
+			perfil,
+			historial: [...historial],
+			ahora: Date.now(),
+			nombreDeEjercicio: (id) => obtenerEjercicio(id)?.nombre,
+		})
+		: null);
+	let racha = $derived(memoria?.racha ?? 0);
+	let nombreEjercicio = $derived(enMinuscula(obtenerEjercicio(idKin)?.nombre ?? ''));
+	let datosSaludo = $derived.by<DatosSaludoKin>(() => {
+		const ahora = Date.now();
+		const hora = new Date(ahora).getHours();
+		const saludoTemporal = hora >= 5 && hora <= 11
+			? 'Buenos días'
+			: hora >= 12 && hora <= 18 ? 'Buenas tardes' : 'Buenas noches';
+		const ultima = memoria?.ultimaSesion ?? null;
+		const diaUltima = ultima === null ? ''
+			: inicioDia(ultima) === inicioDia(ahora - DIA_MS) ? 'ayer' : formatearDiaSemana(ultima);
+		const aMediasFaltan = sesionGuardada
+			? recorrido(sesionGuardada.sesion, true)
+				.slice(sesionGuardada.sesion.indice_ejercicio)
+				.filter((filas) => filas.some((estado) => estado !== 'hecha')).length
+			: 0;
+		return {
+			nombre: perfil?.nombre ?? '',
+			ahora,
+			diasSemana: perfil?.dias_semana ?? 3,
+			meta: memoria?.meta ?? 3,
+			hechasSemana: memoria?.hechasSemana ?? 0,
+			faltanSemana: memoria?.faltanSemana ?? 3,
+			racha: memoria?.racha ?? 0,
+			ejercicio: nombreEjercicio,
+			aMediasFaltan,
+			diaUltima,
+			saludoTemporal,
+		};
+	});
 	let situacion = $derived(perfil && historial
 		? situacionDeKin({ aMedias: sesionEnCurso, historial, diasSemana: perfil.dias_semana, ahora: Date.now() })
 		: 'primera');
-	let frase = $derived(fraseDeKin(situacion, { racha, ahora: Date.now() }));
-	let escenaKin = $derived(
-		escenaDeInicio(estadoKin, idKin, obtenerEjercicio(idKin)?.nombre ?? ''),
-	);
+	let frase = $derived(fraseDeKin(situacion, datosSaludo));
+	let datosRespuestas = $derived.by<DatosRespuestasKin>(() => ({
+		nombre: perfil?.nombre ?? '',
+		estado: estadoKin,
+		ejercicio: nombreEjercicio,
+		sesiones: memoria?.sesiones ?? 0,
+		fechaPrimera: memoria?.fechaPrimeraSesion === null || memoria?.fechaPrimeraSesion === undefined
+			? ''
+			: formatearFechaCorta(memoria.fechaPrimeraSesion, Date.now()),
+		entrenoHoy: memoria?.terminoHoy ?? false,
+	}));
+	let escenaKin = $derived(escenaDeInicio(estadoKin, idKin, datosRespuestas));
 
 	const montaje = performance.now();
 	let risaAgendada = false;
@@ -140,8 +191,7 @@
 		);
 		return () => clearTimeout(id);
 	});
-	// El sufijo con el nombre lo arma la ruta; el módulo compone el título.
-	let sufijoTitulo = $derived(perfil?.nombre ? `, ${perfil.nombre}` : '');
+
 
 	async function manejarResolver(id: string) {
 		cargando = true;
@@ -178,6 +228,8 @@
 		if (tocaMostrar('primer-entrenamiento', true)) {
 			consejoActual = 'primer-entrenamiento';
 			claveConsejo += 1;
+			paginasConsejo = M.consejos.paginas.primerEntrenamiento(perfil?.nombre ?? '')
+				.map((texto) => ({ texto }));
 			return;
 		}
 		goto(resolve('/sesion'));
@@ -191,10 +243,10 @@
 </script>
 
 <svelte:head>
-	<title>{M.inicio.titulo(sufijoTitulo)}</title>
+	<title>{M.inicio.titulo}</title>
 </svelte:head>
 
-<h1 tabindex="-1" bind:this={heading}>{M.inicio.titulo(sufijoTitulo)}</h1>
+<h1 tabindex="-1" bind:this={heading}>{M.inicio.titulo}</h1>
 
 {#if errorLectura !== null || perfil === undefined || estados === undefined || historial === undefined}
 	<EstadoLectura error={errorLectura} cargando={M.inicio.cargando} />
@@ -285,7 +337,7 @@
 			<ConsejoPrimeraVez
 				id={consejoActual}
 				titulo={consejoActual === 'inicio' ? M.consejos.titulo.inicio : M.consejos.titulo.primerEntrenamiento}
-				paginas={consejoActual === 'inicio' ? PAGINAS_INICIO : PAGINAS_PRIMERO}
+				paginas={paginasConsejo}
 				textoFinal={consejoActual === 'inicio' ? M.consejos.entendido : M.consejos.entendidoEmpezar}
 				hayPerfil={perfil != null}
 				marcarAlCerrar={consejoActual === 'inicio'}

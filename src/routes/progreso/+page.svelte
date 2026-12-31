@@ -16,6 +16,7 @@
 	import { calcularRacha, calcularMejorRacha } from '$lib/motor/racha';
 	import { situacionProgreso } from '$lib/kin/situacion-progreso';
 	import { escenaDeProgreso } from '$lib/kin/escenas-de-pestanas';
+	import { memoriaDeKin } from '$lib/kin/memoria';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { M } from '$lib/mensajes/ui';
 	import { idDeGesto } from '$lib/figuras/gestos-kin';
@@ -33,9 +34,7 @@
 
 	// Valor de datos del evento de dolor; la etiqueta visible vive en M.
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
-	const PAGINAS_CONSEJO = M.consejos.paginas.progreso.map((texto, i) =>
-		i === 1 ? { texto, gesto: idDeGesto('pie', 'musculos') } : { texto }
-	);
+	let paginasConsejo = $state<{ texto: string; gesto?: string }[]>([]);
 
 	let heading = $state<HTMLElement>();
 	let errorLectura = $state<string | null>(null);
@@ -104,12 +103,31 @@
 	let mejorRacha = $derived(
 		perfil && historial ? calcularMejorRacha(historial, perfil.dias_semana, ahora) : 0,
 	);
-	let escenaKin = $derived(perfil && historial
+	let memoria = $derived(perfil && historial
+		? memoriaDeKin({
+			perfil,
+			historial: [...historial],
+			ahora,
+			nombreDeEjercicio: (id) => obtenerEjercicio(id)?.nombre,
+		})
+		: null);
+	let escenaKin = $derived(perfil && historial && memoria
 		? escenaDeProgreso(
 			situacionProgreso(historial, perfil.dias_semana, ahora),
-			{ racha, mejorRacha },
+			memoria,
 		)
 		: null);
+	$effect(() => {
+		if (perfil === null || perfil === undefined) return;
+		if (untrack(() => paginasConsejo.length === 0)) {
+			const nombre = perfil.nombre;
+			untrack(() => {
+				paginasConsejo = M.consejos.paginas.progreso(nombre).map((texto, i) =>
+					i === 1 ? { texto, gesto: idDeGesto('pie', 'musculos') } : { texto }
+				);
+			});
+		}
+	});
 
 	function nombreDe(ejercicio_id: string): string {
 		return obtenerEjercicio(ejercicio_id)?.nombre ?? M.progreso.ejercicioNoDisponible;
@@ -192,13 +210,13 @@
 			</section>
 		{/if}
 	</div>
-	{#if perfil !== undefined}
+	{#if perfil !== undefined && perfil !== null}
 		<ConsejoPrimeraVez
 			id="progreso"
 			titulo={M.consejos.titulo.progreso}
-			paginas={PAGINAS_CONSEJO}
+			paginas={paginasConsejo}
 			textoFinal={M.consejos.entendido}
-			hayPerfil={perfil !== null}
+			hayPerfil
 		/>
 	{/if}
 {/if}

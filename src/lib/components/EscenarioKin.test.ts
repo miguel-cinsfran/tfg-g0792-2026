@@ -11,7 +11,7 @@ import { escenaDeInicio, type EscenaKin } from '$lib/kin/escena';
 import { FIGURAS } from '$lib/figuras/figuras';
 import { anunciarAssertive, anunciarPolite } from '$lib/a11y/live-region';
 import { precargar, sonar } from '$lib/sonido/reproducir';
-import { respuestasDeKin } from '$lib/mensajes/saludos-kin';
+import { respuestasDeKin, type DatosRespuestasKin } from '$lib/mensajes/saludos-kin';
 
 vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: vi.fn(),
@@ -30,7 +30,6 @@ const precargarMock = vi.mocked(precargar);
 
 const EJERCICIO = 'ej-001-push-h-flexion-pared';
 const TEXTO = 'Cuerpo completo, 6 ejercicios, unos 20 minutos';
-const NOMBRE = 'Flexión de rodillas';
 
 function respuestaMedia(matches: boolean, consulta: string) {
 	return {
@@ -95,14 +94,27 @@ describe('EscenarioKin', () => {
 		window.matchMedia = matchMediaOriginal;
 	});
 
+	function datos(estado: 'lista' | 'en_curso' | 'descansando', overrides: Partial<DatosRespuestasKin> = {}): DatosRespuestasKin {
+		return {
+			nombre: 'Ana',
+			estado,
+			ejercicio: 'flexión de rodillas',
+			sesiones: 4,
+			fechaPrimera: '3 de diciembre',
+			entrenoHoy: estado === 'descansando',
+			...overrides,
+		};
+	}
+
 	function montar(
 		estado: 'lista' | 'en_curso' | 'descansando',
 		id: string,
-		nombreEjercicio = NOMBRE,
+		overrides: Partial<DatosRespuestasKin> = {},
 	): void {
+		const d = datos(estado, overrides);
 		instancia = mount(EscenarioKin, {
 			target: document.body,
-			props: { escena: escenaDeInicio(estado, id, nombreEjercicio), texto: TEXTO },
+			props: { escena: escenaDeInicio(estado, id, d), texto: TEXTO },
 		});
 		flushSync();
 	}
@@ -123,10 +135,11 @@ describe('EscenarioKin', () => {
 			?? '';
 	}
 
-	it('precarga los dos sonidos del doble toque al montar', () => {
+	it('precarga los dos sonidos del doble toque y la risa propia de la escena al montar', () => {
 		montar('lista', EJERCICIO);
 		expect(precargarMock).toHaveBeenCalledWith('kin-doble-toque-1');
 		expect(precargarMock).toHaveBeenCalledWith('kin-doble-toque-2');
+		expect(precargarMock).toHaveBeenCalledWith('kin-feliz');
 	});
 
 	it('al tocar Kin pide el primer sonido en el toque y el segundo a los 2200 ms de la demostración', async () => {
@@ -221,15 +234,15 @@ describe('EscenarioKin', () => {
 	});
 
 	it('en descanso el control también se llama «Kin: » y el saludo', () => {
-		montar('descansando', KIN_REPOSO_ID, '');
+		montar('descansando', KIN_REPOSO_ID);
 		expect(boton().getAttribute('aria-label')).toBe(`Kin: ${TEXTO}`);
 	});
 
-	it('cinco toques dan las cuatro respuestas y el saludo, en el globo, el nombre y el anuncio', async () => {
+	it('ocho toques dan las siete respuestas y el saludo, en el globo, el nombre y el anuncio', async () => {
 		montar('lista', EJERCICIO);
 		const b = boton();
 		b.focus();
-		const respuestas = respuestasDeKin('lista', NOMBRE);
+		const respuestas = respuestasDeKin(datos('lista'));
 		const frases = [...respuestas.map((r) => r.texto), TEXTO];
 		for (const [i, frase] of frases.entries()) {
 			b.click();
@@ -242,7 +255,24 @@ describe('EscenarioKin', () => {
 			await vi.advanceTimersByTimeAsync(5000);
 			flushSync();
 		}
-		expect(anunciarPoliteMock).toHaveBeenCalledTimes(5);
+		expect(anunciarPoliteMock).toHaveBeenCalledTimes(8);
+	});
+
+	it('las cosquillas suenan con la risa de Kin en lugar del doble toque', async () => {
+		montar('lista', EJERCICIO);
+		const b = boton();
+		for (let i = 0; i < 5; i += 1) {
+			b.click();
+			flushSync();
+			await vi.advanceTimersByTimeAsync(5000);
+			flushSync();
+		}
+		sonarMock.mockClear();
+		b.click();
+		flushSync();
+		expect(fraseGlobo()).toBe('¡Ja! ¡Me haces cosquillas, Ana!');
+		expect(sonarMock).toHaveBeenCalledExactlyOnceWith('kin-feliz');
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-doble-toque-1');
 	});
 
 	it('un toque a los 1000 ms de la demostración cambia la frase sin desmontar su figura', async () => {
@@ -255,7 +285,7 @@ describe('EscenarioKin', () => {
 		b.click();
 		flushSync();
 		expect(document.querySelector('svg')).toBe(dibujo);
-		expect(b.getAttribute('aria-label')).toBe(`Kin: ${respuestasDeKin('lista', NOMBRE)[1]!.texto}`);
+		expect(b.getAttribute('aria-label')).toBe(`Kin: ${respuestasDeKin(datos('lista'))[1]!.texto}`);
 		await vi.advanceTimersByTimeAsync(3400);
 		flushSync();
 		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_DE_PIE_ID);
@@ -283,7 +313,7 @@ describe('EscenarioKin', () => {
 		]) {
 			if (instancia) unmount(instancia);
 			document.body.innerHTML = '';
-			montar('lista', id, FIGURAS[id] ? NOMBRE : '');
+			montar('lista', id, FIGURAS[id] ? {} : { ejercicio: '' });
 			const esperado = cuadroEsperado(id, false);
 			const durante = id === 'ej-032-pull-v-dominada-negativa'
 				? cuadroEsperado(id, false, 110)
@@ -298,7 +328,7 @@ describe('EscenarioKin', () => {
 		}
 	});
 
-	it('cada turno pide el gesto que acompaña a su frase, de pie y sentado', async () => {
+	it('cada turno pide el gesto que acompaña a su frase, de pie', async () => {
 		montar('lista', EJERCICIO);
 		boton().click();
 		flushSync();
@@ -308,7 +338,9 @@ describe('EscenarioKin', () => {
 		flushSync();
 		const gestosPie = [
 			idDeGesto('pie', 'vincha'), idDeGesto('pie', 'anteojos'),
-			idDeGesto('pie', 'musculos'), idDeGesto('pie', 'saludar'),
+			idDeGesto('pie', 'musculos'), idDeGesto('pie', 'mirar'),
+			idDeGesto('pie', 'saltitos'), idDeGesto('pie', 'cintura'),
+			idDeGesto('pie', 'saludar'),
 		];
 		for (const gesto of gestosPie) {
 			boton().click();
@@ -317,13 +349,14 @@ describe('EscenarioKin', () => {
 			await vi.advanceTimersByTimeAsync(4500);
 			flushSync();
 		}
-		unmount(instancia);
-		document.body.innerHTML = '';
+	});
 
-		montar('descansando', KIN_REPOSO_ID, '');
+	it('cada turno pide el gesto que acompaña a su frase, sentado', async () => {
+		montar('descansando', KIN_REPOSO_ID);
 		const gestosSentado = [
-			idDeGesto('sentado', 'estirar'), idDeGesto('sentado', 'vincha'),
+			idDeGesto('sentado', 'respirar'), idDeGesto('sentado', 'vincha'),
 			idDeGesto('sentado', 'anteojos'), idDeGesto('sentado', 'mover-pies'),
+			idDeGesto('sentado', 'mirar'), idDeGesto('sentado', 'atras'),
 			idDeGesto('sentado', 'saludar'),
 		];
 		for (const gesto of gestosSentado) {
@@ -359,7 +392,7 @@ describe('EscenarioKin', () => {
 		boton().click();
 		flushSync();
 		expect(boton().getAttribute('aria-label')).toBe(
-			`Kin: ${respuestasDeKin('lista', NOMBRE)[0]!.texto}`,
+			`Kin: ${respuestasDeKin(datos('lista'))[0]!.texto}`,
 		);
 		expect(document.querySelector('[data-figura]')).toBe(figurita);
 		await vi.advanceTimersByTimeAsync(20_000);
@@ -367,10 +400,10 @@ describe('EscenarioKin', () => {
 		expect(document.querySelector('[data-figura]')).toBe(figurita);
 	});
 
-	it('la reserva contiene el saludo y las cuatro respuestas, invisible al lector y sin cambiar el botón', () => {
+	it('la reserva contiene el saludo y las siete respuestas, invisible al lector y sin cambiar el botón', () => {
 		montar('lista', EJERCICIO);
 		const b = boton();
-		const frases = [TEXTO, ...respuestasDeKin('lista', NOMBRE).map((r) => r.texto)];
+		const frases = [TEXTO, ...respuestasDeKin(datos('lista')).map((r) => r.texto)];
 		const reservas = [...sobreLaTarima().querySelectorAll('.reserva')];
 		expect(reservas.map((r) => r.textContent?.trim())).toEqual(frases);
 		for (const r of reservas) {
@@ -383,7 +416,7 @@ describe('EscenarioKin', () => {
 		flushSync();
 		expect(b.getAttribute('aria-label')).toBe(`Kin: ${frases[1]}`);
 		expect(fraseGlobo()).toBe(frases[1]);
-		expect(sobreLaTarima().querySelectorAll('.reserva')).toHaveLength(5);
+		expect(sobreLaTarima().querySelectorAll('.reserva')).toHaveLength(8);
 	});
 
 	it('la figura del ejercicio y Kin al volver entran con fundido, no el primer dibujo', async () => {
@@ -410,7 +443,7 @@ describe('EscenarioKin', () => {
 		const b = boton();
 		b.click();
 		flushSync();
-		const frase = respuestasDeKin('lista', NOMBRE)[0]!.texto;
+		const frase = respuestasDeKin(datos('lista'))[0]!.texto;
 		expect(b.getAttribute('aria-label')).toBe(`Kin: ${frase}`);
 		expect(fraseGlobo()).toBe(frase);
 		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith(frase);
@@ -427,7 +460,7 @@ describe('EscenarioKin', () => {
 		b.click();
 		flushSync();
 		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(idDeGesto('pie', 'vincha'));
-		expect(anunciarPoliteMock).toHaveBeenLastCalledWith(respuestasDeKin('lista', NOMBRE)[1]!.texto);
+		expect(anunciarPoliteMock).toHaveBeenLastCalledWith(respuestasDeKin(datos('lista'))[1]!.texto);
 	});
 
 	it('anuncia cortésmente el primer gesto de espera', async () => {
@@ -533,7 +566,7 @@ describe('EscenarioKin', () => {
 
 	it('vuelve al saludo cuando cambia la clave de la escena sin cambiar el texto', async () => {
 		const propiedades = new SvelteMap<string, { escena: EscenaKin; texto: string }>([
-			['actual', { escena: escenaDeInicio('lista', EJERCICIO, NOMBRE), texto: TEXTO }],
+			['actual', { escena: escenaDeInicio('lista', EJERCICIO, datos('lista')), texto: TEXTO }],
 		]);
 		instancia = mount(EscenarioKin, {
 			target: document.body,
@@ -545,10 +578,10 @@ describe('EscenarioKin', () => {
 		flushSync();
 		boton().click();
 		flushSync();
-		expect(fraseGlobo()).toBe(respuestasDeKin('lista', NOMBRE)[0]!.texto);
+		expect(fraseGlobo()).toBe(respuestasDeKin(datos('lista'))[0]!.texto);
 
 		propiedades.set('actual', {
-			escena: escenaDeInicio('en_curso', EJERCICIO, NOMBRE),
+			escena: escenaDeInicio('en_curso', EJERCICIO, datos('en_curso')),
 			texto: TEXTO,
 		});
 		flushSync();

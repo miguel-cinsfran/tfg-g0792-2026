@@ -335,6 +335,16 @@ describe('Resumen: consejos y destinos', () => {
 		return document.querySelector('[role="dialog"]');
 	}
 
+	it('el globo del resumen nombra a Ana', () => {
+		estadoMock.estado = estadoOnboardingCompleto({ nombre: 'Ana' });
+		instancia = mount(PaginaResumen, { target: document.body });
+		flushSync();
+
+		expect(document.getElementById('consejos-descripcion')?.textContent)
+			.toBe(M.onboarding.resumen.descripcionConsejos('Ana'));
+		expect(document.querySelector('.globo')?.textContent).toContain('Ana');
+	});
+
 	it('el grupo trae Sí marcado de fábrica, con su título y descripción', () => {
 		localStorage.removeItem('consejos-de-kin');
 		instancia = mount(PaginaResumen, { target: document.body });
@@ -347,7 +357,7 @@ describe('Resumen: consejos y destinos', () => {
 		expect(titulo).toBeDefined();
 		expect(grupo?.getAttribute('aria-labelledby')).toBe(titulo?.id);
 		expect(document.getElementById('consejos-descripcion')?.textContent).toBe(
-			M.onboarding.resumen.descripcionConsejos
+			M.onboarding.resumen.descripcionConsejos('Persona de prueba')
 		);
 		expect(grupo?.getAttribute('aria-describedby')).toBe('consejos-descripcion');
 		expect(radio('si')?.checked).toBe(true);
@@ -365,7 +375,7 @@ describe('Resumen: consejos y destinos', () => {
 		const parrafo = document.getElementById('consejos-descripcion');
 		const primeraOpcion = document.querySelector('input[name^="consejos-"]');
 		expect(titulo).toBeDefined();
-		expect(parrafo?.textContent).toBe(M.onboarding.resumen.descripcionConsejos);
+		expect(parrafo?.textContent).toBe(M.onboarding.resumen.descripcionConsejos('Persona de prueba'));
 		expect(primeraOpcion).not.toBeNull();
 		expect(
 			titulo!.compareDocumentPosition(parrafo!) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -403,6 +413,19 @@ describe('Resumen: consejos y destinos', () => {
 
 		expect(estadoMock.finalizarMock).toHaveBeenCalledOnce();
 		expect(localStorage.getItem('consejos-de-kin')).toBe('0');
+	});
+
+	it('el consejo del primer entrenamiento dice el nombre de la persona', async () => {
+		estadoMock.estado = estadoOnboardingCompleto({ nombre: 'Ana' });
+		instancia = mount(PaginaResumen, { target: document.body });
+		flushSync();
+
+		boton(M.onboarding.resumen.botonEmpezar)?.click();
+		flushSync();
+		await vi.waitFor(() => expect(dialogo()).not.toBeNull());
+
+		expect(dialogo()?.querySelector('[data-globo]')?.textContent)
+			.toBe('¡Bueno, Ana, llegó la hora! Antes de comenzar, te explico cómo funciona la sesión.');
 	});
 
 	it('con Sí, el primer entrenamiento se anuncia antes de entrar a la sesión', async () => {

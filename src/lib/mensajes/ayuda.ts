@@ -136,8 +136,8 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 		titulo: 'Kin',
 		partes: [
 			{ parrafos: ['Kin es el personaje de la app y hace los ejercicios en los dibujos. Lleva vincha deportiva y lentes oscuros, como los que usan muchas personas ciegas.'] },
-			{ subtitulo: 'En Inicio', parrafos: ['Kin y su globo son un solo botón. Cada vez que lo tocas dice algo distinto: primero muestra el ejercicio con el que empieza tu próxima sesión, después cuenta cómo es, y al final vuelve a saludar. Si ya entrenaste hoy, descansa.'] },
-			{ subtitulo: 'En las otras pestañas', parrafos: ['En Ejercicios, Kin salta la cuerda y dice en qué variante estás. En Progreso se sube a una pila con una baldosa por cada semana de tu racha. En Perfil repasa tu ficha.'] },
+			{ subtitulo: 'En Inicio', parrafos: ['Kin y su globo son un solo botón. Cada vez que tocas a Kin dice algo distinto: primero muestra el ejercicio con el que empieza tu próxima sesión y después responde sobre su aspecto y sobre lo que entrenaron. Si ya entrenaste hoy, descansa.'] },
+			{ subtitulo: 'En las otras pestañas', parrafos: ['En Ejercicios, Kin salta la cuerda y dice en qué variante estás de cada movimiento. En Progreso se sube a una pila con una baldosa por cada semana de tu racha. En Perfil repasa tu ficha. Al tocar a Kin, en todas dice algo más.'] },
 			{ subtitulo: 'Sus movimientos', parrafos: [
 				'Mientras espera, Kin se mueve y a veces hace un sonido. El lector de pantalla dice algunos de esos movimientos.',
 				'Cuando Kin no está a la vista, no se mueve ni suena.',

@@ -165,7 +165,7 @@ describe('Progreso - historial como filas', () => {
 		instancia = mount(PaginaProgreso, { target: document.body });
 		flushSync();
 		await vi.waitFor(() => {
-			expect(texto()).toContain('Todavía no hay sesiones. Cuando termines la primera, la anoto aquí.');
+			expect(texto()).toContain('Aquí voy a anotar cada sesión que hagamos, Persona de prueba. Por ahora no hay ninguna.');
 		});
 		expect(texto()).toContain('Iniciar primera sesión');
 		expect(document.body.querySelector('h2')).toBeNull();
@@ -335,14 +335,17 @@ describe('Progreso: Kin y su pila después del título', () => {
 		expect(document.querySelector('.tarima')).not.toBeNull();
 	});
 
-	it('sin sesiones dice las tres frases en orden y vuelve a la primera', async () => {
+	it('sin sesiones dice el nombre y las tres frases en orden y vuelve a la primera', async () => {
+		estadoMock.perfil = perfilBase({ nombre: 'Ana' });
 		instancia = mount(PaginaProgreso, { target: document.body });
 		flushSync();
 		await vi.waitFor(() => expect(kin()).not.toBeNull());
+		expect(kin().getAttribute('aria-label')).toContain('Ana');
+		expect(document.querySelector('.globo')?.textContent).toContain('Ana');
 		const frases = [
-			'Por cada semana que completemos pongo una baldosa y me subo. ¡Todavía no tengo ninguna!',
-			'¡Vamos por la primera! El botón viene justo después.',
-			'Todavía no hay sesiones. Cuando termines la primera, la anoto aquí.',
+			'Estoy buscando baldosas. Voy a poner una por cada semana que completemos.',
+			'¿Hacemos la primera sesión, Ana? El botón está justo después de mí.',
+			'Aquí voy a anotar cada sesión que hagamos, Ana. Por ahora no hay ninguna.',
 		];
 		for (const [i, frase] of frases.entries()) {
 			kin().click();
@@ -353,7 +356,7 @@ describe('Progreso: Kin y su pila después del título', () => {
 	});
 
 	it('con racha de 3 sube a tres baldosas y dice las frases en orden', async () => {
-		estadoMock.perfil = perfilBase({ dias_semana: 3 });
+		estadoMock.perfil = perfilBase({ nombre: 'Ana', dias_semana: 3 });
 		const lunes = new Date(inicioSemana(Date.now()));
 		const fechas: number[] = [];
 		for (let semana = 0; semana < 3; semana += 1) {
@@ -372,10 +375,10 @@ describe('Progreso: Kin y su pila después del título', () => {
 		expect(document.querySelectorAll('rect.baldosa')).toHaveLength(3);
 
 		const frases = [
-			'¡Desde esta altura se ve todo lo que entrenamos!',
-			'Si una semana no llegamos, la pila empieza de nuevo. ¡Por ahora aguanta bien!',
-			'¡Y esta es la pila más alta que hicimos!',
-			'¡Mira hasta dónde subimos! Son 3 semanas seguidas, con una baldosa por cada una.',
+			'¡Hey, Ana! ¿Sabías que llevamos 4 horas y 39 minutos entre todas las sesiones?',
+			'Si una semana no llegamos a 3 sesiones, me voy a tener que bajar y empezar otra vez.',
+			'Este es nuestro récord, Ana. ¿Lo pasamos la semana que viene?',
+			'¡Ya van 3 semanas seguidas, Ana! Tengo una baldosa por cada una.',
 		];
 		for (const [i, frase] of frases.entries()) {
 			kin().click();

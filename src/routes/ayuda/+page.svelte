@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { avisar } from '$lib/a11y/avisar.svelte';
+	import { suscribirPerfil } from '$lib/db/consultas';
 	import { activar, activados, olvidarVistos } from '$lib/consejos-primera-vez/consejos';
 	import { M } from '$lib/mensajes/ui';
 	import Cabecera from '$lib/components/Cabecera.svelte';
@@ -13,7 +14,15 @@
 	import Tarima from '$lib/components/Tarima.svelte';
 
 	let heading = $state<HTMLElement>();
+	let nombre = $state('');
 	let consejosActivos = $state(activados(true));
+
+	$effect(() => {
+		return suscribirPerfil(
+			(v) => { nombre = v?.nombre ?? ''; },
+			() => {},
+		);
+	});
 
 	function alternarConsejos(): void {
 		consejosActivos = !consejosActivos;
@@ -68,7 +77,7 @@
 </Cabecera>
 
 <Tarima>
-	<KinConGlobo texto={M.ayuda.globo} />
+	<KinConGlobo texto={M.ayuda.globo(nombre)} />
 </Tarima>
 
 <!-- Índice por grupos: cada tema es una fila que lleva a su pantalla.

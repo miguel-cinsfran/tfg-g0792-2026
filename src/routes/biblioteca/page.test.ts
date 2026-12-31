@@ -100,9 +100,12 @@ describe('Pagina de la biblioteca', () => {
 		}
 	});
 
-	it('la única parada añadida tras el título es el botón de Kin', () => {
+	it('la única parada añadida tras el título es el botón de Kin', async () => {
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
+		await vi.waitFor(() => {
+			expect(document.querySelector('[aria-label^="Kin: "]')).not.toBeNull();
+		});
 
 		const paradas = [...document.body.querySelectorAll('h1, button')];
 		expect(paradas[0]?.tagName).toBe('H1');
@@ -422,51 +425,77 @@ describe('Biblioteca: las frases de Kin al tocarlo', () => {
 		await Promise.all(db.tables.map((t) => t.clear()));
 	});
 
-	it('dice en qué variante está la persona en cada movimiento y vuelve a la primera', async () => {
+	it('dice el nombre, el salto cien, la primera sesión y las variantes de cada movimiento', async () => {
 		await guardarPerfil(perfilBase({
+			nombre: 'Ana',
 			variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
 		}));
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
-		const kin = document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]')!;
 		await vi.waitFor(() => {
-			expect(document.querySelectorAll('.reserva').length).toBeGreaterThan(1);
+			expect(document.querySelectorAll('.reserva').length).toBeGreaterThan(10);
 		});
+		const kin = document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]')!;
+		expect(kin.getAttribute('aria-label')).toContain('Ana');
+		expect(document.querySelector('.globo')?.textContent).toContain('Ana');
 
 		kin.click();
 		flushSync();
-		expect(kin.getAttribute('aria-label')).toBe(
-			'Kin: Empujar hacia delante: vamos por Flexión de rodillas.',
-		);
+		expect(kin.getAttribute('aria-label')).toBe('Kin: Iba por el salto cien… bueno, me perdí. Empiezo otra vez.');
 		expect(estadoMock.anunciarPoliteMock).toHaveBeenLastCalledWith(
-			'Empujar hacia delante: vamos por Flexión de rodillas.',
+			'Iba por el salto cien… bueno, me perdí. Empiezo otra vez.',
+		);
+		kin.click();
+		flushSync();
+		expect(kin.getAttribute('aria-label')).toBe('Kin: Todavía no hicimos ninguno, Ana. El primero va a ser flexión de rodillas.');
+		kin.click();
+		flushSync();
+		expect(kin.getAttribute('aria-label')).toBe(
+			'Kin: Para empujar hacia delante vamos por flexión de rodillas. Después sigue flexión estándar.',
 		);
 		let vioAbdomen = false;
-		for (let i = 0; i < 7; i += 1) {
+		for (let i = 0; i < 8; i += 1) {
 			kin.click();
 			flushSync();
 			const frase = kin.getAttribute('aria-label') ?? '';
-			expect(frase).toMatch(/^Kin: .+: vamos por /);
-			if (frase.includes('Abdomen: vamos por Plancha abdominal y Plancha lateral de rodillas.')) {
+			if (frase.includes('En abdomen vamos por ')) {
 				vioAbdomen = true;
 			}
 		}
 		expect(vioAbdomen).toBe(true);
 		kin.click();
 		flushSync();
-		expect(kin.getAttribute('aria-label')).toBe(
-			'Kin: Yo voy calentando con la cuerda. ¡Elige un ejercicio y te muestro cómo se hace!',
-		);
+		expect(kin.getAttribute('aria-label')).toContain('Ana');
+		expect(kin.getAttribute('aria-label')).toMatch(/^Kin: (¿Qué ejercicio quieres ver, Ana\?|Entra en el que quieras, Ana,)/);
 	});
 
-	it('sin perfil dice solo la primera frase', () => {
+	it('sin perfil dice el salto cien y vuelve al saludo sin datos inventados', async () => {
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
+		await vi.waitFor(() => {
+			expect(document.querySelector('[aria-label^="Kin: "]')).not.toBeNull();
+		});
 		const kin = document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]')!;
-		const frase = 'Yo voy calentando con la cuerda. ¡Elige un ejercicio y te muestro cómo se hace!';
-		expect(kin.getAttribute('aria-label')).toBe(`Kin: ${frase}`);
+		const saludo = kin.getAttribute('aria-label') ?? '';
+		expect(saludo).toMatch(/^Kin: (¿Qué ejercicio quieres ver\? Yo mientras sigo saltando la cuerda, que si no me atrofio\.|Entra en el que quieras, y te muestro cómo se hace\.)$/);
 		kin.click();
 		flushSync();
-		expect(kin.getAttribute('aria-label')).toBe(`Kin: ${frase}`);
+		expect(kin.getAttribute('aria-label')).toBe('Kin: Iba por el salto cien… bueno, me perdí. Empiezo otra vez.');
+		kin.click();
+		flushSync();
+		expect(kin.getAttribute('aria-label')).toBe(saludo);
+	});
+
+	it('el globo no aparece hasta que carga el perfil y entonces dice el nombre', async () => {
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+		expect(document.querySelector('[aria-label^="Kin: "]')).toBeNull();
+
+		await guardarPerfil(perfilBase({ nombre: 'Ana' }));
+		await vi.waitFor(() => {
+			const kin = document.querySelector<HTMLButtonElement>('[aria-label^="Kin: "]');
+			expect(kin?.getAttribute('aria-label')).toContain('Ana');
+		});
+		expect(document.querySelector('.globo')?.textContent).toContain('Ana');
 	});
 });

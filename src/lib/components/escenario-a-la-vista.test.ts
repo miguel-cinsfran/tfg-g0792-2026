@@ -5,6 +5,7 @@ import { mount, unmount, flushSync } from 'svelte';
 import EscenarioKin from './EscenarioKin.svelte';
 import { escenaDeInicio, type EscenaKin } from '$lib/kin/escena';
 import { escenaDePerfil, escenaDeEjercicios, escenaDeProgreso } from '$lib/kin/escenas-de-pestanas';
+import { memoriaDeKin, type MemoriaKin } from '$lib/kin/memoria';
 import { KIN_PESTANAS } from '$lib/mensajes/kin-pestanas';
 import { idDeGesto } from '$lib/figuras/gestos-kin';
 import { KIN_LECTURA_ID, KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
@@ -34,6 +35,40 @@ const anunciarAssertiveMock = vi.mocked(anunciarAssertive);
 const sonarMock = vi.mocked(sonar);
 const precargarMock = vi.mocked(precargar);
 const catalogo = (catalogoRaw as { ejercicios: EjercicioValidado[] }).ejercicios;
+const nombreDeEjercicio = (id: string): string | undefined =>
+	catalogo.find((e) => e.id === id)?.nombre;
+
+function memoria(overrides: Partial<MemoriaKin> = {}): MemoriaKin {
+	return {
+		...memoriaDeKin({ perfil: perfilBase(), historial: [], ahora: Date.now(), nombreDeEjercicio }),
+		nombre: 'Persona de prueba',
+		ahora: Date.now(),
+		...overrides,
+	};
+}
+
+function escenaEjercicios() {
+	return escenaDeEjercicios({
+		perfil: perfilBase(), estados: [], catalogo,
+		nombre: 'Persona de prueba', ahora: Date.now(),
+		memoria: memoria(), primerEjercicio: 'Flexión en pared',
+	});
+}
+
+function escenaPerfil() {
+	return escenaDePerfil(perfilBase(), Date.now());
+}
+
+function escenaInicio(estado: 'lista' | 'descansando', id: string, ejercicio: string) {
+	return escenaDeInicio(estado, id, {
+		nombre: 'Persona de prueba',
+		estado,
+		ejercicio,
+		sesiones: 0,
+		fechaPrimera: '3 de diciembre',
+		entrenoHoy: estado === 'descansando',
+	});
+}
 
 type Entrada = { objetivo: Element | null; ratio: number };
 
@@ -141,7 +176,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 
 	it('fuera de la vista, en dos minutos no hay movimiento, sonido ni anuncio; al volver, sí', async () => {
 		vista(0.4);
-		montar(escenaDePerfil());
+		montar(escenaPerfil());
 		expect(figura()).toBe(KIN_LECTURA_ID);
 		await vi.advanceTimersByTimeAsync(120_000);
 		flushSync();
@@ -166,7 +201,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 
 	it('una demostración a medias se corta al salir de la vista, con sus sonidos', async () => {
 		vista(0.6);
-		montar(escenaDeInicio('lista', 'ej-001-push-h-flexion-pared', 'Flexión en pared'));
+		montar(escenaInicio('lista', 'ej-001-push-h-flexion-pared', 'flexión en pared'));
 		sonarMock.mockClear();
 		boton().click();
 		flushSync();
@@ -182,13 +217,13 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 
 	it('el primer movimiento llega a los 1000 ms sin sonido ni anuncio, y una sola vez', async () => {
 		const casos: [EscenaKin, string][] = [
-			[escenaDePerfil(), idDeGesto('lectura', 'recorrer')],
-			[escenaDeEjercicios(perfilBase(), [], catalogo), idDeGesto('cuerda', 'saltar')],
-			[escenaDeProgreso('conRacha', { racha: 3, mejorRacha: 5 }), idDeGesto('baldosas', 'lejos')],
-			[escenaDeProgreso('rachaPerdida', { racha: 0, mejorRacha: 4 }), idDeGesto('perdido', 'girar')],
-			[escenaDeProgreso('sinSesiones', { racha: 0, mejorRacha: 0 }), idDeGesto('perdido', 'buscar')],
-			[escenaDeProgreso('sinRachaAun', { racha: 0, mejorRacha: 0 }), idDeGesto('perdido', 'buscar')],
-			[escenaDeProgreso('trasDolor', { racha: 0, mejorRacha: 0 }), idDeGesto('pie', 'respirar')],
+			[escenaPerfil(), idDeGesto('lectura', 'recorrer')],
+			[escenaEjercicios(), idDeGesto('cuerda', 'saltar')],
+			[escenaDeProgreso('conRacha', memoria({ racha: 3, mejorRacha: 5, hechasSemana: 3, faltanSemana: 0 })), idDeGesto('baldosas', 'lejos')],
+			[escenaDeProgreso('rachaPerdida', memoria({ mejorRacha: 4, semanasDesdeCorte: 2 })), idDeGesto('perdido', 'girar')],
+			[escenaDeProgreso('sinSesiones', memoria({ sesiones: 0 })), idDeGesto('perdido', 'buscar')],
+			[escenaDeProgreso('sinRachaAun', memoria()), idDeGesto('perdido', 'buscar')],
+			[escenaDeProgreso('trasDolor', memoria()), idDeGesto('pie', 'respirar')],
 		];
 		for (const [escena, esperado] of casos) {
 			if (instancia) unmount(instancia);
@@ -215,27 +250,27 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 
 	it('un toque antes del primer segundo lo cancela', async () => {
 		vista(0.6);
-		montar(escenaDePerfil());
+		montar(escenaPerfil());
 		await vi.advanceTimersByTimeAsync(500);
 		boton().click();
 		flushSync();
 		anunciarPoliteMock.mockClear();
-		expect(figura()).toBe(idDeGesto('lectura', 'recorrer'));
+		expect(figura()).toBe(idDeGesto('lectura', 'pensar'));
 		await vi.advanceTimersByTimeAsync(500);
 		flushSync();
-		expect(figura()).toBe(idDeGesto('lectura', 'recorrer'));
+		expect(figura()).toBe(idDeGesto('lectura', 'pensar'));
 		await vi.advanceTimersByTimeAsync(1400);
 		flushSync();
 		expect(figura()).toBe(KIN_LECTURA_ID);
 		await vi.advanceTimersByTimeAsync(8000);
 		flushSync();
-		expect(figura()).toBe(idDeGesto('lectura', 'pensar'));
+		expect(figura()).toBe(idDeGesto('lectura', 'recorrer'));
 	});
 
 	it('sin IntersectionObserver se considera a la vista', async () => {
 		// @ts-expect-error: probar el entorno sin IntersectionObserver
 		delete globalThis.IntersectionObserver;
-		montar(escenaDePerfil());
+		montar(escenaPerfil());
 		await vi.advanceTimersByTimeAsync(1000);
 		flushSync();
 		expect(figura()).toBe(idDeGesto('lectura', 'recorrer'));
@@ -243,15 +278,15 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 
 	it('todas las escenas comparten el ancho de 98 unidades, con Kin centrado en la cadera', () => {
 		const escenas: EscenaKin[] = [
-			escenaDeInicio('lista', 'ej-001-push-h-flexion-pared', 'Flexión en pared'),
-			escenaDeInicio('descansando', KIN_REPOSO_ID, ''),
-			escenaDeEjercicios(perfilBase(), [], catalogo),
-			escenaDePerfil(),
-			escenaDeProgreso('sinSesiones', { racha: 0, mejorRacha: 0 }),
-			escenaDeProgreso('sinRachaAun', { racha: 0, mejorRacha: 0 }),
-			escenaDeProgreso('conRacha', { racha: 3, mejorRacha: 5 }),
-			escenaDeProgreso('rachaPerdida', { racha: 0, mejorRacha: 4 }),
-			escenaDeProgreso('trasDolor', { racha: 0, mejorRacha: 0 }),
+			escenaInicio('lista', 'ej-001-push-h-flexion-pared', 'flexión en pared'),
+			escenaInicio('descansando', KIN_REPOSO_ID, ''),
+			escenaEjercicios(),
+			escenaPerfil(),
+			escenaDeProgreso('sinSesiones', memoria({ sesiones: 0 })),
+			escenaDeProgreso('sinRachaAun', memoria()),
+			escenaDeProgreso('conRacha', memoria({ racha: 3, mejorRacha: 5, hechasSemana: 3, faltanSemana: 0 })),
+			escenaDeProgreso('rachaPerdida', memoria({ mejorRacha: 4, semanasDesdeCorte: 2 })),
+			escenaDeProgreso('trasDolor', memoria()),
 		];
 		for (const escena of escenas) {
 			vista(0.6);
@@ -268,7 +303,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 
 	it('en Ejercicios la voz de cada gesto propio de la cuerda es la suya', async () => {
 		vista(0.6);
-		montar(escenaDeEjercicios(perfilBase(), [], catalogo));
+		montar(escenaEjercicios());
 		const sonidos: [string, string][] = [];
 		let llamadas = 0;
 		for (let paso = 0; paso < 450; paso += 1) {
@@ -296,14 +331,15 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 
 	it('con menos de la mitad de la tarima a la vista, un toque responde sin sonido ni gesto', async () => {
 		vista(0.4);
-		montar(escenaDePerfil());
+		montar(escenaPerfil());
 		sonarMock.mockClear();
 		anunciarPoliteMock.mockClear();
 		const b = boton();
 		b.click();
 		flushSync();
-		expect(b.getAttribute('aria-label')).toBe(`Kin: ${KIN_PESTANAS.perfil.recorrer}`);
-		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith(KIN_PESTANAS.perfil.recorrer);
+		const frase = KIN_PESTANAS.perfil.objetivo('hipertrofia', 'Persona de prueba');
+		expect(b.getAttribute('aria-label')).toBe(`Kin: ${frase}`);
+		expect(anunciarPoliteMock).toHaveBeenCalledExactlyOnceWith(frase);
 		await vi.advanceTimersByTimeAsync(20_000);
 		flushSync();
 		expect(sonarMock).not.toHaveBeenCalled();
@@ -312,7 +348,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 
 	it('solo la figura entra con fundido en las pestañas nuevas, y no sin movimiento', () => {
 		vista(0.6);
-		montar(escenaDePerfil());
+		montar(escenaPerfil());
 		const svg = document.querySelector('[style*="--figura-fondo"] svg')!;
 		expect(svg.classList.contains('figura-entra')).toBe(true);
 		expect(svg.classList.contains('sin-subida')).toBe(true);
@@ -324,7 +360,7 @@ describe('Kin solo se mueve, suena y se anuncia a la vista', () => {
 		instancia = undefined;
 		document.body.innerHTML = '';
 		localStorage.setItem('animaciones', 'desactivadas');
-		montar(escenaDePerfil());
+		montar(escenaPerfil());
 		expect(document.querySelector('[style*="--figura-fondo"] svg')?.classList.contains('figura-entra'))
 			.toBe(false);
 	});
