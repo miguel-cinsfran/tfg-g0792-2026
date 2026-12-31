@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 //
-// Lista de la biblioteca: cada fila lleva un id estable `ej-{id}` para
-// poder localizar el origen al volver del detalle; al tocar una fila se
-// registra el origen (origen-detalle) y al montar con origen registrado
-// el foco y el scroll vuelven al botón del ejercicio de origen.
+// Pestaña Ejercicios: una fila por movimiento en el orden de PATRONES, con la
+// variante que la persona usa en él. Al volver del movimiento el foco y el
+// scroll vuelven a la fila registrada en `biblioteca`.
 
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -14,6 +13,7 @@ import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'jso
 import { db } from '$lib/db/db';
 import { guardarPerfil } from '$lib/db/perfil';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
+import { AHORA } from '$lib/../../tests/fixtures/ahora';
 import {
 	registrarOrigenDetalle,
 	leerOrigenDetalle,
@@ -31,7 +31,8 @@ vi.mock('$app/navigation', () => ({
 }));
 
 vi.mock('$app/paths', () => ({
-	resolve: (ruta: string) => ruta,
+	resolve: (ruta: string, params?: Record<string, string>) =>
+		params ? ruta.replace('[patron]', params.patron ?? '') : ruta,
 }));
 
 vi.mock('$lib/a11y/live-region', () => ({
@@ -39,21 +40,52 @@ vi.mock('$lib/a11y/live-region', () => ({
 	anunciarPolite: (...args: unknown[]) => estadoMock.anunciarPoliteMock(...args),
 }));
 
-const ejercicioCatalogo = (catalogoRaw as { ejercicios: { id: string }[] }).ejercicios;
-const primerEjercicio = ejercicioCatalogo[0];
+const PATRONES = ['PUSH_H', 'PUSH_V', 'PULL_H', 'PULL_V', 'SQUAT', 'HINGE', 'UNILATERAL', 'CORE'];
+const PUSH_H = 'ej-001-push-h-flexion-pared';
+const ESTANDAR = 'ej-004-push-h-flexion-estandar';
+const RODILLAS = 'ej-003-push-h-flexion-rodillas';
+const PLANCHA_RODILLAS = 'ej-071-core-plancha-rodillas';
+const PLANCHA = 'ej-070-core-plancha';
+const EXTENSION_CRZ = 'ej-073-core-extension-cruzada';
+const PLANCHA_LATERAL = 'ej-075-core-plancha-lateral';
+
+function bloqueo(ejercicio_id: string) {
+	return {
+		ejercicio_id,
+		series_objetivo: 3,
+		reps_objetivo: 10,
+		bloqueado: true,
+		razon_bloqueo: 'Dolor en hombros',
+		fecha_bloqueo: AHORA,
+		fecha_revision: AHORA,
+		fecha_ultimo_uso: null,
+	};
+}
 
 describe('Pagina de la biblioteca', () => {
 	let instancia: ReturnType<typeof mount>;
-	// jsdom no trae scrollIntoView ni hace layout: se reemplaza por un
-	// noop que registra las llamadas (el spy de vitest sobre un metodo
-	// reasignado en beforeEach filtraba llamadas entre tests).
 	let scrollCalls: unknown[][];
 
-	beforeEach(() => {
+	function fila(patron: string): HTMLButtonElement {
+		const boton = document.getElementById(`mov-${patron}`);
+		expect(boton, `fila para ${patron}`).not.toBeNull();
+		return boton as HTMLButtonElement;
+	}
+
+	function segundaLinea(patron: string): string {
+		return (fila(patron).querySelectorAll('span.block')[1]?.textContent ?? '')
+			.replace(/\s+/g, ' ')
+			.trim();
+	}
+
+	beforeEach(async () => {
 		document.body.innerHTML = '';
 		popularCatalogo(catalogoRaw);
-		limpiarOrigenDetalle();
+		await Promise.all(db.tables.map((t) => t.clear()));
+		limpiarOrigenDetalle('biblioteca');
+		limpiarOrigenDetalle('movimiento');
 		scrollCalls = [];
+		estadoMock.gotoMock.mockReset();
 		Element.prototype.scrollIntoView = (opciones?: unknown) => {
 			scrollCalls.push([opciones]);
 		};
@@ -64,40 +96,16 @@ describe('Pagina de la biblioteca', () => {
 		await Promise.all(db.tables.map((t) => t.clear()));
 	});
 
-	it('la figura no sobresale de una columna de a lo sumo 3 rem y el nombre no se parte con guion', () => {
+	it('ocho filas en el orden de PATRONES, en un solo grupo y sin encabezados', () => {
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
-		const boton = document.getElementById(`ej-${primerEjercicio.id}`) as HTMLElement;
-		const figura = boton.firstElementChild as HTMLElement;
-		expect(figura.className).toMatch(/w-\[18%\]/);
-		expect(figura.className).toMatch(/max-w-\[3rem\]/);
-		expect(figura.className).not.toMatch(/max-w-\[18%\]/);
-		const dibujo = boton.querySelector('svg') as SVGElement;
-		expect(dibujo.getAttribute('class')).toMatch(/max-w-full/);
-		expect(dibujo.getAttribute('class')).toMatch(/h-auto/);
-		for (const fila of document.body.querySelectorAll<HTMLElement>('button[id^="ej-"]')) {
-			const nombre = fila.querySelector('span.block') as HTMLElement;
-			expect(nombre.className).not.toMatch(/hyphens-auto/);
-			expect(nombre.className).toMatch(/break-words/);
-			expect(nombre.className).not.toMatch(/overflow-wrap:anywhere/);
-		}
-	});
-
-	it('cada boton de ejercicio lleva id="ej-{id}" estable y unico', () => {
-		instancia = mount(PaginaBiblioteca, { target: document.body });
-		flushSync();
-
-		const botones = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button[id^="ej-"]'));
-		expect(botones.length).toBe(ejercicioCatalogo.length);
-
-		const ids = botones.map((b) => b.id);
-		expect(new Set(ids).size).toBe(ids.length);
-		for (const ej of ejercicioCatalogo) {
-			const boton = document.getElementById(`ej-${ej.id}`);
-			expect(boton, `boton para ${ej.id}`).not.toBeNull();
-			expect(boton?.tagName).toBe('BUTTON');
-		}
+		const botones = [...document.body.querySelectorAll<HTMLButtonElement>('button[id^="mov-"]')];
+		expect(botones.map((b) => b.id)).toEqual(PATRONES.map((p) => `mov-${p}`));
+		expect(document.body.querySelectorAll('ul.grupo-filas')).toHaveLength(1);
+		expect(botones[0]?.closest('ul')?.className).toContain('grupo-filas');
+		expect(document.body.querySelectorAll('h2')).toHaveLength(0);
+		expect(document.body.querySelectorAll('button[id^="ej-"]')).toHaveLength(0);
 	});
 
 	it('la única parada añadida tras el título es el botón de Kin', async () => {
@@ -111,30 +119,36 @@ describe('Pagina de la biblioteca', () => {
 		expect(paradas[0]?.tagName).toBe('H1');
 		expect(paradas[1]?.getAttribute('aria-label')).toMatch(/^Kin: /);
 		expect(document.body.querySelectorAll('[aria-label^="Kin: "]')).toHaveLength(1);
-		expect(paradas[2]).toBe(document.getElementById(`ej-${primerEjercicio.id}`));
+		expect(paradas[2]).toBe(fila('PUSH_H'));
 	});
 
-	it('clic en una fila registra el origen y navega al detalle', () => {
+	it('tocar una fila registra el patrón y abre su pantalla', () => {
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
-		const boton = document.getElementById(`ej-${primerEjercicio.id}`) as HTMLButtonElement;
-		boton.click();
+		fila('PUSH_H').click();
 		flushSync();
 
-		expect(leerOrigenDetalle()).toBe(primerEjercicio.id);
-		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/biblioteca/[id]');
+		expect(leerOrigenDetalle('biblioteca')).toBe('PUSH_H');
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/biblioteca/movimiento/PUSH_H');
 	});
 
-	it('remonte con origen: foco y scroll en el boton de origen, origen consumido', () => {
-		registrarOrigenDetalle(primerEjercicio.id);
+	it('remonte con origen: foco y scroll en la fila de origen, origen consumido', () => {
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+		fila('PUSH_H').click();
+		flushSync();
+		expect(leerOrigenDetalle('biblioteca')).toBe('PUSH_H');
+
+		unmount(instancia);
+		document.body.innerHTML = '';
+		scrollCalls = [];
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
-		const boton = document.getElementById(`ej-${primerEjercicio.id}`);
-		expect(document.activeElement).toBe(boton);
+		expect(document.activeElement).toBe(fila('PUSH_H'));
 		expect(scrollCalls).toEqual([[{ block: 'center' }]]);
-		expect(leerOrigenDetalle()).toBeNull();
+		expect(leerOrigenDetalle('biblioteca')).toBeNull();
 	});
 
 	it('sin origen: foco en el h1 de la lista', () => {
@@ -146,267 +160,101 @@ describe('Pagina de la biblioteca', () => {
 	});
 
 	it('origen sin elemento en el DOM: foco en el h1, sin excepcion', () => {
-		registrarOrigenDetalle('ej-inexistente');
+		registrarOrigenDetalle('patron-inexistente', 'biblioteca');
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
 		expect(document.activeElement).toBe(document.querySelector('h1'));
 		expect(scrollCalls).toEqual([]);
 	});
-});
 
-describe('Biblioteca - fuera del plan', () => {
-	let instancia: ReturnType<typeof mount>;
-
-	beforeEach(async () => {
-		document.body.innerHTML = '';
-		popularCatalogo(catalogoRaw);
-		await Promise.all(db.tables.map((t) => t.clear()));
-	});
-
-	afterEach(async () => {
-		if (instancia) unmount(instancia);
-		await Promise.all(db.tables.map((t) => t.clear()));
-	});
-
-	function botonesCon(texto: string): HTMLButtonElement[] {
-		return Array.from(document.body.querySelectorAll('button')).filter((b) =>
-			b.textContent?.includes(texto)
-		) as HTMLButtonElement[];
-	}
-
-	it('sin anclaje: los seis de tirar muestran necesita barra o anclaje', async () => {
-		await guardarPerfil(perfilBase({ tiene_anclaje: false }));
+	it('sin perfil dice la cantidad de ejercicios de cada movimiento', () => {
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
-		await vi.waitFor(() => {
-			expect(botonesCon('Fuera de tu plan: requiere barra o anclaje').length).toBe(6);
-		});
+		expect(segundaLinea('PUSH_H')).toBe('4 ejercicios');
+		expect(segundaLinea('CORE')).toBe('6 ejercicios');
+		expect(fila('PUSH_H').getAttribute('aria-label')).toBe('Empujar hacia delante, 4 ejercicios');
 	});
 
-	it('con anclaje y munecas: ninguno por anclaje y al menos uno por dolor', async () => {
-		await guardarPerfil(perfilBase({ tiene_anclaje: true, zonas_dolor_preexistente: ['muñecas'] }));
-		instancia = mount(PaginaBiblioteca, { target: document.body });
-		flushSync();
-
-		await vi.waitFor(() => {
-			expect(botonesCon('Fuera de tu plan: involucra muñecas').length).toBeGreaterThan(0);
-		});
-		expect(botonesCon('Fuera de tu plan: requiere barra o anclaje')).toHaveLength(0);
-	});
-});
-
-describe('Biblioteca: segunda línea de la fila', () => {
-	let instancia: ReturnType<typeof mount>;
-
-	function normalizar(texto: string | null | undefined): string {
-		return (texto ?? '').replace(/\s+/g, ' ').trim();
-	}
-
-	function segundaLinea(ejercicioId: string): string {
-		const boton = document.getElementById(`ej-${ejercicioId}`);
-		expect(boton, `botón para ${ejercicioId} presente`).not.toBeNull();
-		const lineas = boton?.querySelectorAll('span.block');
-		expect(lineas?.length, 'nombre y segunda línea presentes').toBeGreaterThanOrEqual(2);
-		return normalizar(lineas?.[1]?.textContent);
-	}
-
-	beforeEach(async () => {
-		document.body.innerHTML = '';
-		popularCatalogo(catalogoRaw);
-		await Promise.all(db.tables.map((t) => t.clear()));
-	});
-
-	afterEach(async () => {
-		if (instancia) unmount(instancia);
-		await Promise.all(db.tables.map((t) => t.clear()));
-	});
-
-	it('compara la segunda línea entera con bloqueo y sin bloqueo', async () => {
-		// Perfil sin filtros: la segunda línea sale del nivel.
-		await guardarPerfil(perfilBase({ tiene_anclaje: true, zonas_dolor_preexistente: [] }));
-		await db.estado_ejercicios.put({
-			ejercicio_id: primerEjercicio.id,
-			series_objetivo: 3,
-			reps_objetivo: 10,
-			bloqueado: true,
-			razon_bloqueo: 'Dolor en hombros',
-			fecha_bloqueo: Date.UTC(2026, 5, 10, 12, 0, 0),
-			fecha_revision: Date.UTC(2026, 5, 10, 12, 0, 0),
-			fecha_ultimo_uso: null,
-		});
-		instancia = mount(PaginaBiblioteca, { target: document.body });
-		flushSync();
-
-		const segundoId = (ejercicioCatalogo[1] as { id: string }).id;
-		await vi.waitFor(() => {
-			expect(segundaLinea(primerEjercicio.id)).toContain('En pausa por dolor');
-		});
-		expect(segundaLinea(primerEjercicio.id)).toBe('En pausa por dolor, nivel principiante');
-		expect(segundaLinea(segundoId)).toBe('Superada, nivel principiante');
-		const boton = document.getElementById(`ej-${primerEjercicio.id}`);
-		expect(boton?.getAttribute('aria-label')).toBe(
-			'Flexión en pared, en pausa por dolor, nivel principiante'
-		);
-	});
-
-	it('el nombre accesible de la fila lleva el nivel y no hay línea de cantidad', () => {
-		instancia = mount(PaginaBiblioteca, { target: document.body });
-		flushSync();
-
-		const boton = document.getElementById(`ej-${primerEjercicio.id}`);
-		expect(boton?.getAttribute('aria-label')).toBe('Flexión en pared, nivel principiante');
-		const conteos = [...document.body.querySelectorAll('p')].filter((p) =>
-			/^\d+ ejercicios$/.test(p.textContent?.trim() ?? '')
-		);
-		expect(conteos).toEqual([]);
-	});
-
-	it('cada fila sale de FilaEnlace con figura, título seminegrita y estado con color', async () => {
+	it('en el plan nombra la variante actual, y con dos cadenas las dos', async () => {
 		await guardarPerfil(perfilBase({
-			variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
+			variantes_actuales: {
+				[PUSH_H]: ESTANDAR,
+				[PLANCHA_RODILLAS]: PLANCHA,
+				[EXTENSION_CRZ]: PLANCHA_LATERAL,
+			},
 		}));
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(segundaLinea('ej-003-push-h-flexion-rodillas')).toBe('Variante actual, nivel principiante');
+			expect(segundaLinea('PUSH_H')).toBe('Variante actual: Flexión estándar');
 		});
-		const fila = document.getElementById('ej-ej-003-push-h-flexion-rodillas');
-		expect(fila?.className).toContain('fila-configuracion');
-		expect(fila?.closest('ul')?.className).toContain('grupo-filas');
-		expect(fila?.firstElementChild?.className).toContain('w-[18%]');
-		const titulo = fila?.querySelector('span.block');
-		expect(titulo?.className).toContain('font-semibold');
-		expect(titulo?.className).toContain('break-words');
-		const detalle = fila?.querySelectorAll('span.block')[1];
-		expect(detalle?.querySelector('.font-bold.text-accion')?.textContent?.trim()).toBe('Variante actual');
-		expect(fila?.querySelectorAll('svg')).toHaveLength(2);
-	});
-});
-
-describe('Biblioteca: figura propia en cada fila', () => {
-	let instancia: ReturnType<typeof mount>;
-
-	beforeEach(async () => {
-		document.body.innerHTML = '';
-		popularCatalogo(catalogoRaw);
-		await Promise.all(db.tables.map((t) => t.clear()));
-	});
-
-	afterEach(async () => {
-		if (instancia) unmount(instancia);
-		await Promise.all(db.tables.map((t) => t.clear()));
-	});
-
-	it('cada fila dibuja su figura y la fila en pausa dibuja el candado', async () => {
-		await guardarPerfil(perfilBase({ tiene_anclaje: true, zonas_dolor_preexistente: [] }));
-		await db.estado_ejercicios.put({
-			ejercicio_id: primerEjercicio.id,
-			series_objetivo: 3,
-			reps_objetivo: 10,
-			bloqueado: true,
-			razon_bloqueo: 'Dolor en hombros',
-			fecha_bloqueo: Date.UTC(2026, 5, 10, 12, 0, 0),
-			fecha_revision: Date.UTC(2026, 5, 10, 12, 0, 0),
-			fecha_ultimo_uso: null,
-		});
-		instancia = mount(PaginaBiblioteca, { target: document.body });
-		flushSync();
-
-		const dibujos = ejercicioCatalogo.map((ej) => {
-			const svg = document.getElementById(`ej-${ej.id}`)?.querySelector('svg');
-			expect(svg?.getAttribute('aria-hidden'), `figura para ${ej.id}`).toBe('true');
-			return svg?.outerHTML;
-		});
-		expect(new Set(dibujos).size).toBe(ejercicioCatalogo.length);
-
-		const bloqueado = document.getElementById(`ej-${primerEjercicio.id}`);
-		await vi.waitFor(() => {
-			expect(bloqueado?.textContent).toContain('En pausa por dolor');
-		});
-		const otro = document.getElementById(`ej-${(ejercicioCatalogo[1] as { id: string }).id}`);
-		expect(bloqueado?.querySelector('svg')?.outerHTML).not.toBe(
-			otro?.querySelector('svg')?.outerHTML,
+		expect(segundaLinea('CORE')).toBe('Variantes actuales: Plancha abdominal y Plancha lateral');
+		expect(fila('PUSH_H').getAttribute('aria-label')).toBe(
+			'Empujar hacia delante, variante actual: Flexión estándar'
 		);
-		expect(bloqueado?.getAttribute('aria-label')).toBe(
-			'Flexión en pared, en pausa por dolor, nivel principiante',
-		);
-	});
-});
-
-describe('Biblioteca: relación del ejercicio con la persona', () => {
-	let instancia: ReturnType<typeof mount>;
-
-	function fila(id: string): HTMLButtonElement {
-		const boton = document.getElementById(`ej-${id}`);
-		expect(boton, `fila para ${id}`).not.toBeNull();
-		return boton as HTMLButtonElement;
-	}
-
-	function segundaLinea(id: string): string {
-		return (fila(id).querySelectorAll('span.block')[1]?.textContent ?? '')
-			.replace(/\s+/g, ' ')
-			.trim();
-	}
-
-	beforeEach(async () => {
-		document.body.innerHTML = '';
-		popularCatalogo(catalogoRaw);
-		await Promise.all(db.tables.map((t) => t.clear()));
+		expect(fila('PUSH_H').querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+		expect(fila('CORE').querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
 	});
 
-	afterEach(async () => {
-		if (instancia) unmount(instancia);
-		await Promise.all(db.tables.map((t) => t.clear()));
-	});
-
-	it('con la de rodillas como actual: superada, superada, actual y siguiente', async () => {
-		await guardarPerfil(
-			perfilBase({
-				variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
-			}),
-		);
+	it('sin anclaje: los dos movimientos de tirar dicen que requiere barra o anclaje', async () => {
+		await guardarPerfil(perfilBase({ tiene_anclaje: false }));
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(segundaLinea('ej-001-push-h-flexion-pared')).toBe('Superada, nivel principiante');
+			expect(segundaLinea('PULL_H')).toBe('Fuera de tu plan: requiere barra o anclaje');
 		});
-		expect(segundaLinea('ej-002-push-h-flexion-inclinada')).toBe('Superada, nivel principiante');
-		expect(segundaLinea('ej-003-push-h-flexion-rodillas')).toBe('Variante actual, nivel principiante');
-		expect(segundaLinea('ej-004-push-h-flexion-estandar')).toBe('Siguiente variante, nivel intermedio');
-
-		const casos = [
-			['ej-001-push-h-flexion-pared', 'Flexión en pared', 'superada, nivel principiante'],
-			['ej-002-push-h-flexion-inclinada', 'Flexión inclinada en superficie firme', 'superada, nivel principiante'],
-			['ej-003-push-h-flexion-rodillas', 'Flexión de rodillas', 'variante actual, nivel principiante'],
-			['ej-004-push-h-flexion-estandar', 'Flexión estándar', 'siguiente variante, nivel intermedio'],
-		];
-		for (const [id, nombre, visible] of casos) {
-			expect(fila(id).getAttribute('aria-label')).toBe(`${nombre}, ${visible}`);
-		}
+		expect(segundaLinea('PULL_V')).toBe('Fuera de tu plan: requiere barra o anclaje');
 	});
 
-	it('más adelante y extremo de la cadena dicen la relación con la actual', async () => {
-		await guardarPerfil(
-			perfilBase({
-				variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-001-push-h-flexion-pared' },
-			}),
-		);
+	it('con anclaje y muñecas: dice la zona y no dice barra ni anclaje', async () => {
+		await guardarPerfil(perfilBase({ tiene_anclaje: true, zonas_dolor_preexistente: ['muñecas'] }));
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(segundaLinea('ej-003-push-h-flexion-rodillas')).toBe(
-				'Más adelante, nivel principiante',
-			);
+			expect(segundaLinea('PUSH_H')).toBe('Fuera de tu plan: involucra muñecas');
 		});
-		expect(segundaLinea('ej-004-push-h-flexion-estandar')).toBe('Más adelante, nivel intermedio');
-		expect(fila('ej-003-push-h-flexion-rodillas').getAttribute('aria-label')).toBe(
-			'Flexión de rodillas, más adelante, nivel principiante',
+		expect(segundaLinea('PULL_H')).not.toContain('barra o anclaje');
+	});
+
+	it('dejado fuera dice la decisión', async () => {
+		await guardarPerfil(perfilBase({
+			variantes_actuales: { [PUSH_H]: RODILLAS },
+			movimientos_fuera: [PUSH_H],
+		}));
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(segundaLinea('PUSH_H')).toBe('Fuera de tu plan por decisión tuya');
+		});
+		expect(fila('PUSH_H').getAttribute('aria-label')).toBe(
+			'Empujar hacia delante, fuera de tu plan por decisión tuya'
 		);
+	});
+
+	it('en pausa nombra la variante y dibuja el candado en lugar de la figura', async () => {
+		await guardarPerfil(perfilBase({
+			variantes_actuales: { [PUSH_H]: RODILLAS },
+			tiene_anclaje: true,
+			zonas_dolor_preexistente: [],
+		}));
+		await db.estado_ejercicios.put(bloqueo(RODILLAS));
+		instancia = mount(PaginaBiblioteca, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(segundaLinea('PUSH_H')).toBe('En pausa por dolor: Flexión de rodillas');
+		});
+		expect(fila('PUSH_H').getAttribute('aria-label')).toBe(
+			'Empujar hacia delante, en pausa por dolor: Flexión de rodillas'
+		);
+		expect(fila('PUSH_H').querySelector('svg')?.getAttribute('width')).toBe('1.25em');
+		expect(fila('PUSH_V').querySelector('svg')?.getAttribute('width')).toBe('3rem');
 	});
 });
 
@@ -428,7 +276,7 @@ describe('Biblioteca: las frases de Kin al tocarlo', () => {
 	it('dice el nombre, el salto cien, la primera sesión y las variantes de cada movimiento', async () => {
 		await guardarPerfil(perfilBase({
 			nombre: 'Ana',
-			variantes_actuales: { 'ej-001-push-h-flexion-pared': 'ej-003-push-h-flexion-rodillas' },
+			variantes_actuales: { [PUSH_H]: RODILLAS },
 		}));
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();

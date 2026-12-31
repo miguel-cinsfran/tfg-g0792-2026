@@ -5,9 +5,13 @@
 // otra. Sin persistencia: la memoria sobrevive a history.back() dentro
 // de la sesión SPA (adapter-static) y nada más.
 
-type Lista = 'biblioteca' | 'progreso';
+type Lista = 'biblioteca' | 'movimiento' | 'progreso';
 
-const origenes = $state<Record<Lista, string | null>>({ biblioteca: null, progreso: null });
+const origenes = $state<Record<Lista, string | null>>({
+	biblioteca: null,
+	movimiento: null,
+	progreso: null,
+});
 
 export function registrarOrigenDetalle(id: string, lista: Lista = 'biblioteca'): void {
 	origenes[lista] = id;

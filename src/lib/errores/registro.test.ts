@@ -53,6 +53,12 @@ describe('registro de errores', () => {
 		expect(leerErrores()[0].ruta).toBe('/biblioteca/[id]');
 	});
 
+	it('guarda el patrón de la pantalla de movimiento antes que el del detalle', () => {
+		window.history.replaceState({}, '', '/biblioteca/movimiento/PUSH_H');
+		guardarError(error('ERR-DB-READ', 'fallo'), AHORA);
+		expect(leerErrores()[0].ruta).toBe('/biblioteca/movimiento/[patron]');
+	});
+
 	it('guarda solo el patrón de la ruta, sin el identificador de la sesión', () => {
 		window.history.replaceState({}, '', '/progreso/sesion-123');
 		guardarError(error('ERR-DB-READ', 'fallo'), AHORA);

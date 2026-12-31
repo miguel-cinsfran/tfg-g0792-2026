@@ -18,7 +18,7 @@ export const consejos = {
 			'¡Eh! Ya que estamos, si tienes curiosidad por saber cómo soy, tócame. Cada vez te digo algo distinto.'
 		],
 		ejercicios: (nombre: string): string[] => [
-			'Aquí están todos los ejercicios, agrupados por movimiento. Entra en uno y te muestro cómo se hace.',
+			'Aquí están los ejercicios, agrupados por movimiento. Elige un movimiento, entra en un ejercicio y te muestro cómo se hace.',
 			`Si alguno te resulta muy difícil${conNombre(nombre)}, ábrelo y baja a una variante más fácil. Siempre es mejor hacerlo bien que hacerlo… bueno, difícil.`
 		],
 		progreso: (nombre: string): string[] => [

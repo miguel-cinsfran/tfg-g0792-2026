@@ -19,6 +19,7 @@ const MODULOS_LIB_IMPORTADOS: ReadonlySet<string> = new Set<string>([
 	'src/lib/recordatorios/planificar.ts',
 	'src/lib/recordatorios/texto-del-aviso.ts',
 	'src/lib/recordatorios/avisos-android.ts',
+	'src/lib/catalogo/linea-de-movimiento.ts',
 ]);
 
 function* listarSvelteComponentes(raiz: string): Generator<string> {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
-// Origen por lista (biblioteca y progreso): guardar, leer y limpiar una
-// no debe tocar a la otra.
+// Origen por lista (biblioteca, movimiento y progreso): guardar, leer y
+// limpiar una no debe tocar a las otras.
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
@@ -13,6 +13,7 @@ import {
 describe('origen del detalle por lista', () => {
 	beforeEach(() => {
 		limpiarOrigenDetalle('biblioteca');
+		limpiarOrigenDetalle('movimiento');
 		limpiarOrigenDetalle('progreso');
 	});
 
@@ -37,5 +38,15 @@ describe('origen del detalle por lista', () => {
 
 		expect(leerOrigenDetalle('progreso')).toBeNull();
 		expect(leerOrigenDetalle()).toBe('ej-A');
+	});
+
+	it('movimiento guarda y limpia su propio origen sin tocar biblioteca', () => {
+		registrarOrigenDetalle('PUSH_H');
+		registrarOrigenDetalle('ej-004-push-h-flexion-estandar', 'movimiento');
+
+		expect(leerOrigenDetalle('movimiento')).toBe('ej-004-push-h-flexion-estandar');
+		limpiarOrigenDetalle('movimiento');
+		expect(leerOrigenDetalle('movimiento')).toBeNull();
+		expect(leerOrigenDetalle('biblioteca')).toBe('PUSH_H');
 	});
 });

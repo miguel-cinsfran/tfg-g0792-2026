@@ -1,16 +1,15 @@
 <script lang="ts">
-	// Lista de la biblioteca: un botón por ejercicio que navega al
-	// detalle a pantalla completa (/biblioteca/[id]). El detalle se abre
-	// aparte porque intercalado entre los ejercicios confundía al lector.
+	// Pestaña Ejercicios: una fila por movimiento con la variante actual de la
+	// persona. Cada fila abre su pantalla (/biblioteca/movimiento/[patron])
+	// con las variantes de la más fácil a la más exigente.
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { PATRONES } from '$lib/motor/schema';
 	import type { Patron, EstadoEjercicio, Perfil } from '$lib/motor/schema';
-	import { relacionConPersona } from '$lib/motor/variante-actual';
-	import type { RelacionVariante } from '$lib/motor/variante-actual';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
+	import { lineaDeMovimiento } from '$lib/catalogo/linea-de-movimiento';
 	import { suscribirBloqueados, suscribirEstados, suscribirHistorial, suscribirPerfil } from '$lib/db/consultas';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import {
@@ -20,9 +19,8 @@
 	} from '$lib/a11y/origen-detalle.svelte';
 	import { M } from '$lib/mensajes/ui';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
-	import { etiquetaPatron, etiquetaZona } from '$lib/catalogo/etiquetas';
+	import { etiquetaPatron } from '$lib/catalogo/etiquetas';
 	import { capitalizar } from '$lib/ui/texto';
-	import type { EjercicioValidado } from '$lib/catalogo/schema';
 	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
@@ -41,13 +39,13 @@
 	// El origen se lee sin seguimiento: limpiarlo tras restaurar el foco
 	// no debe re-ejecutar el efecto y arrebatarle el foco al botón.
 	$effect(() => {
-		const id = untrack(leerOrigenDetalle);
-		if (id !== null) {
-			const boton = document.getElementById(`ej-${id}`);
+		const patron = untrack(() => leerOrigenDetalle('biblioteca'));
+		if (patron !== null) {
+			const boton = document.getElementById(`mov-${patron}`);
 			if (boton instanceof HTMLElement) {
 				boton.scrollIntoView({ block: 'center' });
 				boton.focus();
-				limpiarOrigenDetalle();
+				limpiarOrigenDetalle('biblioteca');
 				return;
 			}
 		}
@@ -98,64 +96,6 @@
 		}
 	});
 
-	// La relación manda: primero lo que impide entrenar, después la
-	// posición en la cadena respecto de la variante actual.
-	// Sin perfil no hay relación que mostrar y queda el nivel de siempre.
-	function relacionDe(ej: EjercicioValidado): RelacionVariante | null {
-		const p = perfil;
-		if (!p) return null;
-		return relacionConPersona(ej, p, [...bloqueos.values()], [...catalogo]);
-	}
-
-	function etiquetaDe(relacion: RelacionVariante): string | null {
-		switch (relacion) {
-			case 'actual':
-				return M.biblioteca.etiquetaRelacion.actual;
-			case 'anterior_superada':
-				return M.biblioteca.etiquetaRelacion.anterior_superada;
-			case 'siguiente':
-				return M.biblioteca.etiquetaRelacion.siguiente;
-			case 'mas_adelante':
-				return M.biblioteca.etiquetaRelacion.mas_adelante;
-			default:
-				return null;
-		}
-	}
-
-	function zonasFueraDe(ej: EjercicioValidado): string {
-		// `perfil` es state mutable: se angosta en una variable local
-		// antes del filter.
-		const p = perfil;
-		const zonas = ej.zonas_involucradas.filter((z) => p?.zonas_dolor_preexistente.includes(z));
-		return zonas.map((z) => etiquetaZona(z).toLowerCase()).join(', ');
-	}
-
-	// La etiqueta va aparte para resaltar la actual y la superada sin
-	// tocar el resto de la segunda línea.
-	function lineaDe(
-		ej: EjercicioValidado,
-		relacion: RelacionVariante | null,
-	): { etiqueta: string; resto: string } {
-		const etiqueta = relacion === null ? null : etiquetaDe(relacion);
-		if (etiqueta !== null) {
-			const linea = M.biblioteca.relacionConNivel(etiqueta, ej.nivel_requerido);
-			return { etiqueta, resto: linea.slice(etiqueta.length) };
-		}
-		if (relacion === 'fuera_por_equipo') {
-			return { etiqueta: '', resto: M.biblioteca.fueraPorAnclaje };
-		}
-		if (relacion === 'fuera_por_dolor') {
-			return { etiqueta: '', resto: M.biblioteca.fueraPorDolor(zonasFueraDe(ej)) };
-		}
-		if (relacion === 'fuera_por_eleccion') {
-			return { etiqueta: '', resto: M.biblioteca.fueraPorEleccion };
-		}
-		return {
-			etiqueta: '',
-			resto: M.biblioteca.nivelDeEjercicio(ej.nivel_requerido, bloqueos.has(ej.id)),
-		};
-	}
-
 	let vistaPrevia = $derived(perfil && estados && historial
 		? obtenerVistaPrevia(perfil, estados, historial[0] ?? null, [...catalogo],
 			segundosParaEstimar(), vueltaVigente(historial, Date.now()))
@@ -182,16 +122,13 @@
 		}),
 	);
 
-	const grupos = PATRONES
-		.map((patron: Patron) => ({
-			patron,
-			ejercicios: catalogo.filter((e: EjercicioValidado) => e.patron === patron),
-		}))
-		.filter((g: { patron: Patron; ejercicios: EjercicioValidado[] }) => g.ejercicios.length > 0);
+	function lineaDelPatron(patron: Patron) {
+		return lineaDeMovimiento(patron, catalogo, perfil ?? null, [...bloqueos.values()]);
+	}
 
-	function abrir(ej: EjercicioValidado): void {
-		registrarOrigenDetalle(ej.id);
-		goto(resolve('/biblioteca/[id]', { id: ej.id }));
+	function abrir(patron: Patron): void {
+		registrarOrigenDetalle(patron);
+		goto(resolve('/biblioteca/movimiento/[patron]', { patron }));
 	}
 </script>
 
@@ -204,57 +141,39 @@
 	{#if perfil !== undefined && historial !== undefined && conKin}
 		<EscenarioKin escena={escenaKin} />
 	{/if}
-{#each grupos as grupo (grupo.patron)}
-	<section aria-labelledby="patron-{grupo.patron}">
-		<div class="mt-6">
-			<h2 id="patron-{grupo.patron}">
-				{capitalizar(etiquetaPatron(grupo.patron))}
-			</h2>
-		</div>
-		<ul class="list-none m-0 p-0 mt-2 grupo-filas">
-			{#each grupo.ejercicios as ej (ej.id)}
-				{@const relacion = relacionDe(ej)}
-				{@const linea = lineaDe(ej, relacion)}
-				<li>
-					<FilaEnlace
-						id="ej-{ej.id}"
-						titulo={ej.nombre}
-						etiqueta={M.biblioteca.nombreFila(ej.nombre, linea.etiqueta + linea.resto)}
-						destacado
-						onclick={() => abrir(ej)}
-					>
-						{#snippet antes()}
-							<div class="w-[18%] max-w-[3rem] shrink">
-								{#if bloqueos.has(ej.id)}
-									<Candado tamano="1.25em" clase="text-text-secondary" />
-								{:else}
-									<FiguraEjercicio id={ej.id} tamano="3rem" clase="max-w-full h-auto" />
-								{/if}
-							</div>
-						{/snippet}
-						{#snippet detalle()}
-							{#if relacion === 'actual'}
-								<span class="font-bold text-accion">{linea.etiqueta}</span>{linea.resto}
-							{:else if relacion === 'anterior_superada'}
-								<span class="text-text-primary">{linea.etiqueta}</span>{linea.resto}
+	<ul class="list-none m-0 p-0 mt-2 grupo-filas">
+		{#each PATRONES as patron (patron)}
+			{@const linea = lineaDelPatron(patron)}
+			<li>
+				<FilaEnlace
+					id="mov-{patron}"
+					titulo={capitalizar(etiquetaPatron(patron))}
+					etiqueta={M.biblioteca.nombreFila(capitalizar(etiquetaPatron(patron)), linea.texto)}
+					detalle={linea.texto}
+					destacado
+					onclick={() => abrir(patron)}
+				>
+					{#snippet antes()}
+						<div class="w-[18%] max-w-[3rem] shrink">
+							{#if linea.candado}
+								<Candado tamano="1.25em" clase="text-text-secondary" />
 							{:else}
-								{linea.etiqueta}{linea.resto}
+								<FiguraEjercicio id={linea.idFigura} tamano="3rem" clase="max-w-full h-auto" />
 							{/if}
-						{/snippet}
-					</FilaEnlace>
-				</li>
-			{/each}
-		</ul>
-	</section>
-{/each}
+						</div>
+					{/snippet}
+				</FilaEnlace>
+			</li>
+		{/each}
+	</ul>
 
-{#if perfil !== undefined && perfil !== null}
-	<ConsejoPrimeraVez
-		id="ejercicios"
-		titulo={M.consejos.titulo.ejercicios}
-		paginas={paginasConsejo}
-		textoFinal={M.consejos.entendido}
-		hayPerfil
-	/>
-{/if}
+	{#if perfil !== undefined && perfil !== null}
+		<ConsejoPrimeraVez
+			id="ejercicios"
+			titulo={M.consejos.titulo.ejercicios}
+			paginas={paginasConsejo}
+			textoFinal={M.consejos.entendido}
+			hayPerfil
+		/>
+	{/if}
 {/if}

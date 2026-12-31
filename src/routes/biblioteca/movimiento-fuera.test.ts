@@ -48,19 +48,7 @@ describe('Biblioteca: movimiento fuera por decisión de la persona', () => {
 		await Promise.all(db.tables.map((t) => t.clear()));
 	});
 
-	function fila(id: string): HTMLButtonElement {
-		const boton = document.getElementById(`ej-${id}`);
-		expect(boton, `fila para ${id}`).not.toBeNull();
-		return boton as HTMLButtonElement;
-	}
-
-	function segundaLinea(id: string): string {
-		return (fila(id).querySelectorAll('span.block')[1]?.textContent ?? '')
-			.replace(/\s+/g, ' ')
-			.trim();
-	}
-
-	it('todas las variantes del movimiento fuera dicen la decisión en una sola parada', async () => {
+	it('la fila del movimiento fuera dice la decisión en una sola parada', async () => {
 		await guardarPerfil(perfilBase({
 			variantes_actuales: { [PUSH_H]: RODILLAS },
 			movimientos_fuera: [PUSH_H],
@@ -68,21 +56,14 @@ describe('Biblioteca: movimiento fuera por decisión de la persona', () => {
 		instancia = mount(PaginaBiblioteca, { target: document.body });
 		flushSync();
 
+		const fila = document.getElementById('mov-PUSH_H');
 		await vi.waitFor(() => {
-			expect(segundaLinea(RODILLAS)).toBe(M.biblioteca.fueraPorEleccion);
+			expect(fila?.querySelectorAll('span.block')[1]?.textContent?.trim()).toBe(M.biblioteca.fueraPorEleccion);
 		});
-		for (const id of [
-			PUSH_H,
-			'ej-002-push-h-flexion-inclinada',
-			RODILLAS,
-			'ej-004-push-h-flexion-estandar',
-		]) {
-			expect(segundaLinea(id)).toBe('Fuera de tu plan por decisión tuya');
-			expect(fila(id).getAttribute('aria-label')).toBe(
-				`${fila(id).querySelector('span.block')?.textContent?.trim()}, fuera de tu plan por decisión tuya`,
-			);
-		}
-		expect(segundaLinea('ej-010-push-v-pike-inclinado')).toBe('Variante actual, nivel principiante');
+		expect(fila?.getAttribute('aria-label')).toBe(
+			'Empujar hacia delante, fuera de tu plan por decisión tuya'
+		);
+		expect(document.getElementById('mov-PUSH_V')?.getAttribute('aria-label')).toMatch(/^Empujar hacia arriba, variante actual: /);
 	});
 
 	it('Kin no nombra entre las variantes actuales el movimiento dejado fuera', async () => {

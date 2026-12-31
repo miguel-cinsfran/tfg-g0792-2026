@@ -180,6 +180,10 @@ export const M = {
 		fueraPorAnclaje: 'Fuera de tu plan: requiere barra o anclaje',
 		fueraPorDolor: (zonas: string) => `Fuera de tu plan: involucra ${zonas}`,
 		fueraPorEleccion: 'Fuera de tu plan por decisión tuya',
+		varianteDeMovimiento: (nombres: string[]) => nombres.length === 1 ? `Variante actual: ${nombres[0]}` : `Variantes actuales: ${enlistar(nombres)}`,
+		movimientoEnPausa: (nombre: string) => `En pausa por dolor: ${nombre}`, cantidadDeEjercicios: (n: number) => `${n} ejercicios`,
+		ordenDeVariantes: 'De la más fácil a la más exigente.', tituloDeCadena: (primera: string, ultima: string) => `De ${primera} a ${ultima}`,
+		movimientoNoEncontrado: 'Movimiento no encontrado', textoMovimientoNoEncontrado: 'Este movimiento no está en el catálogo.',
 		// Las frases compuestas viven enteras aquí: el lector las recorre
 		// de corrido, y partidas nadie puede revisar cómo suenan.
 		lineaNivel: (patron: string, nivel: Nivel) => `${patron}, nivel ${nivel}`,

@@ -14,6 +14,7 @@ import PaginaProgreso from '../../routes/progreso/+page.svelte';
 import PaginaSesion from '../../routes/progreso/[id]/+page.svelte';
 import PaginaBiblioteca from '../../routes/biblioteca/+page.svelte';
 import PaginaEjercicio from '../../routes/biblioteca/[id]/+page.svelte';
+import PaginaMovimiento from '../../routes/biblioteca/movimiento/[patron]/+page.svelte';
 import PaginaConfig from '../../routes/config/+page.svelte';
 import PaginaDatos from '../../routes/config/datos/+page.svelte';
 import PaginaDolor from '../../routes/config/dolor/+page.svelte';
@@ -42,6 +43,7 @@ const estado = vi.hoisted(() => ({
 	fallos: new Set<string>(),
 	diferir: false,
 	id: 'ej-001-push-h-flexion-pared',
+	patron: 'PUSH_H',
 	datos: {
 		perfil: null as unknown,
 		estados: [] as unknown[],
@@ -78,14 +80,16 @@ vi.mock('$app/navigation', () => ({
 
 vi.mock('$app/paths', () => ({
 	resolve: (ruta: string, params?: Record<string, string>) =>
-		params ? ruta.replace('[id]', params.id ?? '') : ruta,
+		params
+			? ruta.replace('[id]', params.id ?? '').replace('[patron]', params.patron ?? '')
+			: ruta,
 	base: '',
 }));
 
 vi.mock('$app/state', () => ({
 	page: {
 		get params() {
-			return { id: estado.id };
+			return { id: estado.id, patron: estado.patron };
 		},
 	},
 }));
@@ -185,6 +189,11 @@ const PANTALLAS: Pantalla[] = [
 	{
 		ruta: '/biblioteca/[id]',
 		componente: PaginaEjercicio,
+		lecturas: ['perfil', 'bloqueados'],
+	},
+	{
+		ruta: '/biblioteca/movimiento/[patron]',
+		componente: PaginaMovimiento,
 		lecturas: ['perfil', 'bloqueados'],
 	},
 	{

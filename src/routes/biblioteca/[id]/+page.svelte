@@ -102,15 +102,16 @@
 
 	function volver(): void {
 		// El sonido lo dispara el BotonVolver. Aquí solo navegamos para
-		// evitar el doble sonido. Con origen registrado, history.back()
-		// (no goto: el navegador restaura el scroll y la lista enfoca
-		// el ejercicio de origen); sin origen, el comportamiento de
-		// siempre: goto a la lista.
-		if (leerOrigenDetalle() !== null) {
+		// evitar el doble sonido. Solo el origen de este ejercicio permite
+		// history.back() para que el movimiento enfoque su fila; si el origen
+		// es otro o no hay, va a la pantalla del movimiento de este ejercicio.
+		if (ejercicio && leerOrigenDetalle('movimiento') === ejercicio.id) {
 			history.back();
 		} else {
-			limpiarOrigenDetalle();
-			goto(resolve('/biblioteca'));
+			limpiarOrigenDetalle('movimiento');
+			goto(ejercicio
+				? resolve('/biblioteca/movimiento/[patron]', { patron: ejercicio.patron })
+				: resolve('/biblioteca'));
 		}
 	}
 </script>

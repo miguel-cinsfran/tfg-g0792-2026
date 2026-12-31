@@ -65,7 +65,7 @@ vi.mock('$app/state', () => ({
 			searchParams: new URLSearchParams(),
 		},
 		get params() {
-			return { id: estadoMock.paramsId };
+			return { id: estadoMock.paramsId, patron: 'CORE' };
 		},
 	},
 }));

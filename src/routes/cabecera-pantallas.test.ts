@@ -44,6 +44,10 @@ const PANTALLAS: Pantalla[] = [
 		titulos: ['{ejercicio.nombre}', '{M.biblioteca.tituloNoEncontrado}'],
 	},
 	{
+		ruta: 'biblioteca/movimiento/[patron]',
+		titulos: ['{capitalizar(etiquetaPatron(patron))}', '{M.biblioteca.movimientoNoEncontrado}'],
+	},
+	{
 		ruta: 'progreso/[id]',
 		titulos: [
 			'{M.progreso.titulo}',
@@ -150,7 +154,8 @@ type Retorno = { ruta: string; destino: string; condicional?: boolean };
 const RETORNOS: Retorno[] = [
 	{ ruta: 'ayuda', destino: '/config', condicional: true },
 	{ ruta: 'ayuda/[tema]', destino: '/ayuda' },
-	{ ruta: 'biblioteca/[id]', destino: '/biblioteca' },
+	{ ruta: 'biblioteca/[id]', destino: '/biblioteca/movimiento/[patron]' },
+	{ ruta: 'biblioteca/movimiento/[patron]', destino: '/biblioteca' },
 	{ ruta: 'progreso/[id]', destino: '/progreso' },
 	{ ruta: 'sesion', destino: '/' },
 	{ ruta: 'config/audio', destino: '/config' },
@@ -403,10 +408,10 @@ describe('destino de retorno declarado por pantalla', () => {
 				expect(archivo, `${retorno.ruta} debe distinguir ?de=config`).toMatch(/searchParams\.get\('de'\)\s*===\s*'config'/);
 				expect(archivo, `${retorno.ruta} debe ir a ${retorno.destino}`).toMatch(new RegExp(`goto\\(resolve\\('${retorno.destino}'\\)\\)`));
 				expect(archivo, `${retorno.ruta} debe usar history.back()`).toMatch(/history\.back\(\)/);
-			} else if (retorno.destino === '/biblioteca' || retorno.destino === '/progreso') {
-				// El detalle usa history.back() con origen o goto a la lista
+			} else if (retorno.destino === '/biblioteca' || retorno.destino === '/progreso' || retorno.destino === '/biblioteca/movimiento/[patron]') {
+				// El detalle usa history.back() con origen o goto a su lista
 				expect(archivo, `${retorno.ruta} debe usar history.back()`).toMatch(/history\.back\(\)/);
-				expect(archivo, `${retorno.ruta} debe poder ir a ${retorno.destino}`).toMatch(new RegExp(`goto\\(resolve\\('${retorno.destino}'\\)\\)`));
+				expect(archivo, `${retorno.ruta} debe poder ir a ${retorno.destino}`).toContain(`resolve('${retorno.destino}'`);
 			} else {
 				expect(archivo, `${retorno.ruta} debe volver a ${retorno.destino}`).toMatch(new RegExp(`goto\\(resolve\\('${retorno.destino}'\\)\\)`));
 			}

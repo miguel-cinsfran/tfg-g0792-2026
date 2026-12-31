@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 //
-// Detalle de ejercicio: volver() usa history.back() cuando hay un origen
-// registrado (SvelteKit y el navegador restauran scroll y foco) y el
-// origen sobrevive al push de cambio de variante; sin origen, hace
-// goto a la lista y limpia.
+// Detalle de ejercicio: volver() usa history.back() solo cuando el origen
+// registrado es el id de este ejercicio y sobrevive al cambio de variante;
+// si es otro o no hay, hace goto a la pantalla de su movimiento y limpia.
 
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -40,11 +39,13 @@ vi.mock('$app/navigation', () => ({
 }));
 
 vi.mock('$app/paths', () => ({
-	// Resuelve el placeholder [id] con params, como el SvelteKit real:
-	// así el test puede afirmar el destino concreto de la variante.
+	// Resuelve los placeholders [id] y [patron] con params, como el
+	// SvelteKit real: así el test puede afirmar el destino concreto.
 	resolve: (ruta: string, params?: Record<string, string>) => {
 		if (!params) return ruta;
-		return ruta.replace('[id]', params.id ?? '');
+		return ruta
+			.replace('[id]', params.id ?? '')
+			.replace('[patron]', params.patron ?? '');
 	},
 }));
 
@@ -83,7 +84,7 @@ describe('Detalle de ejercicio', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		popularCatalogo(catalogoRaw);
-		limpiarOrigenDetalle();
+		limpiarOrigenDetalle('movimiento');
 		estadoMock.gotoMock.mockReset();
 		estadoMock.anunciarPoliteMock.mockReset();
 		estadoMock.anunciarAssertiveMock.mockReset();
@@ -114,7 +115,7 @@ describe('Detalle de ejercicio', () => {
 
 	it('con origen registrado usa history.back y conserva el origen', () => {
 		const backSpy = vi.spyOn(history, 'back').mockImplementation(() => {});
-		registrarOrigenDetalle('ej-001-push-h-flexion-pared');
+		registrarOrigenDetalle('ej-001-push-h-flexion-pared', 'movimiento');
 		instancia = mount(PaginaDetalle, { target: document.body });
 		flushSync();
 
@@ -122,35 +123,47 @@ describe('Detalle de ejercicio', () => {
 
 		expect(backSpy).toHaveBeenCalledTimes(1);
 		expect(estadoMock.gotoMock).not.toHaveBeenCalled();
-		// El origen sobrevive: un segundo volver (o el push de variante
-		// en el medio) sigue encontrandolo.
-		expect(leerOrigenDetalle()).toBe('ej-001-push-h-flexion-pared');
+		// El origen sobrevive: la pantalla del movimiento lo consume al montar.
+		expect(leerOrigenDetalle('movimiento')).toBe('ej-001-push-h-flexion-pared');
 		backSpy.mockRestore();
 	});
 
-	it('sin origen hace goto a la lista y limpia', () => {
+	it('sin origen hace goto a la pantalla del movimiento y limpia', () => {
 		instancia = mount(PaginaDetalle, { target: document.body });
 		flushSync();
 
 		clickVolver();
 
-		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/biblioteca');
-		expect(leerOrigenDetalle()).toBeNull();
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/biblioteca/movimiento/PUSH_H');
+		expect(leerOrigenDetalle('movimiento')).toBeNull();
+	});
+
+	it('un origen movimiento de otro ejercicio va con goto al movimiento propio', () => {
+		const backSpy = vi.spyOn(history, 'back').mockImplementation(() => {});
+		registrarOrigenDetalle('ej-041-squat-sentadilla-silla', 'movimiento');
+		instancia = mount(PaginaDetalle, { target: document.body });
+		flushSync();
+		clickVolver();
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/biblioteca/movimiento/PUSH_H');
+		expect(backSpy).not.toHaveBeenCalled();
+		expect(leerOrigenDetalle('movimiento')).toBeNull();
+		backSpy.mockRestore();
+	});
+
+	it('sin origen desde otro movimiento va a la pantalla de su movimiento', () => {
+		estadoMock.id = 'ej-041-squat-sentadilla-silla';
+		instancia = mount(PaginaDetalle, { target: document.body });
+		flushSync();
+		clickVolver();
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/biblioteca/movimiento/SQUAT');
 	});
 
 	it('dos confirmaciones seguidas reactivan, anotan y anuncian una sola vez', async () => {
-		estadoMock.bloqueos = [
-			{
-				ejercicio_id: 'ej-001-push-h-flexion-pared',
-				series_objetivo: 3,
-				reps_objetivo: 10,
-				bloqueado: true,
-				razon_bloqueo: 'Dolor en hombros',
-				fecha_bloqueo: AHORA,
-				fecha_revision: AHORA,
-				fecha_ultimo_uso: null,
-			},
-		];
+		estadoMock.bloqueos = [{
+			ejercicio_id: 'ej-001-push-h-flexion-pared', series_objetivo: 3, reps_objetivo: 10,
+			bloqueado: true, razon_bloqueo: 'Dolor en hombros', fecha_bloqueo: AHORA,
+			fecha_revision: AHORA, fecha_ultimo_uso: null,
+		}];
 		let terminar: () => void = () => {};
 		estadoMock.marcarResueltoMock.mockImplementation(
 			() => new Promise<void>((res) => { terminar = res; })

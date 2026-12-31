@@ -19,6 +19,7 @@ export interface ErrorGuardado {
 }
 
 function patronDeRuta(ruta: string): string {
+	if (/^\/biblioteca\/movimiento\/[^/]+/.test(ruta)) return '/biblioteca/movimiento/[patron]';
 	return ruta
 		.replace(/^\/biblioteca\/[^/]+/, '/biblioteca/[id]')
 		.replace(/^\/progreso\/[^/]+/, '/progreso/[id]')
