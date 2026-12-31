@@ -19,7 +19,8 @@ const estadoMock = vi.hoisted(() => ({
 	actualizarMock: vi.fn(),
 	gotoMock: vi.fn(),
 	anunciarPoliteMock: vi.fn(),
-	anunciarAssertiveMock: vi.fn()
+	anunciarAssertiveMock: vi.fn(),
+	sonarMock: vi.fn()
 }));
 
 vi.mock('$app/navigation', () => ({
@@ -37,7 +38,9 @@ vi.mock('$lib/a11y/live-region', () => ({
 	anunciarAssertive: (...args: unknown[]) => estadoMock.anunciarAssertiveMock(...args)
 }));
 
-vi.mock('$lib/sonido/reproducir', () => ({ sonar: () => {} }));
+vi.mock('$lib/sonido/reproducir', () => ({
+	sonar: (...args: unknown[]) => estadoMock.sonarMock(...args)
+}));
 
 const TITULO = '¡Hola! Soy Kin';
 const PAGINA_1 =
@@ -69,7 +72,8 @@ describe('Pagina de bienvenida', () => {
 			estadoMock.actualizarMock,
 			estadoMock.gotoMock,
 			estadoMock.anunciarPoliteMock,
-			estadoMock.anunciarAssertiveMock
+			estadoMock.anunciarAssertiveMock,
+			estadoMock.sonarMock
 		]) {
 			mock.mockClear();
 		}
@@ -77,6 +81,7 @@ describe('Pagina de bienvenida', () => {
 
 	afterEach(() => {
 		if (instancia) unmount(instancia);
+		vi.useRealTimers();
 	});
 
 	it('muestra el título, Kin saludando y la primera página en ese orden', () => {
@@ -115,6 +120,24 @@ describe('Pagina de bienvenida', () => {
 		expect(document.activeElement).toBe(globo);
 		expect(boton('Empezar')).toBeDefined();
 		expect(boton('Siguiente')).toBeUndefined();
+	});
+
+	it('Kin se ríe a los 1400 ms de entrar y no al volver de la segunda página', async () => {
+		vi.useFakeTimers();
+		instancia = mount(PaginaBienvenida, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(1399);
+		flushSync();
+		expect(estadoMock.sonarMock).not.toHaveBeenCalledWith('kin-feliz');
+		await vi.advanceTimersByTimeAsync(1);
+		flushSync();
+		const risas = () => estadoMock.sonarMock.mock.calls.filter((c) => c[0] === 'kin-feliz');
+		expect(risas()).toHaveLength(1);
+		await tocar('Siguiente');
+		await tocar('Anterior');
+		await vi.advanceTimersByTimeAsync(3000);
+		flushSync();
+		expect(risas()).toHaveLength(1);
 	});
 
 	it('Empezar marca la bienvenida como vista y lleva al aviso', async () => {

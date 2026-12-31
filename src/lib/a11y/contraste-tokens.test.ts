@@ -52,9 +52,9 @@ function contraste(a: string, b: string): number {
 
 const superficies = ['surface', 'surface-alt', 'surface-raised'] as const;
 // Texto (1.4.3) en cada tema: mínimo 4.5:1 sobre cada superficie
-const textos = ['text-primary', 'text-secondary', 'acento', 'error', 'success', 'logro'];
-// Sobre la tarima solo se usan estos cuatro: error y success nunca aparecen ahí.
-const enTarima = ['text-primary', 'text-secondary', 'acento', 'logro'] as const;
+const textos = ['text-primary', 'text-secondary', 'acento', 'error', 'success'];
+// Sobre la tarima solo se usan estos tres: error y success nunca aparecen ahí.
+const enTarima = ['text-primary', 'text-secondary', 'acento'] as const;
 
 const TEMAS: Tema[] = ['claro', 'oscuro', 'contraste'];
 
@@ -121,6 +121,12 @@ for (const tema of TEMAS) {
 		it('border-strong sobre tarima >= 3:1', () => {
 			expect(contraste(token(tema, 'border-strong'), token(tema, 'tarima'))).toBeGreaterThanOrEqual(3);
 		});
+		it('logro-borde se despega de las superficies y de la tarima', () => {
+			for (const fondo of [...superficies, 'tarima']) {
+				expect(contraste(token(tema, 'logro-borde'), token(tema, fondo)), fondo)
+					.toBeGreaterThanOrEqual(3);
+			}
+		});
 	});
 }
 
@@ -174,6 +180,34 @@ describe('anteojos del personaje', () => {
 			.toBeGreaterThanOrEqual(3);
 		expect(contraste(token('contraste', 'lente'), token('contraste', 'text-primary')))
 			.toBeGreaterThanOrEqual(3);
+	});
+});
+
+describe('la ropa de Kin', () => {
+	for (const tema of TEMAS) {
+		for (const prenda of ['kin-ropa', 'kin-short']) {
+			it(`${prenda} se despega de la tarima y de las superficies en ${tema}`, () => {
+				for (const fondo of ['tarima', ...superficies]) {
+					expect(contraste(token(tema, prenda), token(tema, fondo)), `${fondo}`)
+						.toBeGreaterThanOrEqual(3);
+				}
+			});
+		}
+	}
+
+	it('el terracota y el azul marino son los acordados, y el logro es lapacho amarillo', () => {
+		expect(token('claro', 'kin-ropa')).toBe('#b4532a');
+		expect(token('oscuro', 'kin-ropa')).toBe('#e3865a');
+		expect(token('contraste', 'kin-ropa')).toBe('#b8b8b8');
+		expect(token('claro', 'kin-short')).toBe('#2f4858');
+		expect(token('oscuro', 'kin-short')).toBe('#8fb3c4');
+		expect(token('contraste', 'kin-short')).toBe('#8c8c8c');
+		expect(token('claro', 'logro')).toBe('#f5c044');
+		expect(token('oscuro', 'logro')).toBe('#f2b84b');
+		expect(token('contraste', 'logro')).toBe('#f2f2f2');
+		expect(token('claro', 'logro-borde')).toBe('#8a5600');
+		expect(token('oscuro', 'logro-borde')).toBe('#f2b84b');
+		expect(token('contraste', 'logro-borde')).toBe('#f2f2f2');
 	});
 });
 

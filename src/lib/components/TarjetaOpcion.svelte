@@ -41,10 +41,13 @@
 		? 'border-2 border-acento px-[15px] py-[calc(0.75rem-1px)] text-acento'
 		: 'border border-border-strong px-[16px] py-3 text-text-primary'}"
 >
+	<!-- Un name distinto por radio evita que el navegador agrupe las
+	     opciones y que el lector añada su posición en el grupo; desmarcar
+	     las demás lo hace el estado con checked, no el navegador. -->
 	<input
 		type={tipo}
 		class="sr-only"
-		name={nombre}
+		name={tipo === 'radio' ? `${nombre}-${valor}` : nombre}
 		value={valor}
 		checked={elegida}
 		aria-labelledby={descripcion ? `${idEtiqueta} ${idDescripcion}` : idEtiqueta}

@@ -103,9 +103,12 @@ describe('Pavimento', () => {
 			'color-mix(in oklch, var(--color-surface-raised) 72%, black)',
 		);
 		const barras = [...(hecha?.querySelectorAll('.barra-capa') ?? [])];
-		expect(barras[2]?.getAttribute('style')).toContain('var(--color-logro)');
+		expect(barras[2]?.getAttribute('style')).toContain('background: var(--color-logro)');
+		expect(barras[2]?.getAttribute('style')).toContain(
+			'border: 1px solid var(--color-logro-borde)',
+		);
 		expect(barras[0]?.getAttribute('style')).toContain(
-			'color-mix(in oklch, var(--color-logro) 65%, black)',
+			'color-mix(in oklch, var(--color-logro-borde) 65%, black)',
 		);
 		expect(omitida?.querySelector('.barra-capa')?.getAttribute('style')).toContain(
 			'var(--color-border-strong)',

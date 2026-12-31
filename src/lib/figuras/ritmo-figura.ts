@@ -13,13 +13,12 @@ export type CuadroRitmo = {
 	onda: number | null;
 	chispas: number | null;
 	aplastado: number;
-	ultimo: boolean;
 };
 
-type Impacto = Pick<CuadroRitmo, 'estallido' | 'onda' | 'chispas' | 'aplastado' | 'ultimo'>;
+type Impacto = Pick<CuadroRitmo, 'estallido' | 'onda' | 'chispas' | 'aplastado'>;
 
 const SIN_IMPACTO: Impacto = {
-	estallido: 0, onda: null, chispas: null, aplastado: 0, ultimo: false,
+	estallido: 0, onda: null, chispas: null, aplastado: 0,
 };
 
 export function sinImpacto(cuadro: CuadroRitmo | null): CuadroRitmo | null {
@@ -38,7 +37,7 @@ function suave(u: number): number {
 
 // La curva --curva-respuesta de app.css, resuelta en el eje del tiempo por
 // bisección para poder usarla también fuera del navegador.
-function respuesta(u: number): number {
+export function respuesta(u: number): number {
 	if (u <= 0) return 0;
 	if (u >= 1) return 1;
 	let bajo = 0;
@@ -55,9 +54,8 @@ function respuesta(u: number): number {
 
 function impacto(golpes: readonly Golpe[], transcurrido: number): Impacto {
 	const bombos = golpes.filter((g) => g.tipo === 'bombo');
-	const ultimoBombo = bombos.at(-1);
 	const bombo = bombos.findLast((g) => g.ms <= transcurrido);
-	if (bombo === undefined || ultimoBombo === undefined) return SIN_IMPACTO;
+	if (bombo === undefined) return SIN_IMPACTO;
 	const desde = transcurrido - bombo.ms;
 	if (desde > 300) return SIN_IMPACTO;
 	return {
@@ -65,7 +63,6 @@ function impacto(golpes: readonly Golpe[], transcurrido: number): Impacto {
 		onda: Math.min(desde / 250, 1),
 		chispas: desde / 300,
 		aplastado: 1 - respuesta(Math.min(desde / 160, 1)),
-		ultimo: bombo === ultimoBombo,
 	};
 }
 

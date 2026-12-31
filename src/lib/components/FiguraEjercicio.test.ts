@@ -6,6 +6,7 @@ import { mount, unmount, flushSync } from 'svelte';
 import FiguraEjercicio from './FiguraEjercicio.svelte';
 import EjercicioSesion from './EjercicioSesion.svelte';
 import { FIGURAS } from '$lib/figuras/figuras';
+import { CALI_PIE_ESTIRAR_ID, POSICIONES_CALI } from '$lib/figuras/poses-cali';
 import type { Punto } from '$lib/figuras/figuras';
 import { esqueleto } from '$lib/figuras/esqueleto';
 import { personaje } from '$lib/figuras/personaje';
@@ -89,7 +90,7 @@ function centroVertical(svg: SVGElement): { dibujo: number; cuadro: number } {
 	const ys: number[] = [];
 	for (const path of svg.querySelectorAll('path')) {
 		const d = path.getAttribute('d') ?? '';
-		const fichas = d.match(/[MLHVmlhv]|-?\d+(?:\.\d+)?/g) ?? [];
+		const fichas = d.match(/[MLHVQmlhvq]|-?\d+(?:\.\d+)?/g) ?? [];
 		for (let i = 0; i < fichas.length; i++) {
 			const ficha = fichas[i];
 			if (ficha === 'M' || ficha === 'L' || ficha === 'm' || ficha === 'l') {
@@ -100,6 +101,9 @@ function centroVertical(svg: SVGElement): { dibujo: number; cuadro: number } {
 				ys.push(Number(fichas[i]));
 			} else if (ficha === 'H' || ficha === 'h') {
 				i += 1;
+			} else if (ficha === 'Q' || ficha === 'q') {
+				i += 4;
+				ys.push(Number(fichas[i]));
 			}
 		}
 	}
@@ -109,6 +113,7 @@ function centroVertical(svg: SVGElement): { dibujo: number; cuadro: number } {
 		ys.push(cy - r, cy + r);
 	}
 	for (const rect of svg.querySelectorAll('rect')) {
+		if (rect.classList.contains('lente')) continue;
 		const y = Number(rect.getAttribute('y'));
 		const alto = Number(rect.getAttribute('height'));
 		ys.push(y, y + alto);
@@ -212,8 +217,8 @@ describe('la figura sobre la tarima', () => {
 	const fuente = readFileSync('src/lib/components/FiguraEjercicio.svelte', 'utf-8');
 	const cuerpo = readFileSync('src/lib/components/CuerpoPersonaje.svelte', 'utf-8');
 
-	it('el separador del brazo toma el fondo y el apoyo toma su superficie', () => {
-		expect(cuerpo).toMatch(/\.sep\s*\{[^}]*stroke:\s*var\(--personaje-color-fondo\)/);
+	it('el filete del brazo toma el fondo y el apoyo toma su superficie', () => {
+		expect(cuerpo).toMatch(/\.filete\s*\{[^}]*fill:\s*var\(--personaje-color-fondo\)/);
 		expect(fuente).toMatch(/\.sol\s*\{[^}]*fill:\s*var\(--figura-apoyo,\s*var\(--color-surface-raised\)\)/);
 	});
 });
@@ -505,34 +510,38 @@ describe('el personaje de la figura', () => {
 		return redondear(personaje(esqueleto(f, k), f).cintas[cinta]!.fin);
 	}
 
-	it('de perfil lleva vincha con filete, dos cintas y anteojos oscuros', () => {
+	it('de perfil lleva vincha con contorno fino, dos cintas y anteojos oscuros', () => {
 		instancia = mount(FiguraEjercicio, { target: document.body, props: { id: ID, panel: true } });
 		flushSync();
 		const svg = document.querySelector('svg') as SVGElement;
-		expect(svg.querySelectorAll('path.vincha')).toHaveLength(1);
-		expect(svg.querySelectorAll('path.vincha-filete')).toHaveLength(1);
-		expect(svg.querySelectorAll('path.cinta')).toHaveLength(2);
-		expect(svg.querySelectorAll('path.lente')).toHaveLength(1);
-		expect(svg.querySelectorAll('path.reflejo')).toHaveLength(1);
-		expect(svg.querySelectorAll('path.patilla')).toHaveLength(1);
-		expect(svg.querySelectorAll('path.patilla-filete')).toHaveLength(1);
-		expect(svg.querySelectorAll('circle.ojo')).toHaveLength(0);
+		expect(svg.querySelectorAll('.vincha')).toHaveLength(1);
+		expect(svg.querySelectorAll('.vincha-filete')).toHaveLength(0);
+		expect(svg.querySelectorAll('.cinta')).toHaveLength(2);
+		expect(svg.querySelectorAll('.lente')).toHaveLength(1);
+		expect(svg.querySelectorAll('.reflejo')).toHaveLength(1);
+		expect(svg.querySelectorAll('.patilla')).toHaveLength(1);
+		expect(svg.querySelectorAll('.patilla-filete')).toHaveLength(0);
+		expect(svg.querySelectorAll('.ojo')).toHaveLength(0);
+		const vincha = svg.querySelector('.vincha') as SVGPathElement;
+		expect(vincha.style.strokeWidth).toBe(String(ESTILO_PERSONAJE.vincha.filete));
+		const lente = svg.querySelector('.lente') as SVGRectElement;
+		expect(lente.style.strokeWidth).toBe(String(ESTILO_PERSONAJE.lentePerfil.borde));
 		const fuente = readFileSync('src/lib/components/CabezaPersonaje.svelte', 'utf-8');
-		expect(fuente).toMatch(/\.cinta\s*\{[^}]*stroke:\s*var\(--personaje-color-adorno\)/);
-		expect(fuente).toMatch(/\.vincha\s*\{[^}]*stroke:\s*var\(--personaje-color-adorno\)/);
-		expect(fuente).toMatch(/\.vincha-filete\s*\{[^}]*stroke:\s*var\(--personaje-color-fondo\)/);
+		expect(fuente).toMatch(/\.cinta\s*\{[^}]*stroke:\s*var\(--color-kin-ropa\)/);
+		expect(fuente).toMatch(/\.vincha\s*\{[^}]*fill:\s*var\(--color-kin-ropa\)/);
 		expect(fuente).toMatch(/\.lente\s*\{[^}]*fill:\s*var\(--color-lente\)[^}]*stroke:\s*var\(--personaje-color-fondo\)[^}]*paint-order:\s*stroke/);
 		expect(fuente).toMatch(/\.patilla\s*\{[^}]*stroke:\s*var\(--color-lente\)/);
-		expect(fuente).toMatch(/\.patilla-filete\s*\{[^}]*stroke:\s*var\(--personaje-color-fondo\)/);
 		expect(fuente).toMatch(/\.reflejo\s*\{[^}]*stroke:\s*var\(--personaje-color-fondo\)/);
 		expect(fuente).not.toMatch(/\.ojo\s*\{/);
+		expect(fuente).not.toMatch(/\.vincha-filete\s*\{/);
+		expect(fuente).not.toMatch(/\.patilla-filete\s*\{/);
 	});
 
 	it('la patilla va por debajo de la vincha y el reflejo sobre el lente', () => {
 		instancia = mount(FiguraEjercicio, { target: document.body, props: { id: ID, panel: true } });
 		flushSync();
 		const svg = document.querySelector('svg') as SVGElement;
-		const orden = Array.from(svg.querySelectorAll('path, circle'))
+		const orden = Array.from(svg.querySelectorAll('path, circle, rect'))
 			.map((elemento) => elemento.getAttribute('class') ?? '');
 		const indice = (nombre: string): number =>
 			orden.findIndex((clases) => clases.split(/\s+/).includes(nombre));
@@ -546,17 +555,7 @@ describe('el personaje de la figura', () => {
 		flushSync();
 		const estilo = (document.querySelector('svg') as SVGElement).getAttribute('style') ?? '';
 		const esperado: Record<string, string | number> = {
-			'--personaje-grosor-cerca': ESTILO_PERSONAJE.grosorCerca,
-			'--personaje-grosor-lejano': ESTILO_PERSONAJE.grosorLejano,
-			'--personaje-grosor-tronco': ESTILO_PERSONAJE.grosorTronco,
-			'--personaje-grosor-torso-frente': ESTILO_PERSONAJE.grosorTorsoFrente,
-			'--personaje-grosor-separacion': ESTILO_PERSONAJE.grosorSeparacion,
 			'--personaje-grosor-cinta': ESTILO_PERSONAJE.cintas.grosor,
-			'--personaje-grosor-vincha': ESTILO_PERSONAJE.vincha.grosor,
-			'--personaje-grosor-filete': ESTILO_PERSONAJE.vincha.grosorFilete,
-			'--personaje-color-cuerpo': ESTILO_PERSONAJE.colores.cuerpo,
-			'--personaje-color-lejano': ESTILO_PERSONAJE.colores.lejano,
-			'--personaje-color-adorno': ESTILO_PERSONAJE.colores.adorno,
 			'--personaje-color-fondo': ESTILO_PERSONAJE.colores.fondo,
 		};
 		for (const [nombre, valor] of Object.entries(esperado)) {
@@ -567,9 +566,7 @@ describe('el personaje de la figura', () => {
 	it('la cabeza la dibuja su componente en el lugar del dibujo', () => {
 		const cuerpo = readFileSync('src/lib/components/CuerpoPersonaje.svelte', 'utf-8');
 		expect(cuerpo).toMatch(/import CabezaPersonaje from '\.\/CabezaPersonaje\.svelte'/);
-		expect(cuerpo).toMatch(
-			/<path class="cer" d=\{pts\(z\.brazos\[0\]!\)\} \/>\s*<CabezaPersonaje \{z\} f=\{figura\} \{movimiento\} \{nivel\} \/>/,
-		);
+		expect(cuerpo).toMatch(/<CabezaPersonaje \{z\} f=\{figura\} \{movimiento\} \{nivel\} \/>/);
 	});
 
 	it('de frente lleva dos lentes con puente y reflejo, y ninguna cinta', () => {
@@ -579,12 +576,12 @@ describe('el personaje de la figura', () => {
 		});
 		flushSync();
 		const svg = document.querySelector('svg') as SVGElement;
-		expect(svg.querySelectorAll('circle.lente')).toHaveLength(2);
-		expect(svg.querySelectorAll('path.puente')).toHaveLength(1);
-		expect(svg.querySelectorAll('path.reflejo')).toHaveLength(2);
-		expect(svg.querySelectorAll('path.cinta')).toHaveLength(0);
-		expect(svg.querySelectorAll('path.vincha')).toHaveLength(1);
-		expect(svg.querySelectorAll('circle.ojo')).toHaveLength(0);
+		expect(svg.querySelectorAll('.lente')).toHaveLength(2);
+		expect(svg.querySelectorAll('.puente')).toHaveLength(1);
+		expect(svg.querySelectorAll('.reflejo')).toHaveLength(2);
+		expect(svg.querySelectorAll('.cinta')).toHaveLength(0);
+		expect(svg.querySelectorAll('.vincha')).toHaveLength(1);
+		expect(svg.querySelectorAll('.ojo')).toHaveLength(0);
 	});
 
 	it('con animación la punta de la cinta se atrasa y al terminar vuelve al reposo', async () => {
@@ -636,21 +633,30 @@ describe('el personaje de la figura', () => {
 			const [vx, vy, ancho, alto] = (svg.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
 			const puntos: { punto: Punto; nombre: string }[] = [];
 			for (const el of svg.querySelectorAll(
-				'path.vincha, path.vincha-filete, path.cinta, path.lente, circle.lente, path.patilla, path.patilla-filete, path.reflejo, path.puente',
+				'path.vincha, path.cinta, path.patilla, path.puente',
 			)) {
 				const nombre = el.getAttribute('class') ?? '';
-				if (el.tagName.toLowerCase() === 'circle') {
-					puntos.push({
-						punto: [Number(el.getAttribute('cx')), Number(el.getAttribute('cy'))],
-						nombre,
-					});
-				} else {
-					const numeros = numerosDe(el.getAttribute('d') ?? '');
-					for (let i = 0; i < numeros.length; i += 2) {
-						puntos.push({ punto: [numeros[i]!, numeros[i + 1]!], nombre });
+				const fichas = (el.getAttribute('d') ?? '').match(/[MLQ]|-?\d+(?:\.\d+)?/g) ?? [];
+				for (let i = 0; i < fichas.length;) {
+					const orden = fichas[i];
+					if (orden === 'M' || orden === 'L') {
+						puntos.push({ punto: [Number(fichas[i + 1]), Number(fichas[i + 2])], nombre });
+						i += 3;
+					} else if (orden === 'Q') {
+						puntos.push({ punto: [Number(fichas[i + 3]), Number(fichas[i + 4])], nombre });
+						i += 5;
+					} else {
+						i++;
 					}
 				}
 			}
+			const figura = FIGURAS[id]!;
+			const personajeActual = personaje(esqueleto(figura, 1), figura);
+			const lente = personajeActual.lente;
+			const puntosLente = lente.tipo === 'perfil'
+				? [...lente.contorno, ...lente.reflejo, ...lente.patilla]
+				: [...lente.contorno.flat(), ...lente.reflejos.flat(), ...lente.puente];
+			for (const punto of puntosLente) puntos.push({ punto, nombre: 'lente' });
 			for (const { punto: [x, y], nombre } of puntos) {
 				expect(x, `${id} ${nombre}: x fuera del cuadro`).toBeGreaterThanOrEqual(vx!);
 				expect(x, `${id} ${nombre}: x fuera del cuadro`).toBeLessThanOrEqual(vx! + ancho!);
@@ -750,7 +756,7 @@ describe('el detalle del personaje según su ancho en pantalla', () => {
 	}
 
 	function cuantos(svg: SVGElement, clase: string): number {
-		return svg.querySelectorAll(`path.${clase}`).length;
+		return svg.querySelectorAll(`.${clase}`).length;
 	}
 
 	it('sin forma de medir, la figura sin panel queda chica', () => {
@@ -760,14 +766,12 @@ describe('el detalle del personaje según su ancho en pantalla', () => {
 		expect(cuantos(svg, 'cinta')).toBe(1);
 		expect(cuantos(svg, 'reflejo')).toBe(0);
 		expect(cuantos(svg, 'patilla')).toBe(0);
-		expect(cuantos(svg, 'patilla-filete')).toBe(0);
 	});
 
 	it('a 100 píxeles la figura muestra dos cintas y patilla, pero no reflejo', () => {
 		const svg = montar(100);
 		expect(cuantos(svg, 'cinta')).toBe(2);
 		expect(cuantos(svg, 'patilla')).toBe(1);
-		expect(cuantos(svg, 'patilla-filete')).toBe(1);
 		expect(cuantos(svg, 'reflejo')).toBe(0);
 		expect(cuantos(svg, 'lente')).toBe(1);
 	});
@@ -789,5 +793,86 @@ describe('el detalle del personaje según su ancho en pantalla', () => {
 		expect(cuantos(svg, 'cinta')).toBe(1);
 		expect(cuantos(svg, 'patilla')).toBe(0);
 		expect(cuantos(svg, 'reflejo')).toBe(0);
+	});
+});
+
+describe('las variables del dibujo', () => {
+	it('toda variable --personaje-* usada está definida y toda la definida se usa', () => {
+		const rutas = [
+			'src/lib/components/CabezaPersonaje.svelte',
+			'src/lib/components/CuerpoPersonaje.svelte',
+			'src/lib/components/EfectosGolpe.svelte',
+			'src/lib/components/FiguraEjercicio.svelte',
+		];
+		const fuentes = rutas.map((ruta) => readFileSync(ruta, 'utf-8'));
+		const definidas = new Set(
+			[...fuentes[3]!.matchAll(/style:--personaje-[\w-]+/g)]
+				.map((m) => m[0].slice('style:'.length)),
+		);
+		const usadas = new Set<string>();
+		for (const fuente of fuentes) {
+			for (const m of fuente.matchAll(/var\(--personaje-[\w-]+\)/g)) {
+				usadas.add(m[0].slice('var('.length, -1));
+			}
+		}
+		expect([...usadas].filter((v) => !definidas.has(v)), 'usadas sin definir').toEqual([]);
+		expect([...definidas].filter((v) => !usadas.has(v)), 'definidas sin usar').toEqual([]);
+	});
+});
+
+describe('dónde se dibuja cada parte de Kin', () => {
+	let instancia: ReturnType<typeof mount> | undefined;
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		instancia = undefined;
+		localStorage.clear();
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	function dibujar(props: { id: string; animada?: boolean }): SVGElement {
+		document.body.innerHTML = '';
+		instancia = mount(FiguraEjercicio, { target: document.body, props });
+		flushSync();
+		return document.querySelector('svg') as SVGElement;
+	}
+
+	function indice(svg: SVGElement, clase: string, ultimo = false): number {
+		const indices = Array.from(svg.querySelectorAll('*')).flatMap((elemento, i) =>
+			elemento.classList.contains(clase) ? [i] : []);
+		return ultimo ? indices[indices.length - 1]! : indices[0]!;
+	}
+
+	it('de frente los dos brazos pasan por delante de la cabeza', () => {
+		const svg = dibujar({ id: 'ej-030-pull-v-dead-hang' });
+		const cabeza = indice(svg, 'cab');
+		expect(indice(svg, 'brazo-cerca')).toBeGreaterThan(cabeza);
+		expect(indice(svg, 'brazo-lejos')).toBeGreaterThan(cabeza);
+	});
+
+	it('al levantar el brazo cercano, este pasa por delante de la cabeza', async () => {
+		vi.useFakeTimers();
+		const svg = dibujar({ id: CALI_PIE_ESTIRAR_ID, animada: true });
+		expect(indice(svg, 'brazo-cerca')).toBeLessThan(indice(svg, 'cab'));
+		await vi.advanceTimersByTimeAsync(700);
+		flushSync();
+		expect(indice(svg, 'brazo-cerca', true)).toBeGreaterThan(indice(svg, 'cab'));
+	});
+
+	it('el cuadro contiene la cabeza y su vincha en todas las figuras', () => {
+		for (const [id, f] of Object.entries({ ...FIGURAS, ...POSICIONES_CALI })) {
+			const svg = dibujar({ id });
+			const [vx, vy, ancho, alto] = (svg.getAttribute('viewBox') ?? '').split(/\s+/).map(Number);
+			const cabeza = svg.querySelector('circle.cab') as SVGCircleElement;
+			const cx = Number(cabeza.getAttribute('cx'));
+			const cy = Number(cabeza.getAttribute('cy'));
+			const radio = Number(cabeza.getAttribute('r'));
+			expect(cx - radio, `${id} izquierda`).toBeGreaterThanOrEqual(vx! - 0.1);
+			expect(cx + radio, `${id} derecha`).toBeLessThanOrEqual(vx! + ancho! + 0.1);
+			expect(cy - radio, `${id} arriba`).toBeGreaterThanOrEqual(vy! - 0.1);
+			expect(cy + radio, `${id} abajo`).toBeLessThanOrEqual(vy! + alto! + 0.1);
+			expect(f).toBeDefined();
+		}
 	});
 });

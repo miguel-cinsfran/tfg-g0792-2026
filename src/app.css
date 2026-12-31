@@ -31,9 +31,15 @@
 	/* Anteojos del personaje: oscuros en los tres temas. */
 	--color-lente: #141414;
 
-	/* Lapacho, para lo que ya se logró (racha, sesión completada,
-	   semana completa). */
-	--color-logro: #8e2a63;
+	/* Oro para lo que ya se logró (racha, sesión completada, semana
+	   completa); el borde oscuro acompaña al relleno y nunca va en texto. */
+	--color-logro: #f5c044;
+	--color-logro-borde: #8a5600;
+
+	/* La ropa de Kin: terracota y azul marino. Son solo su aspecto, nunca
+	   un estado ni un error. */
+	--color-kin-ropa: #b4532a;
+	--color-kin-short: #2f4858;
 
 	/* Bordes: border decorativo (divisores); border-strong para limites
 	   de componentes interactivos (>= 3:1, WCAG 1.4.11) */
@@ -95,7 +101,11 @@
 	--color-tarima: #2f3b2b;
 	--color-lente: #141414;
 
-	--color-logro: #f0a6cc;
+	--color-logro: #f2b84b;
+	--color-logro-borde: #f2b84b;
+
+	--color-kin-ropa: #e3865a;
+	--color-kin-short: #8fb3c4;
 
 	--color-border: #44403c;
 	--color-border-strong: #8a837d;
@@ -132,6 +142,10 @@
 	--color-lente: #000000;
 
 	--color-logro: #f2f2f2;
+	--color-logro-borde: #f2f2f2;
+
+	--color-kin-ropa: #b8b8b8;
+	--color-kin-short: #8c8c8c;
 
 	--color-border: #ffffff;
 	--color-border-strong: #ffffff;

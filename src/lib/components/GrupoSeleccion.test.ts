@@ -66,6 +66,30 @@ describe('GrupoSeleccion', () => {
 		expect(radios[1].checked).toBe(true);
 	});
 
+	it('los radios llevan nombres distintos y al elegir uno se desmarca el otro', () => {
+		instancia = mount(GrupoSeleccion, {
+			target: document.body,
+			props: { leyenda: 'Elige', nombre: 'g', opciones: OPCIONES, valor: 'a' }
+		});
+		flushSync();
+		const radios = document.body.querySelectorAll(
+			'input[type="radio"]'
+		) as NodeListOf<HTMLInputElement>;
+		expect(radios[0].name).not.toBe(radios[1].name);
+		expect(radios[0].checked).toBe(true);
+		expect(radios[1].checked).toBe(false);
+
+		radios[1].click();
+		flushSync();
+		expect(radios[1].checked).toBe(true);
+		expect(radios[0].checked).toBe(false);
+
+		radios[0].click();
+		flushSync();
+		expect(radios[0].checked).toBe(true);
+		expect(radios[1].checked).toBe(false);
+	});
+
 	it('al cambiar un radio, invoca el setter del bindable con el valor elegido', () => {
 		const setter = vi.fn();
 		let actual: string | null = null;

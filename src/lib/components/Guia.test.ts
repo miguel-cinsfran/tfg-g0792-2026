@@ -40,7 +40,7 @@ describe('Guia', () => {
 		for (const barra of piezas()) {
 			expect(barra.classList.contains('border-2')).toBe(true);
 		}
-		expect(piezas()[0]?.classList.contains('border-logro')).toBe(true);
+		expect(piezas()[0]?.classList.contains('border-logro-borde')).toBe(true);
 		expect(piezas()[1]?.classList.contains('border-acento')).toBe(true);
 		expect(piezas()[2]?.classList.contains('border-border-strong')).toBe(true);
 	});

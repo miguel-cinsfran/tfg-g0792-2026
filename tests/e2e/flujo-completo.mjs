@@ -8,6 +8,7 @@
 // un servidor en ese puerto.
 import { readdirSync, readFileSync } from 'node:fs';
 import { chromium, _android } from 'playwright-core';
+import { diagnosticar } from './diagnostico.mjs';
 
 // Con SMOKE_CDP (p. ej. http://localhost:9222, tras `adb forward` al socket
 // webview_devtools_remote_<pid>) el recorrido corre dentro de la WebView del
@@ -37,6 +38,10 @@ const TEXTOS = {
 	empezarAContar: 'Iniciar',
 	detenerCronometro: 'Detener',
 	empezarPrimerEntrenamiento: 'Iniciar mi primer entrenamiento',
+	paginaBienvenida1: '¡Te doy la bienvenida a Kinalan!',
+	paginaBienvenida2: 'Antes de entrenar, necesito conocerte un poco',
+	siguienteBienvenida: 'Siguiente',
+	empezarBienvenida: 'Empezar',
 	comoSeHace: 'Cómo se hace',
 	volverAlInicio: 'Volver al inicio',
 	volverAtras: 'Atrás',
@@ -123,7 +128,7 @@ async function pausa() {
 async function visible(texto) {
 	return await page.getByText(texto, { exact: false }).first().isVisible().catch(() => false);
 }
-async function clickBoton(nombre, exacto = false) {
+async function clickBoton(nombre, exacto = false, timeout) {
 	await pausa();
 	const boton = page.getByRole('button', { name: nombre, exact: exacto }).first();
 	// En el teléfono, Playwright deja el botón pegado arriba, bajo la
@@ -146,7 +151,7 @@ async function clickBoton(nombre, exacto = false) {
 		}
 		return;
 	}
-	await boton.click();
+	await boton.click({ timeout });
 }
 async function cerrarDialogo() {
 	for (const nombre of ['Volver', 'Cerrar']) {
@@ -163,11 +168,25 @@ async function h1() {
 	return (await page.locator('h1').first().textContent())?.trim() ?? '';
 }
 
+// El modo automático corre la sesión en tiempo real; aquí se avanza a mano.
+await page.addInitScript(() => localStorage.setItem('modo-sesion', 'manual'));
+
+try {
 // ---------- Onboarding (orden flexible: se decide por el h1) ----------
 await page.goto(BASE + '/');
 for (let i = 0; i < 20; i++) {
 	await page.waitForTimeout(400);
 	const titulo = await h1();
+	if (page.url().includes('/onboarding/bienvenida')) {
+		if (!(await visible(TEXTOS.paginaBienvenida1))) fallo('la bienvenida no muestra la primera página');
+		await clickBoton(TEXTOS.siguienteBienvenida, true);
+		await page.waitForTimeout(300);
+		if (!(await visible(TEXTOS.paginaBienvenida2))) fallo('la bienvenida no muestra la segunda página');
+		await clickBoton(TEXTOS.empezarBienvenida, true);
+		await page.waitForTimeout(500);
+		ok('bienvenida leída en dos páginas, de «Siguiente» a «Empezar»');
+		continue;
+	}
 	if (titulo.includes('Antes de empezar') || titulo.includes('Aviso médico')) {
 		await pausa();
 		await page.check('#cb-disclaimer');
@@ -231,7 +250,7 @@ for (let i = 0; i < 20; i++) {
 		await clickBoton(TEXTOS.empezarPrimerEntrenamiento);
 		await page.waitForTimeout(800);
 		if (page.url().includes('/sesion')) break;
-	} else if (titulo.includes('Calistenia') || titulo.includes('Hola') || (await visible(TEXTOS.empezarEntrenamiento))) {
+	} else if (titulo.includes('Calistenia') || (await visible(TEXTOS.empezarEntrenamiento))) {
 		break;
 	}
 }
@@ -289,20 +308,38 @@ async function resolverPantalla() {
 	}
 	if (await visible('Sesión completada')) return true;
 	if (await page.getByRole('button', { name: TEXTOS.terminarSerie }).first().isVisible().catch(() => false)) {
-		await clickBoton(TEXTOS.terminarSerie);
+		// La fase puede cambiar sola entre mirar y tocar: si el botón ya no
+		// está, se devuelve false y el bucle vuelve a mirar.
+		try {
+			await clickBoton(TEXTOS.terminarSerie, false, 1000);
+		} catch {
+			return false;
+		}
 	} else if (await page.getByRole('button', { name: TEXTOS.empezarSostener }).first().isVisible().catch(() => false)) {
 		// En el sostener de la sesión el final es automático: solo hay
 		// «Iniciar». El «Detener» es del cronómetro de la evaluación, que es
 		// otra pantalla. Se espera a que el temporizador termine solo.
-		await clickBoton(TEXTOS.empezarSostener);
+		try {
+			await clickBoton(TEXTOS.empezarSostener, false, 1000);
+		} catch {
+			return false;
+		}
 		await page.waitForTimeout(2000);
 	} else if (await visible('Registrado:')) {
 		// Post-serie de confirmación, no formulario.
-		const pregunta = page.locator('input[name="esfuerzo"][value="1"]');
+		const pregunta = page.locator('input[name^="esfuerzo-"][value="1"]');
 		if (await pregunta.isVisible().catch(() => false)) { await pausa(); await pregunta.check(); }
-		await clickBoton('Continuar');
+		try {
+			await clickBoton('Continuar', false, 1000);
+		} catch {
+			return false;
+		}
 	} else if (await page.getByRole('button', { name: TEXTOS.saltarDescanso }).first().isVisible().catch(() => false)) {
-		await clickBoton(TEXTOS.saltarDescanso);
+		try {
+			await clickBoton(TEXTOS.saltarDescanso, false, 1000);
+		} catch {
+			return false;
+		}
 	}
 	await page.waitForTimeout(250);
 	return false;
@@ -497,8 +534,12 @@ for (let i = 0; i < 60; i++) {
 }
 if (esfuerzoChequeo) ok('la sesión de chequeo pregunta el esfuerzo en la última serie del ejercicio');
 else fallo('la sesión de chequeo no preguntó el esfuerzo');
-
-await browser.close();
+} catch (error) {
+	await diagnosticar(page, 'flujo-completo');
+	throw error;
+} finally {
+	await browser.close();
+}
 // La conexión de Android deja vivo el canal con adb y node no termina solo.
 if (android) process.exit(process.exitCode ?? 0);
 console.log(`\n${pasos.length} verificaciones OK${process.exitCode ? ' (CON FALLOS)' : ', sin fallos'}`);

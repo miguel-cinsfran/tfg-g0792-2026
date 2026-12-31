@@ -16,5 +16,5 @@
 		<FiguraEjercicio {id} panel encuadrar clase="w-full h-auto" />
 	</div>
 {:else}
-	<KinVivo postura="sentado" />
+	<KinVivo postura="sentado" conVoz={false} />
 {/if}

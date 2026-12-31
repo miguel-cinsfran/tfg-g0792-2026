@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { partituraDeRitmo, partituraDeTiempo } from '$lib/sonido/partitura';
-import { cuadroRitmo } from './ritmo-figura';
+import { cuadroRitmo, respuesta } from './ritmo-figura';
 
 describe('la figura al ritmo de las repeticiones', () => {
 	for (const [nombre, golpes] of [
@@ -20,7 +20,6 @@ describe('la figura al ritmo de las repeticiones', () => {
 				expect(cuadro.k, `postura en el bombo de ${b.ms} ms`).toBe(0);
 				expect(cuadro.estallido, `estallido en el bombo de ${b.ms} ms`).toBe(1);
 				expect(cuadro.aro, `aro en el bombo de ${b.ms} ms`).toBe(1);
-				expect(cuadro.ultimo, `último bombo ${b.ms} ms`).toBe(b === bombos.at(-1));
 			}
 			for (const m of mitades) {
 				const cuadro = cuadroRitmo(m.ms, golpes, 'ritmo', 1);
@@ -62,7 +61,6 @@ describe('la figura al ritmo de las repeticiones', () => {
 		for (const s of suaves) {
 			const cuadro = cuadroRitmo(s.ms, golpes, 'ritmo', 1);
 			expect(cuadro.estallido, `estallido en el suave de ${s.ms} ms`).toBe(0);
-			expect(cuadro.ultimo).toBe(false);
 			expect(cuadro.k).toBeGreaterThan(0);
 			expect(cuadro.k).toBeLessThan(1);
 			if (cuadro.aro !== null) expect(cuadro.aro).toBeLessThan(1);
@@ -112,5 +110,20 @@ describe('la figura en la serie por tiempo', () => {
 		}
 		expect(cuadroRitmo(2600, golpes, 'sostener', 1).k).toBeCloseTo(0.92, 3);
 		expect(cuadroRitmo(4600, golpes, 'sostener', 1).k).toBeCloseTo(1, 3);
+	});
+});
+
+describe('la curva compartida con el estallido', () => {
+	it('va de 0 a 1 sin salirse y no baja', () => {
+		expect(respuesta(0)).toBe(0);
+		expect(respuesta(1)).toBe(1);
+		let previo = 0;
+		for (let u = 0.05; u <= 1; u += 0.05) {
+			const actual = respuesta(u);
+			expect(actual).toBeGreaterThanOrEqual(previo);
+			expect(actual).toBeLessThanOrEqual(1);
+			previo = actual;
+		}
+		expect(respuesta(0.5)).toBeGreaterThan(0.5);
 	});
 });

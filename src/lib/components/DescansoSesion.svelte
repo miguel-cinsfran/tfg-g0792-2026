@@ -3,7 +3,9 @@
 	import { obtenerEjercicio } from '$lib/catalogo/consultas';
 	import { corregirUltimaSerie } from '$lib/stores/sesion.svelte';
 	import { vibrar } from '$lib/haptica/vibrar';
-	import { sonar } from '$lib/sonido/reproducir';
+	import { precargar, sonar } from '$lib/sonido/reproducir';
+	import { tocaVozMitad } from '$lib/sonido/voces-kin';
+	import { tomarSerieCerrada } from '$lib/sesion/serie-recien-cerrada';
 	import { M } from '$lib/mensajes/ui';
 	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
 	import { acompanante } from '$lib/sesion/acompanar';
@@ -28,6 +30,7 @@
 	import Lapiz from '$lib/components/iconos/Lapiz.svelte';
 	import Guia from '$lib/components/Guia.svelte';
 	import KinDescanso from '$lib/components/KinDescanso.svelte';
+	import EstallidoSerie from '$lib/components/EstallidoSerie.svelte';
 
 	let {
 		sesion,
@@ -45,10 +48,17 @@
 		onTerminarSesion: () => void;
 	} = $props();
 
+	type Id = ReturnType<typeof setTimeout>;
+
 	let refTemporizador = $state<{ agregarSegundos: (n: number) => number } | null>(null);
 	let modalAbierto = $state(false);
 	let modalAnterior = false;
 	let restantesDescanso = $state<number | null>(null);
+	let mayorDescanso = 0;
+	let mitadSonada = false;
+	let primerEstado = true;
+	const serieCerrada = tomarSerieCerrada(performance.now());
+	let cierreSerie: Id | null = null;
 
 	function abrirComoHacer(): void {
 		piloto.pausarPorVentana();
@@ -62,6 +72,19 @@
 			piloto.devolverFocoReanudar();
 		}
 		modalAnterior = modalAbierto;
+	});
+
+	if (serieCerrada) {
+		cierreSerie = setTimeout(() => {
+			sonar('kin-celebra-serie');
+			cierreSerie = null;
+		}, 250);
+	}
+	precargar('kin-celebra-serie');
+	precargar('kin-celebra-sesion');
+
+	$effect(() => () => {
+		if (cierreSerie !== null) clearTimeout(cierreSerie);
 	});
 
 	// Al volver de una ventana el Temporizador nace con la cuenta de la
@@ -131,6 +154,20 @@
 		if (restantes === 4 && piloto.modo() === 'automatico' && !entreEjercicios) {
 			acompanante.anticipar(4000);
 		}
+		if (primerEstado) {
+			primerEstado = false;
+			const inicio = inicioDescanso;
+			mayorDescanso = Math.max(restantes, inicio?.restantes ?? duracionDescanso);
+			if (inicio !== null && inicio.restantes <= Math.floor(duracionDescanso / 2)) {
+				mitadSonada = true;
+			}
+		} else {
+			mayorDescanso = Math.max(mayorDescanso, restantes);
+		}
+		if (!mitadSonada && tocaVozMitad(mayorDescanso, restantes)) {
+			mitadSonada = true;
+			sonar('kin-descanso');
+		}
 	}
 
 	function confirmarCorreccionDescanso() {
@@ -155,36 +192,41 @@
 	</BarraAccion>
 {:else}
 	<Tarima>
-		<div class="escena">
-			<div class="kin">
-				<KinDescanso
-					restantes={restantesDescanso ?? duracionDescanso}
-					id={ejercicioSiguiente?.id ?? slot.ejercicio_id}
-				/>
-			</div>
-			<div class="text-center">
-				{#key sesion.indice_ejercicio + '-' + sesion.indice_serie}
-					<Temporizador
-						bind:this={refTemporizador}
-						segundos={duracionDescanso}
-						anuncioDelSegundo={(total, restantes, corridos, datos) =>
-							avisoDelDescanso(total, restantes, corridos, datos, entreEjercicios)}
-						restantesIniciales={inicioDescanso?.restantes}
-						corridosIniciales={inicioDescanso?.corridos}
-						pausado={piloto.enPausa()}
-						reloj={false}
-						alEstado={alEstadoDescanso}
-						alTerminar={onFinDescanso}
-						alAviso={manejarAvisoDescanso}
-						aviso_segundos={3}
-						cuentaLargada={piloto.modo() === 'automatico'}
-						{siguiente}
-					/>
-				{/key}
+		<div class="escena-contenedor">
+			<EstallidoSerie cerrada={serieCerrada} />
+			<div class="contenido">
+				<div class="escena">
+					<div class="kin">
+						<KinDescanso
+							restantes={restantesDescanso ?? duracionDescanso}
+							id={ejercicioSiguiente?.id ?? slot.ejercicio_id}
+						/>
+					</div>
+					<div class="text-center">
+						{#key sesion.indice_ejercicio + '-' + sesion.indice_serie}
+							<Temporizador
+								bind:this={refTemporizador}
+								segundos={duracionDescanso}
+								anuncioDelSegundo={(total, restantes, corridos, datos) =>
+									avisoDelDescanso(total, restantes, corridos, datos, entreEjercicios)}
+								restantesIniciales={inicioDescanso?.restantes}
+								corridosIniciales={inicioDescanso?.corridos}
+								pausado={piloto.enPausa()}
+								reloj={false}
+								alEstado={alEstadoDescanso}
+								alTerminar={onFinDescanso}
+								alAviso={manejarAvisoDescanso}
+								aviso_segundos={3}
+								cuentaLargada={piloto.modo() === 'automatico'}
+								{siguiente}
+							/>
+						{/key}
+					</div>
+				</div>
+				<p class="m-0 mt-2 text-center text-text-secondary">{lineaDespuesTexto}</p>
+				<Guia grupos={guia} clase="mt-4 justify-center" />
 			</div>
 		</div>
-		<p class="m-0 mt-2 text-center text-text-secondary">{lineaDespuesTexto}</p>
-		<Guia grupos={guia} clase="mt-4 justify-center" />
 	</Tarima>
 	<!-- Herramientas: el repaso del ejercicio que viene solo entre ejercicios,
 	     luego sumar descanso, corregir cantidad y reportar dolor. -->
@@ -247,6 +289,16 @@
 {/if}
 
 <style>
+	.escena-contenedor {
+		position: relative;
+		margin: -1.25rem -1rem;
+		padding: 1.25rem 1rem;
+		overflow: hidden;
+	}
+	.contenido {
+		position: relative;
+		z-index: 1;
+	}
 	.escena {
 		display: flex;
 		flex-wrap: wrap;

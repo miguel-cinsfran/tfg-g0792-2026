@@ -178,7 +178,7 @@
 								{#if relacion === 'actual'}
 									<span class="font-bold text-accion">{linea.etiqueta}</span>{linea.resto}
 								{:else if relacion === 'anterior_superada'}
-									<span class="text-logro">{linea.etiqueta}</span>{linea.resto}
+									<span class="text-text-primary">{linea.etiqueta}</span>{linea.resto}
 								{:else}
 									{linea.etiqueta}{linea.resto}
 								{/if}

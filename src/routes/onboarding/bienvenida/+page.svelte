@@ -3,6 +3,7 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { actualizar, pasoPendiente, puedeVisitar } from '$lib/onboarding/estado';
 	import { M } from '$lib/mensajes/ui';
+	import { sonar } from '$lib/sonido/reproducir';
 	import { CALI_PIE_SALUDAR_ID } from '$lib/figuras/poses-cali';
 	import DialogoKin from '$lib/components/DialogoKin.svelte';
 
@@ -23,6 +24,15 @@
 
 	$effect(() => {
 		enfocarPrincipal(heading);
+	});
+
+	const montaje = performance.now();
+	$effect(() => {
+		const id = setTimeout(
+			() => sonar('kin-feliz'),
+			Math.max(0, 1400 - (performance.now() - montaje)),
+		);
+		return () => clearTimeout(id);
 	});
 
 	function empezar() {

@@ -15,11 +15,33 @@ vi.mock('$lib/a11y/live-region', () => ({
 const anunciarPoliteMock = vi.mocked(anunciarPolite);
 const anunciarAssertiveMock = vi.mocked(anunciarAssertive);
 
+const peticiones: string[] = [];
+
+class BufferFalso {
+	constructor(readonly archivo: string) {}
+}
+
+class ContextoFalso {
+	destination = {};
+	state = 'running';
+	createBufferSource() {
+		return { connect() {}, start() {}, stop() {}, onended: null, buffer: null };
+	}
+	createGain() {
+		return { gain: { value: 1 }, connect() {} };
+	}
+	decodeAudioData(datos: { archivo: string }): Promise<AudioBuffer> {
+		return Promise.resolve(new BufferFalso(datos.archivo) as unknown as AudioBuffer);
+	}
+	resume(): Promise<void> { return Promise.resolve(); }
+	suspend(): Promise<void> { return Promise.resolve(); }
+}
+
 const EJERCICIO = 'ej-001-push-h-flexion-pared';
 const TEXTO = 'Cuerpo completo, 6 ejercicios, unos 20 minutos';
 const NOMBRE = 'Flexión de rodillas';
 const DESCRIPCION_BASE =
-	'Kin es el personaje de la app. Lleva vincha deportiva y anteojos oscuros, como los que usan muchas personas ciegas.';
+	'Soy Kin. Tengo la cabeza grande y redonda, una vincha terracota con dos cintas que me quedan atrás, y lentes oscuros, como los que usan muchas personas ciegas. Visto camiseta terracota, y short y zapatillas azul marino.';
 
 function respuestaMedia(matches: boolean, consulta: string) {
 	return {
@@ -53,10 +75,17 @@ describe('EscenarioCali', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		localStorage.clear();
+		peticiones.length = 0;
 		anunciarPoliteMock.mockClear();
 		anunciarAssertiveMock.mockClear();
 		vi.spyOn(Math, 'random').mockReturnValue(0);
 		vi.useFakeTimers();
+		vi.stubGlobal('AudioContext', function () { return new ContextoFalso(); });
+		vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+			const archivo = String(url).split('/').pop() ?? '';
+			peticiones.push(archivo);
+			return { ok: true, arrayBuffer: async () => ({ archivo }) };
+		}));
 		vi.stubGlobal('matchMedia', vi.fn((consulta: string) => respuestaMedia(false, consulta)));
 	});
 
@@ -85,6 +114,25 @@ describe('EscenarioCali', () => {
 		expect(tarima).not.toBeNull();
 		return tarima;
 	}
+
+	it('al tocar Kin pide el primer sonido en el toque y el segundo a los 2200 ms del último', async () => {
+		montar('lista', EJERCICIO);
+		const boton = document.querySelector('button')!;
+		boton.click();
+		flushSync();
+		await Promise.resolve();
+		expect(peticiones).toEqual(['doble-toque-1-1.ogg']);
+		await vi.advanceTimersByTimeAsync(1000);
+		boton.click();
+		flushSync();
+		await Promise.resolve();
+		await vi.advanceTimersByTimeAsync(2199);
+		await Promise.resolve();
+		expect(peticiones).not.toContain('doble-toque-2-1.ogg');
+		await vi.advanceTimersByTimeAsync(1);
+		await Promise.resolve();
+		expect(peticiones.filter((p) => p === 'doble-toque-2-1.ogg')).toHaveLength(1);
+	});
 
 	it('en lista muestra Kin de pie esperando y el globo dice el resumen', () => {
 		const esperado = dibujoReferencia(CALI_DE_PIE_ID);
@@ -169,7 +217,7 @@ describe('EscenarioCali', () => {
 		boton.click();
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith(
-			`${DESCRIPCION_BASE} Te muestra ${NOMBRE}, el primero de tu próxima sesión.`
+			`${DESCRIPCION_BASE} Estoy haciendo un par de movimientos de ${NOMBRE}, el primero de tu próxima sesión.`
 		);
 		expect(document.querySelector('svg')).not.toBe(figuraAntes);
 		expect(document.activeElement).toBe(boton);
@@ -180,7 +228,7 @@ describe('EscenarioCali', () => {
 		document.querySelector('button')!.click();
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith(
-			`${DESCRIPCION_BASE} Te muestra ${NOMBRE}, el de tu sesión en curso.`
+			`${DESCRIPCION_BASE} Estoy haciendo un par de movimientos de ${NOMBRE}, el de tu sesión en curso.`
 		);
 	});
 
@@ -199,7 +247,7 @@ describe('EscenarioCali', () => {
 		document.querySelector('button')!.click();
 		flushSync();
 		expect(anunciarPoliteMock).toHaveBeenCalledWith(
-			`${DESCRIPCION_BASE} Hoy ya entrenaste, así que está sentado descansando.`
+			`${DESCRIPCION_BASE} Hoy ya entrenaste, así que estoy descansando.`
 		);
 	});
 
@@ -207,7 +255,7 @@ describe('EscenarioCali', () => {
 		montar('lista', EJERCICIO);
 		await vi.advanceTimersByTimeAsync(8000);
 		flushSync();
-		expect(anunciarPoliteMock).toHaveBeenCalledWith('Kin se acomoda los anteojos');
+		expect(anunciarPoliteMock).toHaveBeenCalledWith('Kin se acomoda los lentes');
 		expect(anunciarAssertiveMock).not.toHaveBeenCalled();
 	});
 
@@ -238,4 +286,5 @@ describe('EscenarioCali', () => {
 		flushSync();
 		expect(anunciarPoliteMock).not.toHaveBeenCalled();
 	});
+
 });

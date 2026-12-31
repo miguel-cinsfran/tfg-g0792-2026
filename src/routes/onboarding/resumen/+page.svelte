@@ -21,8 +21,12 @@
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
+	import KinConGlobo from '$lib/components/KinConGlobo.svelte';
+	import Tarima from '$lib/components/Tarima.svelte';
 
 	const RUTA = '/onboarding/resumen';
+	const idTituloConsejos = 'consejos-titulo';
+	const idDescripcionConsejos = 'consejos-descripcion';
 
 	const GRUPOS: GrupoEvaluable[] = ['PUSH', 'PULL', 'LEGS', 'CORE'];
 
@@ -299,12 +303,18 @@
 			</Card>
 		{/if}
 
-		<p id="consejos-descripcion" class="m-0">{M.onboarding.resumen.descripcionConsejos}</p>
+		<h2 id={idTituloConsejos}>{M.onboarding.resumen.tituloConsejos}</h2>
+		<Tarima>
+			<KinConGlobo
+				texto={M.onboarding.resumen.descripcionConsejos}
+				id={idDescripcionConsejos}
+			/>
+		</Tarima>
 		<GrupoSeleccion
-			leyenda={M.onboarding.resumen.tituloConsejos}
+			etiquetadoPor={idTituloConsejos}
 			nombre="consejos"
 			opciones={OPCIONES_CONSEJOS}
-			descripcionId="consejos-descripcion"
+			descripcionId={idDescripcionConsejos}
 			id="consejos-de-kin"
 			bind:valor={respuestaConsejos}
 		/>

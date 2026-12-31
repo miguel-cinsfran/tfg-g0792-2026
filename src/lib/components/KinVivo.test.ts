@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
-import KinVivo, { descripcionGesto } from './KinVivo.svelte';
+import KinVivo from './KinVivo.svelte';
 import { anunciarPolite } from '$lib/a11y/live-region';
 import { guardarAnimaciones } from '$lib/aspecto/movimiento';
 import { M } from '$lib/mensajes/ui';
@@ -14,6 +14,11 @@ import {
 
 vi.mock('$lib/a11y/live-region', () => ({ anunciarPolite: vi.fn() }));
 
+const sonarMock = vi.hoisted(() => vi.fn());
+vi.mock('$lib/sonido/reproducir', () => ({
+	sonar: (...args: unknown[]) => sonarMock(...args)
+}));
+
 type Id = ReturnType<typeof setTimeout>;
 type Opciones = {
 	postura?: 'pie' | 'sentado';
@@ -21,7 +26,8 @@ type Opciones = {
 	azar?: () => number;
 	agendar?: (fn: () => void, ms: number) => Id;
 	cancelar?: (id: Id) => void;
-	alGesto?: (gesto: Gesto | null) => void;
+		alGesto?: (gesto: Gesto | null) => void;
+		conVoz?: boolean;
 };
 
 const anunciarPoliteMock = vi.mocked(anunciarPolite);
@@ -44,6 +50,7 @@ function montar(opciones: Opciones = {}): void {
 			agendar: opciones.agendar ?? ((fn, ms) => setTimeout(fn, ms)),
 			cancelar: opciones.cancelar ?? ((id) => clearTimeout(id)),
 			alGesto: opciones.alGesto,
+			conVoz: opciones.conVoz,
 		},
 	});
 	flushSync();
@@ -61,6 +68,7 @@ beforeEach(() => {
 	document.body.innerHTML = '';
 	localStorage.clear();
 	anunciarPoliteMock.mockClear();
+	sonarMock.mockClear();
 	vi.useFakeTimers();
 	visible(true);
 });
@@ -95,22 +103,6 @@ describe('Kin mientras espera de pie', () => {
 		await vi.advanceTimersByTimeAsync(1);
 		flushSync();
 		expect(GESTOS_PIE).toContain(figura());
-	});
-
-	it('un azar que repetiría el gesto anterior elige otro', async () => {
-		montar({ azar: () => 0 });
-		await vi.advanceTimersByTimeAsync(8000);
-		flushSync();
-		const primero = figura()!;
-		expect(GESTOS_PIE).toContain(primero);
-		await vi.advanceTimersByTimeAsync(1400 * (POSICIONES_CALI[primero]!.gesto ?? 1));
-		flushSync();
-		expect(figura()).toBe(CALI_DE_PIE_ID);
-		await vi.advanceTimersByTimeAsync(8000);
-		flushSync();
-		const segundo = figura()!;
-		expect(GESTOS_PIE).toContain(segundo);
-		expect(segundo).not.toBe(primero);
 	});
 
 	it('los gestos no anuncian nada ni mueven el foco', async () => {
@@ -221,16 +213,6 @@ describe('Kin mientras espera sentado', () => {
 });
 
 describe('Kin se anuncia como parada del lector', () => {
-	it('cada tipo de gesto tiene su descripción', () => {
-		expect(descripcionGesto('saludar')).toBe('Kin saluda');
-		expect(descripcionGesto('anteojos')).toBe('Kin se acomoda los anteojos');
-		expect(descripcionGesto('mirar')).toBe('Kin levanta la mirada');
-		expect(descripcionGesto('estirar')).toBe('Kin se estira');
-		expect(descripcionGesto('respirar')).toBe('Kin respira hondo');
-		expect(descripcionGesto('peso')).toBe('Kin cambia el peso de pierna');
-		expect(descripcionGesto('musculos')).toBe('Kin muestra los músculos');
-	});
-
 	it('el nombre cambia con el gesto y vuelve a Kin de pie', async () => {
 		montar({ gestoInicial: CALI_PIE_SALUDAR_ID, azar: () => 0 });
 		expect(nombre()).toBe(M.kin.saluda);
@@ -261,6 +243,83 @@ describe('Kin se anuncia como parada del lector', () => {
 	});
 });
 
+describe('Kin mantiene su encuadre', () => {
+	function cuadro(): string | null {
+		return document.querySelector('svg')?.getAttribute('viewBox') ?? null;
+	}
+
+	function remontar(opciones: Opciones): void {
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+		montar(opciones);
+	}
+
+	function remontarConCola(opciones: Opciones): (() => void)[] {
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+		const cola: (() => void)[] = [];
+		instancia = mount(KinVivo, {
+			target: document.body,
+			props: {
+				postura: opciones.postura ?? 'pie',
+				gestoInicial: opciones.gestoInicial,
+				azar: opciones.azar ?? (() => 0),
+				agendar: (fn: () => void) => {
+					cola.push(fn);
+					return setTimeout(() => {}, 0);
+				},
+				cancelar: () => {},
+			},
+		});
+		flushSync();
+		return cola;
+	}
+
+	function comprobarCuadro(tipo: 'pie' | 'sentado', ids: readonly string[]): void {
+		remontar({ postura: tipo, azar: () => 0 });
+		const espera = cuadro();
+		expect(espera).not.toBeNull();
+		for (const id of ids) {
+			const cola = remontarConCola({ postura: tipo, gestoInicial: id, azar: () => 0 });
+			expect(cuadro(), id).toBe(espera);
+			cola.shift()!();
+			flushSync();
+			expect(cuadro(), `${id} al volver a la espera`).toBe(espera);
+		}
+	}
+
+	it('de pie, la espera y todos los gestos comparten cuadro', () => {
+		comprobarCuadro('pie', GESTOS_PIE);
+	});
+
+	it('sentado, la espera y todos los gestos comparten cuadro', () => {
+		comprobarCuadro('sentado', GESTOS_SENTADO);
+	});
+
+	function puntosDelCuadro(): [number, number, number, number] {
+		const [x, y, w, h] = cuadro()!.split(' ').map(Number);
+		return [x + 1, y + 1, x + w - 1, y + h - 1];
+	}
+
+	it('de pie no ensancha y gana hasta cuatro unidades de alto', () => {
+		remontar({ azar: () => 0 });
+		const [izquierda, arriba, derecha, abajo] = puntosDelCuadro();
+		expect([izquierda, derecha]).toEqual([4, 96]);
+		expect(abajo).toBeCloseTo(91, 1);
+		expect(arriba).toBeLessThanOrEqual(1.6 + 1e-9);
+		expect(arriba).toBeGreaterThanOrEqual(1.6 - 4 - 1e-9);
+	});
+
+	it('sentado no ensancha y gana hasta una unidad de alto', () => {
+		remontar({ postura: 'sentado', azar: () => 0 });
+		const [izquierda, arriba, derecha, abajo] = puntosDelCuadro();
+		expect([izquierda, derecha]).toEqual([4, 96]);
+		expect(abajo).toBeLessThanOrEqual(91.5 + 1e-9);
+		expect(arriba).toBeLessThanOrEqual(38.6 + 1e-9);
+		expect(arriba).toBeGreaterThanOrEqual(38.6 - 1 - 1e-9);
+	});
+});
+
 describe('Kin avisa cuándo empieza y termina un gesto', () => {
 	it('avisa el tipo al entrar y null al volver a la espera', async () => {
 		const alGesto = vi.fn<(gesto: Gesto | null) => void>();
@@ -279,5 +338,137 @@ describe('Kin avisa cuándo empieza y termina un gesto', () => {
 		await vi.advanceTimersByTimeAsync(8000);
 		flushSync();
 		expect(alGesto).toHaveBeenCalledWith('anteojos');
+	});
+});
+
+describe('Kin no repite gestos dentro de un ciclo', () => {
+	const TOTAL = 40;
+	type Tarea = () => void;
+
+	function cicloDe(tipo: 'pie' | 'sentado', azar: () => number) {
+		const vistos: (Gesto | null)[] = [];
+		const cola: Tarea[] = [];
+		instancia = mount(KinVivo, {
+			target: document.body,
+			props: {
+				postura: tipo,
+				azar,
+				agendar: (fn: () => void) => {
+					cola.push(fn);
+					return setTimeout(() => {}, 0);
+				},
+				cancelar: () => {},
+				alGesto: (g: Gesto | null) => { vistos.push(g); },
+			},
+		});
+		flushSync();
+		return { vistos, cola };
+	}
+
+	function avanzar(cola: Tarea[], vistos: (Gesto | null)[]): void {
+		while (cola.length > 0 && vistos.filter((g) => g !== null).length < TOTAL) {
+			cola.shift()!();
+			flushSync();
+		}
+	}
+
+	function comprobarRondas(vistos: (Gesto | null)[], tamaño: number): void {
+		const vivos = vistos.filter((g): g is Gesto => g !== null);
+		expect(vivos.length).toBeGreaterThanOrEqual(TOTAL);
+		for (let inicio = 0; inicio + tamaño <= vivos.length; inicio += tamaño) {
+			expect(new Set(vivos.slice(inicio, inicio + tamaño)).size, `ciclo desde ${inicio}`)
+				.toBe(tamaño);
+		}
+	}
+
+	it('con azar fijo recorre todos los gestos de pie antes de repetir', () => {
+		const { vistos, cola } = cicloDe('pie', () => 0);
+		avanzar(cola, vistos);
+		comprobarRondas(vistos, GESTOS_PIE.length);
+	});
+
+	it('con azar que recorre valores no repite dentro de cada ciclo', () => {
+		let llamada = 0;
+		const azar = () => (llamada++ % 7) / 7;
+		const { vistos, cola } = cicloDe('sentado', azar);
+		avanzar(cola, vistos);
+		comprobarRondas(vistos, GESTOS_SENTADO.length);
+	});
+});
+
+describe('la voz de Kin mientras espera', () => {
+	type Cola = (() => void)[];
+
+	function montarEnCola(conVoz: boolean | undefined, modal = false, dentro = false): Cola {
+		const cola: Cola = [];
+		let destino: HTMLElement = document.body;
+		if (modal) {
+			const dialogo = document.createElement('div');
+			dialogo.setAttribute('aria-modal', 'true');
+			document.body.appendChild(dialogo);
+			if (dentro) destino = dialogo;
+		}
+		instancia = mount(KinVivo, {
+			target: destino,
+			props: {
+				postura: 'pie',
+				azar: () => 0,
+				agendar: (fn: () => void) => {
+					cola.push(fn);
+					return setTimeout(() => {}, 0);
+				},
+				cancelar: () => {},
+				conVoz,
+			},
+		});
+		flushSync();
+		return cola;
+	}
+
+	it('suena con uno de cada dos gestos cuando las animaciones están activadas', () => {
+		const cola = montarEnCola(undefined);
+		cola.shift()!();
+		flushSync();
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-inicio');
+		cola.shift()!();
+		cola.shift()!();
+		flushSync();
+		expect(sonarMock).toHaveBeenCalledWith('kin-inicio');
+	});
+
+	it('con conVoz falso no suena', () => {
+		const cola = montarEnCola(false);
+		for (let i = 0; i < 5; i += 1) cola.shift()!();
+		flushSync();
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-inicio');
+	});
+
+	it('con un diálogo abierto no suena', () => {
+		const cola = montarEnCola(undefined, true);
+		for (let i = 0; i < 5; i += 1) cola.shift()!();
+		flushSync();
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-inicio');
+	});
+
+	it('sin movimiento no suena', () => {
+		guardarAnimaciones('desactivadas');
+		const cola = montarEnCola(undefined);
+		flushSync();
+		expect(cola).toHaveLength(0);
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-inicio');
+	});
+
+	it('con un diálogo abierto suena si la figura está adentro', () => {
+		const cola = montarEnCola(undefined, true, true);
+		for (let i = 0; i < 3; i += 1) cola.shift()!();
+		flushSync();
+		expect(sonarMock).toHaveBeenCalledWith('kin-inicio');
+	});
+
+	it('con un diálogo abierto calla si la figura está afuera', () => {
+		const cola = montarEnCola(undefined, true, false);
+		for (let i = 0; i < 5; i += 1) cola.shift()!();
+		flushSync();
+		expect(sonarMock).not.toHaveBeenCalledWith('kin-inicio');
 	});
 });

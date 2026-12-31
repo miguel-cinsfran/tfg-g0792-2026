@@ -264,7 +264,7 @@ describe('avisos y sonidos en /sesion', () => {
 		const cambios = estadoMock.sonarMock.mock.calls
 			.slice(desde)
 			.map((c) => c[0])
-			.filter((s) => !['tic', 'tac', 'repeticion', 'aviso-descanso', 'cuenta-largada'].includes(s as string));
+			.filter((s) => !['tic', 'tac', 'repeticion', 'aviso-descanso', 'cuenta-largada', 'kin-descanso'].includes(s as string));
 		expect(cambios).toEqual([]);
 		expect(dichos(LO_QUE_SIGUE)).toBe(1);
 	});

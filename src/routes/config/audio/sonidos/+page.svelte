@@ -20,6 +20,7 @@
 
 	const FAMILIAS: FamiliaSonido[] = [
 		'entrenamiento',
+		'kin',
 		'logros',
 		'avisos',
 		'confirmaciones',
@@ -31,6 +32,7 @@
 	// acceso real también es con puntos) y el catálogo da el orden.
 	const NOMBRES_FAMILIA: Record<FamiliaSonido, string> = {
 		entrenamiento: M.configuracion.audio.familias.entrenamiento,
+		kin: M.kin.sonidos.familia,
 		logros: M.configuracion.audio.familias.logros,
 		avisos: M.configuracion.audio.familias.avisos,
 		confirmaciones: M.configuracion.audio.familias.confirmaciones,
@@ -48,6 +50,12 @@
 		'cuenta-largada': M.configuracion.audio.nombres.cuentaLargada,
 		largada: M.configuracion.audio.nombres.largada,
 		repeticion: M.configuracion.audio.nombres.repeticion,
+		'kin-inicio': M.kin.sonidos.nombres.inicio,
+		'kin-doble-toque': M.kin.sonidos.nombres.dobleToque,
+		'kin-descanso': M.kin.sonidos.nombres.descanso,
+		'kin-celebra-serie': M.kin.sonidos.nombres.celebraSerie,
+		'kin-celebra-sesion': M.kin.sonidos.nombres.celebraSesion,
+		'kin-feliz': M.kin.sonidos.nombres.feliz,
 		'sesion-completada': M.configuracion.audio.nombres.sesionCompletada,
 		racha: M.configuracion.audio.nombres.racha,
 		logro: M.configuracion.audio.nombres.logro,
@@ -70,6 +78,7 @@
 	function cargarElegidos(): Record<FamiliaSonido, string[]> {
 		const elegidos: Record<FamiliaSonido, string[]> = {
 			entrenamiento: [],
+			kin: [],
 			logros: [],
 			avisos: [],
 			confirmaciones: [],

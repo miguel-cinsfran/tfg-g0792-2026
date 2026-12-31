@@ -80,7 +80,7 @@ const BLOQUES_ESPERADOS: Record<string, readonly string[]> = {
 		'En Configuración, Pantalla, Animaciones: puedes seguir el ajuste del teléfono, verlas siempre o quitarlas siempre.',
 		'El tamaño del texto es el que elegiste en Android. También puedes ampliar la pantalla con dos dedos.',
 		'La pantalla permanece encendida durante el entrenamiento. Esta opción está en Configuración, Sesión.',
-		'Kin es el personaje de los dibujos de los ejercicios. Lleva vincha deportiva y anteojos oscuros. En Inicio muestra el primer ejercicio de tu próxima sesión, y si ya entrenaste hoy aparece en reposo.',
+		'Kin es el personaje de los dibujos de los ejercicios. Lleva vincha deportiva y lentes oscuros. En Inicio muestra el primer ejercicio de tu próxima sesión, y si ya entrenaste hoy aparece en reposo.',
 	],
 	datos: [
 		'Los datos se guardan solo en el teléfono. La app no usa cuentas ni servidores y no tiene permiso de acceso a internet.',

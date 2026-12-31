@@ -10,6 +10,7 @@ import {
 	type EventoSonido
 } from './catalogo';
 import { configuracion } from '$lib/mensajes/configuracion';
+import { kin } from '$lib/mensajes/kin';
 
 const EVENTOS: EventoSonido[] = [
 	'inicio-serie',
@@ -34,7 +35,14 @@ const EVENTOS: EventoSonido[] = [
 	'repeticion',
 	'inicio-preparacion',
 	'cuenta-largada',
-	'largada'
+	'largada',
+	'kin-inicio',
+	'kin-doble-toque-1',
+	'kin-doble-toque-2',
+	'kin-descanso',
+	'kin-celebra-serie',
+	'kin-celebra-sesion',
+	'kin-feliz'
 ];
 
 beforeEach(() => {
@@ -43,12 +51,14 @@ beforeEach(() => {
 
 describe('catálogo de sonidos', () => {
 	it('cada EventoSonido tiene su entrada (tic y tac en reloj)', () => {
-		expect(EVENTOS).toHaveLength(23);
+		expect(EVENTOS).toHaveLength(30);
 		for (const evento of EVENTOS) {
 			expect(entradaDe(evento), `entrada de ${evento}`).toBeDefined();
 		}
 		expect(entradaDe('tic')).toBe(entradaDe('tac'));
 		expect(entradaDe('tic')?.clave).toBe('reloj');
+		expect(entradaDe('kin-doble-toque-1')).toBe(entradaDe('kin-doble-toque-2'));
+		expect(entradaDe('kin-doble-toque-1')?.clave).toBe('kin-doble-toque');
 	});
 
 	it('cada entrada tiene nombre, familia y motivo no vacíos', () => {
@@ -56,7 +66,9 @@ describe('catálogo de sonidos', () => {
 		for (const entrada of CATALOGO_SONIDOS) {
 			expect(entrada.nombre.trim().length, `nombre de ${entrada.clave}`).toBeGreaterThan(0);
 			expect(entrada.motivo.trim().length, `motivo de ${entrada.clave}`).toBeGreaterThan(0);
-			const familia = configuracion.audio.familias[entrada.familia];
+			const familia = entrada.familia === 'kin'
+				? kin.sonidos.familia
+				: configuracion.audio.familias[entrada.familia];
 			expect(familia?.trim().length, `familia de ${entrada.clave}`).toBeGreaterThan(0);
 		}
 	});
@@ -73,6 +85,12 @@ describe('catálogo de sonidos', () => {
 			'entrenamiento',
 			'entrenamiento',
 			'entrenamiento',
+			'kin',
+			'kin',
+			'kin',
+			'kin',
+			'kin',
+			'kin',
 			'logros',
 			'logros',
 			'logros',
@@ -145,8 +163,29 @@ describe('catálogo de sonidos', () => {
 		expect(sonidoEncendido('tic')).toBe(false);
 	});
 
-	it('la muestra de reloj es tic', () => {
+	it('la familia Kin tiene sus seis nombres y suena de fábrica', () => {
+		expect(kin.sonidos.familia).toBe('Kin');
+		expect(CATALOGO_SONIDOS.filter((e) => e.familia === 'kin').map((e) => e.clave)).toEqual([
+			'kin-inicio',
+			'kin-doble-toque',
+			'kin-descanso',
+			'kin-celebra-serie',
+			'kin-celebra-sesion',
+			'kin-feliz',
+		]);
+		for (const entrada of CATALOGO_SONIDOS.filter((e) => e.familia === 'kin')) {
+			expect(entrada.encendidaPorDefecto).toBe(true);
+			expect(entrada.nombre.trim().length).toBeGreaterThan(0);
+		}
+		fijarSonido('kin-inicio', false);
+		expect(sonidoEncendido('kin-inicio')).toBe(false);
+		restablecerSonidos();
+		expect(sonidoEncendido('kin-inicio')).toBe(true);
+	});
+
+	it('la muestra de reloj es tic y la del doble toque es el primero', () => {
 		expect(muestraDe(entradaDe('tic')!)).toBe('tic');
 		expect(muestraDe(entradaDe('listo')!)).toBe('listo');
+		expect(muestraDe(entradaDe('kin-doble-toque-1')!)).toBe('kin-doble-toque-1');
 	});
 });

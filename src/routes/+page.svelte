@@ -1,3 +1,7 @@
+<script module lang="ts">
+	const situacionesYaSaludadas: string[] = [];
+</script>
+
 <script lang="ts">
 	import { liveQuery } from 'dexie';
 	import { goto } from '$app/navigation';
@@ -18,6 +22,7 @@
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { etiquetaTipoSesion, etiquetaPatron } from '$lib/catalogo/etiquetas';
 	import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
+	import { entrenoHoy, fraseDeKin, situacionDeKin } from '$lib/kin/situacion';
 	import { tocaMostrar } from '$lib/consejos-primera-vez/consejos';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
@@ -113,12 +118,7 @@
 	let vencidos = $derived(estados ? bloqueosVencidos(estados, Date.now()) : []);
 	let estadoCali = $derived.by<'lista' | 'en_curso' | 'descansando'>(() => {
 		if (sesionEnCurso) return 'en_curso';
-		const ahora = Date.now();
-		const entrenadoHoy = (historial ?? []).some(
-			(s) => !s.cancelada_por_dolor
-				&& new Date(s.fecha).toDateString() === new Date(ahora).toDateString(),
-		);
-		return entrenadoHoy ? 'descansando' : 'lista';
+		return entrenoHoy(historial ?? [], Date.now()) ? 'descansando' : 'lista';
 	});
 	let idCali = $derived.by(() => {
 		if (estadoCali === 'descansando') return CALI_REPOSO_ID;
@@ -127,6 +127,27 @@
 			if (actual) return actual.ejercicio_id;
 		}
 		return vistaPrevia?.plan[0]?.ejercicio_id ?? '';
+	});
+	let racha = $derived(perfil && historial ? calcularRacha(historial, perfil.dias_semana, Date.now()) : 0);
+	let situacion = $derived(perfil && historial
+		? situacionDeKin({ aMedias: sesionEnCurso, historial, diasSemana: perfil.dias_semana, ahora: Date.now() })
+		: 'primera');
+	let frase = $derived(fraseDeKin(situacion, { racha, ahora: Date.now() }));
+
+	const montaje = performance.now();
+	let risaAgendada = false;
+	$effect(() => {
+		const actual = situacion;
+		if (risaAgendada) return;
+		if (actual !== 'completoHoy' && actual !== 'volvio') return;
+		if (situacionesYaSaludadas.includes(actual)) return;
+		risaAgendada = true;
+		situacionesYaSaludadas.push(actual);
+		const id = setTimeout(
+			() => sonar('kin-feliz'),
+			Math.max(0, 1400 - (performance.now() - montaje)),
+		);
+		return () => clearTimeout(id);
 	});
 	// El sufijo con el nombre lo arma la ruta; el módulo compone el título.
 	let sufijoTitulo = $derived(perfil?.nombre ? `, ${perfil.nombre}` : '');
@@ -189,7 +210,7 @@
 {:else if perfil === null}
 	<Boton variante="primario" onclick={() => goto(resolve('/onboarding'))}>{M.inicio.botonCompletarRegistro}</Boton>
 {:else}
-	{@const racha = calcularRacha(historial, perfil.dias_semana, Date.now())}
+	{@const ahora = Date.now()}
 	{@const completadas = historial.filter((s) => !s.cancelada_por_dolor).length}
 	<div class="space-y-4">
 		{#if vencidos.length > 0 && !pospuestoLocal}
@@ -220,14 +241,15 @@
 			</Boton>
 			{#if vistaPrevia}
 				{@const minutos = redondearMinutos(vistaPrevia.duracionEstimadaSeg)}
+				<EscenarioCali
+					estado={estadoCali}
+					id={idCali}
+					nombreEjercicio={obtenerEjercicio(idCali)?.nombre}
+					texto={frase}
+				/>
 				<section>
 					<h2 class="font-semibold text-text-primary mt-0 mb-2">{M.inicio.proximaSesionTitulo}</h2>
-					<EscenarioCali
-						estado={estadoCali}
-						id={idCali}
-						nombreEjercicio={obtenerEjercicio(idCali)?.nombre}
-						texto={M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}
-					/>
+					<p class="m-0">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}</p>
 					{#if vistaPrevia.patrones_sin_pool.length > 0}
 						<p>{M.inicio.patronesSinPool(vistaPrevia.patrones_sin_pool.map((p) => etiquetaPatron(p)).join(', '))}</p>
 					{/if}
@@ -248,11 +270,11 @@
 			{/if}
 		</section>
 		{#if completadas > 0 && perfil.fecha_primera_sesion !== null}
-			{@const progreso = contarProgresoSemana(historial, perfil.dias_semana, Date.now())}
+			{@const progreso = contarProgresoSemana(historial, perfil.dias_semana, ahora)}
 			<Card titulo={M.inicio.progresoTitulo}>
 				<div class="flex items-center gap-2 tabular-nums">
 					<Calendario />
-					<p class="m-0">{M.inicio.progresoResumen(numeroSemana(perfil.fecha_primera_sesion, Date.now()), progreso.hechas, progreso.meta)}</p>
+					<p class="m-0">{M.inicio.progresoResumen(numeroSemana(perfil.fecha_primera_sesion, ahora), progreso.hechas, progreso.meta)}</p>
 				</div>
 				{@const dias = perfil.dias_semana}
 				<Guia
@@ -265,8 +287,8 @@
 				/>
 				{#if racha > 0}
 					<div class="flex items-center gap-2 tabular-nums mt-3">
-						<TramoGuia clase="text-logro" />
-						<p class="m-0 font-semibold text-logro">{M.inicio.racha(racha)}</p>
+						<TramoGuia clase="text-text-primary" />
+						<p class="m-0 font-semibold text-text-primary">{M.inicio.racha(racha)}</p>
 					</div>
 				{/if}
 			</Card>

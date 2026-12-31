@@ -4,14 +4,25 @@
 	let {
 		tamano = '1.5em',
 		clase = '',
+		lleno = true,
 	}: {
 		tamano?: string;
 		clase?: string;
+		lleno?: boolean;
 	} = $props();
 </script>
 
 <IconoBase {tamano} {clase}>
-	<rect x="0" y="108" width="72" height="40" rx="20" fill="currentColor" />
-	<rect x="92" y="108" width="72" height="40" rx="20" fill="currentColor" />
-	<rect x="184" y="108" width="72" height="40" rx="20" fill="currentColor" />
+	{#each [7, 99, 191] as x (x)}
+		<rect
+			{x}
+			y="115"
+			width="58"
+			height="26"
+			rx="13"
+			fill={lleno ? 'var(--color-logro)' : 'none'}
+			stroke={lleno ? 'var(--color-logro-borde)' : 'currentColor'}
+			stroke-width="14"
+		/>
+	{/each}
 </IconoBase>

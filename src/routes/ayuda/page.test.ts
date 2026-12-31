@@ -76,7 +76,7 @@ describe('Índice de ayuda', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
-		const filas = [...document.body.querySelectorAll('button.fila-configuracion')];
+		const filas = [...document.body.querySelectorAll('.grupo-filas button.fila-configuracion')];
 		const esperados = gruposVisibles().flatMap((g) => g.temas.map((id) => M.ayuda.temas[id].titulo));
 		expect(filas.map((f) => f.textContent?.trim())).toEqual(esperados);
 		for (const fila of filas) {
@@ -107,7 +107,7 @@ describe('Índice de ayuda', () => {
 		instancia = mount(PaginaAyuda, { target: document.body });
 		flushSync();
 
-		const fila = document.body.querySelector<HTMLButtonElement>('button.fila-configuracion');
+		const fila = document.body.querySelector<HTMLButtonElement>('.grupo-filas button.fila-configuracion');
 		fila?.click();
 		flushSync();
 
@@ -130,7 +130,7 @@ describe('Índice de ayuda', () => {
 		flushSync();
 
 		expect(document.body.querySelectorAll('h2').length).toBe(M.ayuda.grupos.length);
-		expect(document.body.querySelectorAll('button.fila-configuracion').length).toBe(TOTAL_TEMAS);
+		expect(document.body.querySelectorAll('.grupo-filas button.fila-configuracion').length).toBe(TOTAL_TEMAS);
 	});
 
 	it('la autoría es el último párrafo de la pantalla', () => {
@@ -188,6 +188,18 @@ describe('Ayuda: consejos de Kin', () => {
 			M.ayuda.interruptorConsejos.aria.desactivado,
 			'exito'
 		);
+	});
+
+	it('la fila de consejos es como la de Sonido y música, con nombre, estado e interruptor en orden', () => {
+		instancia = mount(PaginaAyuda, { target: document.body });
+		flushSync();
+
+		const fila = interruptor();
+		expect(fila?.classList.contains('fila-configuracion')).toBe(true);
+		const hijos = [...(fila?.children ?? [])].map((h) => h.textContent?.trim() ?? '');
+		expect(hijos[0]).toBe(M.ayuda.interruptorConsejos.nombre);
+		expect(hijos[1]).toBe(M.ayuda.interruptorConsejos.visible.activado);
+		expect(fila?.querySelector('[aria-hidden="true"]')?.getAttribute('aria-hidden')).toBe('true');
 	});
 
 	it('volver a ver da todos por no vistos, enciende y avisa', () => {

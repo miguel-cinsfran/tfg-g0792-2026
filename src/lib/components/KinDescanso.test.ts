@@ -7,6 +7,31 @@ import KinDescanso from './KinDescanso.svelte';
 import { guardarAnimaciones } from '$lib/aspecto/movimiento';
 import { CALI_REPOSO_ID, GESTOS_SENTADO } from '$lib/figuras/poses-cali';
 
+const señales = vi.hoisted(() => ({
+	sonar: vi.fn(),
+	gestos: 0,
+}));
+
+vi.mock('$lib/sonido/reproducir', () => ({
+	sonar: (...args: unknown[]) => señales.sonar(...args),
+}));
+
+vi.mock('$lib/kin/gestos', async (importOriginal) => {
+	const real = await importOriginal<typeof import('$lib/kin/gestos')>();
+	return {
+		...real,
+		siguienteGesto: (
+			gestos: readonly string[],
+			pendientes: readonly string[],
+			ultimo: string | null,
+			azar: () => number,
+		) => {
+			señales.gestos += 1;
+			return real.siguienteGesto(gestos, pendientes, ultimo, azar);
+		},
+	};
+});
+
 type Props = { restantes: number; id: string };
 type Entrantes = { valores: SvelteMap<string, number | string>; props: Props };
 
@@ -113,4 +138,19 @@ describe('Kin durante el descanso', () => {
 		flushSync();
 		expect(figuraMostrada()).toBe(ID_SIGUIENTE);
 	});
+
+	it('sentado en el descanso hace gestos sin sonidos de ambiente', async () => {
+		vi.useFakeTimers();
+		visible();
+		vi.spyOn(Math, 'random').mockReturnValue(0);
+		señales.sonar.mockClear();
+		señales.gestos = 0;
+		montar(entrantes(60));
+		for (let i = 0; i < 60 && señales.gestos < 40; i += 1) {
+			await vi.advanceTimersByTimeAsync(20_000);
+			flushSync();
+		}
+		expect(señales.gestos).toBeGreaterThanOrEqual(40);
+		expect(señales.sonar).not.toHaveBeenCalledWith('kin-inicio');
+	}, 15_000);
 });

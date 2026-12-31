@@ -56,7 +56,7 @@
 							{#each Array(3) as _, nivel (nivel)}
 								<span
 									class="barra-capa"
-									style="transform: translateZ({9 + nivel}px); background: {nivel === 2 ? 'var(--color-logro)' : 'color-mix(in oklch, var(--color-logro) 65%, black)'}"
+									style="transform: translateZ({9 + nivel}px); {nivel === 2 ? 'background: var(--color-logro); border: 1px solid var(--color-logro-borde)' : 'background: color-mix(in oklch, var(--color-logro-borde) 65%, black)'}"
 								></span>
 							{/each}
 						</span>

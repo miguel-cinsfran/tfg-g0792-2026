@@ -72,15 +72,17 @@
 		aria-label={consejosActivos
 			? M.ayuda.interruptorConsejos.aria.activado
 			: M.ayuda.interruptorConsejos.aria.desactivado}
-		class="w-full min-h-12 flex items-center gap-3 text-left px-4 py-3 rounded-lg bg-surface-alt border border-border-strong touch-manipulation"
+		class="fila-configuracion"
 	>
-		<span class="flex-1">{M.ayuda.interruptorConsejos.nombre}</span>
-		<span class="text-text-secondary">
-			{consejosActivos
-				? M.ayuda.interruptorConsejos.visible.activado
-				: M.ayuda.interruptorConsejos.visible.desactivado}
+		<span>{M.ayuda.interruptorConsejos.nombre}</span>
+		<span class="flex flex-wrap items-center justify-end gap-2 min-w-0">
+			<span class="text-text-secondary break-normal">
+				{consejosActivos
+					? M.ayuda.interruptorConsejos.visible.activado
+					: M.ayuda.interruptorConsejos.visible.desactivado}
+			</span>
+			<Interruptor activado={consejosActivos} />
 		</span>
-		<Interruptor activado={consejosActivos} />
 	</button>
 	<button type="button" onclick={volverAVerLosConsejos} class="min-h-12 text-left text-acento underline">
 		{M.ayuda.botonVolverConsejos}

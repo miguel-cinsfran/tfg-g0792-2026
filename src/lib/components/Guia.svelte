@@ -21,7 +21,7 @@
 		{/if}
 		{#each grupo as estado, indiceSerie (indiceSerie)}
 			{@const relleno = estado === 'hecha'
-				? 'bg-logro border-logro'
+				? 'bg-logro border-logro-borde'
 				: estado === 'actual'
 					? 'bg-acento border-acento'
 					: 'border-border-strong'}

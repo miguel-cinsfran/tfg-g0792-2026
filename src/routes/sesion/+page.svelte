@@ -85,7 +85,7 @@
 	let cerrando = $state(false);
 	let errorCerrar = $state<string | null>(null);
 	// Cierre natural en automático: el resultado se dice al guardar.
-	let cierreAutomaticoNatural = false;
+	let cierreAutomaticoNatural = false; let sonidoCierre = $state<SonidoDeCierre>(null);
 	let rachaCierre = $state<number | null>(null);
 	let vistaPreviaCierre = $state<VistaPrevia | null>(null);
 	// Progreso de la semana en curso al cierre, calculado con historial fresco.
@@ -634,13 +634,12 @@
 			} catch (e) {
 				guardarError(e);
 			}
-			sugerenciasProgresion = sugerencias;
+			sugerenciasProgresion = sugerencias; sonidoCierre = sonido;
 			if (anunciarResultado && piloto.modo() === 'automatico') {
 				const hechas = resultado.ejercicios.reduce((n, e) => n + e.series_completadas, 0);
 				const total = resultado.ejercicios.reduce((n, e) => n + e.series_planificadas, 0);
 				avisarSesion(M.sesion.sesionCompletada(hechas, total, formatearDuracionSesion(resultado.duracion_minutos)), { turno: 'espera' });
 			}
-			if (sonido !== null) sonar(sonido);
 		} catch (e) {
 			const code = (e as { code?: string }).code ?? 'ERR-DB-WRITE';
 			errorCerrar = textoDeError(e, code);
@@ -731,6 +730,7 @@
 		recorrido={recorridoCierre}
 		sugerencias={sugerenciasProgresion}
 		objetivo={perfil?.objetivo}
+		sonido={sonidoCierre}
 		onReintentar={manejarCerrar}
 	/>
 {:else if sesion === null}

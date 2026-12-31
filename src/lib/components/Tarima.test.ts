@@ -38,6 +38,7 @@ function montarCierre(completada: SesionCompletada): ReturnType<typeof mount> {
 			sugerencias: [],
 			objetivo: undefined,
 			recorrido: [['hecha', 'falta']] as EstadoSerie[][],
+			sonido: null,
 			onReintentar: () => Promise.resolve(),
 		},
 	});

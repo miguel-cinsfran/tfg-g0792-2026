@@ -3,7 +3,11 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import FiguraEjercicio from './FiguraEjercicio.svelte';
+import CabezaPersonaje from './CabezaPersonaje.svelte';
 import { partituraDeRitmo, type Golpe } from '$lib/sonido/partitura';
+import { FIGURAS } from '$lib/figuras/figuras';
+import { esqueleto } from '$lib/figuras/esqueleto';
+import { POSICIONES_CALI, CALI_FESTEJO_ID } from '$lib/figuras/poses-cali';
 
 const compas = vi.hoisted(() => ({
 	visible: null as { ceroMs: number; golpes: readonly Golpe[] } | null,
@@ -90,5 +94,47 @@ describe('el cuerpo de Kin y los efectos del golpe', () => {
 		unmount(instancia);
 
 		expect(dibujos).toMatchSnapshot();
+	});
+});
+
+describe('los lados de Kin al festejar', () => {
+	it('los dos brazos y las dos piernas van con el color pleno, sin lados apagados', () => {
+		const festejo = dibujo({ id: CALI_FESTEJO_ID, panel: true });
+		expect(festejo).not.toMatch(/lejano|short-lejos|ropa-lejos/);
+	});
+
+	it('solo la pose de festejo lleva lados iguales: las figuras de frente del catálogo quedan como estaban', () => {
+		expect(POSICIONES_CALI[CALI_FESTEJO_ID]!.ladosIguales).toBe(true);
+		for (const figura of Object.values(FIGURAS)) expect(figura.ladosIguales).toBeUndefined();
+		expect(dibujo({ id: 'ej-030-pull-v-dead-hang', panel: true })).toMatch(/lejano|ropa-lejos/);
+	});
+});
+
+describe('la sonrisa de Kin al celebrar', () => {
+	it('es la única boca y sale solo en la pose de festejo', () => {
+		const festejo = POSICIONES_CALI[CALI_FESTEJO_ID]!;
+		for (const figura of [...Object.values(FIGURAS), ...Object.values(POSICIONES_CALI)]) {
+			if (figura !== festejo) expect(figura.animo).toBeUndefined();
+		}
+		expect(festejo.animo).toBe('contento');
+		expect(document.querySelector('.sonrisa')).toBeNull();
+		expect(dibujo({ id: 'ej-030-pull-v-dead-hang', panel: true })).not.toContain('sonrisa');
+	});
+
+	it('de frente y en los niveles mediano y grande, dibuja la curva con el fondo de la figura', () => {
+		for (const nivel of ['mediano', 'grande'] as const) {
+			document.body.innerHTML = '';
+			const figura = POSICIONES_CALI[CALI_FESTEJO_ID]!;
+			const instancia = mount(CabezaPersonaje, {
+				target: document.body,
+				props: { z: esqueleto(figura, 1), f: figura, movimiento: false, nivel },
+			});
+			flushSync();
+			const sonrisa = document.querySelector<SVGPathElement>('path.sonrisa');
+			expect(sonrisa, nivel).not.toBeNull();
+			expect(sonrisa?.getAttribute('d')).toBe('M46.4 17.3Q50 21.3 53.6 17.3');
+			expect(sonrisa?.getAttribute('style')).toContain('stroke-width: 1.2');
+			unmount(instancia);
+		}
 	});
 });

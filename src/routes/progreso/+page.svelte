@@ -29,6 +29,8 @@
 	import TramoGuia from '$lib/components/iconos/TramoGuia.svelte';
 	import CirculoCheque from '$lib/components/iconos/CirculoCheque.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
+	import KinConGlobo from '$lib/components/KinConGlobo.svelte';
+	import Tarima from '$lib/components/Tarima.svelte';
 
 	// Valor de datos del evento de dolor; la etiqueta visible vive en M.
 	const ESTADO_EVENTO_BLOQUEADO = 'bloqueado';
@@ -130,14 +132,16 @@
 {:else}
 	<div class="space-y-4">
 		{#if historial.length === 0}
-			<p>{M.progreso.sinSesiones}</p>
+			<Tarima>
+				<KinConGlobo texto={M.progreso.sinSesiones} />
+			</Tarima>
 			<Boton variante="primario" tamano="grande" onclick={() => goto(resolve('/sesion'))}>{M.progreso.botonIniciarPrimeraSesion}</Boton>
 		{:else}
 			<Card>
 				<div class="space-y-2">
 					<div class="flex items-center gap-2 tabular-nums">
-						<TramoGuia clase={racha > 0 ? 'text-logro' : 'text-text-secondary'} />
-						<p class="m-0 {racha > 0 ? 'font-semibold text-logro' : ''}">{racha > 0 ? M.progreso.llevasRacha(racha) : M.progreso.sinRacha}</p>
+						<TramoGuia clase={racha > 0 ? 'text-text-primary' : 'text-text-secondary'} lleno={racha > 0} />
+						<p class="m-0 {racha > 0 ? 'font-semibold text-text-primary' : ''}">{racha > 0 ? M.progreso.llevasRacha(racha) : M.progreso.sinRacha}</p>
 					</div>
 					<div class="flex items-center gap-2 tabular-nums">
 						<CirculoCheque />
@@ -145,7 +149,7 @@
 					</div>
 					{#if mejorRacha > racha}
 						<div class="flex items-center gap-2 tabular-nums">
-							<TramoGuia clase="text-logro" />
+							<TramoGuia clase="text-text-primary" />
 							<p class="m-0">{M.progreso.mejorRacha(mejorRacha)}</p>
 						</div>
 					{/if}

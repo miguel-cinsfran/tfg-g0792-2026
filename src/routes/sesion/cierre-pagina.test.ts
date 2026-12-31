@@ -10,6 +10,7 @@ import { mount, unmount, flushSync } from 'svelte';
 import PaginaSesion from './+page.svelte';
 import { M } from '$lib/mensajes/ui';
 import { mensajePara } from '$lib/errores/mensajes';
+import { LLEGADA_MS } from '$lib/figuras/celebracion';
 import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { ejercicioBase } from '$lib/../../tests/fixtures/ejercicio-base';
 import { aplicarSerieCompletada } from '$lib/motor/serie';
@@ -170,11 +171,14 @@ describe('cierre con la lectura posterior fallida', () => {
 		});
 	});
 
-	afterEach(() => {
+	afterEach(async () => {
 		if (instancia) unmount(instancia);
 		establecerCatalogo([]);
 		localStorage.clear();
 		vi.useRealTimers();
+		// El cierre programa su sonido sin cancelarlo al desmontar; dejar
+		// correr ese temporizador real evita que suene dentro del test siguiente.
+		await new Promise((r) => setTimeout(r, LLEGADA_MS + 100));
 	});
 
 	it('muestra el resumen sin error ni Reintentar y guarda el fallo sin anunciarlo', async () => {
@@ -226,6 +230,34 @@ describe('resultado de la sesión automática', () => {
 		establecerCatalogo([]);
 		localStorage.clear();
 		vi.useRealTimers();
+	});
+
+	it.each([
+		['lunes', new Date(2026, 5, 8, 12, 0).getTime()],
+		['martes', new Date(2026, 5, 9, 12, 0).getTime()],
+		['domingo', new Date(2026, 5, 14, 12, 0).getTime()],
+	])('al completar la semana suena solo el cierre de racha un %s', async (dia, ahora) => {
+		vi.setSystemTime(ahora);
+		mock.perfil = perfilBase({ dias_semana: 1 });
+		mock.sesionActual = sesion(1, 4);
+		mock.cerrarResultado = resultado();
+		mock.obtenerHistorial.mockResolvedValue([mock.cerrarResultado]);
+		mock.sonar.mockClear();
+		instancia = mount(PaginaSesion, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+		await vi.advanceTimersByTimeAsync(15_000 + 4 * 3_000);
+		flushSync();
+		await vi.waitFor(() => {
+			expect(document.body.textContent).toContain(M.sesion.anuncioSesionCompletada);
+		});
+		await vi.advanceTimersByTimeAsync(1500);
+		flushSync();
+
+		const cierres = mock.sonar.mock.calls.map((c) => c[0]);
+		expect(cierres.filter((s) => s === 'racha'), dia).toHaveLength(1);
+		expect(cierres.filter((s) => s === 'sesion-completada'), dia).toHaveLength(0);
 	});
 
 	it('dice el título y después el resultado sin repetir "Sesión completada"', async () => {

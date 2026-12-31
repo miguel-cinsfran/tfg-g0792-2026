@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync, tick } from 'svelte';
 import DialogoKin from './DialogoKin.svelte';
 import { CALI_PIE_SALUDAR_ID } from '$lib/figuras/poses-cali';
+
+const fuente = readFileSync('src/lib/components/DialogoKin.svelte', 'utf-8');
 
 vi.mock('$lib/sonido/reproducir', () => ({ sonar: vi.fn() }));
 
@@ -140,5 +143,30 @@ describe('DialogoKin', () => {
 		expect(final).toBeDefined();
 		final!.click();
 		expect(alTerminar).toHaveBeenCalledOnce();
+	});
+
+	it('la celda del globo tiene una sola columna que no se ensancha con la palabra más larga', () => {
+		const celda = fuente.match(/\.celda\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+
+		expect(celda).toMatch(/grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+		montar();
+		expect(globo().className).toContain('break-words');
+	});
+
+	it('Kin mide hasta 30vh y baja con la letra sin dividir longitudes en calc', () => {
+		const regla = fuente.match(/\.kin :global\(svg\)\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+
+		expect(regla).toMatch(/height:\s*clamp\(120px,\s*calc\(45vh - 8\.6rem\),\s*30vh\)/);
+		expect(regla).not.toMatch(/\d+(?:rem|px|em|vh)\s*\/\s*\d+(?:rem|px|em|vh)/);
+		expect(regla).not.toMatch(/max-height/);
+	});
+
+	it('los botones bajan de línea cuando con letra grande no caben juntos', () => {
+		const botones = fuente.match(/\.botones\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+
+		expect(botones).toMatch(/flex-wrap:\s*wrap/);
+		montar();
+		expect(boton('Anterior')).toBeUndefined();
+		expect(boton('Siguiente')).toBeDefined();
 	});
 });

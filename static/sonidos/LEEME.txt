@@ -6,7 +6,9 @@ Los eventos buscan un archivo con su nombre exacto dentro de su tema. Tres event
 Hay dos temas con los mismos eventos:
 
 - tonos: sonidos generados por el proyecto.
-- efectos: efectos elegidos de Mixkit (mixkit.co). Su licencia permite usarlos dentro de la app y prohíbe repartirlos sueltos, por eso el repositorio no los incluye.
+- efectos: efectos elegidos de Mixkit (mixkit.co) y de ElevenLabs (elevenlabs.io), que pide nombrarlo. La licencia de Mixkit permite usarlos dentro de la app y prohíbe repartirlos sueltos, por eso el repositorio no los incluye.
+
+La carpeta kin tiene las grabaciones propias de Kin: su voz suena mientras se mueve, a la mitad del descanso, al terminar una serie y al completar la sesión. Cada momento tiene varias tomas y la app las alterna para que no se repita la misma dos veces seguidas. Estos archivos no dependen del tema elegido.
 
 Eventos:
 

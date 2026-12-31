@@ -78,6 +78,7 @@ function montar(sugerencias: SugerenciaProgresion[], completada: SesionCompletad
 			sugerencias,
 			objetivo: 'hipertrofia' as const,
 			recorrido: [['hecha']] as EstadoSerie[][],
+			sonido: null,
 			onReintentar: () => Promise.resolve(),
 		},
 	});

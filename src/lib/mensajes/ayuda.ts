@@ -210,7 +210,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				texto: 'La pantalla permanece encendida durante el entrenamiento. Esta opción está en Configuración, Sesión.',
 			},
 			{
-				texto: 'Kin es el personaje de los dibujos de los ejercicios. Lleva vincha deportiva y anteojos oscuros. En Inicio muestra el primer ejercicio de tu próxima sesión, y si ya entrenaste hoy aparece en reposo.',
+				texto: 'Kin es el personaje de los dibujos de los ejercicios. Lleva vincha deportiva y lentes oscuros. En Inicio muestra el primer ejercicio de tu próxima sesión, y si ya entrenaste hoy aparece en reposo.',
 			},
 		],
 	},

@@ -8,9 +8,8 @@ import { nivelDetalle, personaje, type Personaje } from './personaje';
 type Esqueleto = ReturnType<typeof esqueleto>;
 
 const GIRO = (37 * Math.PI) / 180;
-const MEDIO_VINCHA = Math.sqrt(
-	ESTILO_PERSONAJE.radioCabeza ** 2 - ESTILO_PERSONAJE.vincha.subida ** 2,
-) - ESTILO_PERSONAJE.vincha.grosor / 2 + ESTILO_PERSONAJE.vincha.margenBorde;
+const HV = ESTILO_PERSONAJE.cabeza.alturaVincha;
+const MEDIO_VINCHA = Math.sqrt(1 - HV ** 2) - ESTILO_PERSONAJE.vincha.margen;
 
 function posturas(): { id: string; f: (typeof FIGURAS)[string]; k: number }[] {
 	const salida: { id: string; f: (typeof FIGURAS)[string]; k: number }[] = [];
@@ -39,9 +38,9 @@ function girar(z: Esqueleto): Esqueleto {
 	};
 }
 
-function enMarco(p: Personaje, z: Esqueleto, punto: Punto): Punto {
-	const dx = punto[0] - z.cabeza[0];
-	const dy = punto[1] - z.cabeza[1];
+function enMarco(p: Personaje, _z: Esqueleto, punto: Punto): Punto {
+	const dx = punto[0] - p.centro[0];
+	const dy = punto[1] - p.centro[1];
 	return [
 		dx * p.adelante[0] + dy * p.adelante[1],
 		dx * p.arriba[0] + dy * p.arriba[1],
@@ -52,11 +51,9 @@ function puntosDelLente(p: Personaje): Punto[] {
 	if (p.lente.tipo === 'perfil') {
 		return [...p.lente.contorno, ...p.lente.reflejo, ...p.lente.patilla];
 	}
-	const radio = ESTILO_PERSONAJE.lenteFrente.radio;
-	const bordes = p.lente.centros.flatMap(([x, y]): Punto[] => [
-		[x, y - radio], [x, y + radio], [x - radio, y], [x + radio, y],
-	]);
-	return [...bordes, ...p.lente.reflejos.flat(), ...p.lente.puente];
+	return [
+		...p.lente.contorno.flat(), ...p.lente.reflejos.flat(), ...p.lente.puente,
+	];
 }
 
 function centrosDeFrente(p: Personaje): [Punto, Punto] {
@@ -104,9 +101,9 @@ describe('el personaje de las figuras', () => {
 	it('los extremos de la vincha quedan dentro de la cabeza', () => {
 		const limite = ESTILO_PERSONAJE.radioCabeza + 0.2;
 		for (const { id, f, k } of posturas()) {
-			const z = esqueleto(f, k);
-			for (const extremo of personaje(z, f).vincha) {
-				const distancia = Math.hypot(extremo[0] - z.cabeza[0], extremo[1] - z.cabeza[1]);
+			const p = personaje(esqueleto(f, k), f);
+			for (const extremo of p.vincha) {
+				const distancia = Math.hypot(extremo[0] - p.centro[0], extremo[1] - p.centro[1]);
 				expect(distancia, `${id} postura ${k}`).toBeLessThanOrEqual(limite);
 			}
 		}
@@ -123,9 +120,10 @@ describe('el personaje de las figuras', () => {
 		for (const { id, f, k } of posturas()) {
 			const z = esqueleto(f, k);
 			const p = personaje(z, f);
+			const radio = ESTILO_PERSONAJE.radioCabeza;
 			const local = enMarco(p, z, p.puntaTrasera);
-			expect(local[0], `${id} postura ${k}`).toBeCloseTo(-MEDIO_VINCHA, 9);
-			expect(local[1], `${id} postura ${k}`).toBeCloseTo(ESTILO_PERSONAJE.vincha.subida, 9);
+			expect(local[0] / radio, `${id} postura ${k}`).toBeCloseTo(-MEDIO_VINCHA, 9);
+			expect(local[1] / radio, `${id} postura ${k}`).toBeCloseTo(HV, 9);
 		}
 	});
 
@@ -153,34 +151,36 @@ describe('el personaje de las figuras', () => {
 	});
 
 	it('las medidas del personaje salen del estilo', () => {
+		const radio = ESTILO_PERSONAJE.radioCabeza;
 		const perfil = FIGURAS['ej-001-push-h-flexion-pared']!;
 		const zPerfil = esqueleto(perfil, 1);
 		const p = personaje(zPerfil, perfil);
 		expect(p.lente.tipo).toBe('perfil');
-		const contorno = p.lente.tipo === 'perfil'
-			? p.lente.contorno.map((q) => enMarco(p, zPerfil, q))
-			: [];
-		ESTILO_PERSONAJE.lentePerfil.contorno.forEach((q, i) => {
-			expect(contorno[i]![0], `contorno ${i} adelante`).toBeCloseTo(q[0], 9);
-			expect(contorno[i]![1], `contorno ${i} arriba`).toBeCloseTo(q[1], 9);
-		});
+		if (p.lente.tipo !== 'perfil') return;
+		const centroLente = enMarco(p, zPerfil, p.lente.centro);
+		expect(centroLente[0] / radio).toBeCloseTo(ESTILO_PERSONAJE.lentePerfil.centro[0], 9);
+		expect(centroLente[1] / radio).toBeCloseTo(ESTILO_PERSONAJE.lentePerfil.centro[1], 9);
+		expect(p.lente.ancho).toBeCloseTo(ESTILO_PERSONAJE.lentePerfil.ancho * radio, 9);
+		expect(p.lente.alto).toBeCloseTo(ESTILO_PERSONAJE.lentePerfil.alto * radio, 9);
 		const [a, b] = p.vincha;
-		expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeCloseTo(2 * MEDIO_VINCHA, 5);
+		expect(Math.hypot(b[0] - a[0], b[1] - a[1]) / radio).toBeCloseTo(2 * MEDIO_VINCHA, 5);
 		const fin = p.cintas[0]!.fin;
 		expect(Math.hypot(fin[0] - p.puntaTrasera[0], fin[1] - p.puntaTrasera[1])).toBeCloseTo(
-			ESTILO_PERSONAJE.cintas.piezas[0].largo,
+			ESTILO_PERSONAJE.cintas.piezas[0].largo * radio,
 			5,
 		);
 
 		const frente = FIGURAS['ej-030-pull-v-dead-hang']!;
 		const zFrente = esqueleto(frente, 1);
 		const pf = personaje(zFrente, frente);
-		const centros = centrosDeFrente(pf).map((q) => enMarco(pf, zFrente, q));
+		if (pf.lente.tipo !== 'frente') return;
+		const centros = pf.lente.centros.map((q) => enMarco(pf, zFrente, q));
+		const separacion = ESTILO_PERSONAJE.lenteFrente.centros;
 		expect(centros[1]![0] - centros[0]![0]).toBeCloseTo(
-			2 * ESTILO_PERSONAJE.lenteFrente.separacion,
+			(separacion[1] - separacion[0]) * radio,
 			9,
 		);
-		expect(centros[0]![1]).toBeCloseTo(ESTILO_PERSONAJE.lenteFrente.alto, 9);
+		expect(centros[0]![1] / radio).toBeCloseTo(ESTILO_PERSONAJE.lenteFrente.altura, 9);
 	});
 
 	it('el lente, la patilla y la vincha no cambian en el marco de la cabeza al girar', () => {
@@ -250,13 +250,44 @@ describe('el personaje de las figuras', () => {
 	});
 
 	it('los lentes no tocan la vincha ni su filete', () => {
-		const limite = ESTILO_PERSONAJE.vincha.subida
-			- ESTILO_PERSONAJE.vincha.grosorFilete / 2 - 0.2;
+		const limite = (ESTILO_PERSONAJE.cabeza.alturaVincha
+			- ESTILO_PERSONAJE.vincha.banda - 0.02) * ESTILO_PERSONAJE.radioCabeza;
 		for (const { id, f, k } of posturas()) {
 			const z = esqueleto(f, k);
 			const p = personaje(z, f);
 			for (const q of puntosDelLente(p)) {
 				expect(enMarco(p, z, q)[1], `${id} postura ${k}`).toBeLessThan(limite);
+			}
+		}
+	});
+
+	it('la cabeza no pasa el suelo en ninguna figura ni postura', () => {
+		for (const { id, f, k } of posturas()) {
+			const p = personaje(esqueleto(f, k), f);
+			const suelos = f.e
+				.filter((e) => e.tipo === 'linea' && e.d[0]?.[1] === e.d[1]?.[1])
+				.map((e) => (e.tipo === 'linea' ? e.d[0]![1] : 0));
+			if (suelos.length === 0) continue;
+			expect(p.centro[1] + ESTILO_PERSONAJE.radioCabeza, `${id} postura ${k}`)
+				.toBeLessThanOrEqual(Math.min(...suelos));
+		}
+	});
+
+	it('el centro de la cabeza queda a la altura del cuello salvo cuando el suelo lo frena', () => {
+		for (const { id, f, k } of posturas()) {
+			const z = esqueleto(f, k);
+			const p = personaje(z, f);
+			const suelos = f.e
+				.filter((e) => e.tipo === 'linea' && e.d[0]?.[1] === e.d[1]?.[1])
+				.map((e) => (e.tipo === 'linea' ? e.d[0]![1] : 0));
+			const tope = suelos.length === 0
+				? Infinity
+				: Math.min(...suelos) - ESTILO_PERSONAJE.cabeza.pisoMargen
+					- ESTILO_PERSONAJE.radioCabeza;
+			if (z.cabeza[1] <= tope) {
+				expect(p.centro[1], `${id} postura ${k}`).toBeCloseTo(z.cabeza[1], 9);
+			} else {
+				expect(p.centro[1], `${id} postura ${k}`).toBeCloseTo(tope, 9);
 			}
 		}
 	});

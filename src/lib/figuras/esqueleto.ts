@@ -51,7 +51,7 @@ export function esqueleto(f: Figura, k: number) {
 		? [[c[0] + 4, c[1]], [c[0] - 4, c[1]]]
 		: [c, c];
 	const cp = f.frente ? [1, -1] : [f.cp ?? -1, f.cp ?? -1];
-	const cm = f.frente ? [1, -1] : [f.cm, f.cm];
+	const cm = f.frente ? [1, -1] : Array.isArray(f.cm) ? f.cm : [f.cm, f.cm];
 	const brazos = s.map((h, i) => {
 		const z = doblez(h, m[i]!, L.brazo, L.antebrazo, cm[i]!);
 		return [h, z.medio, z.fin];

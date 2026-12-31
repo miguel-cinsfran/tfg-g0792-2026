@@ -1,18 +1,94 @@
-<script lang="ts">
+<script module lang="ts">
 	import { FIGURAS } from '$lib/figuras/figuras';
-	import type { Entorno, Punto } from '$lib/figuras/figuras';
-	import { POSICIONES_CALI } from '$lib/figuras/poses-cali';
+	import type { Entorno, Figura, Punto } from '$lib/figuras/figuras';
 	import { esqueleto } from '$lib/figuras/esqueleto';
+	import { personaje } from '$lib/figuras/personaje';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
-	import { nivelDetalle, personaje } from '$lib/figuras/personaje';
+
+	type Esqueleto = ReturnType<typeof esqueleto>;
+
+	function puntosEntorno(e: Entorno, z: Esqueleto): Punto[] {
+		switch (e.tipo) {
+			case 'linea': return e.d;
+			case 'caja': return [[e.x, e.y], [e.x + e.w, e.y], [e.x, 91], [e.x + e.w, 91]];
+			case 'silla': return [[e.x, e.y - 26], [e.x, 90], [e.x + e.w, e.y], [e.x + e.w, 90]];
+			case 'barra': return [[16, e.y], [84, e.y]];
+			case 'tubo': return [[e.x - 4, e.y - 4], [e.x + 4, e.y + 4]];
+			case 'correa': return [
+				[e.x, e.y], z.brazos[0]![2]!, [e.x - 9, e.y], [e.x + 9, e.y],
+			];
+			case 'pausa': return [[e.x, e.y], [e.x + 9, e.y + 14]];
+			case 'flecha': return e.d;
+		}
+	}
+
+	function puntosDe(f: Figura, z: Esqueleto): Punto[] {
+		const p = personaje(z, f);
+		const radio = ESTILO_PERSONAJE.radioCabeza;
+		const lente = p.lente;
+		return [
+			...z.s,
+			...z.brazos.flat(),
+			...z.piernas.flat(),
+			[p.centro[0] - radio, p.centro[1]],
+			[p.centro[0] + radio, p.centro[1]],
+			[p.centro[0], p.centro[1] - radio],
+			[p.centro[0], p.centro[1] + radio],
+			...p.vincha,
+			...p.cintas.flatMap((c) => [c.inicio, c.fin]),
+			...(lente.tipo === 'perfil'
+				? [...lente.contorno, ...lente.reflejo, ...lente.patilla]
+				: [...lente.contorno.flat(), ...lente.reflejos.flat(), ...lente.puente]),
+			...f.e.flatMap((e) => puntosEntorno(e, z)),
+		];
+	}
+
+	function puntosDeTodas(figuras: readonly Figura[]): Punto[] {
+		return figuras.flatMap((f) => [0, 1].flatMap((paso) =>
+			puntosDe(f, esqueleto(f, paso))));
+	}
+
+	export function cuadroDe(figuras: readonly Figura[], panel: boolean): string {
+		const [vx, vy, lado] = figuras[0]?.vista ?? [0, 0, 100];
+		if (figuras.length === 0) return `${vx} ${vy} ${lado} ${lado}`;
+		const puntos = panel
+			? puntosDeTodas(figuras)
+			: puntosDe(figuras[0]!, esqueleto(
+				figuras[0]!, figuras[0]!.icono === 'a' ? 0 : 1));
+		const xs = puntos.map((p) => p[0]);
+		const alturas = puntos.map((p) => p[1]);
+		const izquierda = Math.min(vx, ...xs);
+		const ancho = Math.max(lado, ...xs) - izquierda;
+		if (!panel) {
+			const centro = (Math.min(...alturas) + Math.max(...alturas)) / 2;
+			return `${izquierda} ${centro - ancho / 2} ${ancho} ${ancho}`;
+		}
+		const arriba = Math.max(Math.min(...alturas) - 10, vy);
+		const abajo = vy + lado;
+		return `${izquierda} ${arriba} ${ancho} ${abajo - arriba}`;
+	}
+
+	export function cuadroRecortadoDe(figuras: readonly Figura[]): string {
+		if (figuras.length === 0) return cuadroDe(figuras, true);
+		const puntos = puntosDeTodas(figuras);
+		const margen = 1;
+		const minX = Math.min(...puntos.map((p) => p[0])) - margen;
+		const minY = Math.min(...puntos.map((p) => p[1])) - margen;
+		const maxX = Math.max(...puntos.map((p) => p[0]));
+		const maxY = Math.max(...puntos.map((p) => p[1]));
+		return `${minX} ${minY} ${maxX - minX + margen} ${maxY - minY + margen}`;
+	}
+</script>
+
+<script lang="ts">
+	import { POSICIONES_CALI } from '$lib/figuras/poses-cali';
+	import { nivelDetalle } from '$lib/figuras/personaje';
 	import { acompanante } from '$lib/sesion/acompanar';
 	import { sinImpacto, type CuadroRitmo, type TipoRitmoFigura } from '$lib/figuras/ritmo-figura';
 	import { cuadroDeSerie, nuevaMemoriaReloj, posturaDemostracion } from '$lib/figuras/reloj-figura';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import CuerpoPersonaje from './CuerpoPersonaje.svelte';
 	import EfectosGolpe from './EfectosGolpe.svelte';
-
-	type Esqueleto = ReturnType<typeof esqueleto>;
 
 	let {
 		id,
@@ -23,6 +99,7 @@
 		ritmo = null,
 		segPorRep = 3,
 		encuadrar = false,
+		cuadroFijo,
 	}: {
 		id: string;
 		tamano?: string;
@@ -32,13 +109,13 @@
 		ritmo?: TipoRitmoFigura | null;
 		segPorRep?: number;
 		encuadrar?: boolean;
+		cuadroFijo?: string;
 	} = $props();
 
 	let figura = $derived(FIGURAS[id] ?? POSICIONES_CALI[id]);
 	let pasoAnimado = $state<number | null>(null);
 	let pasoRitmo = $state<CuadroRitmo | null>(null);
 	let k = $derived(pasoRitmo ? pasoRitmo.k : pasoAnimado ?? (figura?.icono === 'a' ? 0 : 1));
-	let vista = $derived(figura?.vista ?? [0, 0, 100]);
 	let esqueletoActual = $derived(figura ? esqueleto(figura, k) : null);
 	let movimiento = $derived(hayMovimiento()
 		&& ((animada && pasoAnimado !== null) || (ritmo !== null && pasoRitmo !== null)));
@@ -57,106 +134,10 @@
 		return () => observador.disconnect();
 	});
 
-	function alturasEntorno(e: Entorno, z: Esqueleto): number[] {
-		switch (e.tipo) {
-			case 'linea': return e.d.map((p) => p[1]);
-			case 'caja': return [e.y];
-			case 'silla': return [e.y - 26];
-			case 'barra': return [e.y];
-			case 'tubo': return [e.y - 4];
-			case 'correa': return [e.y, z.brazos[0]![2]![1]];
-			case 'pausa': return [e.y];
-			case 'flecha': return e.d.map((p) => p[1]);
-		}
-	}
-
-	let cuadro = $derived.by(() => {
-		const [vx, vy, lado] = vista;
-		if (!figura) return `${vx} ${vy} ${lado} ${lado}`;
-		if (!panel) {
-			const z = esqueleto(figura, figura.icono === 'a' ? 0 : 1);
-			const radio = ESTILO_PERSONAJE.radioCabeza;
-			const alturas = [z.cabeza[1] - radio, z.cabeza[1] + radio];
-			alturas.push(z.c[1], z.hombro[1]);
-			for (const p of z.s) alturas.push(p[1]);
-			for (const brazo of z.brazos) for (const p of brazo) alturas.push(p[1]);
-			for (const pierna of z.piernas) for (const p of pierna) alturas.push(p[1]);
-			for (const e of figura.e) alturas.push(...alturasEntorno(e, z));
-			const centro = (Math.min(...alturas) + Math.max(...alturas)) / 2;
-			return `${vx} ${centro - lado / 2} ${lado} ${lado}`;
-		}
-		const alturas: number[] = [];
-		for (const paso of [0, 1]) {
-			const z = esqueleto(figura, paso);
-			alturas.push(z.c[1], z.hombro[1], z.cabeza[1]);
-			for (const p of z.s) alturas.push(p[1]);
-			for (const brazo of z.brazos) for (const p of brazo) alturas.push(p[1]);
-			for (const pierna of z.piernas) for (const p of pierna) alturas.push(p[1]);
-			for (const e of figura.e) alturas.push(...alturasEntorno(e, z));
-		}
-		const arriba = Math.max(Math.min(...alturas) - 10, vy);
-		const abajo = vy + lado;
-		return `${vx} ${arriba} ${lado} ${abajo - arriba}`;
-	});
+	let cuadro = $derived(figura ? cuadroDe([figura], panel) : cuadroDe([], panel));
 
 	// Cuadro justo alrededor del cuerpo: la tarima no regala aire al dibujo.
-	let cuadroRecortado = $derived.by(() => {
-		if (!figura) return cuadro;
-		const xs: number[] = [];
-		const ys: number[] = [];
-		for (const paso of [0, 1]) {
-			const z = esqueleto(figura, paso);
-			const p = personaje(z, figura);
-			const radio = ESTILO_PERSONAJE.radioCabeza;
-			const adornos = [
-				[z.cabeza[0] - radio, z.cabeza[1]],
-				[z.cabeza[0] + radio, z.cabeza[1]],
-				[z.cabeza[0], z.cabeza[1] - radio],
-				[z.cabeza[0], z.cabeza[1] + radio],
-				...p.vincha,
-				...p.cintas.flatMap((c) => [c.inicio, c.control, c.fin]),
-				...(p.lente.tipo === 'perfil'
-					? [...p.lente.contorno, ...p.lente.reflejo, ...p.lente.patilla]
-					: [...p.lente.centros, ...p.lente.reflejos.flat(), ...p.lente.puente]),
-			];
-			for (const punto of [
-				...z.s,
-				...z.brazos.flat(),
-				...z.piernas.flat(),
-				...adornos,
-			]) {
-				xs.push(punto[0]);
-				ys.push(punto[1]);
-			}
-			for (const e of figura.e) {
-				if (e.tipo === 'linea') {
-					for (const p of e.d) ys.push(p[1]);
-					const [a, b] = e.d;
-					if (a && b && Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1])) {
-						xs.push(a[0], b[0]);
-					}
-				} else if (e.tipo === 'caja' || e.tipo === 'silla') {
-					xs.push(e.x, e.x + e.w);
-					ys.push(e.y, 91);
-				} else if (e.tipo === 'barra') {
-					xs.push(16, 84);
-					ys.push(e.y);
-				} else if (e.tipo === 'tubo' || e.tipo === 'correa' || e.tipo === 'pausa') {
-					xs.push(e.x - 9, e.x + 9);
-					ys.push(e.y, e.y + 14);
-				} else if (e.tipo === 'flecha') {
-					for (const p of e.d) {
-						xs.push(p[0]);
-						ys.push(p[1]);
-					}
-				}
-			}
-		}
-		const margen = 1;
-		const minX = Math.min(...xs) - margen;
-		const minY = Math.min(...ys) - margen;
-		return `${minX} ${minY} ${Math.max(...xs) - minX + margen} ${Math.max(...ys) - minY + margen}`;
-	});
+	let cuadroRecortado = $derived(figura ? cuadroRecortadoDe([figura]) : cuadro);
 
 	function pts(linea: Punto[]): string {
 		return 'M' + linea.map((q) => q.map((v) => +v.toFixed(1)).join(' ')).join('L');
@@ -250,22 +231,12 @@
 		xmlns="http://www.w3.org/2000/svg"
 		width={panel ? '100%' : tamano}
 		height={tamano}
-		viewBox={encuadrar ? cuadroRecortado : cuadro}
+		viewBox={encuadrar ? cuadroFijo ?? cuadroRecortado : cuadro}
 		preserveAspectRatio={panel ? 'xMidYMid meet' : undefined}
 		aria-hidden="true"
 		class={clase}
 		style:overflow={encuadrar ? 'hidden' : 'visible'}
-		style:--personaje-grosor-cerca={ESTILO_PERSONAJE.grosorCerca}
-		style:--personaje-grosor-lejano={ESTILO_PERSONAJE.grosorLejano}
-		style:--personaje-grosor-tronco={ESTILO_PERSONAJE.grosorTronco}
-		style:--personaje-grosor-torso-frente={ESTILO_PERSONAJE.grosorTorsoFrente}
-		style:--personaje-grosor-separacion={ESTILO_PERSONAJE.grosorSeparacion}
 		style:--personaje-grosor-cinta={ESTILO_PERSONAJE.cintas.grosor}
-		style:--personaje-grosor-vincha={ESTILO_PERSONAJE.vincha.grosor}
-		style:--personaje-grosor-filete={ESTILO_PERSONAJE.vincha.grosorFilete}
-		style:--personaje-color-cuerpo={ESTILO_PERSONAJE.colores.cuerpo}
-		style:--personaje-color-lejano={ESTILO_PERSONAJE.colores.lejano}
-		style:--personaje-color-adorno={ESTILO_PERSONAJE.colores.adorno}
 		style:--personaje-color-fondo={ESTILO_PERSONAJE.colores.fondo}
 	>
 		{#each figura.e as e, i (i)}

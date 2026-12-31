@@ -32,6 +32,8 @@
 	const idDialogo = crypto.randomUUID();
 	const tituloId = $derived(idTitulo ?? `${idDialogo}-titulo`);
 	let zonaContenido = $state<HTMLElement>();
+	let cabecera = $state<HTMLElement>();
+	let pie = $state<HTMLElement>();
 	let fondo = $state<HTMLElement>();
 	let puestosInertes: HTMLElement[] = [];
 
@@ -78,6 +80,18 @@
 	// true cuando el contenido supera lo visible: solo entonces la zona
 	// entra en el orden de Tab.
 	let hayDesborde = $state(false);
+	// Con poco sitio para el contenido se desplaza el diálogo entero, para
+	// que el pie no quede tapando lo que la persona tiene que leer.
+	let apretado = $state(false);
+
+	// Medido con el diseño normal aunque el diálogo esté apretado: el
+	// encabezado y el pie no cambian de alto entre los dos diseños.
+	function altoContenidoNormal(): number {
+		const dialogo = document.getElementById(idDialogo);
+		if (!dialogo || !cabecera || !pie) return 0;
+		const alto = dialogo.clientHeight - cabecera.offsetHeight - pie.offsetHeight;
+		return alto > 0 ? alto : (zonaContenido?.clientHeight ?? 0);
+	}
 
 	function actualizarMasAbajo(): void {
 		const zona = zonaContenido;
@@ -85,8 +99,9 @@
 			hayMasAbajo = false;
 			return;
 		}
+		const visible = altoContenidoNormal();
 		// Tolerancia de 4 px: el redondeo de subpixeles no es "contenido".
-		hayMasAbajo = zona.scrollHeight - zona.scrollTop - zona.clientHeight > 4;
+		hayMasAbajo = visible > 0 && zona.scrollHeight - zona.scrollTop - visible > 4;
 	}
 
 	function actualizarDesborde(): void {
@@ -95,17 +110,31 @@
 			hayDesborde = false;
 			return;
 		}
+		const visible = altoContenidoNormal();
 		// Tolerancia de 4 px: el redondeo de subpixeles no es desborde.
-		hayDesborde = zona.scrollHeight - zona.clientHeight > 4;
+		hayDesborde = visible > 0 && zona.scrollHeight - visible > 4;
+	}
+
+	function actualizarApretado(): void {
+		const zona = zonaContenido;
+		const dialogo = document.getElementById(idDialogo);
+		if (!zona || !dialogo || !cabecera || !pie) {
+			apretado = false;
+			return;
+		}
+		const visible = Math.max(0, dialogo.clientHeight - cabecera.offsetHeight - pie.offsetHeight);
+		apretado = zona.scrollHeight - visible > 4 && visible < dialogo.clientHeight / 3;
 	}
 
 	function manejarRedimension(): void {
+		actualizarApretado();
 		actualizarMasAbajo();
 		actualizarDesborde();
 	}
 
 	$effect(() => {
 		if (abierto) {
+			actualizarApretado();
 			actualizarMasAbajo();
 			actualizarDesborde();
 		}
@@ -189,7 +218,9 @@
 			elementoPrevio = document.activeElement as HTMLElement;
 			// Lo inerte no recibe foco: se aplica antes de ir al h2.
 			aplicarFondoInerte();
-			const h2 = document.getElementById(idDialogo)?.querySelector('h2');
+			const dialogo = document.getElementById(idDialogo);
+			if (dialogo) dialogo.scrollTop = 0;
+			const h2 = dialogo?.querySelector('h2');
 			h2?.focus();
 		} else if (!activo && abiertoAnterior) {
 			// Se quita antes de volver: el previo estaba inerte.
@@ -229,12 +260,12 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby={tituloId}
-		class="fixed inset-x-4 top-1/2 -translate-y-1/2 z-50 bg-surface-alt border border-border rounded-lg max-w-lg mx-auto max-h-[calc(100svh-var(--alto-barra-accion,0px)-env(safe-area-inset-bottom)-3rem)] flex flex-col overflow-hidden"
+		class="fixed inset-x-4 top-1/2 -translate-y-1/2 z-50 bg-surface-alt border border-border rounded-lg max-w-lg mx-auto max-h-[calc(100svh-var(--alto-barra-accion,0px)-env(safe-area-inset-bottom)-3rem)] flex flex-col {apretado ? 'overflow-y-auto' : 'overflow-hidden'}"
 		class:dialogo-entrada={!cerrando}
 		class:dialogo-salida={cerrando}
 	>
-		<div class="flex items-start justify-between gap-2 px-6 pt-6 pb-4">
-			<h2 id={tituloId} tabindex="-1" class="text-xl font-semibold text-text-primary m-0">
+		<div class="flex items-start justify-between gap-2 px-6 pt-6 pb-4" bind:this={cabecera}>
+			<h2 id={tituloId} tabindex="-1" class="text-xl font-semibold text-text-primary m-0 min-w-0 break-words">
 				{titulo}
 			</h2>
 			<!-- Cierre del encabezado: nombre accesible distinto del "Volver"
@@ -243,7 +274,7 @@
 				type="button"
 				aria-label={M.modal.cerrar}
 				onclick={alCerrar}
-				class="min-h-12 min-w-12 flex items-center justify-center rounded-lg bg-surface-alt border border-border-strong text-text-primary hundirse active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 touch-manipulation"
+				class="min-h-12 min-w-12 shrink-0 flex items-center justify-center rounded-lg bg-surface-alt border border-border-strong text-text-primary hundirse active:brightness-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-acento focus-visible:ring-offset-2 touch-manipulation"
 			>
 				<Equis tamano="1.25em" />
 			</button>
@@ -255,14 +286,14 @@
 	     El tabindex se pasa por spread porque su valor es condicional y el
 	     compilador no puede comprobarlo en el marcado. -->
 	<div
-		class="overflow-y-auto px-6 min-h-0"
+		class="px-6 {apretado ? 'shrink-0' : 'overflow-y-auto min-h-0'}"
 		bind:this={zonaContenido}
 		onscroll={actualizarMasAbajo}
-		{...{ tabindex: hayDesborde ? 0 : undefined }}
+		{...{ tabindex: !apretado && hayDesborde ? 0 : undefined }}
 	>
 		{@render children()}
 	</div>
-		<div class="px-6 pt-4 pb-6 bg-surface-alt {hayMasAbajo ? 'border-t border-border-strong' : ''}">
+		<div class="px-6 pt-4 pb-6 bg-surface-alt {hayMasAbajo && !apretado ? 'border-t border-border-strong' : ''}" bind:this={pie}>
 			{#if acciones}
 				<div class="flex flex-col gap-2">
 					{@render acciones()}

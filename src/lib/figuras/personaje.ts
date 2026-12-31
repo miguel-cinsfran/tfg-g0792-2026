@@ -1,4 +1,4 @@
-// Geometría del personaje sobre el esqueleto: mirada, marco de la cabeza,
+// Geometría del personaje sobre el esqueleto: centro de la cabeza, marco,
 // vincha, anteojos y cintas en reposo. El atraso de las cintas entre cuadros
 // vive en CabezaPersonaje.
 
@@ -16,6 +16,11 @@ export type Cinta = {
 
 export type LentePerfil = {
 	tipo: 'perfil';
+	centro: Punto;
+	ancho: number;
+	alto: number;
+	angulo: number;
+	espejo: 1 | -1;
 	contorno: Punto[];
 	reflejo: [Punto, Punto];
 	patilla: [Punto, Punto];
@@ -24,6 +29,9 @@ export type LentePerfil = {
 export type LenteFrente = {
 	tipo: 'frente';
 	centros: [Punto, Punto];
+	ancho: number;
+	alto: number;
+	contorno: Punto[][];
 	reflejos: [Punto, Punto][];
 	puente: [Punto, Punto];
 };
@@ -34,6 +42,7 @@ export type Personaje = {
 	mirada: 1 | -1;
 	arriba: Punto;
 	adelante: Punto;
+	centro: Punto;
 	vincha: [Punto, Punto];
 	puntaTrasera: Punto;
 	lente: Lente;
@@ -52,6 +61,11 @@ export function nivelDetalle(ancho: number | null, panel: boolean): NivelDetalle
 
 function signo(v: number): 1 | -1 {
 	return v < 0 ? -1 : 1;
+}
+
+function normalizar(p: Punto): Punto {
+	const largo = Math.hypot(p[0], p[1]) || 1;
+	return [p[0] / largo, p[1] / largo];
 }
 
 function avanzar(p: Punto, direccion: Punto, largo: number): Punto {
@@ -81,8 +95,7 @@ function marcoDe(
 	z: Esqueleto, mirada: 1 | -1, cara: NonNullable<Figura['cara']>,
 ): { arriba: Punto; adelante: Punto } {
 	const cuello: Punto = [z.cabeza[0] - z.hombro[0], z.cabeza[1] - z.hombro[1]];
-	const largoCuello = Math.hypot(...cuello) || 1;
-	const arriba: Punto = [cuello[0] / largoCuello, cuello[1] / largoCuello];
+	const arriba = normalizar(cuello);
 	const perpendicular: Punto = [-arriba[1], arriba[0]];
 	const componente = cara === 'adelante' ? perpendicular[0] : perpendicular[1];
 	let sentido: 1 | -1;
@@ -97,62 +110,114 @@ function marcoDe(
 	return { arriba, adelante: [sentido * perpendicular[0], sentido * perpendicular[1]] };
 }
 
+function pisoDe(f: Figura): number {
+	const alturas: number[] = [];
+	for (const e of f.e) {
+		if (e.tipo === 'linea' && e.d.length >= 2 && e.d[0]![1] === e.d[1]![1]) {
+			alturas.push(e.d[0]![1]);
+		}
+	}
+	return alturas.length === 0 ? Infinity : Math.min(...alturas);
+}
+
 function enMarco(
-	cabeza: Punto, arriba: Punto, adelante: Punto, punto: readonly [number, number],
+	centro: Punto, arriba: Punto, adelante: Punto, punto: readonly [number, number], radio: number,
 ): Punto {
 	return [
-		cabeza[0] + punto[0] * adelante[0] + punto[1] * arriba[0],
-		cabeza[1] + punto[0] * adelante[1] + punto[1] * arriba[1],
+		centro[0] + punto[0] * adelante[0] * radio + punto[1] * arriba[0] * radio,
+		centro[1] + punto[0] * adelante[1] * radio + punto[1] * arriba[1] * radio,
 	];
 }
 
-function cintaDesde(inicio: Punto, largo: number, angulo: number, mirada: 1 | -1): Cinta {
-	const direccion: Punto = [-Math.cos(angulo) * mirada, Math.sin(angulo)];
+function enLente(
+	centro: Punto, local: readonly [number, number], angulo: number, espejo: number,
+): Punto {
+	const c = Math.cos(angulo);
+	const s = Math.sin(angulo);
+	const x = local[0];
+	const y = local[1] * espejo;
+	return [centro[0] + x * c - y * s, centro[1] + x * s + y * c];
+}
+
+function esquinas(
+	centro: Punto, ancho: number, alto: number, angulo: number, espejo: number,
+): Punto[] {
+	return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) =>
+		enLente(centro, [x * ancho / 2, y * alto / 2], angulo, espejo));
+}
+
+function cintaDesde(inicio: Punto, direccion: Punto, largo: number): Cinta {
+	const fin = avanzar(inicio, direccion, largo);
 	const medio = avanzar(inicio, direccion, largo / 2);
 	return {
 		inicio,
 		control: [medio[0], medio[1] - ESTILO_PERSONAJE.cintas.curvaControl],
-		fin: avanzar(inicio, direccion, largo),
+		fin,
 	};
 }
 
-function lenteDe(punto: (a: number, b: number) => Punto, f: Figura): Lente {
-	const estiloPerfil = ESTILO_PERSONAJE.lentePerfil;
-	const estiloFrente = ESTILO_PERSONAJE.lenteFrente;
-	return f.frente
-		? {
-			tipo: 'frente',
-			centros: [
-				punto(-estiloFrente.separacion, estiloFrente.alto),
-				punto(estiloFrente.separacion, estiloFrente.alto),
-			],
-			reflejos: [-1, 1].map((lado) => [
-				punto(
-					lado * estiloFrente.separacion + estiloFrente.reflejo[0][0],
-					estiloFrente.alto + estiloFrente.reflejo[0][1],
-				),
-				punto(
-					lado * estiloFrente.separacion + estiloFrente.reflejo[1][0],
-					estiloFrente.alto + estiloFrente.reflejo[1][1],
-				),
-			]),
-			puente: [
-				punto(estiloFrente.puente[0][0], estiloFrente.puente[0][1]),
-				punto(estiloFrente.puente[1][0], estiloFrente.puente[1][1]),
-			],
-		}
-		: {
-			tipo: 'perfil',
-			contorno: estiloPerfil.contorno.map((q) => punto(q[0], q[1])),
-			reflejo: [
-				punto(estiloPerfil.reflejo[0][0], estiloPerfil.reflejo[0][1]),
-				punto(estiloPerfil.reflejo[1][0], estiloPerfil.reflejo[1][1]),
-			],
-			patilla: [
-				punto(estiloPerfil.patilla[0][0], estiloPerfil.patilla[0][1]),
-				punto(estiloPerfil.patilla[1][0], estiloPerfil.patilla[1][1]),
-			],
-		};
+type PuntoEnMarco = (a: number, b: number) => Punto;
+
+function lentePerfilDe(punto: PuntoEnMarco): LentePerfil {
+	const perfil = ESTILO_PERSONAJE.lentePerfil;
+	const origen = punto(0, 0);
+	const adelante = punto(1, 0);
+	const arriba = punto(0, 1);
+	const ad = normalizar([adelante[0] - origen[0], adelante[1] - origen[1]]);
+	const up = normalizar([arriba[0] - origen[0], arriba[1] - origen[1]]);
+	const radio = ESTILO_PERSONAJE.radioCabeza;
+	const espejo = ad[0] * up[1] - ad[1] * up[0] < 0 ? 1 : -1;
+	const angulo = Math.atan2(ad[1], ad[0]);
+	const centro = punto(perfil.centro[0], perfil.centro[1]);
+	const ancho = perfil.ancho * radio;
+	const alto = perfil.alto * radio;
+	return {
+		tipo: 'perfil',
+		centro,
+		ancho,
+		alto,
+		angulo,
+		espejo,
+		contorno: esquinas(centro, ancho, alto, angulo, espejo),
+		reflejo: [
+			enLente(centro, perfil.reflejo[0], angulo, espejo),
+			enLente(centro, perfil.reflejo[1], angulo, espejo),
+		],
+		patilla: [
+			punto(perfil.patilla[0][0], perfil.patilla[0][1]),
+			punto(perfil.patilla[1][0], perfil.patilla[1][1]),
+		],
+	};
+}
+
+function lenteFrenteDe(punto: PuntoEnMarco): LenteFrente {
+	const frente = ESTILO_PERSONAJE.lenteFrente;
+	const radio = ESTILO_PERSONAJE.radioCabeza;
+	const ancho = frente.ancho * radio;
+	const alto = frente.alto * radio;
+	const centros: [Punto, Punto] = [
+		punto(frente.centros[0], frente.altura),
+		punto(frente.centros[1], frente.altura),
+	];
+	return {
+		tipo: 'frente',
+		centros,
+		ancho,
+		alto,
+		contorno: centros.map((c) => esquinas(c, ancho, alto, 0, 1)),
+		reflejos: centros.map((c) => [
+			[c[0] + frente.reflejo[0][0], c[1] + frente.reflejo[0][1]] as Punto,
+			[c[0] + frente.reflejo[1][0], c[1] + frente.reflejo[1][1]] as Punto,
+		]),
+		puente: [
+			punto(frente.puente[0][0], frente.puente[0][1]),
+			punto(frente.puente[1][0], frente.puente[1][1]),
+		],
+	};
+}
+
+function lenteDe(punto: PuntoEnMarco, f: Figura): Lente {
+	return f.frente ? lenteFrenteDe(punto) : lentePerfilDe(punto);
 }
 
 export function personaje(z: Esqueleto, f: Figura): Personaje {
@@ -160,18 +225,34 @@ export function personaje(z: Esqueleto, f: Figura): Personaje {
 	const marco = f.frente
 		? { arriba: [0, -1] as Punto, adelante: [1, 0] as Punto }
 		: marcoDe(z, mirada, f.cara!);
-	const punto = (a: number, b: number): Punto =>
-		enMarco(z.cabeza, marco.arriba, marco.adelante, [a, b]);
-	const vincha = ESTILO_PERSONAJE.vincha;
-	const medioLargo = Math.sqrt(ESTILO_PERSONAJE.radioCabeza ** 2 - vincha.subida ** 2)
-		- vincha.grosor / 2 + vincha.margenBorde;
-	const extremos: [Punto, Punto] = [
-		punto(-medioLargo, vincha.subida),
-		punto(medioLargo, vincha.subida),
+	const radio = ESTILO_PERSONAJE.radioCabeza;
+	const direccion = normalizar([z.cabeza[0] - z.hombro[0], z.cabeza[1] - z.hombro[1]]);
+	const distancia = ESTILO_PERSONAJE.cabeza.cuello + radio;
+	const crudo: Punto = [
+		z.hombro[0] + direccion[0] * distancia,
+		z.hombro[1] + direccion[1] * distancia,
 	];
-	const puntaTrasera = extremos[0];
-	const cintas = f.frente ? [] : ESTILO_PERSONAJE.cintas.piezas.map((pieza) =>
-		cintaDesde(puntaTrasera, pieza.largo, (pieza.angulo * Math.PI) / 180, mirada));
-	const lente = lenteDe(punto, f);
-	return { mirada, ...marco, vincha: extremos, puntaTrasera, lente, cintas };
+	const tope = pisoDe(f) - ESTILO_PERSONAJE.cabeza.pisoMargen - radio;
+	const centro: Punto = [crudo[0], Math.min(crudo[1], tope)];
+	const punto = (a: number, b: number): Punto =>
+		enMarco(centro, marco.arriba, marco.adelante, [a, b], radio);
+	const hv = ESTILO_PERSONAJE.cabeza.alturaVincha;
+	const mitad = Math.sqrt(1 - hv ** 2) - ESTILO_PERSONAJE.vincha.margen;
+	const vincha: [Punto, Punto] = [punto(-mitad, hv), punto(mitad, hv)];
+	const cintas = f.frente ? [] : ESTILO_PERSONAJE.cintas.piezas.map((pieza) => {
+		const direccionCinta = normalizar([
+			-marco.adelante[0] - pieza.caida * marco.arriba[0],
+			-marco.adelante[1] - pieza.caida * marco.arriba[1],
+		]);
+		return cintaDesde(vincha[0], direccionCinta, pieza.largo * radio);
+	});
+	return {
+		mirada,
+		...marco,
+		centro,
+		vincha,
+		puntaTrasera: vincha[0],
+		lente: lenteDe(punto, f),
+		cintas,
+	};
 }

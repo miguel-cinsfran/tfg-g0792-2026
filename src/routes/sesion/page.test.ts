@@ -1604,7 +1604,7 @@ describe('Cableado con los componentes de ejercicio y post-serie', () => {
 	}
 
 	function elegirEsfuerzo(valor: string): void {
-		(document.querySelector(`input[name="esfuerzo"][value="${valor}"]`) as HTMLInputElement).click();
+		(document.querySelector(`input[name^="esfuerzo-"][value="${valor}"]`) as HTMLInputElement).click();
 		flushSync();
 	}
 
@@ -1795,7 +1795,7 @@ describe('Continuar desde POST_SERIE avanza un ejercicio', () => {
 		await vi.waitFor(() => {
 			expect(buscarBoton(M.sesion.botonContinuar)).toBeDefined();
 		});
-		(document.querySelector('input[name="esfuerzo"][value="3"]') as HTMLInputElement).click();
+		(document.querySelector('input[name^="esfuerzo-"][value="3"]') as HTMLInputElement).click();
 		flushSync();
 		buscarBoton(M.sesion.botonContinuar)?.click();
 		flushSync();

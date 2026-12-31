@@ -6,6 +6,7 @@
 // tic y tac comparten la entrada reloj: son un solo interruptor en
 // Ajustes ("Reloj que marca los segundos").
 import { configuracion } from '$lib/mensajes/configuracion';
+import { kin } from '$lib/mensajes/kin';
 
 export type EventoSonido =
 	| 'inicio-serie'
@@ -30,15 +31,32 @@ export type EventoSonido =
 	| 'repeticion'
 	| 'inicio-preparacion'
 	| 'cuenta-largada'
-	| 'largada';
+	| 'largada'
+	| 'kin-inicio'
+	| 'kin-doble-toque-1'
+	| 'kin-doble-toque-2'
+	| 'kin-descanso'
+	| 'kin-celebra-serie'
+	| 'kin-celebra-sesion'
+	| 'kin-feliz';
 
-export type FamiliaSonido = 'entrenamiento' | 'logros' | 'avisos' | 'confirmaciones' | 'navegacion';
+export type FamiliaSonido =
+	| 'entrenamiento'
+	| 'kin'
+	| 'logros'
+	| 'avisos'
+	| 'confirmaciones'
+	| 'navegacion';
 
 // Clave del catálogo: un evento, o 'reloj' para el par tic/tac.
-export type ClaveCatalogo = EventoSonido | 'reloj';
+export type ClaveCatalogo = EventoSonido | 'reloj' | 'kin-doble-toque';
 
-// Claves con entrada propia: todas menos tic y tac, que miran reloj.
-export type ClaveEntrada = Exclude<ClaveCatalogo, 'tic' | 'tac'>;
+// Claves con entrada propia: todas menos tic y tac, que miran reloj,
+// y los dos del doble toque, que miran la entrada compartida.
+export type ClaveEntrada = Exclude<
+	ClaveCatalogo,
+	'tic' | 'tac' | 'kin-doble-toque-1' | 'kin-doble-toque-2'
+>;
 
 export interface EntradaSonido {
 	clave: ClaveEntrada;
@@ -61,6 +79,12 @@ export const CATALOGO_SONIDOS: readonly EntradaSonido[] = [
 	{ clave: 'cuenta-largada', nombre: NOMBRES.cuentaLargada, familia: 'entrenamiento', motivo: 'Marca cada segundo final antes de que empiece el ejercicio.', encendidaPorDefecto: true },
 	{ clave: 'largada', nombre: NOMBRES.largada, familia: 'entrenamiento', motivo: 'Avisa que empieza el ejercicio.', encendidaPorDefecto: true },
 	{ clave: 'repeticion', nombre: NOMBRES.repeticion, familia: 'entrenamiento', motivo: 'Marca cada repetición para seguir el ritmo sin mirar.', encendidaPorDefecto: true },
+	{ clave: 'kin-inicio', nombre: kin.sonidos.nombres.inicio, familia: 'kin', motivo: 'Acompaña los movimientos de Kin mientras espera.', encendidaPorDefecto: true },
+	{ clave: 'kin-doble-toque', nombre: kin.sonidos.nombres.dobleToque, familia: 'kin', motivo: 'Acompaña los dos movimientos al tocar a Kin en Inicio.', encendidaPorDefecto: true },
+	{ clave: 'kin-descanso', nombre: kin.sonidos.nombres.descanso, familia: 'kin', motivo: 'Marca la mitad del descanso.', encendidaPorDefecto: true },
+	{ clave: 'kin-celebra-serie', nombre: kin.sonidos.nombres.celebraSerie, familia: 'kin', motivo: 'Festeja cada serie al entrar al descanso.', encendidaPorDefecto: true },
+	{ clave: 'kin-celebra-sesion', nombre: kin.sonidos.nombres.celebraSesion, familia: 'kin', motivo: 'Festeja la sesión completada.', encendidaPorDefecto: true },
+	{ clave: 'kin-feliz', nombre: kin.sonidos.nombres.feliz, familia: 'kin', motivo: 'La risa de Kin al saludar.', encendidaPorDefecto: true },
 	{ clave: 'sesion-completada', nombre: NOMBRES.sesionCompletada, familia: 'logros', motivo: 'Festeja que la sesión terminó.', encendidaPorDefecto: true },
 	{ clave: 'racha', nombre: NOMBRES.racha, familia: 'logros', motivo: 'Marca que la semana de entrenamiento quedó completa.', encendidaPorDefecto: true },
 	{ clave: 'logro', nombre: NOMBRES.logro, familia: 'logros', motivo: 'Festeja que el plan subió de nivel.', encendidaPorDefecto: true },
@@ -81,9 +105,14 @@ const POR_CLAVE = new Map<ClaveEntrada, EntradaSonido>(
 	CATALOGO_SONIDOS.map((entrada) => [entrada.clave, entrada])
 );
 
-// tic y tac miran la entrada reloj.
+// tic y tac miran la entrada reloj; los dos del doble toque comparten
+// la entrada kin-doble-toque.
 function normalizar(evento: ClaveCatalogo): ClaveEntrada {
-	return evento === 'tic' || evento === 'tac' ? 'reloj' : evento;
+	if (evento === 'tic' || evento === 'tac') return 'reloj';
+	if (evento === 'kin-doble-toque-1' || evento === 'kin-doble-toque-2') {
+		return 'kin-doble-toque';
+	}
+	return evento;
 }
 
 /** La entrada del catálogo de un evento (tic y tac devuelven reloj). */
@@ -93,7 +122,9 @@ export function entradaDe(evento: ClaveCatalogo): EntradaSonido | undefined {
 
 /** El evento que suena como muestra de una entrada (reloj suena tic). */
 export function muestraDe(entrada: EntradaSonido): EventoSonido {
-	return entrada.clave === 'reloj' ? 'tic' : entrada.clave;
+	if (entrada.clave === 'reloj') return 'tic';
+	if (entrada.clave === 'kin-doble-toque') return 'kin-doble-toque-1';
+	return entrada.clave;
 }
 
 const CLAVE_ELEGIDOS = 'sonidos-elegidos';

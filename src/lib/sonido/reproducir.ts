@@ -14,6 +14,7 @@
 
 import { base } from '$app/paths';
 import { sonidoEncendido, type EventoSonido } from './catalogo';
+import { elegirToma, rutasDe, type EventoVozKin, type TomaKin } from './voces-kin';
 import {
 	leerTexto,
 	guardarTexto,
@@ -71,7 +72,12 @@ const GOLPES: Partial<Record<EventoSonido, string>> = {
 const cache = new Map<string, AudioBuffer | null>();
 const fuentes = new Map<string, AudioBufferSourceNode>();
 
-function rutaDe(evento: EventoSonido, tema: TemaSonidos): string {
+function esVoz(evento: EventoSonido): evento is EventoVozKin {
+	return evento.startsWith('kin-');
+}
+
+function rutaDe(evento: EventoSonido, tema: TemaSonidos, toma?: TomaKin): string {
+	if (esVoz(evento)) return toma?.ruta ?? elegirToma(evento).ruta;
 	return GOLPES[evento] ?? `${tema}/${evento}.mp3`;
 }
 
@@ -124,15 +130,19 @@ function reproducirBuffer(ruta: string): void {
 	});
 }
 
-export function sonar(evento: EventoSonido): void {
+export function sonar(evento: EventoSonido, toma?: TomaKin): void {
 	if (!sonidosActivados()) return;
 	if (!sonidoEncendido(evento)) return;
-	reproducirBuffer(rutaDe(evento, temaSonidos()));
+	reproducirBuffer(rutaDe(evento, temaSonidos(), toma));
 }
 
 // Muestra que la persona pidió en Ajustes: suena aunque el interruptor
 // general o la entrada estén apagados, con el volumen de efectos.
 export function sonarMuestra(evento: EventoSonido, tema: TemaSonidos = temaSonidos()): void {
+	if (esVoz(evento)) {
+		reproducirBuffer(`kin/${evento.slice(4)}-1.ogg`);
+		return;
+	}
 	reproducirBuffer(rutaDe(evento, tema));
 }
 
@@ -141,5 +151,9 @@ export function sonarMuestra(evento: EventoSonido, tema: TemaSonidos = temaSonid
 export function precargar(evento: EventoSonido): void {
 	const ctx = contextoDeAudio();
 	if (ctx === null) return;
+	if (esVoz(evento)) {
+		for (const ruta of rutasDe(evento)) void obtenerBuffer(ctx, ruta);
+		return;
+	}
 	void obtenerBuffer(ctx, rutaDe(evento, temaSonidos()));
 }

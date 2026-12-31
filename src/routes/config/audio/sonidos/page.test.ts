@@ -76,6 +76,7 @@ describe('página qué sonidos suenan', () => {
 		);
 		expect(leyendas).toEqual([
 			M.configuracion.audio.familias.entrenamiento,
+			M.kin.sonidos.familia,
 			M.configuracion.audio.familias.logros,
 			M.configuracion.audio.familias.avisos,
 			M.configuracion.audio.familias.confirmaciones,
@@ -83,6 +84,22 @@ describe('página qué sonidos suenan', () => {
 		]);
 		const total = Array.from(document.body.querySelectorAll('input[type="checkbox"]'));
 		expect(total).toHaveLength(CATALOGO_SONIDOS.length);
+	});
+
+	it('el grupo Kin tiene sus seis casillas encendidas y la muestra es el primer doble toque', () => {
+		instancia = mount(PaginaSonidos, { target: document.body });
+		flushSync();
+
+		const nombres = Object.values(M.kin.sonidos.nombres);
+		for (const nombre of nombres) {
+			const opcion = campo(nombre);
+			expect(opcion.checked).toBe(true);
+		}
+		campo(M.kin.sonidos.nombres.dobleToque).click();
+		flushSync();
+		campo(M.kin.sonidos.nombres.dobleToque).click();
+		flushSync();
+		expect(muestraMock).toHaveBeenCalledWith('kin-doble-toque-1');
 	});
 
 	it('el h1 recibe el foco al entrar', () => {

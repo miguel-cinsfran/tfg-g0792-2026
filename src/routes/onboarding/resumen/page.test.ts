@@ -161,7 +161,7 @@ describe('Resumen: error al finalizar', () => {
 		flushSync();
 		const boton = Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.trim() === M.onboarding.resumen.botonEmpezar) as HTMLButtonElement;
 		expect(boton).toBeDefined();
-		document.querySelector<HTMLInputElement>('input[name="consejos"][value="no"]')?.click();
+		document.querySelector<HTMLInputElement>('input[name^="consejos-"][value="no"]')?.click();
 		flushSync();
 		boton.click();
 		flushSync();
@@ -204,7 +204,7 @@ describe('Resumen: empezar abre la sesion', () => {
 		instancia = mount(PaginaResumen, { target: document.body });
 		flushSync();
 
-		document.querySelector<HTMLInputElement>('input[name="consejos"][value="no"]')?.click();
+		document.querySelector<HTMLInputElement>('input[name^="consejos-"][value="no"]')?.click();
 		flushSync();
 		botonEmpezar().click();
 		flushSync();
@@ -218,7 +218,7 @@ describe('Resumen: empezar abre la sesion', () => {
 		instancia = mount(PaginaResumen, { target: document.body });
 		flushSync();
 
-		document.querySelector<HTMLInputElement>('input[name="consejos"][value="no"]')?.click();
+		document.querySelector<HTMLInputElement>('input[name^="consejos-"][value="no"]')?.click();
 		flushSync();
 		botonEmpezar().click();
 		flushSync();
@@ -328,7 +328,7 @@ describe('Resumen: consejos y destinos', () => {
 	}
 
 	function radio(valor: string): HTMLInputElement | null {
-		return document.querySelector(`input[name="consejos"][value="${valor}"]`);
+		return document.querySelector(`input[name^="consejos-"][value="${valor}"]`);
 	}
 
 	function dialogo(): HTMLElement | null {
@@ -341,15 +341,38 @@ describe('Resumen: consejos y destinos', () => {
 		flushSync();
 
 		const grupo = document.getElementById('consejos-de-kin');
-		expect(grupo?.querySelector('legend')?.textContent?.trim()).toBe(
-			M.onboarding.resumen.tituloConsejos
+		const titulo = [...document.querySelectorAll('h2')].find(
+			(h) => h.textContent?.trim() === M.onboarding.resumen.tituloConsejos
 		);
+		expect(titulo).toBeDefined();
+		expect(grupo?.getAttribute('aria-labelledby')).toBe(titulo?.id);
 		expect(document.getElementById('consejos-descripcion')?.textContent).toBe(
 			M.onboarding.resumen.descripcionConsejos
 		);
 		expect(grupo?.getAttribute('aria-describedby')).toBe('consejos-descripcion');
 		expect(radio('si')?.checked).toBe(true);
 		expect(radio('no')?.checked).toBe(false);
+	});
+
+	it('los consejos ponen el título, la explicación y la primera opción en ese orden', () => {
+		localStorage.removeItem('consejos-de-kin');
+		instancia = mount(PaginaResumen, { target: document.body });
+		flushSync();
+
+		const titulo = [...document.querySelectorAll('h2')].find(
+			(h) => h.textContent?.trim() === M.onboarding.resumen.tituloConsejos
+		);
+		const parrafo = document.getElementById('consejos-descripcion');
+		const primeraOpcion = document.querySelector('input[name^="consejos-"]');
+		expect(titulo).toBeDefined();
+		expect(parrafo?.textContent).toBe(M.onboarding.resumen.descripcionConsejos);
+		expect(primeraOpcion).not.toBeNull();
+		expect(
+			titulo!.compareDocumentPosition(parrafo!) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(
+			parrafo!.compareDocumentPosition(primeraOpcion!) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 	});
 
 	it('el botón principal guarda el perfil, guarda No y abre la sesión', async () => {

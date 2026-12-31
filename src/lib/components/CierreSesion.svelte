@@ -24,6 +24,17 @@
 	import type { ProgresoSemanal } from '$lib/ui/progreso-semanal';
 	import type { VistaPrevia } from '$lib/motor/vista-previa';
 	import { sonar } from '$lib/sonido/reproducir';
+	import { sonidoEncendido } from '$lib/sonido/catalogo';
+	import { elegirToma, type TomaKin } from '$lib/sonido/voces-kin';
+	import { LLEGADA_MS } from '$lib/figuras/celebracion';
+	import type { SonidoDeCierre } from '$lib/sesion/datos-de-cierre';
+	import { avisarSesion } from '$lib/sesion/aviso-de-sesion';
+	import { anunciosDeGestosActivados } from '$lib/kin/gestos';
+	import { hayMovimiento } from '$lib/aspecto/movimiento';
+	import { completoTodo } from '$lib/figuras/celebracion';
+	import { CALI_FESTEJO_ID, CUADRO_FESTEJO } from '$lib/figuras/poses-cali';
+	import CelebracionKin from '$lib/components/CelebracionKin.svelte';
+	import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 	import Card from '$lib/components/Card.svelte';
 	import Tarima from '$lib/components/Tarima.svelte';
 	import BarraAccion from '$lib/components/BarraAccion.svelte';
@@ -40,6 +51,7 @@
 		sugerencias,
 		objetivo,
 		recorrido,
+		sonido,
 		onReintentar,
 	}: {
 		cerrando: boolean;
@@ -51,6 +63,7 @@
 		sugerencias: SugerenciaProgresion[] | null;
 		objetivo: Objetivo | undefined;
 		recorrido: EstadoSerie[][] | null;
+		sonido: SonidoDeCierre;
 		onReintentar: () => Promise<void>;
 	} = $props();
 
@@ -59,6 +72,49 @@
 	let errorSugerencia = $state<string | null>(null);
 	let refTituloSugerencia = $state<HTMLElement>();
 	let refCierre = $state<HTMLElement>();
+
+	let completo = $derived(
+		completada !== null && recorrido !== null && completoTodo(completada, recorrido),
+	);
+	let celebra = $derived(completo && hayMovimiento());
+	let celebrando = $state(false);
+	let avisoFestejo = false;
+
+	$effect.pre(() => {
+		if (celebra) celebrando = true;
+	});
+
+	$effect(() => {
+		if (sugerencias === null || sugerencias === undefined || avisoFestejo) return;
+		avisoFestejo = true;
+		if (!completo || !anunciosDeGestosActivados() || sugerencias.length > 0) return;
+		avisarSesion(M.kin.festeja, { turno: 'espera' });
+	});
+
+	const montaje = performance.now();
+	let tomaCelebracion: TomaKin | null | undefined;
+	let cierreProgramado = false;
+
+	$effect(() => {
+		const cierre = sonido;
+		if (tomaCelebracion === undefined) {
+			tomaCelebracion = completo && sonidoEncendido('kin-celebra-sesion')
+				? elegirToma('kin-celebra-sesion')
+				: null;
+			if (tomaCelebracion !== null) {
+				const inicio = Math.max(0, LLEGADA_MS - tomaCelebracion.duracion * 1000);
+				setTimeout(
+					() => sonar('kin-celebra-sesion', tomaCelebracion!),
+					Math.max(0, inicio - (performance.now() - montaje)),
+				);
+			}
+		}
+		if (cierreProgramado || cierre === null) return;
+		cierreProgramado = true;
+		const transcurrido = performance.now() - montaje;
+		const inmediato = !completo || (!celebra && tomaCelebracion === null);
+		setTimeout(() => sonar(cierre!), inmediato ? 0 : Math.max(0, LLEGADA_MS - transcurrido));
+	});
 
 	// Distingue la sugerencia de repeticiones de la de variante.
 	function esReps(sug: SugerenciaProgresion): sug is SugerenciaReps {
@@ -185,7 +241,19 @@
 	</h1>
 	{#if completadaLograda && recorrido !== null}
 		<Tarima>
-			<Pavimento grupos={recorrido} />
+			{#if completo}
+				<div
+					class="kin-cierre"
+					data-kin-cierre="festejo"
+					role="img"
+					aria-label={M.kin.ariaCierre}
+				>
+					<FiguraEjercicio id={CALI_FESTEJO_ID} tamano="9rem" encuadrar cuadroFijo={CUADRO_FESTEJO} />
+				</div>
+			{/if}
+			{#if !celebrando}
+				<Pavimento grupos={recorrido} />
+			{/if}
 		</Tarima>
 	{/if}
 	<Card>
@@ -209,7 +277,7 @@
 			{@const yaEstabaCompleta = progresoCierre.meta > 0 && progresoCierre.hechas > progresoCierre.meta}
 			<div class="mt-4">
 				{#if cerroLaSemana}
-					<p class="tabular-nums text-logro m-0">{M.sesion.rachaCierreSemanaCompleta(rachaCierre)}</p>
+					<p class="tabular-nums text-text-primary m-0">{M.sesion.rachaCierreSemanaCompleta(rachaCierre)}</p>
 				{:else if yaEstabaCompleta}
 					<p class="tabular-nums text-text-secondary m-0">{M.sesion.rachaCierre(rachaCierre)}</p>
 				{:else}
@@ -279,4 +347,19 @@
 			{/snippet}
 		</BarraAccion>
 	{/if}
+	{#if celebrando}
+		<CelebracionKin alTerminar={() => (celebrando = false)} />
+	{/if}
 {/if}
+
+<style>
+	.kin-cierre {
+		display: flex;
+		justify-content: center;
+		line-height: 0;
+		position: relative;
+		z-index: 1;
+		/* El piso girado deja aire arriba: los pies bajan al borde de atrás. */
+		margin-bottom: -28px;
+	}
+</style>

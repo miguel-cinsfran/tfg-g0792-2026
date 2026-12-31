@@ -12,9 +12,15 @@ import { personaje } from './personaje';
 import {
 	CALI_DE_PIE_ID, CALI_REPOSO_ID, CALI_PIE_ANTEOJOS_ID, CALI_PIE_MIRAR_ID,
 	CALI_PIE_ESTIRAR_ID, CALI_PIE_RESPIRAR_ID, CALI_PIE_PESO_ID, CALI_PIE_SALUDAR_ID,
-	CALI_PIE_MUSCULOS_ID,
+	CALI_PIE_MUSCULOS_ID, CALI_PIE_VINCHA_ID, CALI_PIE_RODILLA_ID, CALI_PIE_PUNTAS_ID,
+	CALI_PIE_SENTADILLA_ID, CALI_PIE_RITMO_ID, CALI_PIE_CINTURA_ID, CALI_PIE_GOLPE_ID,
+	CALI_PIE_SALTITOS_ID, CALI_PIE_OREJA_ID, CALI_PIE_MARCHA_ID,
+	CALI_FESTEJO_ID,
 	CALI_SENTADO_ANTEOJOS_ID, CALI_SENTADO_MIRAR_ID, CALI_SENTADO_ESTIRAR_ID,
-	CALI_SENTADO_RESPIRAR_ID, GESTOS_PIE, GESTOS_SENTADO, POSICIONES_CALI,
+	CALI_SENTADO_RESPIRAR_ID, CALI_SENTADO_VINCHA_ID, CALI_SENTADO_PIES_ID,
+	CALI_SENTADO_RODILLAS_ID, CALI_SENTADO_RITMO_ID, CALI_SENTADO_FRENTE_ID,
+	CALI_SENTADO_DOBLA_ID, CALI_SENTADO_MOVER_PIES_ID, CALI_SENTADO_SALUDAR_ID,
+	CALI_SENTADO_ATRAS_ID, GESTOS_PIE, GESTOS_SENTADO, POSICIONES_CALI,
 } from './poses-cali';
 import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
@@ -29,8 +35,8 @@ function producto(a: Punto, b: Punto): number {
 }
 
 function enMarco(p: ReturnType<typeof personaje>, punto: Punto): Punto {
-	const dx = punto[0] - z.cabeza[0];
-	const dy = punto[1] - z.cabeza[1];
+	const dx = punto[0] - p.centro[0];
+	const dy = punto[1] - p.centro[1];
 	return [
 		dx * p.adelante[0] + dy * p.adelante[1],
 		dx * p.arriba[0] + dy * p.arriba[1],
@@ -75,15 +81,15 @@ describe('la pose de reposo de Cali', () => {
 		const cuello: Punto = [z.cabeza[0] - z.hombro[0], z.cabeza[1] - z.hombro[1]];
 		expect(Math.abs(producto(trazo, cuello))).toBeLessThan(0.01);
 		for (const extremo of p.vincha) {
-			const distancia = Math.hypot(extremo[0] - z.cabeza[0], extremo[1] - z.cabeza[1]);
+			const distancia = Math.hypot(extremo[0] - p.centro[0], extremo[1] - p.centro[1]);
 			expect(distancia).toBeLessThanOrEqual(ESTILO_PERSONAJE.radioCabeza + 0.2);
 		}
 	});
 
 	it('los anteojos no tocan la vincha ni su filete', () => {
 		const p = personaje(z, f);
-		const limite = ESTILO_PERSONAJE.vincha.subida
-			- ESTILO_PERSONAJE.vincha.grosorFilete / 2 - 0.2;
+		const limite = (ESTILO_PERSONAJE.cabeza.alturaVincha
+			- ESTILO_PERSONAJE.vincha.banda - 0.02) * ESTILO_PERSONAJE.radioCabeza;
 		for (const q of puntosDelLente(p)) {
 			expect(enMarco(p, q)[1]).toBeLessThan(limite);
 		}
@@ -133,11 +139,14 @@ describe('la postura de espera de pie de Kin', () => {
 });
 
 describe('los gestos de pie de Kin', () => {
-	it('todos arrancan en la postura de espera y vuelven una vez, salvo el saludo y los músculos', () => {
+	it('todos arrancan en la postura de espera y vuelven una vez, salvo los gestos de dos vueltas', () => {
+		const dosVueltas = [
+			CALI_PIE_SALUDAR_ID, CALI_PIE_MUSCULOS_ID, CALI_PIE_RITMO_ID,
+			CALI_PIE_GOLPE_ID, CALI_PIE_SALTITOS_ID, CALI_PIE_MARCHA_ID,
+		];
 		for (const id of GESTOS_PIE) {
 			expect(POSICIONES_CALI[id]!.a).toEqual(dePie(50));
-			const dosVueltas = id === CALI_PIE_SALUDAR_ID || id === CALI_PIE_MUSCULOS_ID;
-			expect(POSICIONES_CALI[id]!.gesto).toBe(dosVueltas ? 2 : 1);
+			expect(POSICIONES_CALI[id]!.gesto).toBe(dosVueltas.includes(id) ? 2 : 1);
 		}
 	});
 
@@ -158,10 +167,14 @@ describe('los gestos de pie de Kin', () => {
 		expect(gesto.cabeza[0]).toBeLessThan(espera.cabeza[0]);
 	});
 
-	it('al estirarse, las dos manos quedan por encima de la cabeza', () => {
+	it('al estirarse, las dos manos quedan fuera de la cabeza y por encima del hombro', () => {
 		const z = esqueleto(POSICIONES_CALI[CALI_PIE_ESTIRAR_ID]!, 1);
 		for (const brazo of z.brazos) {
-			expect(brazo[2]![1]).toBeLessThan(z.cabeza[1] - ESTILO_PERSONAJE.radioCabeza);
+			const mano = brazo[2]!;
+			expect(Math.hypot(
+				mano[0] - z.cabeza[0], mano[1] - z.cabeza[1],
+			)).toBeGreaterThan(ESTILO_PERSONAJE.radioCabeza);
+			expect(mano[1]).toBeLessThan(z.hombro[1]);
 		}
 	});
 
@@ -184,7 +197,8 @@ describe('los gestos de pie de Kin', () => {
 		const z = esqueleto(figura, 1);
 		const mano = z.brazos.map((brazo) => brazo[2]!).find((p) => p[1] < z.hombro[1]);
 		expect(mano).toBeDefined();
-		expect(Math.hypot(mano![0] - z.cabeza[0], mano![1] - z.cabeza[1])).toBeGreaterThan(12);
+		expect(Math.hypot(mano![0] - z.cabeza[0], mano![1] - z.cabeza[1]))
+			.toBeGreaterThan(ESTILO_PERSONAJE.radioCabeza);
 	});
 
 	it('al mostrar los músculos, los dos codos quedan a la altura de los hombros y las manos por encima', () => {
@@ -200,10 +214,13 @@ describe('los gestos de pie de Kin', () => {
 });
 
 describe('los gestos sentados de Kin', () => {
-	it('todos arrancan en la postura de reposo', () => {
+	it('todos arrancan en la postura de reposo y solo tres vuelven dos veces', () => {
+		const dosVueltas = [
+			CALI_SENTADO_RITMO_ID, CALI_SENTADO_MOVER_PIES_ID, CALI_SENTADO_SALUDAR_ID,
+		];
 		for (const id of GESTOS_SENTADO) {
 			expect(POSICIONES_CALI[id]!.a).toBe(POSICIONES_CALI[CALI_REPOSO_ID]!.a);
-			expect(POSICIONES_CALI[id]!.gesto).toBe(1);
+			expect(POSICIONES_CALI[id]!.gesto).toBe(dosVueltas.includes(id) ? 2 : 1);
 		}
 	});
 
@@ -224,10 +241,14 @@ describe('los gestos sentados de Kin', () => {
 		expect(gesto.cabeza[0]).toBeLessThan(espera.cabeza[0]);
 	});
 
-	it('al estirarse, las dos manos quedan por encima de la cabeza', () => {
+	it('al estirarse, las dos manos quedan fuera de la cabeza y por encima del hombro', () => {
 		const z = esqueleto(POSICIONES_CALI[CALI_SENTADO_ESTIRAR_ID]!, 1);
 		for (const brazo of z.brazos) {
-			expect(brazo[2]![1]).toBeLessThan(z.cabeza[1] - ESTILO_PERSONAJE.radioCabeza);
+			const mano = brazo[2]!;
+			expect(Math.hypot(
+				mano[0] - z.cabeza[0], mano[1] - z.cabeza[1],
+			)).toBeGreaterThan(ESTILO_PERSONAJE.radioCabeza);
+			expect(mano[1]).toBeLessThan(z.hombro[1]);
 		}
 	});
 
@@ -236,6 +257,78 @@ describe('los gestos sentados de Kin', () => {
 		expect(figura.a.t - figura.b.t).toBeGreaterThan(0);
 		expect(figura.a.t - figura.b.t).toBeLessThanOrEqual(8);
 		expect(figura.b.m).toEqual(figura.a.m);
+	});
+});
+
+describe('los gestos nuevos de Kin', () => {
+	const nuevosDePie = [
+		CALI_PIE_VINCHA_ID, CALI_PIE_RODILLA_ID, CALI_PIE_PUNTAS_ID,
+		CALI_PIE_SENTADILLA_ID, CALI_PIE_RITMO_ID, CALI_PIE_CINTURA_ID,
+		CALI_PIE_GOLPE_ID, CALI_PIE_SALTITOS_ID, CALI_PIE_OREJA_ID,
+		CALI_PIE_MARCHA_ID,
+	];
+	const nuevosSentados = [
+		CALI_SENTADO_VINCHA_ID, CALI_SENTADO_PIES_ID, CALI_SENTADO_RODILLAS_ID,
+		CALI_SENTADO_RITMO_ID, CALI_SENTADO_FRENTE_ID, CALI_SENTADO_DOBLA_ID,
+		CALI_SENTADO_MOVER_PIES_ID, CALI_SENTADO_SALUDAR_ID,
+		CALI_SENTADO_ATRAS_ID,
+	];
+
+	it('de pie suma diez gestos y sentado nueve', () => {
+		expect(GESTOS_PIE).toHaveLength(17);
+		expect(GESTOS_SENTADO).toHaveLength(13);
+		for (const id of nuevosDePie) expect(GESTOS_PIE).toContain(id);
+		for (const id of nuevosSentados) expect(GESTOS_SENTADO).toContain(id);
+	});
+
+	it('ninguna mano ni la cabeza se pasa de los bordes laterales', () => {
+		for (const id of [...nuevosDePie, ...nuevosSentados]) {
+			const figura = POSICIONES_CALI[id]!;
+			for (const paso of [0, 1]) {
+				const actual = esqueleto(figura, paso);
+				const cabeza = personaje(actual, figura).centro;
+				const puntos = [
+					...actual.brazos.map((brazo) => brazo[2]!),
+					actual.cabeza,
+					[cabeza[0] - ESTILO_PERSONAJE.radioCabeza, cabeza[1]] as Punto,
+					[cabeza[0] + ESTILO_PERSONAJE.radioCabeza, cabeza[1]] as Punto,
+				];
+				for (const p of puntos) {
+					expect(p[0], `${id} paso ${paso}`).toBeGreaterThanOrEqual(0);
+					expect(p[0], `${id} paso ${paso}`).toBeLessThanOrEqual(100);
+				}
+			}
+		}
+	});
+});
+
+describe('la postura de festejo de Kin', () => {
+	it('es de frente, con los brazos arriba y contento, fuera de los gestos de espera', () => {
+		const figura = POSICIONES_CALI[CALI_FESTEJO_ID]!;
+		expect(figura.frente).toBe(true);
+		expect(figura.cm).toBe(-1);
+		expect(figura.e).toEqual([]);
+		expect(figura.animo).toBe('contento');
+		expect(GESTOS_PIE).not.toContain(CALI_FESTEJO_ID);
+		expect(GESTOS_SENTADO).not.toContain(CALI_FESTEJO_ID);
+		expect(figura.a).toEqual({
+			c: [50, 54], t: 90, m: [[60, 51], [40, 51]], p: [[55, 88], [45, 88]],
+		});
+		expect(figura.b).toEqual({
+			c: [50, 54], t: 90, m: [[70, 9], [30, 9]], p: [[56.5, 88], [43.5, 88]],
+		});
+	});
+
+	it('con los brazos abajo las manos quedan junto al cuerpo y arriba por encima de la cabeza', () => {
+		const figura = POSICIONES_CALI[CALI_FESTEJO_ID]!;
+		const abajo = esqueleto(figura, 0);
+		const arriba = esqueleto(figura, 1);
+		for (const mano of abajo.brazos.map((brazo) => brazo[2]!)) {
+			expect(mano[1]).toBeGreaterThan(abajo.hombro[1] + 10);
+		}
+		for (const mano of arriba.brazos.map((brazo) => brazo[2]!)) {
+			expect(mano[1]).toBeLessThan(arriba.cabeza[1]);
+		}
 	});
 });
 

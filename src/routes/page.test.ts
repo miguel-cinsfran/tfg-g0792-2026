@@ -16,6 +16,7 @@ import { perfilBase } from '$lib/../../tests/fixtures/perfil-base';
 import { popularCatalogo } from '$lib/catalogo/cargar';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { M } from '$lib/mensajes/ui';
+import { fraseDeKin } from '$lib/kin/situacion';
 import type { SesionEnCursoGuardada } from '$lib/db/db';
 import type { EjercicioPlanificado, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
 
@@ -122,9 +123,9 @@ describe('Inicio sin anuncio de llegada', () => {
 		flushSync();
 
 		const anuncios = estadoMock.anunciarPoliteMock.mock.calls.flat().join(' | ');
-		expect(anuncios).not.toContain('Inicio listo');
-		expect(document.body.textContent).not.toContain('Inicio listo');
+		expect(`${anuncios} ${document.body.textContent}`).not.toContain('Inicio listo');
 		expect(document.body.textContent).not.toContain(M.inicio.progresoTitulo);
+		expect(document.body.textContent).toContain(fraseDeKin('primera', { racha: 0, ahora: Date.now() }));
 	});
 });
 
@@ -160,9 +161,9 @@ describe('Inicio - tarjeta Progreso', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain('Semana 3. Días entrenados: 1 de 3.');
+			const texto = document.body.textContent ?? '';
+			expect([texto.includes('Semana 3. Días entrenados: 1 de 3.'), texto.includes('días días')]).toEqual([true, false]);
 		});
-		expect(document.body.textContent).not.toContain('días días');
 	});
 });
 
@@ -299,8 +300,7 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 			return l as HTMLElement;
 		});
 		const filas = Array.from(lista.querySelectorAll('li'));
-		const nombres = filas.map((li) => li.textContent?.trim());
-		expect(nombres).toEqual([
+		expect(filas.map((li) => li.textContent?.trim())).toEqual([
 			'Flexión en pared',
 			'Flexión inclinada en superficie firme',
 			'Flexión de rodillas',
@@ -365,9 +365,9 @@ describe('Inicio - el resumen dice la duración del plan', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain('unos 20 minutos');
+			const texto = document.body.textContent ?? '';
+			expect([texto.includes('unos 20 minutos'), texto.includes('unos 45 minutos')]).toEqual([true, false]);
 		});
-		expect(document.body.textContent).not.toContain('unos 45 minutos');
 	});
 
 	it('otra estimación del plan cambia el resumen sin tocar el perfil', async () => {
@@ -376,9 +376,9 @@ describe('Inicio - el resumen dice la duración del plan', () => {
 		flushSync();
 
 		await vi.waitFor(() => {
-			expect(document.body.textContent).toContain('unos 10 minutos');
+			const texto = document.body.textContent ?? '';
+			expect([texto.includes('unos 10 minutos'), texto.includes('unos 45 minutos')]).toEqual([true, false]);
 		});
-		expect(document.body.textContent).not.toContain('unos 45 minutos');
 	});
 });
 
@@ -467,6 +467,7 @@ describe('Inicio - el estado de Cali', () => {
 		flushSync();
 
 		expect(await dibujoDeLaTarima()).toBe(esperado);
+		expect(document.body.textContent).toContain(fraseDeKin('entrenoHoy', { racha: 0, ahora: Date.now() }));
 	});
 
 	it('con una sesión completada ayer muestra a Kin esperando de pie', async () => {
@@ -546,8 +547,7 @@ describe('Inicio - días desde que se reportó el dolor', () => {
 
 	it('con 56 días desde el bloqueo dice 56, no 28', async () => {
 		const texto = await montarCon(Date.now() - 56 * dia);
-		expect(texto).toContain('Hace 56 días reportaste dolor en muñecas con Flexión en pared.');
-		expect(texto).not.toContain('Hace 28 días');
+		expect([texto.includes('Hace 56 días reportaste dolor en muñecas con Flexión en pared.'), texto.includes('Hace 28 días')]).toEqual([true, false]);
 	});
 
 	it('con un día dice «Hace 1 día» en singular', async () => {
@@ -560,5 +560,70 @@ describe('Inicio - días desde que se reportó el dolor', () => {
 		const texto = await montarCon(null);
 		expect(texto).toContain('Reportaste dolor en muñecas con Flexión en pared.');
 		expect(texto).not.toContain('Hace');
+	});
+});
+
+describe('la risa de Kin en Inicio', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	function risas(): unknown[] {
+		return estadoMock.sonarMock.mock.calls.filter((c) => c[0] === 'kin-feliz');
+	}
+
+	async function montar(historial: typeof estadoMock.historial): Promise<void> {
+		document.body.innerHTML = '';
+		estadoMock.perfil = perfilBase({ dias_semana: 1 });
+		estadoMock.historial = historial;
+		estadoMock.sesionEnCurso = null;
+		estadoMock.obtenerSesionEnCursoMock.mockReset();
+		estadoMock.obtenerSesionEnCursoMock.mockResolvedValue(null);
+		popularCatalogo(catalogoRaw);
+		instancia = mount(PaginaInicio, { target: document.body });
+		flushSync();
+		await vi.advanceTimersByTimeAsync(0);
+		flushSync();
+	}
+
+	const hoy = {
+		id: 'hoy',
+		fecha: Date.now(),
+		tipo: 'FULL_BODY' as const,
+		ejercicios: [],
+		duracion_minutos: 30,
+		cancelada_por_dolor: false,
+	};
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		vi.useRealTimers();
+	});
+
+	it('suena una vez a los 1400 ms con completoHoy y no al volver a entrar', async () => {
+		estadoMock.sonarMock.mockClear();
+		await montar([hoy]);
+		await vi.advanceTimersByTimeAsync(1399);
+		flushSync();
+		expect(risas()).toHaveLength(0);
+		await vi.advanceTimersByTimeAsync(1);
+		flushSync();
+		expect(risas()).toHaveLength(1);
+
+		unmount(instancia);
+		await montar([hoy]);
+		await vi.advanceTimersByTimeAsync(1500);
+		flushSync();
+		expect(risas()).toHaveLength(1);
+	});
+
+	it('no suena con otra situación', async () => {
+		estadoMock.sonarMock.mockClear();
+		await montar([]);
+		await vi.advanceTimersByTimeAsync(1500);
+		flushSync();
+		expect(risas()).toHaveLength(0);
 	});
 });

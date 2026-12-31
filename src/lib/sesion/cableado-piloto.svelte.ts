@@ -14,6 +14,7 @@ import { avisarSesion, limpiarAvisoSesion } from './aviso-de-sesion';
 import { acompanante } from './acompanar';
 import * as descanso from './descanso-en-curso.svelte';
 import * as avisos from './avisos-piloto';
+import { marcarSerieCerrada } from './serie-recien-cerrada';
 import { crearPiloto, type EstadoPiloto, type Piloto } from './conducir-piloto';
 import { armarEntrada, compasDe, opcionesDePreparacion, type AjustesCableado } from './entrada-piloto';
 import {
@@ -298,6 +299,7 @@ function alSalir(subvista: Subvista, evento: Evento, resultado: Resultado): Subv
 	if (evento.tipo === 'omitirPatron' || evento.tipo === 'continuarSustituto') {
 		reiniciar();
 	} else if (evento.tipo === 'cerrarSerie') {
+		if (!evento.esFinDeSesion) marcarSerieCerrada(performance.now());
 		const espera = ritmoTerminadoSolo ? 2 : 0;
 		ritmoTerminadoSolo = false;
 		detener();

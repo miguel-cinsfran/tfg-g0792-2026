@@ -83,7 +83,7 @@ describe('Pagina Sesion', () => {
 
 		const grupo = document.getElementById('grupo-modo-sesion');
 		expect(grupo?.textContent).toContain(M.configuracion.sesion.leyendaModo);
-		const radios = [...document.querySelectorAll('input[name="modo-sesion"]')] as HTMLInputElement[];
+		const radios = [...document.querySelectorAll('input[name^="modo-sesion-"]')] as HTMLInputElement[];
 		expect(radios.map((r) => r.value)).toEqual(['manual', 'automatico']);
 		const pares: [string, string][] = [
 			['manual', M.configuracion.sesion.descripcionManual],
@@ -108,7 +108,7 @@ describe('Pagina Sesion', () => {
 		const grupo = document.getElementById('grupo-velocidad');
 		expect(grupo?.textContent).toContain(M.configuracion.sesion.leyendaVelocidad);
 		const radios = [
-			...document.querySelectorAll('input[name="velocidad-repeticiones"]')
+			...document.querySelectorAll('input[name^="velocidad-repeticiones-"]')
 		] as HTMLInputElement[];
 		expect(radios.map((r) => r.value)).toEqual(['rapido', 'normal', 'lento']);
 		const pares: [string, number][] = [

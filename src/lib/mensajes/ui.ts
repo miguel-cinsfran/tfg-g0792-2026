@@ -56,9 +56,6 @@ function lineaTipoDuracion(tipo: string, minutos: number, canceladaPorDolor: boo
 	return `${tipo}, ${formatearDuracionSesion(minutos)}${canceladaPorDolor ? ', interrumpida por dolor' : ''}`;
 }
 
-const DESCRIPCION_CALI =
-	'Kin es el personaje de la app. Lleva vincha deportiva y anteojos oscuros, como los que usan muchas personas ciegas.';
-
 export const M = {
 	sesion,
 
@@ -226,12 +223,6 @@ export const M = {
 		proximaSesionResumen: (tipo: string, ejercicios: number, minutos: number) =>
 			`${tipo}, ${ejercicios} ${ejercicios === 1 ? 'ejercicio' : 'ejercicios'}, unos ${formatearTiempo(minutos * 60)}`,
 		nombreBotonCali: () => 'Kin',
-		descripcionCaliLista: (ejercicio: string) =>
-			`${DESCRIPCION_CALI} Te muestra ${ejercicio}, el primero de tu próxima sesión.`,
-		descripcionCaliEnCurso: (ejercicio: string) =>
-			`${DESCRIPCION_CALI} Te muestra ${ejercicio}, el de tu sesión en curso.`,
-		descripcionCaliDescansando: () =>
-			`${DESCRIPCION_CALI} Hoy ya entrenaste, así que está sentado descansando.`,
 		patronesSinPool: (patrones: string) =>
 			`Hoy no hay ejercicios de ${patrones} compatibles con tus zonas con dolor.`,
 		progresoTitulo: 'Progreso',

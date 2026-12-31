@@ -3,10 +3,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
 	CLAVE_ANUNCIAR_GESTOS, ESPERA_ENTRE_ANUNCIOS_MS, anunciosDeGestosActivados,
-	establecerAnunciosDeGestos, gestoDeId, puedeAnunciarGesto,
+	establecerAnunciosDeGestos, gestoDeId, puedeAnunciarGesto, siguienteGesto,
 } from './gestos';
 import {
-	CALI_DE_PIE_ID, CALI_PIE_SALUDAR_ID, CALI_SENTADO_ESTIRAR_ID,
+	CALI_DE_PIE_ID, CALI_PIE_SALUDAR_ID, CALI_PIE_VINCHA_ID,
+	CALI_SENTADO_ESTIRAR_ID, GESTOS_PIE, GESTOS_SENTADO,
 } from '$lib/figuras/poses-cali';
 
 beforeEach(() => {
@@ -42,5 +43,67 @@ describe('cómo se reconoce cada gesto', () => {
 		expect(gestoDeId(CALI_PIE_SALUDAR_ID)).toBe('saludar');
 		expect(gestoDeId(CALI_SENTADO_ESTIRAR_ID)).toBe('estirar');
 		expect(gestoDeId(CALI_DE_PIE_ID)).toBeNull();
+	});
+
+	it('reconoce los gestos nuevos de las dos posturas', () => {
+		expect(gestoDeId(CALI_PIE_VINCHA_ID)).toBe('vincha');
+		expect(gestoDeId('cali-pie-golpe')).toBe('golpe');
+		expect(gestoDeId('cali-sentado-mover-pies')).toBe('moverPies');
+		expect(gestoDeId('cali-sentado-atras')).toBe('atras');
+	});
+});
+
+describe('la elección de gestos sin repetir', () => {
+	const TOTAL = 40;
+
+	function secuencia(gestos: readonly string[], azar: () => number): string[] {
+		let pendientes: string[] = [];
+		let ultimo: string | null = null;
+		const elegidos: string[] = [];
+		for (let i = 0; i < TOTAL; i++) {
+			const resultado = siguienteGesto(gestos, pendientes, ultimo, azar);
+			elegidos.push(resultado.gesto);
+			pendientes = resultado.pendientes;
+			ultimo = resultado.gesto;
+		}
+		return elegidos;
+	}
+
+	function comprobar(gestos: readonly string[], azar: () => number): void {
+		const elegidos = secuencia(gestos, azar);
+		for (let inicio = 0; inicio + gestos.length <= elegidos.length; inicio += gestos.length) {
+			const ciclo = elegidos.slice(inicio, inicio + gestos.length);
+			expect(new Set(ciclo).size, `ciclo desde ${inicio}`).toBe(gestos.length);
+			if (inicio > 0) expect(ciclo[0], `arranque desde ${inicio}`).not.toBe(elegidos[inicio - 1]);
+		}
+	}
+
+	it('con azar fijo agota la postura antes de repetir y no abre con el último', () => {
+		comprobar(GESTOS_PIE, () => 0);
+		comprobar(GESTOS_SENTADO, () => 0);
+	});
+
+	it('con azar que recorre valores tampoco repite dentro de la ciclo', () => {
+		let llamada = 0;
+		const azar = () => (llamada++ % 11) / 11;
+		comprobar(GESTOS_PIE, azar);
+		llamada = 0;
+		comprobar(GESTOS_SENTADO, azar);
+	});
+
+	it('un gesto inicial cuenta como hecho y no vuelve a salir en esa ciclo', () => {
+		let pendientes: string[] = GESTOS_PIE.filter((id) => id !== CALI_PIE_VINCHA_ID);
+		let ultimo: string | null = CALI_PIE_VINCHA_ID;
+		const elegidos: string[] = [];
+		for (let i = 0; i < GESTOS_PIE.length - 1; i++) {
+			const resultado = siguienteGesto(GESTOS_PIE, pendientes, ultimo, () => 0);
+			elegidos.push(resultado.gesto);
+			pendientes = resultado.pendientes;
+			ultimo = resultado.gesto;
+		}
+		expect(elegidos).not.toContain(CALI_PIE_VINCHA_ID);
+		expect(new Set(elegidos).size).toBe(GESTOS_PIE.length - 1);
+		expect(siguienteGesto(GESTOS_PIE, pendientes, ultimo, () => 0).gesto)
+			.not.toBe(ultimo);
 	});
 });

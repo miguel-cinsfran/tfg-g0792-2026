@@ -34,10 +34,12 @@ export type Figura = {
 	frente?: boolean;
 	lateral?: boolean;
 	cara?: 'adelante' | 'abajo' | 'arriba';
+	animo?: 'contento';
+	ladosIguales?: true;
 	e: Entorno[];
 	a: Postura;
 	b: Postura;
-	cm: number;
+	cm: number | [number, number];
 	cp?: number;
 };
 
@@ -47,7 +49,7 @@ export const LARGO = {
 	antebrazo: 12,
 	muslo: 17,
 	pierna: 17,
-	cabeza: 13.5,
+	cabeza: 15.8,
 	pie: 6,
 } as const;
 

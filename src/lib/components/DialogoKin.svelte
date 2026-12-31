@@ -3,6 +3,7 @@
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from './Boton.svelte';
+	import GloboKin from './GloboKin.svelte';
 	import KinVivo from './KinVivo.svelte';
 	import Tarima from './Tarima.svelte';
 
@@ -51,7 +52,7 @@
 					<KinVivo {postura} gestoInicial={pagina.gesto} />
 				{/key}
 			</div>
-			<div class="globo">
+			<GloboKin punta="arriba">
 				<div class="celda" bind:this={celda}>
 					{#each paginas as paginaActual, i (i)}
 						<p
@@ -63,8 +64,7 @@
 						>{paginaActual.texto}</p>
 					{/each}
 				</div>
-				<span class="cola" aria-hidden="true"></span>
-			</div>
+			</GloboKin>
 		</div>
 	</Tarima>
 
@@ -100,19 +100,13 @@
 		justify-content: center;
 	}
 	.kin :global(svg) {
-		height: 30vh;
+		height: clamp(120px, calc(45vh - 8.6rem), 30vh);
 		width: auto;
 		max-width: 100%;
 	}
-	.globo {
-		position: relative;
-		width: 100%;
-		padding: 0.75rem 1rem;
-		border-radius: 0.5rem;
-		background: var(--color-surface);
-	}
 	.celda {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 	}
 	.texto {
 		grid-area: 1 / 1;
@@ -124,15 +118,6 @@
 	.texto:focus {
 		outline: none;
 	}
-	.cola {
-		position: absolute;
-		left: calc(50% - 7px);
-		top: -7px;
-		width: 14px;
-		height: 14px;
-		background: var(--color-surface);
-		transform: rotate(45deg);
-	}
 	.indicador {
 		margin-top: 0.5rem;
 		text-align: center;
@@ -140,6 +125,7 @@
 	}
 	.botones {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.75rem;
 		align-items: stretch;
 		margin-top: 0.5rem;
@@ -148,9 +134,5 @@
 	.derecha {
 		display: flex;
 		flex: 1 1 0;
-	}
-	:global(:root[data-tema="contraste"]) .globo,
-	:global(:root[data-tema="contraste"]) .cola {
-		border: 2px solid var(--color-borde-bloque);
 	}
 </style>

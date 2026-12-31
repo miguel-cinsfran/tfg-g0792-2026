@@ -1,5 +1,6 @@
-// Levanta la vista previa de la app construida, corre el recorrido de
-// flujo-completo.mjs y apaga el servidor. Sale con el código del recorrido.
+// Levanta la vista previa de la app construida, corre los recorridos de
+// flujo-completo.mjs y consejos.mjs y apaga el servidor. Sale con un código
+// distinto de 0 si falla cualquiera de los dos.
 //
 // El recorrido va como proceso hijo y no como import: así también corre solo
 // con node, para el teléfono. El hijo se lanza con spawn y no con spawnSync,
@@ -11,6 +12,7 @@ import { preview } from 'vite';
 
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url));
 const RECORRIDO = fileURLToPath(new URL('./flujo-completo.mjs', import.meta.url));
+const CONSEJOS = fileURLToPath(new URL('./consejos.mjs', import.meta.url));
 const PAGINA = fileURLToPath(new URL('./pagina-actualizar.mjs', import.meta.url));
 
 function correrGuion(ruta) {
@@ -25,8 +27,9 @@ const servidor = await preview({ root: RAIZ, preview: { port: 4173, strictPort: 
 let codigo;
 try {
 	const app = await correrGuion(RECORRIDO);
+	const consejos = await correrGuion(CONSEJOS);
 	const pagina = await correrGuion(PAGINA);
-	codigo = app || pagina;
+	codigo = app || consejos || pagina;
 } finally {
 	// Se apaga aunque el recorrido falle: el puerto no puede quedar tomado.
 	await servidor.close();
