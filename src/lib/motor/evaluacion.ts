@@ -1,6 +1,6 @@
 // Nivel global desde la evaluación inicial. Umbrales en rules.evaluacion_inicial.
 
-import type { AjusteDesbalance, Nivel, Patron, Zona } from './schema.js';
+import type { AjusteDesbalance, Nivel, Patron, Perfil, Zona } from './schema.js';
 import { NIVELES } from './schema.js';
 import { rules } from './reglas.js';
 import { DIA_MS } from './dias.js';
@@ -63,15 +63,46 @@ export function grupoVaciadoPorDolor(
 	);
 }
 
+// Una prueba corresponde si hay equipo para ella y el dolor no vacía
+// todos los patrones de su grupo.
+export function correspondePrueba(
+	grupo: GrupoEvaluable,
+	perfil: Pick<Perfil, 'tiene_anclaje' | 'zonas_dolor_preexistente'>,
+	catalogo: readonly { patron: Patron; zonas_involucradas: readonly Zona[] }[],
+): boolean {
+	if (grupo === 'PULL' && !perfil.tiene_anclaje) return false;
+	return (
+		catalogo.length === 0 ||
+		!grupoVaciadoPorDolor(grupo, perfil.zonas_dolor_preexistente, catalogo)
+	);
+}
+
 function clasificar(valor: number, maxPrincipiante: number, maxIntermedio: number): Nivel {
 	if (valor <= maxPrincipiante) return 'principiante';
 	if (valor <= maxIntermedio) return 'intermedio';
 	return 'avanzado';
 }
 
-// `ahora` fija fecha_inicio y fecha_revision del ajuste de desbalance.
-export function evaluarNivelInicial(entrada: EntradaEvaluacion, ahora: number): ResultadoEvaluacion {
-	const porPatron = nivelPorPatron(entrada);
+// Nivel de un grupo a partir del número de su prueba, con los umbrales
+// de siempre. Lo usan el registro y la corrección de un resultado.
+export function nivelDePrueba(grupo: GrupoEvaluable, valor: number): Nivel {
+	const ev = rules.evaluacion_inicial;
+	const umbrales = {
+		PUSH: ['RULE-EVAL-PUSH-PRINC-MAX', 'RULE-EVAL-PUSH-INT-MAX'],
+		PULL: ['RULE-EVAL-PULL-PRINC-MAX', 'RULE-EVAL-PULL-INT-MAX'],
+		LEGS: ['RULE-EVAL-LEGS-PRINC-MAX', 'RULE-EVAL-LEGS-INT-MAX'],
+		CORE: ['RULE-EVAL-CORE-PRINC-MAX-SEG', 'RULE-EVAL-CORE-INT-MAX-SEG'],
+	} as const;
+	const [principiante, intermedio] = umbrales[grupo];
+	return clasificar(valor, ev[principiante], ev[intermedio]);
+}
+
+// Nivel general y desbalance a partir de los cuatro niveles por grupo,
+// sin necesitar los números de las pruebas (perfiles y copias viejos).
+export function evaluarNivelPorPatron(
+	porPatron: ResultadoEvaluacion['evaluacion_por_patron'],
+	ahora: number,
+): ResultadoEvaluacion {
 	const nivelGlobal = nivelGlobalPorModa(porPatron);
 	const masDebil = patronMasDebil(porPatron, nivelGlobal);
 	return {
@@ -81,21 +112,21 @@ export function evaluarNivelInicial(entrada: EntradaEvaluacion, ahora: number): 
 	};
 }
 
+// `ahora` fija fecha_inicio y fecha_revision del ajuste de desbalance.
+export function evaluarNivelInicial(entrada: EntradaEvaluacion, ahora: number): ResultadoEvaluacion {
+	return evaluarNivelPorPatron(nivelPorPatron(entrada), ahora);
+}
+
 function nivelPorPatron(
 	entrada: EntradaEvaluacion,
 ): ResultadoEvaluacion['evaluacion_por_patron'] {
-	const ev = rules.evaluacion_inicial;
 	return {
-		PUSH: clasificar(entrada.reps_push, ev['RULE-EVAL-PUSH-PRINC-MAX'], ev['RULE-EVAL-PUSH-INT-MAX']),
+		PUSH: nivelDePrueba('PUSH', entrada.reps_push),
 		PULL: entrada.tiene_anclaje
-			? clasificar(entrada.reps_pull, ev['RULE-EVAL-PULL-PRINC-MAX'], ev['RULE-EVAL-PULL-INT-MAX'])
+			? nivelDePrueba('PULL', entrada.reps_pull)
 			: 'principiante',
-		LEGS: clasificar(entrada.reps_legs, ev['RULE-EVAL-LEGS-PRINC-MAX'], ev['RULE-EVAL-LEGS-INT-MAX']),
-		CORE: clasificar(
-			entrada.segundos_core,
-			ev['RULE-EVAL-CORE-PRINC-MAX-SEG'],
-			ev['RULE-EVAL-CORE-INT-MAX-SEG'],
-		),
+		LEGS: nivelDePrueba('LEGS', entrada.reps_legs),
+		CORE: nivelDePrueba('CORE', entrada.segundos_core),
 	};
 }
 

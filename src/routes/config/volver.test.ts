@@ -8,7 +8,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
 import IndiceConfig from './+page.svelte';
 import BorrarConfirmar from './borrar/confirmar/+page.svelte';
-import RehacerConfirmar from './rehacer/confirmar/+page.svelte';
 import type { Perfil, EstadoEjercicio } from '$lib/motor/schema';
 import { M } from '$lib/mensajes/ui';
 
@@ -32,7 +31,6 @@ vi.mock('$lib/sonido/reproducir', () => ({
 
 vi.mock('$lib/db/perfil', () => ({
 	restablecerBase: vi.fn(),
-	borrarPerfil: vi.fn(),
 }));
 
 const perfilBase: Perfil = {
@@ -122,8 +120,7 @@ describe('titulos de los dos pasos de borrar', () => {
 	it('el segundo paso se distingue del primero al llegar', () => {
 		expect(M.configuracion.borrar.titulo).toBe('Borrar todo');
 		expect(M.configuracion.borrarConfirmar.titulo).toBe('¿Borrar todo?');
-		expect(M.configuracion.rehacer.titulo).toBe('Volver a hacer la evaluación');
-		expect(M.configuracion.rehacerConfirmar.titulo).toBe('¿Borrar tu perfil?');
+		expect(M.configuracion.evaluacion.titulo).toBe('Evaluación');
 	});
 });
 
@@ -156,19 +153,4 @@ describe('variantes de los botones de confirmación de borrado', () => {
 		expect(document.activeElement).toBe(document.querySelector('h1'));
 	});
 
-	it('rehacer la evaluación: conservar es primario, borrar es secundario, sin cambiar orden ni foco', () => {
-		instancia = mount(RehacerConfirmar, { target: document.body });
-		flushSync();
-
-		const botones = [...document.querySelectorAll('button')];
-		const conservar = botones.find((b) => (b.textContent ?? '').includes(M.configuracion.rehacerConfirmar.botonConservar));
-		const confirmar = botones.find((b) => (b.textContent ?? '').includes(M.configuracion.rehacerConfirmar.botonConfirmar));
-		expect(conservar, 'existe el botón que conserva').not.toBeUndefined();
-		expect(confirmar, 'existe el botón que borra').not.toBeUndefined();
-
-		expect(conservar!.className).toContain('bg-accion');
-		expect(confirmar!.className).toContain('bg-surface-alt');
-		expect(conservar!.compareDocumentPosition(confirmar!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		expect(document.activeElement).toBe(document.querySelector('h1'));
-	});
 });

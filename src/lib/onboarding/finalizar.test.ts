@@ -310,4 +310,34 @@ describe('finalizar', () => {
 			establecerCatalogo([]);
 		}
 	});
+
+	it('guarda el resultado de cada prueba respondida', async () => {
+		const estado = estadoOnboardingCompleto({
+			reps_push: 12,
+			reps_pull: 8,
+			reps_legs: 20,
+			segundos_core: 45,
+		});
+		const perfil = await finalizar(estado, AHORA);
+		expect(perfil.resultados_prueba).toEqual({ PUSH: 12, PULL: 8, LEGS: 20, CORE: 45 });
+		expect((await obtenerPerfil())?.resultados_prueba).toEqual(perfil.resultados_prueba);
+	});
+
+	it('una prueba omitida no deja clave en resultados_prueba', async () => {
+		const perfil = await finalizar(
+			estadoOnboardingCompleto({ tiene_anclaje: false, reps_pull: null }),
+			AHORA,
+		);
+		expect(perfil.resultados_prueba).toBeDefined();
+		expect('PULL' in (perfil.resultados_prueba ?? {})).toBe(false);
+	});
+
+	it('sin barra, no guarda PULL aunque el estado conservara un resultado de remo', async () => {
+		const perfil = await finalizar(
+			estadoOnboardingCompleto({ tiene_anclaje: false, reps_pull: 10 }),
+			AHORA,
+		);
+		expect(perfil.resultados_prueba).toEqual({ PUSH: 15, LEGS: 20, CORE: 45 });
+		expect('PULL' in (perfil.resultados_prueba ?? {})).toBe(false);
+	});
 });

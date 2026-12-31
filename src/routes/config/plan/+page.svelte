@@ -191,8 +191,10 @@
 			onclick={() => goto(resolve('/config/equipamiento'))}
 		/>
 		<FilaEnlace
-			titulo={M.configuracion.indice.tuEvaluacion.volverAHacerEvaluacion}
-			onclick={() => goto(resolve('/config/rehacer'))}
+			titulo={M.configuracion.evaluacion.titulo}
+			etiqueta={M.configuracion.evaluacion.filaPlan(perfil.nivel_experiencia)}
+			valor={M.configuracion.evaluacion.valorPlan(perfil.nivel_experiencia)}
+			onclick={() => goto(resolve('/config/evaluacion'))}
 		/>
 	</div>
 

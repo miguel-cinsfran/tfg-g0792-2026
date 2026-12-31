@@ -65,6 +65,15 @@ export function construirPerfil(estado: EstadoOnboarding, ahora: number): Perfil
 	return { perfil, omitidos };
 }
 
+function resultadosDePrueba(estado: EstadoConRequeridos): NonNullable<Perfil['resultados_prueba']> {
+	const resultados: NonNullable<Perfil['resultados_prueba']> = {};
+	if (estado.reps_push !== null) resultados.PUSH = estado.reps_push;
+	if (estado.tiene_anclaje && estado.reps_pull !== null) resultados.PULL = estado.reps_pull;
+	if (estado.reps_legs !== null) resultados.LEGS = estado.reps_legs;
+	if (estado.segundos_core !== null) resultados.CORE = estado.segundos_core;
+	return resultados;
+}
+
 type EstadoConRequeridos = EstadoOnboarding & {
 	nombre: NonNullable<EstadoOnboarding['nombre']>;
 	anio_nacimiento: NonNullable<EstadoOnboarding['anio_nacimiento']>;
@@ -146,7 +155,6 @@ function armarPerfil(
 	zonasDolor: Zona[],
 	fechaDisc: number,
 ): Omit<Perfil, 'id'> {
-	const { split } = elegirSplit(estado.dias_semana, nivelGlobal);
 	const cantidades = {
 		[ID_BASE_PRUEBA.PUSH]: estado.reps_push,
 		[ID_BASE_PRUEBA.PULL]: estado.reps_pull,
@@ -174,13 +182,14 @@ function armarPerfil(
 		objetivo: estado.objetivo,
 		nivel_experiencia: nivelGlobal,
 		evaluacion_por_patron: evaluacionPorPatron,
+		resultados_prueba: resultadosDePrueba(estado),
 		grupos_desde_base: gruposDesdeBase,
 		variantes_actuales,
 		ajuste_desbalance_activo: ajusteDesbalance,
 		fecha_evaluacion: ahora,
 		dias_semana: estado.dias_semana,
 		duracion_sesion_min: estado.duracion_sesion_min,
-		split,
+		split: elegirSplit(estado.dias_semana, nivelGlobal).split,
 		zonas_dolor_preexistente: zonasDolor,
 		tiene_anclaje: estado.tiene_anclaje,
 		fecha_primera_sesion: null,

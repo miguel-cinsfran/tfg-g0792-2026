@@ -169,4 +169,27 @@ describe('importar y exportar (round-trip)', () => {
 		});
 		expect((await db.perfil.get(1))?.movimientos_fuera).toEqual(['ej-no-existe']);
 	});
+
+	it('los resultados de las pruebas viajan en la copia y vuelven iguales', async () => {
+		const resultados = { PUSH: 12, LEGS: 20, CORE: 45 };
+		await importarDatos({ ...exporteValido(), perfil: perfilBase({ resultados_prueba: resultados }) });
+		const copia = await exportarDatos();
+		expect(copia.perfil?.resultados_prueba).toEqual(resultados);
+		await importarDatos(copia);
+		expect((await db.perfil.get(1))?.resultados_prueba).toEqual(resultados);
+	});
+
+	it('una copia sin resultados_prueba se sigue importando y un valor fuera de rango se rechaza', async () => {
+		const sinResultados = { ...perfilBase() };
+		delete sinResultados.resultados_prueba;
+		await importarDatos({ ...exporteValido(), perfil: sinResultados });
+		expect((await db.perfil.get(1))?.resultados_prueba).toBeUndefined();
+
+		await expect(
+			importarDatos({
+				...exporteValido(),
+				perfil: perfilBase({ resultados_prueba: { PUSH: 301 } }),
+			}),
+		).rejects.toMatchObject({ code: 'ERR-IMPORT-INVALID' });
+	});
 });

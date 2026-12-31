@@ -159,7 +159,12 @@ describe('Pagina Tu plan', () => {
 		expect(filas.join(' ')).toContain(M.configuracion.indice.plan.duracion);
 		expect(filas.join(' ')).toContain(M.configuracion.indice.plan.tusDatos);
 		expect(filas.join(' ')).toContain(M.configuracion.indice.plan.equipo);
-		expect(filas.join(' ')).toContain(M.configuracion.indice.tuEvaluacion.volverAHacerEvaluacion);
+		expect(filas.join(' ')).toContain(M.configuracion.evaluacion.titulo);
+		const evaluacion = [...document.querySelectorAll('button.fila-configuracion')].at(-1);
+		expect(evaluacion?.getAttribute('aria-label')).toBe(
+			M.configuracion.evaluacion.filaPlan('principiante')
+		);
+		expect(filas.at(-1)).toContain(M.configuracion.evaluacion.valorPlan('principiante'));
 	});
 
 	it('la fila de objetivo abre la pagina y su atras vuelve a Tu plan', () => {

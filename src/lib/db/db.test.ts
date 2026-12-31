@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Perfil, EstadoEjercicio, Zona, SesionCompletada, RegistroDolor } from '$lib/motor/schema';
 import { db, generarId } from './db';
-import { obtenerPerfil, guardarPerfil, actualizarPerfil, borrarPerfil, restablecerBase } from './perfil';
+import { obtenerPerfil, guardarPerfil, actualizarPerfil, restablecerBase } from './perfil';
 import { obtenerEstadosTodos, obtenerEstado, obtenerEstadosBloqueados, bloquearEjercicio, ampliarBloqueo, marcarResuelto, reprogramarRevision, guardarEstado } from './estado';
 import { obtenerHistorial, cerrarSesion } from './sesiones';
 import { obtenerHistorialDolor } from './dolor';
@@ -86,18 +86,11 @@ describe('perfil', () => {
 		expect(resultado?.nombre).toBe('Test');
 	});
 
-	it('borrarPerfil deja obtenerPerfil en undefined sin tocar otras tablas', async () => {
+	it('guardarPerfil conserva resultados_prueba y un perfil sin ese campo sigue siendo válido', async () => {
+		await guardarPerfil({ ...perfilEjemplo, resultados_prueba: { PUSH: 12, CORE: 45 } });
+		expect((await obtenerPerfil())?.resultados_prueba).toEqual({ PUSH: 12, CORE: 45 });
 		await guardarPerfil(perfilEjemplo);
-		await db.historial_dolor.add({
-			id: generarId(),
-			ejercicio_id: 'ej-001',
-			zonas: ['hombros'],
-			fecha: 1000000,
-			estado: 'bloqueado',
-		});
-		await borrarPerfil();
-		expect(await obtenerPerfil()).toBeUndefined();
-		expect(await db.historial_dolor.count()).toBe(1);
+		expect((await obtenerPerfil())?.resultados_prueba).toBeUndefined();
 	});
 });
 
@@ -164,17 +157,6 @@ describe('restablecerBase', () => {
 		expect(await obtenerPerfil()).toBeUndefined();
 	});
 
-	it('borrarPerfil (rehacer evaluacion) sigue borrando SOLO el perfil', async () => {
-		// Contrato que NO cambia con el nuevo flujo: "Rehacer evaluación"
-		// conserva historial, estados, dolor y respaldo.
-		await borrarPerfil();
-		expect(await db.perfil.count()).toBe(0);
-		expect(await db.estado_ejercicios.count()).toBe(1);
-		expect(await db.sesiones.count()).toBe(1);
-		expect(await db.historial_dolor.count()).toBe(1);
-		expect(await db.sesion_en_curso.count()).toBe(1);
-	});
-
 	it('rollback atomico: si algo falla, ninguna tabla queda vacia', async () => {
 		// Forzamos un fallo en medio de la transacción: el clear de
 		// historial_dolor se mockea para lanzar.
@@ -188,43 +170,6 @@ describe('restablecerBase', () => {
 		expect(await db.sesion_en_curso.count()).toBe(1);
 	});
 
-	it('restablecerBase() vacia TODO; borrarPerfil() solo el perfil (contrato de las dos destructivas)', async () => {
-		// El "Rehacer evaluación" (borrarPerfil) y el "Restablecer todo"
-		// (restablecerBase) son dos acciones destructivas DISTINTAS de
-		// Configuración. Este test demuestra que sus efectos son
-		// diferentes: el usuario elige según quiera conservar o no su
-		// historia.
-		const antes = {
-			perfil: await db.perfil.count(),
-			estados: await db.estado_ejercicios.count(),
-			sesiones: await db.sesiones.count(),
-			dolor: await db.historial_dolor.count(),
-			respaldo: await db.sesion_en_curso.count()
-		};
-		expect(antes).toEqual({
-			perfil: 1,
-			estados: 1,
-			sesiones: 1,
-			dolor: 1,
-			respaldo: 1
-		});
-
-		// Escenario A: "Rehacer evaluación" -> solo el perfil.
-		await borrarPerfil();
-		expect(await db.perfil.count()).toBe(0);
-		expect(await db.estado_ejercicios.count()).toBe(1);
-		expect(await db.sesiones.count()).toBe(1);
-		expect(await db.historial_dolor.count()).toBe(1);
-		expect(await db.sesion_en_curso.count()).toBe(1);
-
-		// Escenario B: "Restablecer todo" -> las cinco tablas.
-		await restablecerBase();
-		expect(await db.perfil.count()).toBe(0);
-		expect(await db.estado_ejercicios.count()).toBe(0);
-		expect(await db.sesiones.count()).toBe(0);
-		expect(await db.historial_dolor.count()).toBe(0);
-		expect(await db.sesion_en_curso.count()).toBe(0);
-	});
 });
 
 const estadoEjemplo: EstadoEjercicio = {

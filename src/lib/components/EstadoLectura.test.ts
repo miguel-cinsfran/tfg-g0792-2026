@@ -20,6 +20,8 @@ import PaginaDolor from '../../routes/config/dolor/+page.svelte';
 import PaginaObjetivo from '../../routes/config/objetivo/+page.svelte';
 import PaginaEquipamiento from '../../routes/config/equipamiento/+page.svelte';
 import PaginaPlan from '../../routes/config/plan/+page.svelte';
+import PaginaEvaluacion from '../../routes/config/evaluacion/+page.svelte';
+import PaginaPrueba from '../../routes/config/evaluacion/[prueba]/+page.svelte';
 import { db } from '$lib/db/db';
 import { mensajePara } from '$lib/errores/mensajes';
 import { M } from '$lib/mensajes/ui';
@@ -220,6 +222,18 @@ const PANTALLAS: Pantalla[] = [
 		componente: PaginaPlan,
 		cargando: M.configuracion.indice.cargando,
 		lecturas: ['perfil', 'estados', 'historial'],
+	},
+	{
+		ruta: '/config/evaluacion',
+		componente: PaginaEvaluacion,
+		cargando: M.configuracion.indice.cargando,
+		lecturas: ['perfil'],
+	},
+	{
+		ruta: '/config/evaluacion/[prueba]',
+		componente: PaginaPrueba,
+		cargando: M.configuracion.indice.cargando,
+		lecturas: ['perfil'],
 	},
 ];
 

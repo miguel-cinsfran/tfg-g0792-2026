@@ -89,7 +89,6 @@ vi.mock('$lib/db/perfil', () => ({
 	obtenerPerfil: () => Promise.resolve(estadoMock.perfil),
 	guardarPerfil: () => Promise.resolve(1),
 	actualizarPerfil: () => Promise.resolve(1),
-	borrarPerfil: () => Promise.resolve(),
 	restablecerBase: () => Promise.resolve(),
 }));
 

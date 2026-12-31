@@ -118,10 +118,10 @@ const PANTALLAS: Pantalla[] = [
 	{ ruta: 'config/aspecto', titulos: ['{M.configuracion.aspecto.titulo}'] },
 	{ ruta: 'config/animaciones', titulos: ['{M.configuracion.animaciones.titulo}'] },
 	{ ruta: 'config/importar', titulos: ['{M.configuracion.importar.titulo}'] },
-	{ ruta: 'config/rehacer', titulos: ['{M.configuracion.rehacer.titulo}'] },
+	{ ruta: 'config/evaluacion', titulos: ['{M.configuracion.evaluacion.titulo}'] },
 	{
-		ruta: 'config/rehacer/confirmar',
-		titulos: ['{M.configuracion.rehacerConfirmar.titulo}'],
+		ruta: 'config/evaluacion/[prueba]',
+		titulos: ['{prueba?.titulo ?? M.configuracion.evaluacion.titulo}'],
 	},
 ];
 
@@ -170,8 +170,8 @@ const RETORNOS: Retorno[] = [
 	{ ruta: 'config/equipamiento', destino: '/config/plan' },
 	{ ruta: 'config/importar', destino: '/config/tus-datos' },
 	{ ruta: 'config/objetivo', destino: '/config/plan' },
-	{ ruta: 'config/rehacer', destino: '/config/plan' },
-	{ ruta: 'config/rehacer/confirmar', destino: '/config/rehacer' },
+	{ ruta: 'config/evaluacion', destino: '/config/plan' },
+	{ ruta: 'config/evaluacion/[prueba]', destino: '/config/evaluacion' },
 	{ ruta: 'config/plan', destino: '/config' },
 	{ ruta: 'config/sesion', destino: '/config' },
 	{ ruta: 'config/pantalla', destino: '/config' },

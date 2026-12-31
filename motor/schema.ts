@@ -89,6 +89,9 @@ export interface Perfil {
   objetivo: Objetivo;
   nivel_experiencia: Nivel;
   evaluacion_por_patron: Record<"PUSH" | "PULL" | "LEGS" | "CORE", Nivel>;
+  // Resultado de cada prueba hecha en el registro: repeticiones, o
+  // segundos en CORE. Una prueba omitida no deja clave.
+  resultados_prueba?: Partial<Record<"PUSH" | "PULL" | "LEGS" | "CORE", number>>;
   // Grupos cuya prueba dio 0: entrenan desde la base de cada cadena
   // (ejercicios sin regresion_id). Ausente en perfiles viejos = [].
   grupos_desde_base?: ("PUSH" | "PULL" | "LEGS" | "CORE")[];

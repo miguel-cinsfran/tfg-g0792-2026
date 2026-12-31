@@ -1,4 +1,6 @@
 // Textos de la configuración.
+import type { Nivel } from '$lib/motor/schema';
+import type { Unidad } from './formato';
 import { formatearDias, formatearTiempo } from './formato';
 
 // La descripción de cada velocidad nombra los segundos y una serie de
@@ -49,9 +51,6 @@ export const configuracion = {
 		estado: {
 			activado: 'Activado',
 			desactivado: 'Desactivado'
-		},
-		tuEvaluacion: {
-			volverAHacerEvaluacion: 'Volver a hacer la evaluación'
 		},
 		dolor: {
 			titulo: 'Dolor',
@@ -353,19 +352,25 @@ export const configuracion = {
 		etiquetaBoton: 'Importar y reemplazar tus datos'
 	},
 
-	rehacer: {
-		titulo: 'Volver a hacer la evaluación',
-		explicacion:
-			'Se borran tu perfil y tu evaluación, y se abre el registro. El historial de sesiones se conserva.',
-		botonContinuar: 'Continuar'
-	},
-
-	rehacerConfirmar: {
-		titulo: '¿Borrar tu perfil?',
-		noSePuedeDeshacer: 'No se puede deshacer.',
-		botonConfirmar: 'Sí, borrar tu perfil',
-		botonConservar: 'No, conservar tu perfil',
-		avisoBorrado: 'Perfil borrado'
+	evaluacion: {
+		titulo: 'Evaluación',
+		introduccion:
+			'De estas pruebas salen tu nivel y la variante de cada ejercicio. Abre una para repetirla o corregir el resultado.',
+		efecto:
+			'Al guardar, se ajustan tu nivel y los ejercicios que dependen de esta prueba. El cambio se aplica desde la próxima sesión.',
+		anotadoNinguna: 'Registrado: ninguna. Toca «Guardar».',
+		nombres: {
+			PUSH: 'Flexiones',
+			PULL: 'Remo en suspensión',
+			LEGS: 'Sentadillas',
+			CORE: 'Plancha',
+		},
+		resultado: (cantidad: number, nivel: Nivel, unidad: Unidad = 'repeticiones') =>
+			`${cantidad} ${cantidad === 1 ? (unidad === 'segundos' ? 'segundo' : 'repetición') : unidad}, nivel ${nivel}`,
+		sinResultado: (nivel: Nivel) => `Sin resultado guardado, nivel ${nivel}`,
+		etiquetaFila: (nombrePrueba: string, detalle: string) => `${nombrePrueba}: ${detalle}`,
+		filaPlan: (nivel: Nivel) => `Evaluación: nivel ${nivel}`,
+		valorPlan: (nivel: Nivel) => `Nivel ${nivel}`,
 	},
 
 	borrar: {

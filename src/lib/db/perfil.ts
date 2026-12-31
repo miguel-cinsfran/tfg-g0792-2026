@@ -28,16 +28,6 @@ export async function actualizarPerfil(parche: Partial<Omit<Perfil, 'id'>>): Pro
 	}
 }
 
-// "Rehacer evaluación" (Configuración): borra SOLO el perfil. Historial,
-// estados y dolor quedan (el usuario rehace su evaluación, no su historia).
-export async function borrarPerfil(): Promise<void> {
-	try {
-		await db.perfil.delete(1);
-	} catch (error) {
-		throw crearError('ERR-DB-WRITE', 'Error al borrar perfil', error);
-	}
-}
-
 // "Restablecer todo / empezar de cero" (Configuración): borra todas
 // las tablas persistidas del usuario en una sola transacción y el
 // registro de errores. La preferencia de sonido (localStorage) NO es

@@ -30,6 +30,9 @@ const PerfilSchema = z.object({
 	objetivo: z.preprocess((v) => (v === 'perdida_peso' ? 'resistencia' : v), z.enum(OBJETIVOS)),
 	nivel_experiencia: z.enum(NIVELES),
 	evaluacion_por_patron: z.record(z.enum(PATRONES_EVALUABLES), z.enum(NIVELES)),
+	resultados_prueba: z
+		.partialRecord(z.enum(PATRONES_EVALUABLES), z.number().int().min(0).max(300))
+		.optional(),
 	grupos_desde_base: z.array(z.enum(PATRONES_EVALUABLES)).optional(),
 	// Copias anteriores al cambio no traen las variantes actuales.
 	variantes_actuales: z.record(z.string(), z.string()).optional(),

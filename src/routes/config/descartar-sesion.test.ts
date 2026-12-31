@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Las tres operaciones que reemplazan los datos de la persona tienen que
+// Las dos operaciones que reemplazan los datos de la persona tienen que
 // soltar también la sesión a medias: memoria del store y respaldo en la
 // tabla. Si la operación falla, la sesión se conserva.
 
@@ -17,14 +17,12 @@ import type { EjercicioPlanificado, TipoSesion } from '$lib/motor/schema';
 import { AHORA } from '../../../tests/fixtures/ahora';
 import { M } from '$lib/mensajes/ui';
 import BorrarConfirmar from './borrar/confirmar/+page.svelte';
-import RehacerConfirmar from './rehacer/confirmar/+page.svelte';
 import ImportarRespaldo from '$lib/components/ImportarRespaldo.svelte';
 
 const estado = vi.hoisted(() => ({
 	gotoMock: vi.fn(),
 	avisarMock: vi.fn(),
 	anunciarMock: vi.fn(),
-	borrarPerfilMock: vi.fn(),
 	importarDatosMock: vi.fn(),
 }));
 
@@ -48,14 +46,6 @@ vi.mock('$lib/a11y/live-region', () => ({
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: () => {},
 }));
-
-vi.mock('$lib/db/perfil', async (importOriginal) => {
-	const real = await importOriginal<typeof import('$lib/db/perfil')>();
-	return {
-		...real,
-		borrarPerfil: (...args: unknown[]) => estado.borrarPerfilMock(...args),
-	};
-});
 
 vi.mock('$lib/importar/importar', async (importOriginal) => {
 	const real = await importOriginal<typeof import('$lib/importar/importar')>();
@@ -109,7 +99,6 @@ describe('Descartar la sesión a medias al reemplazar los datos', () => {
 		estado.gotoMock.mockReset();
 		estado.avisarMock.mockReset();
 		estado.anunciarMock.mockReset();
-		estado.borrarPerfilMock.mockReset();
 		estado.importarDatosMock.mockReset();
 	});
 
@@ -131,22 +120,6 @@ describe('Descartar la sesión a medias al reemplazar los datos', () => {
 		await vi.waitFor(() => {
 			expect(estado.gotoMock).toHaveBeenCalledWith('/onboarding');
 		});
-		expect(estado.avisarMock).toHaveBeenCalledOnce();
-	});
-
-	it('rehacer la evaluación descarta la memoria y la tabla antes de avisar y navegar', async () => {
-		estado.borrarPerfilMock.mockResolvedValue(undefined);
-		await empezarSesion();
-		instancia = mount(RehacerConfirmar, { target: document.body });
-		flushSync();
-
-		botonCon(M.configuracion.rehacerConfirmar.botonConfirmar)?.click();
-
-		await esperarDescartada();
-		await vi.waitFor(() => {
-			expect(estado.gotoMock).toHaveBeenCalledWith('/onboarding');
-		});
-		expect(estado.borrarPerfilMock).toHaveBeenCalledOnce();
 		expect(estado.avisarMock).toHaveBeenCalledOnce();
 	});
 
@@ -189,20 +162,4 @@ describe('Descartar la sesión a medias al reemplazar los datos', () => {
 		expect(estado.avisarMock).toHaveBeenCalledOnce();
 	});
 
-	it('si rehacer falla, la sesión a medias sigue en memoria y en la tabla', async () => {
-		estado.borrarPerfilMock.mockRejectedValue(new Error('disco lleno'));
-		await empezarSesion();
-		instancia = mount(RehacerConfirmar, { target: document.body });
-		flushSync();
-
-		botonCon(M.configuracion.rehacerConfirmar.botonConfirmar)?.click();
-
-		await vi.waitFor(() => {
-			expect(estado.anunciarMock).toHaveBeenCalledOnce();
-		});
-		expect(obtenerSesion()).not.toBeNull();
-		expect(await db.sesion_en_curso.get(1)).toBeDefined();
-		expect(estado.gotoMock).not.toHaveBeenCalled();
-		expect(estado.avisarMock).not.toHaveBeenCalled();
-	});
 });
