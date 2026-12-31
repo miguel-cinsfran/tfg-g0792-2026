@@ -177,7 +177,7 @@ describe('KinConGlobo', () => {
 
 	it('el botón llega de borde a borde compensando el margen negativo, y su contenido conserva 16 px a cada lado', () => {
 		const fuente = readFileSync('src/lib/components/KinConGlobo.svelte', 'utf-8');
-		expect(fuente).toMatch(/button\.escena\s*\{\s*width:\s*calc\(100% \+ 2rem\);/);
+		expect(fuente).toMatch(/button\.escena\s*\{\s*width:\s*calc\(100% \+ var\(--spacing\) \* 8\);/);
 		montar({ boton: true, nombreBoton: 'Kin: Todavía no hay sesiones.' });
 		const b = document.querySelector('button')!;
 		expect(b.className).toContain('-mx-4');

@@ -4,6 +4,10 @@
    esta verificado por calculo WCAG en el test de contraste: NO cambiar
    un valor sin correr ese test. */
 @theme {
+	/* Con la letra agrandada los espacios crecen solo hasta 5 px por unidad:
+	   el lugar es para el texto. */
+	--spacing: min(0.25rem, 5px);
+
 	/* Superficies cálidas; elevacion por blanco sobre crema */
 	--color-surface: #f7f4ee;
 	--color-surface-alt: #ffffff;
@@ -188,6 +192,14 @@
 	color-scheme: dark;
 }
 
+/* Con la letra grande una palabra larga se parte por sílabas, con guion;
+   las cortas pasan enteras al renglón siguiente. */
+:root[data-letra='grande'] main,
+:root[data-letra='grande'] main :is(h1, h2, h3) {
+	hyphens: auto;
+	hyphenate-limit-chars: 10 4 4;
+}
+
 /* Solo en alto contraste: letra mas grande y botones en negrita. */
 :root[data-tema="contraste"] body {
 	font-size: 1.125rem;
@@ -315,8 +327,8 @@ button.bg-accion {
 	/* Escala tipográfica base: las páginas no necesitan clases para tener
 	   jerarquía; un utility la pisa cuando hace falta. hyphens manual solo
 	   parte donde hay un guion suave escrito, y no hay ninguno: los títulos
-	   no se cortan con guion. overflow-wrap queda como último recurso
-	   cuando el texto agrandado no entra aun sin punto de corte. */
+	   no se cortan con guion salvo con la letra grande (data-letra), donde
+	   una palabra larga no entra entera. overflow-wrap es el último recurso. */
 	h1 {
 		font-size: 2rem;
 		line-height: 2.3rem;

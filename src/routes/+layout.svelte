@@ -17,6 +17,7 @@
 	import { aplicarPreferenciaAspecto, iniciarEscuchaSistema } from '$lib/aspecto/aspecto';
 	import { alCambiarDePlano } from '$lib/ciclo/segundo-plano';
 	import { iniciarRecordatorios, ponerAlDia } from '$lib/recordatorios/poner-al-dia';
+	import { publicarTamanoDeLetra } from '$lib/aspecto/letra';
 	import { aplicarMovimiento, hayMovimiento, iniciarEscuchaMovimiento } from '$lib/aspecto/movimiento';
 	import {
 		RAICES_PESTANAS,
@@ -92,6 +93,7 @@
 		// publicar por si la preferencia cambió antes del bundle, y se
 		// sigue al sistema mientras la app esté abierta.
 		aplicarMovimiento();
+		publicarTamanoDeLetra();
 		detenerEscuchaMovimiento = iniciarEscuchaMovimiento();
 	}
 

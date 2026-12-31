@@ -291,8 +291,8 @@
 <style>
 	.escena-contenedor {
 		position: relative;
-		margin: -1.25rem -1rem 0;
-		padding: 1.25rem 1rem 0;
+		margin: calc(var(--spacing) * -5) calc(var(--spacing) * -4) 0;
+		padding: calc(var(--spacing) * 5) calc(var(--spacing) * 4) 0;
 		overflow: hidden;
 	}
 	.contenido {

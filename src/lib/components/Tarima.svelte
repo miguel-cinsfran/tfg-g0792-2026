@@ -63,8 +63,8 @@
 	.cuerpo {
 		position: relative;
 		isolation: isolate;
-		margin-inline: -1rem;
-		padding-inline: 1rem;
+		margin-inline: calc(var(--spacing) * -4);
+		padding-inline: calc(var(--spacing) * 4);
 		overflow-x: clip;
 		padding-top: 1.25rem;
 		padding-bottom: 2.75rem;

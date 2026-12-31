@@ -114,7 +114,7 @@
 		gap: 0.75rem;
 	}
 	button.escena {
-		width: calc(100% + 2rem);
+		width: calc(100% + var(--spacing) * 8);
 	}
 	.figura {
 		flex: 0 1 50%;

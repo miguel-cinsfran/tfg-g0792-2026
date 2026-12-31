@@ -25,6 +25,16 @@ describe('estilos globales (app.css)', () => {
 		expect(bloque(selector)).not.toMatch(/hyphens:\s*auto/);
 	});
 
+	it('con la letra grande el texto y los títulos se parten por sílabas', () => {
+		const regla = bloque(":root\\[data-letra='grande'\\] main,\\s*:root\\[data-letra='grande'\\] main :is\\(h1, h2, h3\\)");
+		expect(regla).toMatch(/hyphens:\s*auto/);
+		expect(regla).toMatch(/hyphenate-limit-chars:\s*10 4 4/);
+	});
+
+	it('los espacios dejan de crecer con la letra a partir de 5 px por unidad', () => {
+		expect(bloque('@theme')).toMatch(/--spacing:\s*min\(0\.25rem, 5px\)/);
+	});
+
 	// Las view transitions de ruta están declaradas en CSS: sin estas
 	// reglas, startViewTransition produce el fundido por defecto que se
 	// lee como web. El desplazamiento lateral va en los keyframes.
