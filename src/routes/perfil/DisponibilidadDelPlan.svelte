@@ -1,7 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { suscribirPerfil, suscribirEstados, suscribirHistorial } from '$lib/db/consultas';
 	import { actualizarPerfil } from '$lib/db/perfil';
 	import { anunciarAssertive } from '$lib/a11y/live-region';
@@ -19,16 +16,14 @@
 	import { obtenerVistaPrevia, redondearMinutos } from '$lib/motor/vista-previa';
 	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { vueltaVigente } from '$lib/sesion/vuelta-elegida';
-	import { etiquetaObjetivo } from '$lib/catalogo/etiquetas';
 	import { M } from '$lib/mensajes/ui';
-	import PantallaConfig from '$lib/components/PantallaConfig.svelte';
-	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import GrupoSeleccion from '$lib/components/GrupoSeleccion.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
+	import Calendario from '$lib/components/iconos/Calendario.svelte';
+	import Cronometro from '$lib/components/iconos/Cronometro.svelte';
 
 	let perfil = $state<Perfil | null | undefined>(undefined);
-	let errorLectura = $state<string | null>(null);
 	let estados = $state<EstadoEjercicio[] | null>(null);
 	let historial = $state<SesionCompletada[] | null>(null);
 
@@ -41,8 +36,6 @@
 	let diasElegidos = $state<string | null>(null);
 	let duracionElegida = $state<string | null>(null);
 	let errorDisponibilidad = $state<string | null>(null);
-	let filaDias = $state<HTMLElement>();
-	let filaDuracion = $state<HTMLElement>();
 
 	function abrirDisponibilidad(cual: 'dias' | 'duracion') {
 		if (perfil === null || perfil === undefined) return;
@@ -76,8 +69,6 @@
 			await actualizarPerfil({ dias_semana: dias });
 			avisar(M.configuracion.disponibilidad.avisoDias(dias), 'exito');
 			ventana = null;
-			await tick();
-			filaDias?.focus();
 		} catch (e) {
 			errorDisponibilidad = textoDeError(e, CODIGO_ESCRITURA_FALLIDA);
 			anunciarAssertive(errorDisponibilidad);
@@ -90,8 +81,6 @@
 			await actualizarPerfil({ duracion_sesion_min: minutos });
 			avisar(M.configuracion.disponibilidad.avisoDuracion(minutos), 'exito');
 			ventana = null;
-			await tick();
-			filaDuracion?.focus();
 		} catch (e) {
 			errorDisponibilidad = textoDeError(e, CODIGO_ESCRITURA_FALLIDA);
 			anunciarAssertive(errorDisponibilidad);
@@ -101,21 +90,21 @@
 	$effect(() => {
 		return suscribirPerfil(
 			(v) => { perfil = v; },
-			(m) => { errorLectura = m; }
+			() => {}
 		);
 	});
 
 	$effect(() => {
 		return suscribirEstados(
 			(v) => { estados = v; },
-			(m) => { errorLectura = m; },
+			() => {},
 		);
 	});
 
 	$effect(() => {
 		return suscribirHistorial(
 			(v) => { historial = v; },
-			(m) => { errorLectura = m; },
+			() => {},
 		);
 	});
 
@@ -150,53 +139,25 @@
 			...(descripcion === undefined ? {} : { descripcion }),
 		};
 	}
-
 </script>
 
-<PantallaConfig titulo={M.configuracion.indice.plan.titulo} volverA="/config">
-{#if errorLectura !== null || perfil === undefined || perfil === null || estados === null || historial === null}
-	<EstadoLectura error={errorLectura} cargando={M.configuracion.indice.cargando} />
-{:else}
-	<div class="mt-4 grupo-filas">
-		<FilaEnlace
-			titulo={M.configuracion.indice.plan.objetivo}
-			etiqueta={M.configuracion.indice.plan.objetivoFila(etiquetaObjetivo(perfil.objetivo))}
-			valor={etiquetaObjetivo(perfil.objetivo)}
-			onclick={() => goto(resolve('/config/objetivo'))}
-		/>
-		<FilaEnlace
-			titulo={M.configuracion.indice.plan.diasPorSemana}
-			etiqueta={M.configuracion.indice.plan.diasFila(perfil.dias_semana)}
-			valor={String(perfil.dias_semana)}
-			numerico
-			bind:elemento={filaDias}
-			onclick={() => abrirDisponibilidad('dias')}
-		/>
-		<FilaEnlace
-			titulo={M.configuracion.indice.plan.duracion}
-			etiqueta={M.configuracion.indice.plan.duracionFila(perfil.duracion_sesion_min)}
-			valor={M.configuracion.indice.plan.duracionCorta(perfil.duracion_sesion_min)}
-			numerico
-			bind:elemento={filaDuracion}
-			onclick={() => abrirDisponibilidad('duracion')}
-		/>
-		<FilaEnlace
-			titulo={M.configuracion.indice.plan.tusDatos}
-			onclick={() => goto(resolve('/config/datos'))}
-		/>
-		<FilaEnlace
-			titulo={M.configuracion.indice.plan.equipo}
-			etiqueta={M.perfil.resumen.equipo(perfil.tiene_anclaje)}
-			valor={M.configuracion.indice.plan.equipoValor(perfil.tiene_anclaje)}
-			onclick={() => goto(resolve('/config/equipamiento'))}
-		/>
-		<FilaEnlace
-			titulo={M.configuracion.evaluacion.titulo}
-			etiqueta={M.configuracion.evaluacion.filaPlan(perfil.nivel_experiencia)}
-			valor={M.configuracion.evaluacion.valorPlan(perfil.nivel_experiencia)}
-			onclick={() => goto(resolve('/config/evaluacion'))}
-		/>
-	</div>
+{#if perfil !== null && perfil !== undefined}
+	<FilaEnlace
+		icono={Calendario}
+		titulo={M.perfil.resumen.diasPorSemana}
+		etiqueta={M.perfil.resumen.diasSemana(perfil.dias_semana)}
+		valor={String(perfil.dias_semana)}
+		numerico
+		onclick={() => abrirDisponibilidad('dias')}
+	/>
+	<FilaEnlace
+		icono={Cronometro}
+		titulo={M.perfil.resumen.duracionTitulo}
+		etiqueta={M.perfil.resumen.duracion(perfil.duracion_sesion_min)}
+		valor={M.perfil.resumen.duracionCorta(perfil.duracion_sesion_min)}
+		numerico
+		onclick={() => abrirDisponibilidad('duracion')}
+	/>
 
 	<Modal
 		abierto={ventana !== null}
@@ -228,4 +189,3 @@
 		{/if}
 	</Modal>
 {/if}
-</PantallaConfig>

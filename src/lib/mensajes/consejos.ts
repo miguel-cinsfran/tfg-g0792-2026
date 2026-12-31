@@ -27,15 +27,15 @@ export const consejos = {
 		],
 		perfil: (nombre: string): string[] => [
 			`Con estos datos preparo tus sesiones${conNombre(nombre)}: tu objetivo, tus días, tu tiempo, tu nivel y tu equipo.`,
-			'Si algo cambia, toca el botón Configuración. En la próxima sesión ya lo aplico.'
+			'Si algo cambia, toca ese dato y corrígelo. En la próxima sesión ya lo aplico.'
 		],
 		configuracion: (nombre: string): string[] => [
-			`Aquí puedes cambiar tu plan, la sesión, el sonido, la pantalla y tus datos. Todo se guarda en el momento${conNombre(nombre)}.`,
+			`Aquí puedes cambiar los recordatorios, el entrenamiento, el sonido y la pantalla, y guardar una copia de tus datos. Todo se guarda en el momento${conNombre(nombre)}.`,
 			'Si prefieres entrenar sin mí, en Configuración puedes quitarme de la pantalla. Yo no me enojo.'
 		],
 		primerEntrenamiento: (nombre: string): string[] => [
 			`¡Bueno${conNombre(nombre)}, llegó la hora! Antes de comenzar, te explico cómo funciona la sesión.`,
-			'La sesión avanza automáticamente: tienes unos segundos para ponerte en posición, haces la serie y descansas. Si prefieres avanzar tú a tu ritmo, cámbiala a manual en Configuración, Sesión.',
+			'La sesión avanza automáticamente: tienes unos segundos para ponerte en posición, haces la serie y descansas. Si prefieres avanzar tú a tu ritmo, cámbiala a manual en Configuración, Entrenamiento.',
 			'Cada repetición lleva dos golpes de la música. Con la caja cambias de dirección, y con el bombo termina la repetición.',
 			`Una voz va diciendo los números${conNombre(nombre)}, para que no tengas que llevarlos tú. En los ejercicios por tiempo, la caja marca los segundos y el bombo, los últimos cinco.`,
 			'Puedes tocar «Pausar» en cualquier momento. Si tienes dudas, «Cómo se hace» explica el ejercicio. Y si algo te duele, toca «Reportar dolor»: lo pongo en pausa y busco otro para reemplazarlo.'

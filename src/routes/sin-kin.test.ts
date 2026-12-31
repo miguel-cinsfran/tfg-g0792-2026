@@ -131,7 +131,7 @@ const PANTALLAS = [
 	{ nombre: 'Inicio', componente: PaginaInicio, contenido: M.inicio.botonEmpezarEntrenamiento },
 	{ nombre: 'Ejercicios', componente: PaginaBiblioteca, contenido: M.biblioteca.titulo },
 	{ nombre: 'Progreso', componente: PaginaProgreso, contenido: M.progreso.botonIniciarPrimeraSesion },
-	{ nombre: 'Perfil', componente: PaginaPerfil, contenido: M.perfil.resumen.tuPlan },
+	{ nombre: 'Perfil', componente: PaginaPerfil, contenido: M.perfil.resumen.datosPersonales },
 	{ nombre: 'Ayuda', componente: PaginaAyuda, contenido: M.ayuda.autoria },
 ];
 

@@ -84,7 +84,7 @@
 
 </script>
 
-<PantallaConfig titulo={M.configuracion.dolor.titulo} volverA="/config">
+<PantallaConfig titulo={M.configuracion.dolor.titulo} volverA="/perfil">
 {#if errorLectura !== null || perfil === undefined}
 	<EstadoLectura error={errorLectura} cargando={M.configuracion.dolor.cargando} />
 {:else}

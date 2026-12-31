@@ -57,14 +57,11 @@ describe('textos de la pantalla Evaluación', () => {
 		).toBe('Flexiones: 12 repeticiones, nivel intermedio');
 	});
 
-	it('fila de Tu plan y categorías', () => {
+	it('fila de Evaluación', () => {
 		expect(M.configuracion.evaluacion.filaPlan('intermedio')).toBe(
 			'Evaluación: nivel intermedio'
 		);
 		expect(M.configuracion.evaluacion.valorPlan('intermedio')).toBe('Nivel intermedio');
-		expect(M.configuracion.indice.categorias.tuPlan).toBe(
-			'Objetivo, días, duración, equipo y evaluación'
-		);
 	});
 
 	it('las líneas de prueba que no corresponde son las del resumen del registro', () => {

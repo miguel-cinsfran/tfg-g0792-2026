@@ -126,7 +126,7 @@ describe('Pagina de configuracion de datos personales', () => {
 		flushSync();
 
 		expect(estadoMock.actualizarPerfilMock).not.toHaveBeenCalled();
-		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/perfil');
 	});
 
 	it('Guardar persiste los datos y vuelve a Tu plan', async () => {
@@ -139,7 +139,7 @@ describe('Pagina de configuracion de datos personales', () => {
 			expect(estadoMock.actualizarPerfilMock).toHaveBeenCalledOnce();
 		});
 		await vi.waitFor(() => {
-			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/perfil');
 		});
 	});
 
@@ -216,7 +216,7 @@ describe('Pagina de configuracion de datos personales', () => {
 		expect('peso_kg' in parche).toBe(true);
 		expect(parche.peso_kg).toBeUndefined();
 		await vi.waitFor(() => {
-			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/perfil');
 		});
 
 		// Al volver con el perfil ya sin peso, el campo aparece vacío.
@@ -246,7 +246,7 @@ describe('Pagina de configuracion de datos personales', () => {
 		expect(parche.altura_cm).toBeUndefined();
 		expect(parche.peso_kg).toBe(80);
 		await vi.waitFor(() => {
-			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/perfil');
 		});
 	});
 
@@ -273,7 +273,7 @@ describe('Pagina de configuracion de datos personales', () => {
 			expect(estadoMock.actualizarPerfilMock).toHaveBeenCalledOnce();
 		});
 		await vi.waitFor(() => {
-			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/perfil');
 		});
 	});
 
@@ -299,7 +299,7 @@ describe('Pagina de configuracion de datos personales', () => {
 		expect(estadoMock.actualizarPerfilMock).toHaveBeenCalledOnce();
 		terminar();
 		await vi.waitFor(() => {
-			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+			expect(estadoMock.gotoMock).toHaveBeenCalledWith('/perfil');
 		});
 	});
 

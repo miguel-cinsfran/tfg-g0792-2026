@@ -58,6 +58,9 @@ function lineaTipoDuracion(tipo: string, minutos: number, canceladaPorDolor: boo
 	return `${tipo}, ${formatearDuracionSesion(minutos)}${canceladaPorDolor ? ', interrumpida por dolor' : ''}`;
 }
 
+const textoEquipo = (tieneAnclaje: boolean): string =>
+	tieneAnclaje ? 'Con barra o anclaje' : 'Sin barra ni anclaje';
+
 const diasEntrenados = (hechas: number, meta: number): string => hechas > meta ? `Días entrenados: ${hechas}.` : `Días entrenados: ${hechas} de ${meta}.`;
 
 function nombreDeSemana(inicio: number, ahora: number): string {
@@ -301,16 +304,13 @@ export const M = {
 		sinPerfil: 'Completar registro',
 
 		resumen: {
-			tuPlan: 'Tu plan',
-			nombre: 'Nombre:',
-			objetivo: 'Objetivo:',
-			diasSemana: (n: number) => `Días por semana: ${n}`,
-			duracion: (minutos: number) => `Duración: hasta ${formatearTiempo(minutos * 60)}`,
-			nivel: 'Nivel:',
-			equipo: (tieneAnclaje: boolean) =>
-				tieneAnclaje ? 'Equipo: con barra o anclaje' : 'Equipo: sin barra ni anclaje',
-			zonasDolor: (zonas: string) => `Zonas con dolor: ${zonas}`,
-			zonasDolorNinguna: 'Zonas con dolor: ninguna',
+			datosPersonales: 'Datos personales', datosPersonalesDetalle: (nombre: string, edad: number) => `${nombre}, ${edad} años`,
+			datosPersonalesFila: (detalle: string) => `Datos personales: ${detalle}`, objetivoFila: (etiqueta: string) => `Objetivo: ${etiqueta}`,
+			diasPorSemana: 'Días por semana', diasSemana: (n: number) => `Días por semana: ${n}`,
+			duracionTitulo: 'Duración', duracion: (minutos: number) => `Duración: hasta ${formatearTiempo(minutos * 60)}`,
+			duracionCorta: (minutos: number) => `Hasta ${formatearTiempo(minutos * 60)}`, equipoTitulo: 'Equipo',
+			equipoDetalle: textoEquipo, equipo: (tieneAnclaje: boolean) => `Equipo: ${textoEquipo(tieneAnclaje).toLowerCase()}`,
+			dolorFila: (detalle: string) => `Dolor: ${detalle}`, fueraDeTuPlan: 'Fuera de tu plan',
 			imcTitulo: 'Índice de masa corporal',
 			imcValor: (valor: number) => FORMATO_DECIMAL_ES.format(valor),
 			categoriaImc: (categoria: CategoriaImc) => CATEGORIA_IMC[categoria],
@@ -318,7 +318,7 @@ export const M = {
 			imcFaltaAltura: 'No disponible. Ingresa tu altura para ver el IMC.',
 			imcFaltaAmbos: 'No disponible. Ingresa tu peso y tu altura para ver el IMC.',
 			imcSalvedad: 'Es un indicador general y no mide la grasa corporal.',
-			fueraPorDolor: 'Tu plan no incluye los ejercicios que involucran esas zonas.',
+			fueraPorDolor: 'Tu plan no incluye los ejercicios que involucran tus zonas con dolor.',
 			dejasteFuera: (nombres: string[]) => `Dejaste fuera de tu plan: ${enlistar(nombres)}.`,
 			botonConfiguracion: 'Configuración'
 		}

@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { suscribirPerfil, suscribirEstados, suscribirHistorial } from '$lib/db/consultas';
+	import { suscribirPerfil, suscribirEstados, suscribirHistorial, suscribirBloqueados } from '$lib/db/consultas';
 	import { enfocarPrincipal } from '$lib/a11y/foco';
 	import { etiquetaObjetivo, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
@@ -11,26 +11,28 @@
 	import { obtenerVistaPrevia } from '$lib/motor/vista-previa';
 	import { segundosParaEstimar } from '$lib/sesion/ajustes-sesion';
 	import { vueltaVigente } from '$lib/sesion/vuelta-elegida';
+	import { edadDesdeAnio } from '$lib/onboarding/validacion-datos';
 	import { calcularImc } from '$lib/salud/imc';
 	import { capitalizar } from '$lib/ui/texto';
-	import type { Perfil, EstadoEjercicio, SesionCompletada } from '$lib/motor/schema';
+	import type { Perfil, EstadoEjercicio, SesionCompletada, Zona } from '$lib/motor/schema';
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
-	import Dato from '$lib/components/Dato.svelte';
 	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import EscenarioKin from '$lib/components/EscenarioKin.svelte';
 	import { kinSeMuestra } from '$lib/kin/presencia';
 	import { escenaDePerfil } from '$lib/kin/escenas-de-pestanas';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
+	import DisponibilidadDelPlan from './DisponibilidadDelPlan.svelte';
+	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
 	import CirculoUsuario from '$lib/components/iconos/CirculoUsuario.svelte';
 	import Bandera from '$lib/components/iconos/Bandera.svelte';
-	import Calendario from '$lib/components/iconos/Calendario.svelte';
-	import Cronometro from '$lib/components/iconos/Cronometro.svelte';
 	import GraficoBarras from '$lib/components/iconos/GraficoBarras.svelte';
 	import BarraDominadas from '$lib/components/iconos/BarraDominadas.svelte';
 	import Botiquin from '$lib/components/iconos/Botiquin.svelte';
 	import Engranaje from '$lib/components/iconos/Engranaje.svelte';
+
+	const anioActual = new Date().getFullYear();
 
 	let conKin = $state(kinSeMuestra());
 	let heading = $state<HTMLElement>();
@@ -39,6 +41,7 @@
 	// null = sin cargar (sin frases, sin ruido).
 	let estados = $state<EstadoEjercicio[] | null>(null);
 	let historial = $state<SesionCompletada[] | null>(null);
+	let bloqueados = $state<EstadoEjercicio[] | undefined>(undefined);
 	let paginasConsejo = $state<{ texto: string }[]>([]);
 
 	$effect(() => {
@@ -62,6 +65,13 @@
 	$effect(() => {
 		return suscribirHistorial(
 			(v) => { historial = v; },
+			(m) => { errorLectura = m; },
+		);
+	});
+
+	$effect(() => {
+		return suscribirBloqueados(
+			(v) => { bloqueados = v; },
 			(m) => { errorLectura = m; },
 		);
 	});
@@ -113,6 +123,19 @@
 		}
 		return frases;
 	});
+
+	function detalleZonasDolor(zonas: Zona[]): string {
+		if (zonas.length === 0) return M.configuracion.dolor.ninguna;
+		return zonas.map((z) => etiquetaZona(z).toLowerCase()).join(', ');
+	}
+
+	function resumenDolor(actual: Perfil): string {
+		const base = M.configuracion.indice.dolor.zonasFila(detalleZonasDolor(actual.zonas_dolor_preexistente));
+		if (bloqueados !== undefined && bloqueados.length > 0) {
+			return `${base}. ${M.configuracion.indice.dolor.enPausa(bloqueados.length)}`;
+		}
+		return base;
+	}
 </script>
 
 <svelte:head><title>{M.perfil.titulo}</title></svelte:head>
@@ -139,41 +162,53 @@
 	<Boton variante="primario" onclick={() => goto(resolve('/onboarding'))}>{M.perfil.sinPerfil}</Boton>
 {:else}
 	<div class="flex flex-col gap-4">
-		<Card titulo={M.perfil.resumen.tuPlan}>
-			<Dato texto="{M.perfil.resumen.nombre} {perfil.nombre || '—'}" icono={CirculoUsuario} />
-			<div class="border-t border-border">
-				<Dato texto="{M.perfil.resumen.objetivo} {etiquetaObjetivo(perfil.objetivo)}" icono={Bandera} />
-			</div>
-			<div class="border-t border-border">
-				<Dato texto={M.perfil.resumen.diasSemana(perfil.dias_semana)} icono={Calendario} />
-			</div>
-			<div class="border-t border-border">
-				<Dato texto={M.perfil.resumen.duracion(perfil.duracion_sesion_min)} icono={Cronometro} />
-			</div>
-			<div class="border-t border-border">
-				<Dato texto="{M.perfil.resumen.nivel} {capitalizar(perfil.nivel_experiencia)}" icono={GraficoBarras} />
-			</div>
-			<div class="border-t border-border">
-				<Dato texto={M.perfil.resumen.equipo(perfil.tiene_anclaje)} icono={BarraDominadas} />
-			</div>
-			<div class="border-t border-border">
-				<Dato
-					texto={perfil.zonas_dolor_preexistente.length > 0
-						? M.perfil.resumen.zonasDolor(
-								perfil.zonas_dolor_preexistente.map((z) => etiquetaZona(z).toLowerCase()).join(', ')
-							)
-						: M.perfil.resumen.zonasDolorNinguna}
-					icono={Botiquin}
-				/>
-			</div>
-			{#if frasesFuera.length > 0}
-				<div class="border-t border-border space-y-2">
+		<div class="grupo-filas">
+			<FilaEnlace
+				icono={CirculoUsuario}
+				titulo={M.perfil.resumen.datosPersonales}
+				detalle={M.perfil.resumen.datosPersonalesDetalle(perfil.nombre, edadDesdeAnio(perfil.anio_nacimiento, anioActual))}
+				etiqueta={M.perfil.resumen.datosPersonalesFila(M.perfil.resumen.datosPersonalesDetalle(perfil.nombre, edadDesdeAnio(perfil.anio_nacimiento, anioActual)))}
+				onclick={() => goto(resolve('/config/datos'))}
+			/>
+			<FilaEnlace
+				icono={GraficoBarras}
+				titulo={M.configuracion.evaluacion.titulo}
+				etiqueta={M.configuracion.evaluacion.filaPlan(perfil.nivel_experiencia)}
+				valor={M.configuracion.evaluacion.valorPlan(perfil.nivel_experiencia)}
+				onclick={() => goto(resolve('/config/evaluacion'))}
+			/>
+			<FilaEnlace
+				icono={Bandera}
+				titulo={M.configuracion.objetivo.titulo}
+				etiqueta={M.perfil.resumen.objetivoFila(etiquetaObjetivo(perfil.objetivo))}
+				valor={etiquetaObjetivo(perfil.objetivo)}
+				onclick={() => goto(resolve('/config/objetivo'))}
+			/>
+			<DisponibilidadDelPlan />
+			<FilaEnlace
+				icono={BarraDominadas}
+				titulo={M.perfil.resumen.equipoTitulo}
+				etiqueta={M.perfil.resumen.equipo(perfil.tiene_anclaje)}
+				detalle={M.perfil.resumen.equipoDetalle(perfil.tiene_anclaje)}
+				onclick={() => goto(resolve('/config/equipamiento'))}
+			/>
+			<FilaEnlace
+				icono={Botiquin}
+				titulo={M.configuracion.dolor.titulo}
+				etiqueta={M.perfil.resumen.dolorFila(resumenDolor(perfil))}
+				detalle={capitalizar(resumenDolor(perfil))}
+				onclick={() => goto(resolve('/config/dolor'))}
+			/>
+		</div>
+		{#if frasesFuera.length > 0}
+			<Card titulo={M.perfil.resumen.fueraDeTuPlan}>
+				<div class="space-y-2">
 					{#each frasesFuera as frase (frase)}
-						<Dato texto={frase} />
+						<p class="m-0 text-text-primary">{frase}</p>
 					{/each}
 				</div>
-			{/if}
-		</Card>
+			</Card>
+		{/if}
 		{#if perfil.peso_kg != null && perfil.altura_cm != null}
 			{@const imc = calcularImc(perfil.peso_kg, perfil.altura_cm)}
 			{#if imc !== null}

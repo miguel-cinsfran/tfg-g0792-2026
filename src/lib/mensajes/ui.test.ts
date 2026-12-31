@@ -114,14 +114,14 @@ describe('M.perfil.resumen - lineas del plan', () => {
 		expect(M.perfil.resumen.duracion(45)).toBe('Duración: hasta 45 minutos');
 	});
 
-	it('equipo: con o sin barra ni anclaje', () => {
-		expect(M.perfil.resumen.equipo(true)).toBe('Equipo: con barra o anclaje');
+	it('equipo: detalle y nombre accesible', () => {
+		expect(M.perfil.resumen.equipoDetalle(true)).toBe('Con barra o anclaje');
 		expect(M.perfil.resumen.equipo(false)).toBe('Equipo: sin barra ni anclaje');
 	});
 
-	it('zonasDolor: lista o ninguna', () => {
-		expect(M.perfil.resumen.zonasDolor('muñecas')).toBe('Zonas con dolor: muñecas');
-		expect(M.perfil.resumen.zonasDolorNinguna).toBe('Zonas con dolor: ninguna');
+	it('datosPersonales y dolor: nombre accesible', () => {
+		expect(M.perfil.resumen.datosPersonalesFila('Miguel, 24 años')).toBe('Datos personales: Miguel, 24 años');
+		expect(M.perfil.resumen.dolorFila('Ninguna zona marcada')).toBe('Dolor: Ninguna zona marcada');
 	});
 });
 

@@ -160,11 +160,11 @@ describe('Pagina de configuracion de objetivo', () => {
 		expect(estadoMock.gotoMock).not.toHaveBeenCalled();
 	});
 
-	it('el Atrás vuelve a Tu plan', () => {
+	it('el Atrás vuelve a Perfil', () => {
 		instancia = mount(PaginaObjetivo, { target: document.body });
 		flushSync();
 
 		(document.querySelector('header button') as HTMLButtonElement).click();
-		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/plan');
+		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/perfil');
 	});
 });

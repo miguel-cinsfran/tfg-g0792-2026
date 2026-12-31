@@ -20,7 +20,6 @@ import PaginaDatos from '../../routes/config/datos/+page.svelte';
 import PaginaDolor from '../../routes/config/dolor/+page.svelte';
 import PaginaObjetivo from '../../routes/config/objetivo/+page.svelte';
 import PaginaEquipamiento from '../../routes/config/equipamiento/+page.svelte';
-import PaginaPlan from '../../routes/config/plan/+page.svelte';
 import PaginaEvaluacion from '../../routes/config/evaluacion/+page.svelte';
 import PaginaPrueba from '../../routes/config/evaluacion/[prueba]/+page.svelte';
 import { db } from '$lib/db/db';
@@ -167,7 +166,7 @@ const PANTALLAS: Pantalla[] = [
 		ruta: '/perfil',
 		componente: PaginaPerfil,
 		cargando: M.perfil.cargando,
-		lecturas: ['perfil', 'estados', 'historial'],
+		lecturas: ['perfil', 'estados', 'historial', 'bloqueados'],
 	},
 	{
 		ruta: '/progreso',
@@ -200,7 +199,7 @@ const PANTALLAS: Pantalla[] = [
 		ruta: '/config',
 		componente: PaginaConfig,
 		cargando: M.configuracion.indice.cargando,
-		lecturas: ['perfil', 'bloqueados'],
+		lecturas: ['perfil'],
 	},
 	{
 		ruta: '/config/datos',
@@ -225,12 +224,6 @@ const PANTALLAS: Pantalla[] = [
 		componente: PaginaEquipamiento,
 		cargando: M.configuracion.equipamiento.cargando,
 		lecturas: ['perfil'],
-	},
-	{
-		ruta: '/config/plan',
-		componente: PaginaPlan,
-		cargando: M.configuracion.indice.cargando,
-		lecturas: ['perfil', 'estados', 'historial'],
 	},
 	{
 		ruta: '/config/evaluacion',

@@ -2,6 +2,7 @@ package com.miguelinsfran.kinalan;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -27,7 +28,11 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(LectorDePantalla.class);
         registerPlugin(AjustesDeNotificaciones.class);
+        registerPlugin(FondoDeVentana.class);
         super.onCreate(savedInstanceState);
+        // Hasta que la página carga y pide el color de su tema.
+        ((View) getBridge().getWebView().getParent())
+                .setBackgroundColor(Color.parseColor(getBridge().getConfig().getBackgroundColor()));
         getBridge().addWebViewListener(new WebViewListener() {
             @Override
             public boolean onRenderProcessGone(WebView vista, RenderProcessGoneDetail detalle) {
@@ -90,6 +95,20 @@ public class MainActivity extends BridgeActivity {
                 JSObject ret = new JSObject();
                 ret.put("activo", manager != null && manager.isTouchExplorationEnabled());
                 call.resolve(ret);
+            });
+        }
+    }
+
+    // Con una vista web anterior a la 140, la página empieza debajo de la hora
+    // y lo que se ve detrás es el contenedor.
+    @CapacitorPlugin(name = "FondoDeVentana")
+    public static class FondoDeVentana extends Plugin {
+        @PluginMethod
+        public void pintar(PluginCall call) {
+            int color = Color.parseColor(call.getString("color", "#F7F4EE"));
+            getActivity().runOnUiThread(() -> {
+                ((View) getBridge().getWebView().getParent()).setBackgroundColor(color);
+                call.resolve();
             });
         }
     }

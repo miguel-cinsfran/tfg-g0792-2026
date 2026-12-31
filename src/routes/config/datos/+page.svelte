@@ -92,7 +92,7 @@
 			const parche = armarParcheDatos(nombreEdit, edadEdit, pesoEdit, alturaEdit, anioActual);
 			await actualizarPerfil(parche);
 			avisar(M.configuracion.datos.avisoGuardado, 'exito');
-			goto(resolve('/config/plan'));
+			goto(resolve('/perfil'));
 		} catch (e) {
 			errorEscritura = textoDeError(e, CODIGO_ESCRITURA_FALLIDA);
 			anunciarAssertive(errorEscritura);
@@ -102,11 +102,11 @@
 	}
 
 	function cancelar() {
-		goto(resolve('/config/plan'));
+		goto(resolve('/perfil'));
 	}
 </script>
 
-<PantallaConfig titulo={M.configuracion.datos.titulo} volverA="/config/plan">
+<PantallaConfig titulo={M.configuracion.datos.titulo} volverA="/perfil">
 {#if errorLectura !== null || perfil === undefined}
 	<EstadoLectura error={errorLectura} cargando={M.configuracion.datos.cargando} />
 {:else}

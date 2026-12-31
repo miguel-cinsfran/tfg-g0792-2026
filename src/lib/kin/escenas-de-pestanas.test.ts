@@ -71,9 +71,9 @@ describe('las escenas de Kin en las pestañas', () => {
 			['Hmmm… Elegiste entrenar fuerza, Ana: pocas repeticiones y descansos largos. A mí me gustan los descansos.', { tipo: 'gesto', id: idDeGesto('lectura', 'pensar') }],
 			['Conque 4 días por semana, Ana. ¡Bueno, espero verte por aquí con frecuencia, entonces!', { tipo: 'gesto', id: idDeGesto('lectura', 'asentir') }],
 			['Uy, hasta 45 minutos por sesión. A mí se me pasan volando.', { tipo: 'gesto', id: idDeGesto('lectura', 'acomodar') }],
-			['Sin barra no te puedo poner ejercicios de tirar. Si consigues una, avísame en Configuración.', { tipo: 'gesto', id: idDeGesto('lectura', 'recorrer') }],
+			['Sin barra no te puedo poner ejercicios de tirar. Si consigues una, avísame en Equipo.', { tipo: 'gesto', id: idDeGesto('lectura', 'recorrer') }],
 			['Hmmm… veo que tienes dolores en los hombros y las muñecas. No te pongo ejercicios que usen esas zonas, entonces.', { tipo: 'gesto', id: idDeGesto('lectura', 'rascar') }],
-			['¿Cambió algo, Ana? Corrígelo en Configuración y lo uso desde la próxima sesión.', { tipo: 'gesto', id: idDeGesto('lectura', 'mostrar') }],
+			['¿Cambió algo, Ana? Corrígelo aquí mismo y lo uso desde la próxima sesión.', { tipo: 'gesto', id: idDeGesto('lectura', 'mostrar') }],
 		]);
 		expect(escenaDePerfil(perfil, AHORA).gestos).toBe(escena.gestos);
 	});

@@ -2,7 +2,7 @@
 // dispositivo en localStorage, como la de pantalla encendida: sobrevive
 // a "borrar todo". Las llamadas al plugin nativo son best-effort y nunca lanzan.
 
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { M } from '$lib/mensajes/ui';
 import { AJUSTES, type OpcionDe } from '$lib/preferencias/ajustes';
 
@@ -69,7 +69,23 @@ export async function aplicarTema(tema: TemaAspecto): Promise<void> {
 	} catch {
 		// Sin meta no hay color que actualizar.
 	}
+	await pintarVentana(tema);
 	await aplicarBarraNativa(tema);
+}
+
+type FondoDeVentana = { pintar: (opciones: { color: string }) => Promise<void> };
+let ventana: FondoDeVentana | undefined;
+
+// Desde Android 15 el color de la barra de estado no se aplica: la hora se
+// dibuja sobre la ventana, y ahí es donde hay que poner el color.
+async function pintarVentana(tema: TemaAspecto): Promise<void> {
+	try {
+		if (!Capacitor.isNativePlatform()) return;
+		ventana ??= registerPlugin<FondoDeVentana>('FondoDeVentana');
+		await ventana.pintar({ color: COLOR_TEMA[tema] });
+	} catch {
+		// Sin el puente la ventana se queda con su color de fábrica.
+	}
 }
 
 async function aplicarBarraNativa(tema: TemaAspecto): Promise<void> {

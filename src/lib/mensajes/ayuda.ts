@@ -38,7 +38,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				'El descanso termina automáticamente. Con «+30 segundos» lo haces más largo, y con «Omitir descanso» pasas a lo que sigue.'
 			] },
 			{ subtitulo: 'Si hiciste otra cantidad', parrafos: ['La app registra la cantidad indicada. Si hiciste más o menos, toca «Corregir cantidad» durante el descanso.'] },
-			{ subtitulo: 'Cambiar estos ajustes', parrafos: ['El modo, la velocidad de las repeticiones y el tiempo de preparación están en Configuración, Sesión.'] },
+			{ subtitulo: 'Cambiar estos ajustes', parrafos: ['El modo, la velocidad de las repeticiones y el tiempo de preparación están en Configuración, Entrenamiento.'] },
 		],
 	},
 	ritmo: {
@@ -48,7 +48,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			{ subtitulo: 'La caja', parrafos: ['Marca la mitad de la repetición, cuando cambias de dirección.'], muestra: 'caja' },
 			{ subtitulo: 'El bombo', parrafos: ['Marca el final, cuando la repetición suma.'], muestra: 'bombo' },
 			{ subtitulo: 'Ejercicios por tiempo', parrafos: ['La caja marca los segundos, y el bombo, los últimos cinco.'] },
-			{ subtitulo: 'Velocidad', parrafos: ['Cada repetición dura 2 segundos en rápido, 3 en normal y 4 en lento. Se cambia en Configuración, Sesión.'], escucharDosRepeticiones: true },
+			{ subtitulo: 'Velocidad', parrafos: ['Cada repetición dura 2 segundos en rápido, 3 en normal y 4 en lento. Se cambia en Configuración, Entrenamiento.'], escucharDosRepeticiones: true },
 		],
 	},
 	sonidos: {
@@ -95,7 +95,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 				'A los 28 días, Inicio pregunta si el dolor continúa. «Sin dolor» devuelve el ejercicio a tu plan, con una cantidad menor en las dos primeras sesiones. «El dolor continúa» suma otros 28 días, y «Más tarde» pospone la pregunta.',
 				'Para reactivarlo antes, abre el ejercicio en la pestaña Ejercicios y toca «Reactivar ahora».'
 			] },
-			{ subtitulo: 'Zonas con dolor', parrafos: ['Si ya tienes una zona con dolor, márcala en Configuración, Dolor. Los ejercicios que la involucran no se incluyen en tu plan.'] },
+			{ subtitulo: 'Zonas con dolor', parrafos: ['Si ya tienes una zona con dolor, márcala en Perfil, Dolor. Los ejercicios que la involucran no se incluyen en tu plan.'] },
 		],
 	},
 	tecnica: {
@@ -119,8 +119,8 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			{ subtitulo: 'Días por semana', parrafos: ['Con 2 o 3 días, cada sesión es de cuerpo completo. Con 4 o 5 días, en nivel intermedio o avanzado, se alternan tren superior y tren inferior.'] },
 			{ subtitulo: 'Duración', parrafos: ['La duración que eliges es un máximo, y la sesión puede durar menos. Si el plan la supera, primero se reducen las series y después se quitan los ejercicios de menor prioridad.'] },
 			{ subtitulo: 'Después de una pausa', parrafos: ['Si pasas dos semanas o más sin entrenar, la app reduce la cantidad de cada ejercicio: a la mitad la primera semana, y al 70 % la segunda. En Inicio puedes elegir la cantidad completa.'] },
-			{ subtitulo: 'Cambiar tu plan', parrafos: ['El objetivo, los días, la duración y el equipo se cambian en Configuración, Tu plan, y se aplican desde la próxima sesión. Para cambiar un ejercicio, ábrelo en Ejercicios: puedes usar otra variante o dejar fuera ese movimiento.'] },
-			{ subtitulo: 'Volver a hacer la evaluación', parrafos: ['Está en Configuración, Tu plan. Borra tu perfil y abre el registro, pero conserva el historial de sesiones. Requiere dos confirmaciones y no se puede deshacer.'] },
+			{ subtitulo: 'Cambiar tu plan', parrafos: ['El objetivo, los días, la duración y el equipo se cambian en Perfil, y se aplican desde la próxima sesión. Para cambiar un ejercicio, ábrelo en Ejercicios: puedes usar otra variante o dejar fuera ese movimiento.'] },
+			{ subtitulo: 'Corregir la evaluación', parrafos: ['En Perfil, Evaluación, cada prueba muestra tu último resultado. Ábrela para repetirla o corregir el número. Se ajustan tu nivel y los ejercicios que dependen de esa prueba, y tu historial se conserva.'] },
 		],
 	},
 	objetivos: {
@@ -190,16 +190,16 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 			{ subtitulo: 'Colores', parrafos: ['Se cambian en Configuración, Pantalla, Aspecto. «Alto contraste» usa negro, blanco y amarillo, para baja visión.'] },
 			{ subtitulo: 'Animaciones', parrafos: ['Están activadas de forma predeterminada. En Configuración, Pantalla, puedes desactivarlas o seguir el ajuste del teléfono.'] },
 			{ subtitulo: 'Tamaño del texto', parrafos: ['Es el que elegiste en Android. También puedes ampliar la pantalla con dos dedos.'] },
-			{ subtitulo: 'Pantalla encendida', parrafos: ['La pantalla permanece encendida durante el entrenamiento. Se cambia en Configuración, Sesión.'] },
+			{ subtitulo: 'Pantalla encendida', parrafos: ['La pantalla permanece encendida durante el entrenamiento. Se cambia en Configuración, Entrenamiento.'] },
 		],
 	},
 	datos: {
 		titulo: 'Tus datos y la copia de seguridad',
 		partes: [
 			{ subtitulo: 'Dónde se guardan', parrafos: ['Solo en el teléfono. La app no usa cuentas ni servidores, y no tiene permiso de acceso a internet. Si la desinstalas o cambias de teléfono, los datos se pierden, salvo que tengas una copia de seguridad.'] },
-			{ subtitulo: 'Guardar una copia', parrafos: ['En Configuración, Tus datos, «Exportar tus datos» crea la copia y abre las opciones para compartirla.'] },
+			{ subtitulo: 'Guardar una copia', parrafos: ['En Configuración, Copia y borrado de datos, «Exportar tus datos» crea la copia y abre las opciones para compartirla.'] },
 			{ subtitulo: 'Recuperar la copia', parrafos: ['«Importar datos», en el mismo lugar, reemplaza todos los datos por los del archivo. En una instalación nueva, puedes recuperarla al final del aviso médico, que sale después de la bienvenida.'] },
-			{ subtitulo: 'Borrar todo', parrafos: ['«Borrar todo» borra tu perfil y tu historial y abre el registro. Requiere dos confirmaciones y no se puede deshacer.'] },
+			{ subtitulo: 'Borrar todo', parrafos: ['En Configuración, Copia y borrado de datos, «Borrar todo» borra tu perfil, tu historial y tus reportes de dolor, y abre el registro. Úsalo si otra persona va a usar la app. Requiere dos confirmaciones y no se puede deshacer.'] },
 		],
 	},
 	...temasAppResto,

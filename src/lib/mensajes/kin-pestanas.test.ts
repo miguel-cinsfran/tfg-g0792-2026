@@ -25,7 +25,7 @@ describe('las frases de Kin en las pestañas', () => {
 			'Hmmm… veo que tienes dolores en la cadera. No te pongo ejercicios que usen esa zona, entonces.',
 		);
 		expect(KIN_PESTANAS.perfil.cambiar('   ')).toBe(
-			'¿Cambió algo? Corrígelo en Configuración y lo uso desde la próxima sesión.',
+			'¿Cambió algo? Corrígelo aquí mismo y lo uso desde la próxima sesión.',
 		);
 	});
 

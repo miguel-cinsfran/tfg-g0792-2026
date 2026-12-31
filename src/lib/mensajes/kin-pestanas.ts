@@ -42,11 +42,11 @@ export const KIN_PESTANAS = {
 			`Uy, hasta ${minutos} minutos por sesión. A mí se me pasan volando.`,
 		anclaje: (tieneAnclaje: boolean): string => tieneAnclaje
 			? 'Tienes dónde colgarte, así que también te pongo ejercicios de tirar.'
-			: 'Sin barra no te puedo poner ejercicios de tirar. Si consigues una, avísame en Configuración.',
+			: 'Sin barra no te puedo poner ejercicios de tirar. Si consigues una, avísame en Equipo.',
 		zonas: (zonas: readonly Zona[]): string =>
 			`Hmmm… veo que tienes dolores en ${enlistar(zonas.map((z) => ARTICULO_ZONA[z]))}. No te pongo ejercicios que usen ${zonas.length === 1 ? 'esa zona' : 'esas zonas'}, entonces.`,
 		cambiar: (nombre: string): string =>
-			`¿Cambió algo${conNombre(nombre)}? Corrígelo en Configuración y lo uso desde la próxima sesión.`,
+			`¿Cambió algo${conNombre(nombre)}? Corrígelo aquí mismo y lo uso desde la próxima sesión.`,
 	},
 	ejercicios: {
 		saludo: (nombre: string, ahora: number): string => [

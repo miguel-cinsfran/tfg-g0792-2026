@@ -60,7 +60,7 @@
 
 </script>
 
-<PantallaConfig titulo={M.onboarding.equipamiento.titulo} volverA="/config/plan">
+<PantallaConfig titulo={M.onboarding.equipamiento.titulo} volverA="/perfil">
 {#if errorLectura !== null || perfil === undefined || eleccion === null}
 	<EstadoLectura error={errorLectura} cargando={M.configuracion.equipamiento.cargando} />
 {:else}

@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync } from 'svelte';
 import IndiceConfig from './+page.svelte';
-import type { Perfil, EstadoEjercicio } from '$lib/motor/schema';
+import type { Perfil } from '$lib/motor/schema';
 import { M } from '$lib/mensajes/ui';
 import paquete from '../../../package.json' with { type: 'json' };
 
@@ -23,8 +23,6 @@ function selectoresConNegrita(): string[] {
 const estadoMock = vi.hoisted(() => ({
 	modo: 'perfil' as 'perfil' | 'sin-perfil',
 	gotoMock: vi.fn(),
-	zonas: [] as string[],
-	bloqueados: [] as EstadoEjercicio[],
 	perfil: {
 		id: 1,
 		nombre: 'Ada',
@@ -62,42 +60,17 @@ vi.mock('$app/paths', () => ({
 vi.mock('$lib/db/consultas', () => ({
 	suscribirPerfil: (alRecibir: (perfil: Perfil | null) => void) => {
 		if (estadoMock.modo === 'sin-perfil') alRecibir(null);
-		else alRecibir({ ...estadoMock.perfil, zonas_dolor_preexistente: [...estadoMock.zonas] } as Perfil);
+		else alRecibir({ ...estadoMock.perfil });
 		return () => {};
 	},
-	suscribirBloqueados: (alRecibir: (bloqueados: EstadoEjercicio[]) => void) => {
-		alRecibir([...estadoMock.bloqueados]);
-		return () => {};
-	}
 }));
 
 vi.mock('$lib/sonido/reproducir', () => ({
 	sonar: () => {}
 }));
 
-function bloqueado(id: string): EstadoEjercicio {
-	return {
-		ejercicio_id: id,
-		series_objetivo: 3,
-		reps_objetivo: 8,
-		bloqueado: true,
-		razon_bloqueo: 'Dolor en muñecas',
-		fecha_bloqueo: 1,
-		fecha_revision: null,
-		fecha_ultimo_uso: null,
-	} as EstadoEjercicio;
-}
-
 function filas(): HTMLElement[] {
 	return [...document.querySelectorAll('button.fila-configuracion, a.fila-configuracion')] as HTMLElement[];
-}
-
-function filaDolor(): HTMLButtonElement {
-	const fila = filas().find((b) =>
-		(b.getAttribute('aria-label') ?? '').startsWith(M.configuracion.indice.dolor.titulo)
-	);
-	expect(fila, 'existe la fila de dolor').not.toBeUndefined();
-	return fila as HTMLButtonElement;
 }
 
 describe('Indice de configuracion', () => {
@@ -107,8 +80,6 @@ describe('Indice de configuracion', () => {
 		document.body.innerHTML = '';
 		localStorage.clear();
 		estadoMock.modo = 'perfil';
-		estadoMock.zonas = [];
-		estadoMock.bloqueados = [];
 		estadoMock.gotoMock.mockReset();
 	});
 
@@ -116,31 +87,29 @@ describe('Indice de configuracion', () => {
 		if (instancia) unmount(instancia);
 	});
 
-	it('muestra las seis categorías y las tres filas de servicio en orden', () => {
+	it('muestra las ocho filas en orden', () => {
 		instancia = mount(IndiceConfig, { target: document.body });
 		flushSync();
 
 		const lista = filas().map((b) => (b.getAttribute('aria-label') ?? '').replace(/\s+/g, ' ').trim());
-		expect(lista.length).toBe(10);
-		expect(lista[0]).toContain(M.configuracion.indice.plan.titulo);
-		expect(lista[1]).toContain(M.configuracion.indice.recordatorios.titulo);
-		expect(lista[2]).toContain(M.configuracion.indice.sesion.titulo);
-		expect(lista[3]).toContain(M.configuracion.indice.dolor.titulo);
-		expect(lista[4]).toContain(M.configuracion.indice.sonidoYMusica.titulo);
-		expect(lista[5]).toContain(M.configuracion.indice.pantalla.titulo);
-		expect(lista[6]).toContain(M.configuracion.indice.tusDatos.titulo);
-		expect(lista[7]).toBe('Reportar un problema: Incluye los últimos errores de la app');
-		expect(lista[8]).toBe(`Buscar actualizaciones, versión ${paquete.version}, abre el navegador`);
-		expect(lista[9]).toBe('Ayuda: Cómo usar la app');
+		expect(lista.length).toBe(8);
+		expect(lista[0]).toContain(M.configuracion.indice.recordatorios.titulo);
+		expect(lista[1]).toContain(M.configuracion.indice.sesion.titulo);
+		expect(lista[2]).toContain(M.configuracion.indice.sonidoYMusica.titulo);
+		expect(lista[3]).toContain(M.configuracion.indice.pantalla.titulo);
+		expect(lista[4]).toContain(M.configuracion.indice.tusDatos.titulo);
+		expect(lista[5]).toBe('Reportar un problema: Incluye los últimos errores de la app');
+		expect(lista[6]).toBe(`Buscar actualizaciones, versión ${paquete.version}, abre el navegador`);
+		expect(lista[7]).toBe('Ayuda: Cómo usar la app');
 		expect(lista.join(' ')).not.toContain('Acerca de');
 	});
 
-	it('las nueve filas llevan su dibujo antes del texto y fuera del árbol accesible', () => {
+	it('las ocho filas llevan su dibujo antes del texto y fuera del árbol accesible', () => {
 		instancia = mount(IndiceConfig, { target: document.body });
 		flushSync();
 
 		const lista = filas();
-		expect(lista.length).toBe(10);
+		expect(lista.length).toBe(8);
 		for (const fila of lista) {
 			const svg = fila.querySelector('svg');
 			expect(svg, 'cada fila lleva un dibujo').not.toBeNull();
@@ -161,7 +130,7 @@ describe('Indice de configuracion', () => {
 		expect(botones.map((b) => b.getAttribute('aria-label'))).toContain(
 			'Reportar un problema: Incluye los últimos errores de la app'
 		);
-		const enlace = filas()[8] as HTMLAnchorElement;
+		const enlace = filas()[6] as HTMLAnchorElement;
 		expect(enlace.tagName).toBe('A');
 		expect(enlace.getAttribute('href')).toBe(
 			`https://miguel-cinsfran.github.io/tfg-g0792-2026/#${paquete.version}`
@@ -175,10 +144,10 @@ describe('Indice de configuracion', () => {
 		instancia = mount(IndiceConfig, { target: document.body });
 		flushSync();
 
-		(filas()[7] as HTMLButtonElement).click();
+		(filas()[5] as HTMLButtonElement).click();
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/config/reportar');
 		estadoMock.gotoMock.mockClear();
-		(filas()[9] as HTMLButtonElement).click();
+		(filas()[7] as HTMLButtonElement).click();
 		expect(estadoMock.gotoMock).toHaveBeenCalledWith('/ayuda?de=config');
 	});
 
@@ -187,43 +156,12 @@ describe('Indice de configuracion', () => {
 		flushSync();
 
 		const texto = document.body.textContent ?? '';
-		expect(texto).toContain(M.configuracion.indice.categorias.tuPlan);
 		expect(texto).toContain(M.configuracion.indice.categorias.recordatorios);
 		expect(texto).toContain(M.configuracion.indice.categorias.sesion);
 		expect(texto).toContain(M.configuracion.indice.categorias.sonido);
 		expect(texto).toContain(M.configuracion.indice.categorias.pantalla);
-		expect(texto).toContain(M.configuracion.indice.categorias.tusDatos);
+		expect(texto).toContain('Exportar, importar y borrar todo');
 		expect(texto).toContain(M.configuracion.indice.categorias.ayuda);
-	});
-
-	it('con muñecas declaradas y un ejercicio en pausa la fila dice las dos cosas', () => {
-		estadoMock.zonas = ['muñecas'];
-		estadoMock.bloqueados = [bloqueado('ej-001')];
-		instancia = mount(IndiceConfig, { target: document.body });
-		flushSync();
-
-		const fila = filaDolor();
-		expect(fila.getAttribute('aria-label')).toContain('muñecas');
-		expect(fila.textContent).toContain('muñecas');
-		expect(fila.textContent).toContain('1 ejercicio en pausa');
-	});
-
-	it('sin zonas ni bloqueados la fila dice Ninguna zona marcada y sin segunda línea', () => {
-		instancia = mount(IndiceConfig, { target: document.body });
-		flushSync();
-
-		const fila = filaDolor();
-		expect(fila.getAttribute('aria-label')).toContain('Ninguna zona marcada');
-		expect(fila.textContent).toContain('Ninguna zona marcada');
-		expect(fila.textContent).not.toContain('en pausa');
-	});
-
-	it('con dos ejercicios en pausa el plural es correcto', () => {
-		estadoMock.bloqueados = [bloqueado('ej-001'), bloqueado('ej-002')];
-		instancia = mount(IndiceConfig, { target: document.body });
-		flushSync();
-
-		expect(filaDolor().textContent).toContain('2 ejercicios en pausa');
 	});
 
 	it('sin perfil la fila de completar registro sigue arriba de la lista', () => {
@@ -237,7 +175,7 @@ describe('Indice de configuracion', () => {
 		expect(completar, 'existe completar registro').not.toBeUndefined();
 		const primeraFila = document.querySelector('button.fila-configuracion');
 		expect(completar!.compareDocumentPosition(primeraFila as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		expect(filas().length).toBe(10);
+		expect(filas().length).toBe(8);
 	});
 });
 

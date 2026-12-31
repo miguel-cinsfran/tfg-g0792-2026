@@ -58,7 +58,7 @@
 
 <PantallaConfig
 	titulo={M.configuracion.objetivo.titulo}
-	volverA="/config/plan"
+	volverA="/perfil"
 	{idTitulo}
 >
 {#if errorLectura !== null || perfil === undefined || objetivoElegido === null}

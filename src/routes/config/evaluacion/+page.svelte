@@ -81,7 +81,7 @@
 	}
 </script>
 
-<PantallaConfig titulo={M.configuracion.evaluacion.titulo} volverA="/config/plan">
+<PantallaConfig titulo={M.configuracion.evaluacion.titulo} volverA="/perfil">
 {#if errorLectura !== null || perfil === undefined || perfil === null}
 	<EstadoLectura error={errorLectura} cargando={M.configuracion.indice.cargando} />
 {:else}

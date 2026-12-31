@@ -121,7 +121,7 @@ describe('PantallaConfig', () => {
 describe('las pantallas de Configuración no escriben el marco por su cuenta', () => {
 	it('ninguna +page.svelte de config importa Cabecera y todas usan el marco compartido', () => {
 		const paginas = archivosDeConfig('src/routes/config');
-		expect(paginas.length).toBe(24);
+		expect(paginas.length).toBe(23);
 		for (const ruta of paginas) {
 			const codigo = readFileSync(ruta, 'utf-8');
 			expect(codigo, `${ruta} no importa Cabecera`).not.toMatch(/Cabecera\.svelte/);

@@ -10,6 +10,7 @@ import { M } from '$lib/mensajes/ui';
 // +page.svelte, así sus claves cuentan como usadas en esa pantalla.
 const DELEGADOS: ReadonlySet<string> = new Set<string>([
 	'src/routes/onboarding/evaluacion/PruebaRepeticiones.svelte',
+	'src/routes/perfil/DisponibilidadDelPlan.svelte',
 ]);
 
 // Las pantallas importan módulos de src/lib que también eligen textos de M.

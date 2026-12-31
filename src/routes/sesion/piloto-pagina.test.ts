@@ -589,6 +589,6 @@ describe('piloto en /sesion con reloj simulado', () => {
 			.join(' ');
 		expect(texto).toContain('manual');
 		expect(texto).toContain('automático');
-		expect(texto).toContain('están en Configuración, Sesión.');
+		expect(texto).toContain('están en Configuración, Entrenamiento.');
 	});
 });

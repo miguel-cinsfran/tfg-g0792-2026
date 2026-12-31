@@ -25,22 +25,6 @@ export const configuracion = {
 		completarRegistro: 'Completar registro',
 		// Anuncio al exportar; el mismo texto lo usa config/borrar.
 		copiaGuardada: 'Copia guardada',
-		// La lista raíz agrupada por sección, en el orden de la
-		// pantalla: el título de la sección y sus filas.
-		plan: {
-			titulo: 'Tu plan',
-			objetivo: 'Objetivo',
-			objetivoFila: (etiqueta: string) => `Objetivo: ${etiqueta}`,
-			diasPorSemana: 'Días por semana',
-			diasFila: (n: number) => `Días por semana: ${n}`,
-			duracion: 'Duración',
-			duracionFila: (minutos: number) => `Duración: hasta ${formatearTiempo(minutos * 60)}`,
-			duracionCorta: (minutos: number) => `Hasta ${formatearTiempo(minutos * 60)}`,
-			tusDatos: 'Datos personales',
-			equipo: 'Equipo',
-			equipoValor: (tieneAnclaje: boolean) =>
-				tieneAnclaje ? 'Con barra o anclaje' : 'Sin barra ni anclaje'
-		},
 		recordatorios: {
 			titulo: 'Recordatorios'
 		},
@@ -64,7 +48,7 @@ export const configuracion = {
 			enPausa: (n: number) => (n === 1 ? '1 ejercicio en pausa' : `${n} ejercicios en pausa`)
 		},
 		tusDatos: {
-			titulo: 'Tus datos',
+			titulo: 'Copia y borrado de datos',
 			datosLocales:
 				'Los datos se guardan solo en el teléfono. La app funciona sin conexión.',
 			exportarTusDatos: 'Exportar tus datos',
@@ -72,19 +56,18 @@ export const configuracion = {
 			borrarTodo: 'Borrar todo'
 		},
 	sesion: {
-		titulo: 'Sesión'
+		titulo: 'Entrenamiento'
 	},
 	pantalla: {
 		titulo: 'Pantalla'
 	},
 		// Resúmenes de las categorías, en el orden del índice.
 		categorias: {
-			tuPlan: 'Objetivo, días, duración, equipo y evaluación',
 			recordatorios: 'Días y hora de entrenar',
 			sesion: 'Modo, tiempos y pantalla encendida',
 			sonido: 'Música, efectos y voces',
 			pantalla: 'Aspecto, animaciones y Kin',
-			tusDatos: 'Copia de seguridad y borrar todo',
+			tusDatos: 'Exportar, importar y borrar todo',
 			ayuda: 'Cómo usar la app'
 		},
 		general: {

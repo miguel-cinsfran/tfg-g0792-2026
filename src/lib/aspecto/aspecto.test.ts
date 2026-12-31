@@ -5,8 +5,11 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+const telefono = vi.hoisted(() => ({ nativo: false, pintar: vi.fn(() => Promise.resolve()) }));
+
 vi.mock('@capacitor/core', () => ({
-	Capacitor: { isNativePlatform: () => false },
+	Capacitor: { isNativePlatform: () => telefono.nativo },
+	registerPlugin: (nombre: string) => (nombre === 'FondoDeVentana' ? { pintar: telefono.pintar } : {}),
 }));
 
 vi.mock('@capacitor/status-bar', () => ({
@@ -57,6 +60,8 @@ beforeEach(() => {
 	document.documentElement.removeAttribute('data-tema');
 	document.head.innerHTML = '<meta name="theme-color" content="#F7F4EE" />';
 	sistemaEnOscuro = false;
+	telefono.nativo = false;
+	telefono.pintar.mockClear();
 	instalarMatchMedia();
 });
 
@@ -108,6 +113,23 @@ describe('aplicacion del tema al documento', () => {
 		await aplicarTema('contraste');
 		expect(document.documentElement.getAttribute('data-tema')).toBe('contraste');
 		expect(contenidoMeta()).toBe('#000000');
+	});
+});
+
+describe('fondo de la ventana en el teléfono', () => {
+	it.each([
+		['claro', '#F7F4EE'],
+		['oscuro', '#1C1917'],
+		['contraste', '#000000'],
+	] as const)('aplicar "%s" pinta detrás de la hora con %s', async (tema, color) => {
+		telefono.nativo = true;
+		await aplicarTema(tema);
+		expect(telefono.pintar.mock.calls).toEqual([[{ color }]]);
+	});
+
+	it('en la web no llama al teléfono', async () => {
+		await aplicarTema('oscuro');
+		expect(telefono.pintar).not.toHaveBeenCalled();
 	});
 });
 

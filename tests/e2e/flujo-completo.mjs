@@ -51,7 +51,8 @@ const TEXTOS = {
 	seguirDondeEstabas: 'Reanudar sesión',
 	seccionComprobacion: 'Cómo comprobar la postura',
 	filaDias: 'Días por semana',
-	tusDatos: 'Tus datos',
+	tusDatos: 'Copia y borrado de datos',
+	entrenamiento: 'Entrenamiento',
 	datosLocales: 'Los datos se guardan solo en el teléfono',
 	actualizarTitulo: 'Buscar actualizaciones',
 	reportarTitulo: 'Reportar un problema',
@@ -407,29 +408,46 @@ await clickBoton('Perfil');
 await page.waitForTimeout(800);
 if ((await h1()) === 'Perfil') ok('la pestaña Perfil abre la pantalla Perfil');
 else fallo(`/config no muestra h1 Perfil (h1: "${await h1()}")`);
-if (await visible('Días por semana: 3')) ok('Perfil muestra los datos del usuario');
-else fallo('Perfil no muestra los días por semana');
-if (await visible('Duración: hasta 45 minutos')) ok('Perfil muestra la duración de la sesión');
-else fallo('Perfil no muestra la duración de la sesión');
+const filasPerfil = await page.locator('.grupo-filas > button.fila-configuracion').evaluateAll(
+	(nodos) => nodos.map((n) => n.getAttribute('aria-label')),
+);
+if (
+	filasPerfil.length === 7 &&
+	filasPerfil[0]?.startsWith('Datos personales:') &&
+	filasPerfil[2]?.startsWith('Objetivo:') &&
+	filasPerfil[3] === 'Días por semana: 3' &&
+	filasPerfil[4] === 'Duración: hasta 45 minutos' &&
+	filasPerfil[5]?.startsWith('Equipo:') &&
+	filasPerfil[6]?.startsWith('Dolor:')
+) ok('Perfil muestra las siete filas en orden con sus valores');
+else fallo(`Perfil no muestra las siete filas (${filasPerfil.join(' | ')})`);
 await clickBoton('Configuración');
 await page.waitForTimeout(500);
-// Configuración es una lista de categorías, como en Android: cada una abre
-// su página. «Tu plan» lleva adentro Objetivo y Días por semana.
-if (await visible('Tu plan') && await visible('Tus datos'))
-	ok('Configuración muestra sus categorías');
+// Configuración reúne solo los ajustes de la app.
+const categorias = await page.locator('button.fila-configuracion, a.fila-configuracion').evaluateAll(
+	(nodos) => nodos.map((n) => n.getAttribute('aria-label') ?? n.textContent?.trim()),
+);
+if (
+	categorias.length === 8 &&
+	categorias.some((c) => c?.startsWith(TEXTOS.entrenamiento)) &&
+	categorias.some((c) => c?.startsWith(TEXTOS.tusDatos)) &&
+	!categorias.some((c) => c?.includes('Tu plan')) &&
+	!categorias.some((c) => c?.startsWith('Dolor:'))
+) ok('Configuración muestra sus ocho categorías');
 else fallo(`Configuración no muestra las categorías (h1: "${await h1()}")`);
-await clickBoton('Tu plan');
+await clickBoton(TEXTOS.entrenamiento);
 await page.waitForTimeout(600);
-if (await visible('Objetivo') && await visible(TEXTOS.filaDias)) ok('Tu plan muestra Objetivo y Días por semana');
-else fallo(`Tu plan no muestra sus filas (h1: "${await h1()}")`);
+if ((await h1()) === TEXTOS.entrenamiento && await visible('Modo de la sesión'))
+	ok('Entrenamiento muestra el modo y los tiempos');
+else fallo(`Entrenamiento no muestra sus filas (h1: "${await h1()}")`);
 await clickBoton(TEXTOS.volverAtras);
 await page.waitForTimeout(600);
-// «Tus datos» dice que los datos no salen del teléfono.
+// «Copia y borrado de datos» dice que los datos no salen del teléfono.
 await clickBoton(TEXTOS.tusDatos);
 await page.waitForTimeout(600);
 if ((await h1()) === TEXTOS.tusDatos && (await visible(TEXTOS.datosLocales)))
-	ok('Tus datos dice que los datos no salen del teléfono');
-else fallo(`Tus datos no explica la privacidad (h1: "${await h1()}")`);
+	ok('Copia y borrado de datos dice que los datos no salen del teléfono');
+else fallo(`Copia y borrado de datos no explica la privacidad (h1: "${await h1()}")`);
 await clickBoton(TEXTOS.volverAtras);
 await page.waitForTimeout(600);
 
