@@ -19,6 +19,9 @@
 	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
 	import { recorrido } from '$lib/sesion/recorrido';
 	import { leerSegundosPorRepeticion } from '$lib/sesion/ajustes-sesion';
+	import { segPorRepDe } from '$lib/sesion/entrada-piloto';
+	import { esCuenta } from '$lib/sesion/cambio-de-lado';
+	import { enSegundoLado } from '$lib/figuras/segundo-lado';
 	import type { TipoRitmoFigura } from '$lib/figuras/ritmo-figura';
 	import Guia from '$lib/components/Guia.svelte';
 
@@ -44,12 +47,14 @@
 	let slot = $derived(sesion.plan[sesion.indice_ejercicio]);
 	let ejercicio = $derived(obtenerEjercicio(slot.ejercicio_id));
 	let unidad = $derived(ejercicio?.medido_en ?? 'repeticiones');
+	let porLado = $derived(ejercicio?.lados === 'por-serie');
 	let partesObjetivo = $derived(
-		M.sesion.objetivoPartes(slot.reps_objetivo, unidad, slot.rir_objetivo),
+		M.sesion.objetivoPartes(slot.reps_objetivo, unidad, slot.rir_objetivo, porLado),
 	);
 	let guia = $derived(recorrido(sesion, true));
 	let estado = $derived(piloto.obtenerEstado());
-	let segPorRep = leerSegundosPorRepeticion();
+	let segundoLado = $derived(porLado && enSegundoLado(estado));
+	let segPorRep = $derived(segPorRepDe(slot.ejercicio_id, leerSegundosPorRepeticion()));
 	let libre = $derived(
 		piloto.modo() === 'manual' && unidad === 'repeticiones'
 			&& estado === null && !piloto.enPausa(),
@@ -65,7 +70,7 @@
 						? 'sostener'
 						: null,
 	);
-	let enCuenta = $derived(estado?.accion === 'preparar' || estado?.accion === 'arranque');
+	let enCuenta = $derived(estado !== null && esCuenta(estado.accion));
 	let iniciarManual = $derived(unidad === 'segundos' && piloto.modo() === 'manual' && estado === null);
 	let textoBarra = $derived(
 		enCuenta
@@ -126,15 +131,14 @@
 {#key `${sesion.indice_ejercicio}-${sesion.indice_serie}`}
 	<!-- El nombre del ejercicio es el h1 de la pantalla; la figura va en la
 	     tarima y acá quedan el progreso con el objetivo, sobre el fondo. -->
-	<Tarima>
-		<FiguraEjercicio id={slot.ejercicio_id} panel tamano="min(38vh, 20rem)" ritmo={ritmoFigura} {segPorRep} />
-		<Guia grupos={guia} clase="mt-4 justify-center" />
+	<Tarima {pie}>
+		<FiguraEjercicio id={slot.ejercicio_id} panel tamano="min(38vh, 20rem)" ritmo={ritmoFigura} {segPorRep} {segundoLado} />
 	</Tarima>
 	<p class="m-0 text-xl font-bold text-text-primary">
 		{M.sesion.progresoEjercicio(sesion.indice_ejercicio + 1, sesion.plan.length)},
 			{M.sesion.progresoSerie(sesion.indice_serie + 1, slot.series, true)}.
 	</p>
-	<p class="m-0 mt-2"><span aria-hidden="true"><span>{partesObjetivo.rotulo}</span>{ESPACIO}<span class="block text-3xl font-bold cantidad-objetivo">{partesObjetivo.valor}</span>{partesObjetivo.resto === '' ? '' : ESPACIO}<span>{partesObjetivo.resto}</span></span><span class="sr-only">{M.sesion.objetivo(slot.reps_objetivo, unidad, slot.rir_objetivo)}</span></p>
+	<p class="m-0 mt-2"><span aria-hidden="true"><span>{partesObjetivo.rotulo}</span>{ESPACIO}<span class="block text-3xl font-bold cantidad-objetivo">{partesObjetivo.valor}</span>{partesObjetivo.resto === '' ? '' : ESPACIO}<span>{partesObjetivo.resto}</span></span><span class="sr-only">{M.sesion.objetivo(slot.reps_objetivo, unidad, slot.rir_objetivo, porLado)}</span></p>
 	<div class="mt-6 flex flex-col gap-2">
 		{#if ejercicio}
 			<Boton variante="secundario" onclick={abrirComoHacer}>
@@ -167,6 +171,10 @@
 		</Modal>
 	{/if}
 {/key}
+
+{#snippet pie()}
+	<Guia grupos={guia} clase="mt-4 justify-center" />
+{/snippet}
 <BarraAccion>
 	{#snippet primaria()}
 		<Boton id="sesion-finalizar-serie" variante="primario" tamano="grande" onclick={alClicBarra} silencioso>

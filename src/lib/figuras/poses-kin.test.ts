@@ -9,8 +9,14 @@ import { FIGURAS, dePie, type Punto } from './figuras';
 import { esqueleto } from './esqueleto';
 import { ESTILO_PERSONAJE } from './estilo-personaje';
 import { personaje } from './personaje';
-import { entradasDe, GESTOS_PIE, GESTOS_SENTADO, idDeGesto } from './gestos-kin';
-import { KIN_DE_PIE_ID, KIN_REPOSO_ID, KIN_FESTEJO_ID, POSICIONES_KIN } from './poses-kin';
+import {
+	entradasDe, GESTOS_BALDOSAS, GESTOS_CUERDA, GESTOS_LECTURA,
+	GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SENTADO, idDeGesto, type PosturaKin,
+} from './gestos-kin';
+import {
+	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
+	KIN_PERDIDO_ID, KIN_REPOSO_ID, POSICIONES_KIN,
+} from './poses-kin';
 import FiguraEjercicio from '$lib/components/FiguraEjercicio.svelte';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 
@@ -261,13 +267,24 @@ describe('los gestos sentados de Kin', () => {
 });
 
 describe('todas las fichas de gestos de Kin', () => {
-	it('de pie y sentado mantienen la cantidad de gestos', () => {
+	it('cada lista mantiene su cantidad de gestos y el reposo de las nuevas posturas', () => {
 		expect(GESTOS_PIE).toHaveLength(17);
 		expect(GESTOS_SENTADO).toHaveLength(13);
+		expect(GESTOS_LECTURA).toHaveLength(6);
+		expect(GESTOS_BALDOSAS).toHaveLength(4);
+		expect(GESTOS_PERDIDO).toHaveLength(7);
+		expect(GESTOS_CUERDA).toHaveLength(4);
+		expect(POSICIONES_KIN[KIN_LECTURA_ID]!.quieta).toBe(true);
+		expect(POSICIONES_KIN[KIN_PERDIDO_ID]!.quieta).toBe(true);
+		expect(POSICIONES_KIN[KIN_CUERDA_ID]!.frente).toBe(true);
+		expect(POSICIONES_KIN[KIN_CUERDA_ID]!.afuera).toBe(true);
 	});
 
 	it('ninguna mano ni la cabeza se pasa de los bordes laterales', () => {
-		for (const postura of ['pie', 'sentado'] as const) {
+		const posturas: readonly PosturaKin[] = [
+			'pie', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda',
+		];
+		for (const postura of posturas) {
 			for (const { id } of entradasDe(postura)) {
 				const figura = POSICIONES_KIN[id]!;
 				for (const paso of [0, 1]) {

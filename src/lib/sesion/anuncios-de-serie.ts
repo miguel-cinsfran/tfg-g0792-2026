@@ -20,6 +20,7 @@ export type DatosSiguiente = {
 	total: number;
 	cantidad: number;
 	unidad: Unidad;
+	porLado?: boolean;
 };
 
 // Series ya hechas y totales de la sesión tras registrar la serie. Las
@@ -42,13 +43,14 @@ export function datosSiguientesDe(sesion: SesionEnCurso): DatosSiguiente | null 
 		total: slot.series,
 		cantidad: slot.reps_objetivo,
 		unidad: ejercicio?.medido_en === 'segundos' ? 'segundos' : 'repeticiones',
+		porLado: ejercicio?.lados === 'por-serie',
 	};
 }
 
 // Qué ejercicio y serie tocan al reanudar. Lo dicen el aviso manual y la
 // preparación del automático, con la cantidad en la unidad del ejercicio.
 export function textoEnSerie(datos: DatosSiguiente): string {
-	const cantidad = formatearCantidad(datos.cantidad, datos.unidad);
+	const cantidad = formatearCantidad(datos.cantidad, datos.unidad, datos.porLado);
 	if (datos.serie === 1) {
 		return `${datos.nombre}, ${datos.total} ${datos.total === 1 ? 'serie' : 'series'} de ${cantidad}`;
 	}
@@ -58,7 +60,7 @@ export function textoEnSerie(datos: DatosSiguiente): string {
 // La frase que entra al ejercicio en manual: el título ya dio el nombre,
 // así que solo dice la serie y su cantidad.
 export function textoEnSerieSinNombre(datos: DatosSiguiente): string {
-	return `Serie ${datos.serie} de ${datos.total}, ${formatearCantidad(datos.cantidad, datos.unidad)}`;
+	return `Serie ${datos.serie} de ${datos.total}, ${formatearCantidad(datos.cantidad, datos.unidad, datos.porLado)}`;
 }
 
 // La frase de lo que sigue, única para los dos descansos: se nombra el
@@ -70,7 +72,7 @@ export function despuesDe(datos: DatosSiguiente, cambiaDeEjercicio = false): str
 		: M.sesion.despuesDe(
 				datos.serie,
 				datos.total,
-				formatearCantidad(datos.cantidad, datos.unidad),
+				formatearCantidad(datos.cantidad, datos.unidad, datos.porLado),
 			);
 }
 
@@ -104,7 +106,7 @@ export function avisoDelDescanso(
 		return M.sesion.faltan20(
 			siguiente.serie,
 			siguiente.total,
-			formatearCantidad(siguiente.cantidad, siguiente.unidad),
+			formatearCantidad(siguiente.cantidad, siguiente.unidad, siguiente.porLado),
 		);
 	}
 	if (restantes === 10) return M.sesion.faltan10;
@@ -119,7 +121,7 @@ export function avisoAlEntrarDescanso(
 	totalSeries: number,
 	descansoSegundos: number,
 	siguiente: DatosSiguiente | null,
-	registro: { cantidad: number; indicada: number; unidad: Unidad } | null,
+	registro: { cantidad: number; indicada: number; unidad: Unidad; porLado?: boolean } | null,
 	entreEjercicios = false,
 	mismosMusculos = false,
 ): string {
@@ -128,7 +130,7 @@ export function avisoAlEntrarDescanso(
 			? undefined
 			: registro.cantidad === registro.indicada
 				? null
-				: formatearCantidad(registro.cantidad, registro.unidad);
+				: formatearCantidad(registro.cantidad, registro.unidad, registro.porLado);
 	let texto = M.sesion.anuncioSerieConDescanso(
 		serieCompletada, totalSeries, descansoSegundos, cantidad,
 	);

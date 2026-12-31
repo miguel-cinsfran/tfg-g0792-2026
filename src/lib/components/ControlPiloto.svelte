@@ -6,14 +6,21 @@
 	import Pausa from '$lib/components/iconos/Pausa.svelte';
 	import Reproducir from '$lib/components/iconos/Reproducir.svelte';
 	import { piloto } from '$lib/sesion/cableado-piloto.svelte';
+	import { esCuenta } from '$lib/sesion/cambio-de-lado';
 
 	// La página decide cuándo está montado y el foco; acá solo se muestra la
 	// cuenta de la acción en marcha, si la hay (en el descanso no la hay).
 	let { enPausa = false }: { enPausa?: boolean } = $props();
 
 	let estado = $derived(piloto.obtenerEstado());
-	let esPreparar = $derived(estado?.accion === 'preparar' || estado?.accion === 'arranque');
-	let etiqueta = $derived(esPreparar ? M.sesion.preparacionEtiqueta : M.sesion.sostenerEtiqueta);
+	let esPreparar = $derived(estado !== null && esCuenta(estado.accion));
+	let etiqueta = $derived(
+		estado?.accion === 'cambio'
+			? M.sesion.cambioEtiqueta
+			: esPreparar
+				? M.sesion.preparacionEtiqueta
+				: `${M.sesion.sostenerEtiqueta}${M.sesion.lado(estado?.lado)}`,
+	);
 </script>
 
 <div class="mb-4 flex flex-col gap-4">
@@ -38,11 +45,11 @@
 			<p class="m-0 text-base text-text-secondary">{M.sesion.rotuloRepeticion}</p>
 			<p class="m-0 flex items-baseline justify-center gap-2 leading-none">
 				<span class="repeticion-numero text-[5.5rem] font-bold tabular-nums text-text-primary">{estado.repeticion}</span>
-				<span class="text-2xl text-text-secondary">{M.sesion.deTotal(estado.total)}</span>
+				<span class="text-2xl text-text-secondary">{M.sesion.deTotal(estado.total)}{M.sesion.lado(estado.lado)}</span>
 			</p>
 		</div>
 		<span class="sr-only" aria-hidden={!enPausa}>
-			{M.sesion.repeticionActual(estado.repeticion, estado.total)}
+			{M.sesion.repeticionActual(estado.repeticion, estado.total, estado.lado)}
 		</span>
 	{:else if estado}
 		<div class="flex justify-center">

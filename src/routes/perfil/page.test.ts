@@ -116,6 +116,36 @@ describe('Perfil - Tu plan', () => {
 		expect(texto()).not.toContain('deja fuera');
 	});
 
+	it('cada dato del plan es una sola parada del lector con la frase de hoy', async () => {
+		estadoMock.perfil = perfilBase();
+		instancia = mount(PaginaPerfil, { target: document.body });
+		flushSync();
+
+		await vi.waitFor(() => {
+			expect(texto()).toContain('Zonas con dolor: ninguna');
+		});
+		await new Promise((r) => setTimeout(r, 50));
+		flushSync();
+
+		expect(nodosDelLector(document.body)).toEqual([
+			'Perfil',
+			'Tu plan',
+			'Nombre: Persona de prueba',
+			'Objetivo: Hipertrofia',
+			'Días por semana: 3',
+			'Duración: hasta 30 minutos',
+			'Nivel: Principiante',
+			'Equipo: con barra o anclaje',
+			'Zonas con dolor: ninguna',
+			'Índice de masa corporal',
+			M.perfil.resumen.imcFaltaAltura,
+		]);
+		const plan = [...document.body.querySelectorAll('section')].find((s) =>
+			s.querySelector('h2')?.textContent === M.perfil.resumen.tuPlan
+		);
+		expect(plan?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(7);
+	});
+
 	it('con peso y altura muestra el valor del IMC', async () => {
 		estadoMock.perfil = perfilBase({ peso_kg: 70, altura_cm: 175 });
 		instancia = mount(PaginaPerfil, { target: document.body });

@@ -2,12 +2,10 @@
 	import { anunciarPolite } from '$lib/a11y/live-region';
 	import { hayMovimiento } from '$lib/aspecto/movimiento';
 	import { FIGURAS } from '$lib/figuras/figuras';
-	import {
-		GESTOS_PIE, GESTOS_SENTADO, idDeGesto, type Gesto,
-	} from '$lib/figuras/gestos-kin';
-	import { POSICIONES_KIN, KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
+	import type { Gesto } from '$lib/figuras/gestos-kin';
+	import { POSICIONES_KIN } from '$lib/figuras/poses-kin';
 	import { anunciosDeGestosActivados, puedeAnunciarGesto } from '$lib/kin/gestos';
-	import { respuestasDeKin, type TemaRespuestaKin } from '$lib/mensajes/saludos-kin';
+	import type { EscenaKin } from '$lib/kin/escena';
 	import { M } from '$lib/mensajes/ui';
 	import { precargar, sonar } from '$lib/sonido/reproducir';
 	import { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
@@ -16,39 +14,20 @@
 	import KinConGlobo from './KinConGlobo.svelte';
 	import KinVivo from './KinVivo.svelte';
 
-	type Estado = 'lista' | 'en_curso' | 'descansando';
-	type Tema = TemaRespuestaKin | 'saludo';
 	const MITAD_DEMOSTRACION = 2200;
 	const DURACION_DEMOSTRACION = MITAD_DEMOSTRACION * 2;
-	const GESTO_DE_PIE: Record<Tema, string> = {
-		ejercicio: '',
-		vincha: idDeGesto('pie', 'vincha'),
-		lentes: idDeGesto('pie', 'anteojos'),
-		ropa: idDeGesto('pie', 'musculos'),
-		saludo: idDeGesto('pie', 'saludar'),
-	};
-	const GESTO_SENTADO: Record<Tema, string> = {
-		ejercicio: idDeGesto('sentado', 'estirar'),
-		vincha: idDeGesto('sentado', 'vincha'),
-		lentes: idDeGesto('sentado', 'anteojos'),
-		ropa: idDeGesto('sentado', 'mover-pies'),
-		saludo: idDeGesto('sentado', 'saludar'),
-	};
 
 	let {
-		estado,
-		id,
+		escena,
 		texto,
-		nombreEjercicio = '',
 	}: {
-		estado: Estado;
-		id: string;
+		escena: EscenaKin;
 		texto: string;
-		nombreEjercicio?: string;
 	} = $props();
 
 	let turno = $state(0);
 	let demostrando = $state(false);
+	let idDemostracion = $state('');
 	let fundidoKin = $state(false);
 	let pedido = $state<{ gesto: string; vez: number } | null>(null);
 	let gestoEnCurso = $state<Gesto | null>(null);
@@ -58,20 +37,20 @@
 	let fundidoTemporizador: ReturnType<typeof setTimeout> | null = null;
 	let ultimoAnuncio: number | null = null;
 
-	let postura = $derived<'pie' | 'sentado'>(estado === 'descansando' ? 'sentado' : 'pie');
-	let respuestas = $derived(respuestasDeKin(estado, nombreEjercicio));
-	let textoVisible = $derived(turno === 0 ? texto : respuestas[turno - 1]?.texto ?? texto);
-	let cuadro = $derived.by(() => {
-		const espera = postura === 'pie' ? KIN_DE_PIE_ID : KIN_REPOSO_ID;
-		const gestos = postura === 'pie' ? GESTOS_PIE : GESTOS_SENTADO;
-		return cuadroRecortadoDe([
-			POSICIONES_KIN[espera]!,
-			...gestos.map((g) => POSICIONES_KIN[g]!),
-			...(FIGURAS[id] ? [FIGURAS[id]!] : []),
-		]);
-	});
+	let movimiento = $derived(
+		turno === 0 ? escena.saludo : escena.respuestas[turno - 1]?.movimiento ?? escena.saludo,
+	);
+	let textoVisible = $derived(turno === 0 ? texto : escena.respuestas[turno - 1]?.texto ?? texto);
+	let cuadro = $derived.by(() => cuadroRecortadoDe([
+		POSICIONES_KIN[escena.espera]!,
+		...escena.gestos.map((g) => POSICIONES_KIN[g]!),
+		...escena.respuestas.flatMap((r) =>
+			r.movimiento.tipo === 'demostrar' && FIGURAS[r.movimiento.id]
+				? [FIGURAS[r.movimiento.id]!]
+				: []),
+	]));
 
-	let clave = $derived(`${estado}|${texto}`);
+	let clave = $derived(`${escena.clave}|${texto}`);
 	let claveAnterior: string | null = null;
 	$effect(() => {
 		if (claveAnterior === null) {
@@ -99,14 +78,14 @@
 	}
 
 	function activar() {
-		turno = (turno + 1) % (respuestas.length + 1);
+		turno = (turno + 1) % (escena.respuestas.length + 1);
 		anunciarPolite(textoVisible);
 		ultimoAnuncio = Date.now();
 		sonar('kin-doble-toque-1');
 		if (demostrando || gestoEnCurso !== null || !hayMovimiento()) return;
-		const temaNuevo: Tema = turno === 0 ? 'saludo' : respuestas[turno - 1]?.tema ?? 'saludo';
-		if (temaNuevo === 'ejercicio' && postura === 'pie') {
+		if (movimiento.tipo === 'demostrar') {
 			demostrando = true;
+			idDemostracion = movimiento.id;
 			segundoMovimiento = setTimeout(() => {
 				sonar('kin-doble-toque-2');
 				segundoMovimiento = null;
@@ -118,10 +97,7 @@
 			}, DURACION_DEMOSTRACION);
 		} else {
 			vezPedido += 1;
-			pedido = {
-				gesto: postura === 'pie' ? GESTO_DE_PIE[temaNuevo] : GESTO_SENTADO[temaNuevo],
-				vez: vezPedido,
-			};
+			pedido = { gesto: movimiento.id, vez: vezPedido };
 		}
 	}
 
@@ -150,12 +126,12 @@
 		nombreBoton={M.inicio.nombreBotonKin(textoVisible)}
 		alTocar={activar}
 		textoVez={turno}
-		reserva={[texto, ...respuestas.map((r) => r.texto)]}
+		reserva={[texto, ...escena.respuestas.map((r) => r.texto)]}
 	>
 		{#snippet kin()}
 			{#if demostrando}
 				<FiguraEjercicio
-					{id}
+					id={idDemostracion}
 					panel
 					animada
 					encuadrar
@@ -164,7 +140,9 @@
 				/>
 			{:else}
 				<KinVivo
-					{postura}
+					postura="pie"
+					espera={escena.espera}
+					gestos={escena.gestos}
 					{alGesto}
 					{cuadro}
 					{pedido}

@@ -108,22 +108,31 @@ describe('KinConGlobo', () => {
 		expect(alTocar).toHaveBeenCalledOnce();
 	});
 
-	it('la punta pasa de izquierda a arriba cuando el globo baja de línea', () => {
+	it('con wrap-reverse el globo sube de fila sin cambiar el DOM y la punta baja al apilarse', () => {
+		const escena = readFileSync('src/lib/components/KinConGlobo.svelte', 'utf-8');
+		const css = escena.match(/\.escena\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		expect(css).toMatch(/flex-wrap:\s*wrap-reverse/);
+		expect(css).toMatch(/align-items:\s*flex-start/);
 		montar();
 		const figura = document.querySelector('.figura')!;
 		const burbuja = document.querySelector('.burbuja')!;
 		const globo = document.querySelector('.globo')!;
+		const contenedor = document.querySelector('.escena')!;
+		expect(contenedor.firstElementChild).toBe(figura);
+		expect(contenedor.lastElementChild).toBe(burbuja);
 
 		rect(figura, 0, 50);
 		rect(burbuja, 10, 80);
 		medir!([] as ResizeObserverEntry[], {} as ResizeObserver);
 		flushSync();
-		expect(globo.className).not.toContain('arriba');
+		expect(globo.className).not.toContain('abajo');
 
-		rect(burbuja, 60, 130);
+		rect(burbuja, -80, -10);
 		medir!([] as ResizeObserverEntry[], {} as ResizeObserver);
 		flushSync();
-		expect(globo.className).toContain('arriba');
+		expect(globo.className).toContain('abajo');
+		expect(contenedor.firstElementChild).toBe(figura);
+		expect(contenedor.lastElementChild).toBe(burbuja);
 	});
 
 	it('los gestos de Kin no se anuncian', async () => {

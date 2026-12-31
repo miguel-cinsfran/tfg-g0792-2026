@@ -34,6 +34,8 @@
 		cuadro,
 		pedido = null,
 		fundido = false,
+		espera,
+		gestos: gestosEscena,
 	}: {
 		postura: 'pie' | 'sentado';
 		gestoInicial?: string;
@@ -46,6 +48,8 @@
 		cuadro?: string;
 		pedido?: { gesto: string; vez: number } | null;
 		fundido?: boolean;
+		espera?: string;
+		gestos?: readonly string[];
 	} = $props();
 
 	let raiz = $state<HTMLDivElement>();
@@ -55,7 +59,7 @@
 	let proximo: Id | null = null;
 	let finGesto: Id | null = null;
 	let vezProcesada = 0;
-	let idEspera = $derived(postura === 'pie' ? KIN_DE_PIE_ID : KIN_REPOSO_ID);
+	let idEspera = $derived(espera ?? (postura === 'pie' ? KIN_DE_PIE_ID : KIN_REPOSO_ID));
 	let cuadroComun = $derived(cuadro ?? (postura === 'pie' ? CUADRO_PIE : CUADRO_SENTADO));
 	let idFigura = $derived(gestoId ?? idEspera);
 	let gestoActual = $derived(gestoId === null ? null : gestoDeId(gestoId));
@@ -104,11 +108,11 @@
 	}
 
 	$effect(() => {
-		const gestos = postura === 'pie' ? GESTOS_PIE : GESTOS_SENTADO;
+		const listaGestos = gestosEscena ?? (postura === 'pie' ? GESTOS_PIE : GESTOS_SENTADO);
 		const alCambiar = () => {
 			cancelarTodo();
 			if (document.hidden) gestoId = null;
-			else programar(gestos);
+			else programar(listaGestos);
 		};
 		document.addEventListener('visibilitychange', alCambiar);
 		cancelarTodo();
@@ -117,17 +121,17 @@
 		ultimo = null;
 		if (gestoInicial && hayMovimiento() && !document.hidden) {
 			gestoId = gestoInicial;
-			pendientes = gestos.filter((id) => id !== gestoInicial);
+			pendientes = listaGestos.filter((id) => id !== gestoInicial);
 			ultimo = gestoInicial;
 			sonarGesto();
 			const vueltas = POSICIONES_KIN[gestoInicial]?.gesto ?? 1;
 			finGesto = agendar(() => {
 				finGesto = null;
 				gestoId = null;
-				programar(gestos);
+				programar(listaGestos);
 			}, 1400 * vueltas);
 		} else {
-			programar(gestos);
+			programar(listaGestos);
 		}
 		return () => {
 			document.removeEventListener('visibilitychange', alCambiar);
@@ -140,16 +144,16 @@
 		if (pedidoActual === null || pedidoActual.vez === vezProcesada) return;
 		vezProcesada = pedidoActual.vez;
 		if (!hayMovimiento() || document.hidden) return;
-		const gestos = postura === 'pie' ? GESTOS_PIE : GESTOS_SENTADO;
+		const listaGestos = gestosEscena ?? (postura === 'pie' ? GESTOS_PIE : GESTOS_SENTADO);
 		cancelarTodo();
 		gestoId = pedidoActual.gesto;
-		pendientes = gestos.filter((id) => id !== pedidoActual.gesto);
+		pendientes = listaGestos.filter((id) => id !== pedidoActual.gesto);
 		ultimo = pedidoActual.gesto;
 		const vueltas = POSICIONES_KIN[pedidoActual.gesto]?.gesto ?? 1;
 		finGesto = agendar(() => {
 			finGesto = null;
 			gestoId = null;
-			programar(gestos);
+			programar(listaGestos);
 		}, 1400 * vueltas);
 	});
 </script>

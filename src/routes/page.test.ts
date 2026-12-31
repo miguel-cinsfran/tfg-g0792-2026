@@ -253,13 +253,22 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 
 	// Cada figura se identifica por su dibujo: comparar los dibujos en orden
 	// detecta tanto una figura que falta como un cambio de orden.
-	function dibujoReferencia(id: string, props: Record<string, unknown>): string {
+	function dibujoReferencia(
+		id: string,
+		props: Record<string, unknown>,
+		sinSuelo = false,
+	): string {
 		const referencia = mount(FiguraEjercicio, {
 			target: document.body,
 			props: { id, ...props },
 		});
 		flushSync();
-		const dibujo = document.querySelector('svg')!.innerHTML;
+		const svg = document.querySelector('svg')!;
+		if (sinSuelo) {
+			svg.querySelector('path.ent[d="M4 91L96 91"]')?.remove();
+			svg.firstChild?.remove();
+		}
+		const dibujo = svg.innerHTML;
 		unmount(referencia);
 		document.body.innerHTML = '';
 		return dibujo;
@@ -297,7 +306,7 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 		estadoMock.plan = ids.map(slot);
 		const esperados = ids.map((id) =>
 			dibujoReferencia(id, { tamano: '3rem', clase: 'max-w-full h-auto shrink-0' }));
-		const esperadoGrande = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' });
+		const esperadoGrande = dibujoReferencia(KIN_DE_PIE_ID, { panel: true, encuadrar: true, clase: 'w-full h-auto' }, true);
 		instancia = mount(PaginaInicio, { target: document.body });
 		flushSync();
 
@@ -314,8 +323,8 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 		]);
 		expect(filas.map((li) => li.querySelector('svg')!.innerHTML)).toEqual(esperados);
 		const tarima = document.querySelector('[style*="--figura-fondo"]')!;
-		expect(tarima.querySelectorAll('svg')).toHaveLength(1);
-		expect(tarima.querySelector('svg')!.innerHTML).toBe(esperadoGrande);
+		expect(tarima.querySelectorAll('svg:has(path.pieza)')).toHaveLength(1);
+		expect(tarima.querySelector('svg:has(path.pieza)')!.innerHTML).toBe(esperadoGrande);
 	});
 
 	it('un plan de uno muestra una figura en la tarima y un solo nombre en la lista', async () => {
@@ -329,7 +338,7 @@ describe('Inicio - figuras y nombres de la próxima sesión', () => {
 			expect(t).not.toBeNull();
 			return t as HTMLElement;
 		});
-		expect(tarima.querySelectorAll('svg')).toHaveLength(1);
+		expect(tarima.querySelectorAll('svg:has(path.pieza)')).toHaveLength(1);
 		const lista = document.querySelector('ol')!;
 		expect(Array.from(lista.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual([
 			'Flexión estándar',
@@ -411,7 +420,10 @@ describe('Inicio - el estado de Kin', () => {
 			props: { id, ...props },
 		});
 		flushSync();
-		const dibujo = document.querySelector('svg')!.innerHTML;
+		const svg = document.querySelector('svg')!;
+		svg.querySelector('path.ent[d="M4 91L96 91"]')?.remove();
+		svg.firstChild?.remove();
+		const dibujo = svg.innerHTML;
 		unmount(referencia);
 		document.body.innerHTML = '';
 		return dibujo;
@@ -437,7 +449,7 @@ describe('Inicio - el estado de Kin', () => {
 			expect(t).not.toBeNull();
 			return t as HTMLElement;
 		});
-		return tarima.querySelector('svg')!.innerHTML;
+		return tarima.querySelector('svg:has(path.pieza)')!.innerHTML;
 	}
 
 	it('con sesión en curso muestra a Kin esperando de pie', async () => {

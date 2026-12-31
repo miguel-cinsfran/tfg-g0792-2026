@@ -8,6 +8,7 @@ import * as fc from 'fast-check';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import { establecerCatalogo } from '$lib/catalogo/estado';
 import { crearPiloto, type EfectosPiloto } from '$lib/sesion/conducir-piloto';
+import { armarEntrada, opcionesDePreparacion } from '$lib/sesion/entrada-piloto';
 import { avisoDelDescanso, type DatosSiguiente } from '$lib/sesion/anuncios-de-serie';
 import { duracionHablada } from '$lib/sesion/cuenta-hablada';
 import { grupoDePatron } from '$lib/motor/evaluacion';
@@ -185,5 +186,57 @@ describe('guion hablado de la sesión', () => {
 			{ seed: 154, numRuns: 300 },
 		);
 		expect(primerFallo).toBeUndefined();
+	});
+
+	it('ninguna frase nueva pisa a la siguiente en los nueve ejercicios de dos lados', () => {
+		const ajustes = { modo: 'automatico' as const, segPorRep: 3, prep: 10 };
+		const fallos: string[] = [];
+		for (const ejercicio of ejercicios.filter((e) => e.lados !== undefined)) {
+			vi.clearAllTimers();
+			const hablas: Habla[] = [];
+			const registrar = (texto: string): void => {
+				const inicio = Date.now();
+				hablas.push({ texto, inicio, fin: inicio + duracionHablada(texto) });
+			};
+			const efectos: EfectosPiloto = {
+				musica: { anticipar: () => {}, empezar: () => {}, pausar: () => {}, libre: () => {} },
+				sonar: () => {},
+				vibrar: () => {},
+				anunciar: registrar,
+				avisar: registrar,
+				anunciarPausa: () => {},
+				alEstado: () => {},
+				alSostenerTerminado: () => {},
+				alRitmoTerminado: () => {},
+			};
+			const piloto = crearPiloto(efectos);
+			const slot = {
+				ejercicio_id: ejercicio.id,
+				series: 2,
+				reps_objetivo: ejercicio.medido_en === 'segundos' ? 15 : 2,
+			};
+			const opciones = opcionesDePreparacion(slot, ajustes, false, null, true);
+			piloto.entrar(armarEntrada(slot, ajustes, false), opciones);
+			vi.advanceTimersByTime(60_000);
+			piloto.detener();
+
+			const esDeCuenta = (texto: string): boolean => /^[1-5]$/.test(texto);
+			for (let i = 1; i < hablas.length; i++) {
+				if (esDeCuenta(hablas[i].texto) && esDeCuenta(hablas[i - 1].texto)) continue;
+				if (hablas[i].inicio < hablas[i - 1].fin) {
+					fallos.push(`${ejercicio.id}: "${hablas[i - 1].texto}" y "${hablas[i].texto}"`);
+				}
+			}
+			const cambios = hablas.filter((h) => h.texto === '¡Cambia de lado!');
+			const esperados = ejercicio.lados === 'por-serie' ? 1 : 0;
+			if (cambios.length !== esperados) {
+				fallos.push(`${ejercicio.id}: ${cambios.length} avisos de cambio`);
+			}
+			if (ejercicio.lados === 'por-repeticion' &&
+				!opciones.some((o) => o.includes('¡Dos lados por repetición!'))) {
+				fallos.push(`${ejercicio.id}: falta el aviso de la extensión cruzada`);
+			}
+		}
+		expect(fallos).toEqual([]);
 	});
 });

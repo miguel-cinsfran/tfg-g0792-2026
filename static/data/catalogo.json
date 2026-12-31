@@ -697,6 +697,7 @@
       "nivel_requerido": "principiante",
       "zonas_involucradas": ["cadera", "rodillas"],
       "reps_iniciales": 8,
+      "lados": "por-serie",
       "progresion_id": "ej-052-hinge-peso-muerto-una-pierna",
       "regresion_id": "ej-051-hinge-puente-gluteos",
       "sustituciones": {
@@ -735,6 +736,7 @@
       "nivel_requerido": "intermedio",
       "zonas_involucradas": ["lumbar", "cadera", "tobillos"],
       "reps_iniciales": 6,
+      "lados": "por-serie",
       "progresion_id": null,
       "regresion_id": "ej-050-hinge-puente-una-pierna",
       "sustituciones": {
@@ -773,6 +775,7 @@
       "nivel_requerido": "principiante",
       "zonas_involucradas": ["rodillas", "cadera", "tobillos"],
       "reps_iniciales": 8,
+      "lados": "por-serie",
       "progresion_id": "ej-060-uni-zancada-estatica",
       "regresion_id": null,
       "sustituciones": {},
@@ -812,6 +815,7 @@
       "nivel_requerido": "principiante",
       "zonas_involucradas": ["rodillas", "cadera", "tobillos"],
       "reps_iniciales": 8,
+      "lados": "por-serie",
       "progresion_id": "ej-062-uni-zancada-inversa",
       "regresion_id": "ej-061-uni-subida-escalon",
       "sustituciones": {},
@@ -849,6 +853,7 @@
       "nivel_requerido": "intermedio",
       "zonas_involucradas": ["rodillas", "cadera", "tobillos"],
       "reps_iniciales": 6,
+      "lados": "por-serie",
       "progresion_id": "ej-063-uni-sentadilla-bulgara",
       "regresion_id": "ej-060-uni-zancada-estatica",
       "sustituciones": {},
@@ -860,7 +865,8 @@
         "ejecucion": [
           "Da un paso largo hacia atrás con un pie y apoya la punta en el suelo.",
           "Dobla las dos rodillas y baja hasta que formen un ángulo recto y la de atrás roce el suelo.",
-          "Empuja con el pie de adelante y vuelve a juntar los pies. Alterna lados o completa un lado antes de cambiar."
+          "Empuja con el pie de adelante y vuelve a juntar los pies.",
+          "Completa un lado y cambia."
         ],
         "referencias_propioceptivas": [
           "Las caderas se mantienen al mismo nivel, sin que un lado caiga.",
@@ -884,6 +890,7 @@
       "nivel_requerido": "avanzado",
       "zonas_involucradas": ["rodillas", "cadera", "tobillos"],
       "reps_iniciales": 5,
+      "lados": "por-serie",
       "progresion_id": null,
       "regresion_id": "ej-062-uni-zancada-inversa",
       "sustituciones": {},
@@ -1042,6 +1049,7 @@
       "nivel_requerido": "principiante",
       "zonas_involucradas": ["muñecas", "rodillas", "hombros"],
       "reps_iniciales": 8,
+      "lados": "por-repeticion",
       "progresion_id": "ej-074-core-plancha-lateral-rodillas",
       "regresion_id": null,
       "sustituciones": {},
@@ -1081,6 +1089,7 @@
       "zonas_involucradas": ["hombros", "codos", "rodillas"],
       "reps_iniciales": 15,
       "medido_en": "segundos",
+      "lados": "por-serie",
       "progresion_id": "ej-075-core-plancha-lateral",
       "regresion_id": "ej-073-core-extension-cruzada",
       "sustituciones": {},
@@ -1118,6 +1127,7 @@
       "zonas_involucradas": ["hombros", "codos", "tobillos"],
       "reps_iniciales": 20,
       "medido_en": "segundos",
+      "lados": "por-serie",
       "progresion_id": null,
       "regresion_id": "ej-074-core-plancha-lateral-rodillas",
       "sustituciones": {},

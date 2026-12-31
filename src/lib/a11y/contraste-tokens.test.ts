@@ -127,6 +127,12 @@ for (const tema of TEMAS) {
 					.toBeGreaterThanOrEqual(3);
 			}
 		});
+		it('text-primary y kin-short se despegan de la cara de arriba de la tarima', () => {
+			expect(contraste(token(tema, 'text-primary'), token(tema, 'tarima-piso')))
+				.toBeGreaterThanOrEqual(3);
+			expect(contraste(token(tema, 'kin-short'), token(tema, 'tarima-piso')))
+				.toBeGreaterThanOrEqual(3);
+		});
 	});
 }
 
@@ -203,6 +209,12 @@ describe('la ropa de Kin', () => {
 	});
 
 	it('los colores de la ropa de Kin y del logro son los acordados', () => {
+		expect(token('claro', 'tarima-piso')).toBe('#e4ebe0');
+		expect(token('oscuro', 'tarima-piso')).toBe('#46563f');
+		expect(token('contraste', 'tarima-piso')).toBe('#2b2b2b');
+		expect(token('claro', 'tarima-canto')).toBe('#93a98b');
+		expect(token('oscuro', 'tarima-canto')).toBe('#33422c');
+		expect(token('contraste', 'tarima-canto')).toBe('#000000');
 		expect(token('claro', 'kin-ropa')).toBe('#b4532a');
 		expect(token('oscuro', 'kin-ropa')).toBe('#e3865a');
 		expect(token('contraste', 'kin-ropa')).toBe('#e07a3f');

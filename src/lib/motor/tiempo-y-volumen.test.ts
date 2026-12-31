@@ -21,7 +21,8 @@ import {
 	type Perfil,
 } from '$lib/motor/schema';
 import type { EstadoOnboarding } from '$lib/onboarding/estado';
-import type { EsPorTiempo, ItemPlanConPrioridad, Prioridad } from '$lib/motor/presupuesto';
+import type { ItemPlanConPrioridad, Prioridad } from '$lib/motor/presupuesto';
+import { medidaDeDe } from '$lib/motor/trabajo';
 import { estadoOnboardingCompleto } from '../../../tests/fixtures/onboarding-base';
 import { AHORA } from '../../../tests/fixtures/ahora';
 import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
@@ -140,14 +141,14 @@ const INTERMEDIO_EN_TODO: Perfil['evaluacion_por_patron'] = {
 	PUSH: 'intermedio', PULL: 'intermedio', LEGS: 'intermedio', CORE: 'intermedio',
 };
 
-const esPorTiempoDeCatalogo: EsPorTiempo = (id) => porId.get(id)?.medido_en === 'segundos';
+const medidaDeDeCatalogo = medidaDeDe(catalogo);
 
 function estimar(plan: readonly EjercicioPlanificado[], objetivo: Objetivo): number {
 	return duracionEstimada(
 		plan.map((entry) => ({ entry, prioridad: 'alta' as const })),
 		rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'],
 		rules.presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
-		esPorTiempoDeCatalogo,
+		medidaDeDeCatalogo,
 		parametrosDeObjetivo(objetivo).transicion_seg,
 	);
 }

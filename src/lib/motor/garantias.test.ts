@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as fc from 'fast-check';
 import { generarSesion } from './generador';
 import { recortarAPresupuesto, duracionEstimada } from './presupuesto';
+import { medidaDeDe } from './trabajo';
 import { evaluarSugerenciasDeCierre } from './progresion-sugerida';
 import { buscarSustituto } from './dolor';
 import { ordenarParaSeleccion } from './seleccion';
@@ -331,12 +332,9 @@ describe('garantias del motor', () => {
 									},
 								});
 								const { plan } = generarSesion(tipo, perfil, catalogo, estados);
-								const porIdLocal = new Map(catalogo.map((e) => [e.id, e]));
 								const items = plan.map((entry) => ({ entry, prioridad: 'alta' as const }));
-								const esPorTiempo = (id: string) =>
-									porIdLocal.get(id)?.medido_en === 'segundos';
 								expect(
-									duracionEstimada(items, segPorRep, calentamientoSeg, esPorTiempo),
+									duracionEstimada(items, segPorRep, calentamientoSeg, medidaDeDe(catalogo)),
 								).toBeLessThanOrEqual(minutos * 60);
 							}),
 							{ seed: SEMILLA, numRuns: CORRIDAS_TIEMPO },

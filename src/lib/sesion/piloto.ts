@@ -1,3 +1,4 @@
+import type { Lados } from '$lib/motor/schema';
 import type { Subvista } from './fases';
 import type { ModoSesion } from './ajustes-sesion';
 
@@ -19,6 +20,7 @@ type BasePiloto = {
 	// preparación y el piloto dice qué sigue, sin guardar estado.
 	trasPreparar: boolean;
 	origen?: OrigenPiloto;
+	lados?: Lados;
 	ajustes: AjustesPiloto;
 };
 

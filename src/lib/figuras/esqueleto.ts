@@ -93,11 +93,16 @@ function manosDe(
 
 const acortamiento = (p: Postura, i: number): number => par(p.brazo ?? 1)[i]!;
 
-export function esqueleto(f: Figura, k: number, otroLado = false) {
-	const L = LARGO;
+export function tramoDe(f: Figura, k: number): { inicio: Postura; llegada: Postura; paso: number } {
 	const inicio = f.medio && k > 0.5 ? f.medio : f.inicio;
 	const llegada = f.medio && k <= 0.5 ? f.medio : f.llegada;
 	const paso = f.medio ? (k <= 0.5 ? k * 2 : (k - 0.5) * 2) : k;
+	return { inicio, llegada, paso };
+}
+
+export function esqueleto(f: Figura, k: number, otroLado = false) {
+	const L = LARGO;
+	const { inicio, llegada, paso } = tramoDe(f, k);
 	const cadera = caderaDe(f, inicio, llegada, paso);
 	const tronco = mezcla(inicio.tronco, llegada.tronco, paso);
 	const cuello = mezcla(inicio.cuello ?? inicio.tronco, llegada.cuello ?? llegada.tronco, paso);
@@ -112,8 +117,12 @@ export function esqueleto(f: Figura, k: number, otroLado = false) {
 	const caderas: Punto[] = f.frente
 		? [[cadera[0] + 4, cadera[1]], [cadera[0] - 4, cadera[1]]]
 		: [cadera, cadera];
-	const rodillas = f.frente ? [1, -1] : [f.rodillas ?? -1, f.rodillas ?? -1];
-	const codos = f.frente ? [1, -1] : Array.isArray(f.codos) ? f.codos : [f.codos, f.codos];
+	const rodillas = f.frente
+		? (f.afuera ? [-1, 1] : [1, -1])
+		: [f.rodillas ?? -1, f.rodillas ?? -1];
+	const codos = f.frente
+		? (f.afuera ? [-1, 1] : [1, -1])
+		: Array.isArray(f.codos) ? f.codos : [f.codos, f.codos];
 	const antebrazo = L.antebrazo * (f.escorzo?.antebrazo ?? 1);
 	const brazos = hombros.map((h, i) => {
 		const factor = mezcla(acortamiento(inicio, i), acortamiento(llegada, i), paso);

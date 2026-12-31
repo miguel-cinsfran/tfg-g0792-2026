@@ -133,7 +133,7 @@ describe('P6: el plan no cambia con la trazabilidad', () => {
 				patrones_fuera_del_plan: resultado.patrones_fuera_del_plan,
 			};
 		});
-		expect(hash(JSON.stringify(resumen))).toBe('354bc90e');
+		expect(hash(JSON.stringify(resumen))).toBe('503fc37d');
 	});
 });
 

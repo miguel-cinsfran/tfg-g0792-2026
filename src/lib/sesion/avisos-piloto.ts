@@ -58,7 +58,7 @@ export function avisarDescanso(
 	serieCompletada: number,
 	totalSeries: number,
 	descansoSegundos: number,
-	registro: { cantidad: number; indicada: number; unidad: 'repeticiones' | 'segundos' },
+	registro: { cantidad: number; indicada: number; unidad: 'repeticiones' | 'segundos'; porLado?: boolean },
 	entreEjercicios = false,
 ): void {
 	const s = obtenerSesion();

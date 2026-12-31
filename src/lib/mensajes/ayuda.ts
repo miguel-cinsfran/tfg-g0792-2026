@@ -26,7 +26,7 @@ export const TEMAS_AYUDA: Record<string, TemaAyuda> = {
 		titulo: 'Hacer una sesión',
 		partes: [
 			{ parrafos: ['En Inicio, toca «Iniciar entrenamiento». Cada ejercicio muestra su nombre, la serie en la que estás y cuántas repeticiones o segundos son.'] },
-			{ subtitulo: 'Modo automático', parrafos: ['Es el modo predeterminado: la sesión avanza, valga la redundancia, de forma automática y no necesitas tocar la pantalla. Antes de cada ejercicio nuevo tienes un tiempo para ponerte en posición. Después una voz dice el número de cada repetición, y al terminar la serie empieza el descanso.'] },
+			{ subtitulo: 'Modo automático', parrafos: ['Es el modo predeterminado: la sesión avanza, valga la redundancia, de forma automática y no necesitas tocar la pantalla. Antes de cada ejercicio nuevo tienes un tiempo para ponerte en posición. Después una voz dice el número de cada repetición, y al terminar la serie empieza el descanso.', 'En los ejercicios que se hacen de un lado y después del otro, la app cuenta los dos y te avisa cuándo cambiar.'] },
 			{ subtitulo: 'Modo manual', parrafos: ['Haces la serie a tu ritmo y al terminar tocas «Finalizar serie». En los ejercicios por tiempo tocas «Iniciar», y después de una cuenta regresiva de 5 segundos la app mide el tiempo.'] },
 			{ subtitulo: 'Pausa y descanso', parrafos: [
 				'«Pausar» detiene la sesión. Al reanudar tienes 5 segundos para volver a la posición.',

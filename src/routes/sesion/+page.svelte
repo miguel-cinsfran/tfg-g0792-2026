@@ -393,11 +393,11 @@
 			if (!desdePostSerie) cierreAutomaticoNatural = piloto.modo() === 'automatico';
 			void manejarCerrar();
 		} else if (subvista === 'DESCANSO') {
-			const ultimo = ejercicioDeUltimaSerie(s);
-			const medida = obtenerEjercicio(ultimo?.ejercicio_id ?? '')?.medido_en ?? 'repeticiones';
+			const registrado = obtenerEjercicio(ejercicioDeUltimaSerie(s)?.ejercicio_id ?? '');
+			const porLado = registrado?.lados === 'por-serie';
 			piloto.avisarDescanso(serieCompletada, slot.series, duracionDescansoPendiente(s),
-				{ cantidad: reps, indicada: slot.reps_objetivo, unidad: medida },
-				esDescansoEntreEjercicios(s));
+				{ cantidad: reps, indicada: slot.reps_objetivo, porLado,
+					unidad: registrado?.medido_en ?? 'repeticiones' }, esDescansoEntreEjercicios(s));
 		} else {
 			piloto.avisarCambioDeEjercicio();
 		}

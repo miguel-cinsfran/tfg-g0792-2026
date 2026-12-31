@@ -188,7 +188,7 @@
 		{/snippet}
 	</BarraAccion>
 {:else}
-	<Tarima>
+	<Tarima {pie}>
 		<div class="escena-contenedor">
 			<EstallidoSerie cerrada={serieCerrada} />
 			<div class="contenido">
@@ -220,8 +220,6 @@
 						{/key}
 					</div>
 				</div>
-				<p class="m-0 mt-2 text-center text-text-secondary text-balance">{lineaDespuesTexto}</p>
-				<Guia grupos={guia} clase="mt-4 justify-center" />
 			</div>
 		</div>
 	</Tarima>
@@ -285,11 +283,16 @@
 	{/if}
 {/if}
 
+{#snippet pie()}
+	<p class="m-0 mt-2 text-center text-text-secondary text-balance">{lineaDespuesTexto}</p>
+	<Guia grupos={guia} clase="mt-4 justify-center" />
+{/snippet}
+
 <style>
 	.escena-contenedor {
 		position: relative;
-		margin: -1.25rem -1rem;
-		padding: 1.25rem 1rem;
+		margin: -1.25rem -1rem 0;
+		padding: 1.25rem 1rem 0;
 		overflow: hidden;
 	}
 	.contenido {
@@ -298,8 +301,8 @@
 	}
 	.escena {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		flex-wrap: wrap-reverse;
+		align-items: flex-start;
 		justify-content: center;
 		gap: 0.75rem;
 	}
@@ -307,8 +310,10 @@
 		flex: 0 1 40%;
 		min-width: 3rem;
 		max-width: 40%;
+		line-height: 0;
 	}
 	.escena .text-center {
 		flex: 0 0 auto;
+		margin-bottom: 1.5rem;
 	}
 </style>

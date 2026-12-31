@@ -2,7 +2,7 @@
 
 import { dePie, type Figura, type Postura, type Punto } from './figuras';
 
-export type PosturaKin = 'pie' | 'sentado';
+export type PosturaKin = 'pie' | 'sentado' | 'lectura' | 'baldosas' | 'perdido' | 'cuerda';
 
 const enElPiso: Postura = {
 	cadera: [52, 85.5],
@@ -32,6 +32,49 @@ export const BASE_PIE: Figura = {
 	llegada: esperaPie,
 	codos: 1,
 	quieta: true,
+};
+
+const hoja: Postura = {
+	...esperaPie,
+	cuello: 80,
+	manos: [[63, 47], [66, 47]],
+};
+
+export const BASE_LECTURA: Figura = {
+	...BASE_PIE,
+	entorno: [...BASE_PIE.entorno, { tipo: 'hoja' }],
+	inicio: hoja,
+	llegada: hoja,
+};
+
+const perdido: Postura = {
+	...esperaPie,
+	tronco: 83,
+	cuello: 56,
+	manos: [[56, 54.5], [55, 54.5]],
+};
+
+export const BASE_PERDIDO: Figura = {
+	...BASE_PIE,
+	inicio: perdido,
+	llegada: perdido,
+};
+
+const conCuerda: Postura = {
+	cadera: [50, 54],
+	tronco: 90,
+	manos: [[66, 47], [34, 47]],
+	pies: [[55, 88], [45, 88]],
+	cuerda: 42,
+};
+
+export const BASE_CUERDA: Figura = {
+	frente: true,
+	afuera: true,
+	codos: [-1, 1],
+	entorno: [{ tipo: 'cuerda' }],
+	inicio: conCuerda,
+	llegada: conCuerda,
 };
 
 const pie = BASE_PIE.inicio.pies[0]!;
@@ -158,9 +201,153 @@ export const FICHAS = {
 			...BASE_SENTADO.inicio, tronco: 128, cuello: 116, manos: [[22.5, 87.4], [22.5, 87.4]],
 		}),
 	},
+	lectura: {
+		recorrer: {
+			...gestoDe(BASE_LECTURA, {
+				...BASE_LECTURA.inicio, cuello: 66, manos: [[72, 44], [66, 47]],
+			}),
+			medio: { ...BASE_LECTURA.inicio, cuello: 86, manos: [[72, 31], [66, 47]] },
+		},
+		pensar: gestoDe(BASE_LECTURA, {
+			...BASE_LECTURA.inicio, cuello: 100, manos: [[58, 22.5], [66, 47]],
+		}),
+		rascar: {
+			...gestoDe(BASE_LECTURA, {
+				...BASE_LECTURA.inicio, cuello: 78, manos: [[41, 12], [66, 47]], brazo: [0.66, 1],
+			}, 2),
+			vuelve: 0.85,
+			codos: [1, 1],
+		},
+		asentir: gestoDe(BASE_LECTURA, { ...BASE_LECTURA.inicio, cuello: 62 }, 2),
+		acercar: gestoDe(BASE_LECTURA, {
+			...BASE_LECTURA.inicio, tronco: 94, cuello: 74, manos: [[62, 38], [63, 38]],
+		}),
+		acomodar: gestoDe(BASE_LECTURA, { ...BASE_LECTURA.inicio, cadera: [54, 53.7] }),
+	},
+	baldosas: {
+		lejos: gestoDe(BASE_PIE, {
+			...BASE_PIE.inicio, tronco: 86, cuello: 84, manos: [[62.5, 9.5], quieta],
+		}),
+		tantear: gestoDe(BASE_PIE, {
+			...BASE_PIE.inicio, cuello: 74, pies: [[55, 80], pie], puntas: [18, 0],
+		}, 2),
+		abajo: gestoDe(BASE_PIE, {
+			...BASE_PIE.inicio, cadera: [47, 55], tronco: 66, cuello: 40,
+			manos: [[62, 57], [60, 57]],
+		}),
+		festejar: {
+			...gestoDe(BASE_PIE, {
+				...BASE_PIE.inicio, manos: [[66, 4.5], [38, 3.5]],
+			}, 2),
+			codos: [1, -1],
+			arco: 'abierto',
+			vuelve: 0.75,
+		},
+	},
+	perdido: {
+		girar: gestoDe(BASE_PERDIDO, {
+			...BASE_PERDIDO.inicio, giro: 180, tronco: 88, cuello: 84,
+		}, 2),
+		tambalear: {
+			...gestoDe(BASE_PERDIDO, {
+				...BASE_PERDIDO.inicio, cadera: [47, 53.8], tronco: 102, cuello: 88,
+				manos: [[66, 24], [60, 20]], pies: [[57, 81], pie], puntas: [16, 0],
+			}, 2),
+			medio: {
+				...BASE_PERDIDO.inicio, cadera: [53, 53.8], tronco: 74, cuello: 58,
+				manos: [[72, 42], [66, 47]],
+			},
+		},
+		suspirar: {
+			...gestoDe(BASE_PERDIDO, {
+				...BASE_PERDIDO.inicio, cadera: [49.5, 54.4], tronco: 74, cuello: 40,
+				manos: [[60, 55], [59, 55]],
+			}),
+			medio: {
+				...BASE_PERDIDO.inicio, tronco: 93, cuello: 84,
+				manos: [[51, 55], [51, 55]],
+			},
+		},
+		buscar: {
+			...gestoDe(BASE_PERDIDO, {
+				...BASE_PERDIDO.inicio, cadera: [44, 58], tronco: 56, cuello: 26,
+				manos: [[60, 63], [58, 63]],
+			}),
+			medio: {
+				...BASE_PERDIDO.inicio, cadera: [47, 55.5], tronco: 70, cuello: 60,
+				manos: [[60, 60], [58, 60]],
+			},
+		},
+		rascar: {
+			...gestoDe(BASE_PERDIDO, {
+				...BASE_PERDIDO.inicio, cuello: 66, manos: [[46, 13], [55, 54.5]], brazo: [0.66, 1],
+			}, 2),
+			vuelve: 0.85,
+			codos: [1, 1],
+		},
+		patear: {
+			...gestoDe(BASE_PERDIDO, {
+				...BASE_PERDIDO.inicio, tronco: 92, cuello: 62,
+				pies: [[67, 79], pie], puntas: [28, 0],
+			}),
+			medio: {
+				...BASE_PERDIDO.inicio, cuello: 50,
+				pies: [[42, 84], pie], puntas: [-35, 0],
+			},
+		},
+		animarse: {
+			...gestoDe(BASE_PERDIDO, {
+				...BASE_PERDIDO.inicio, tronco: 92, cuello: 92,
+				manos: [[63.4, 13.5], [35.6, 13.5]],
+			}, 2),
+			codos: [1, -1],
+			arco: 'abierto',
+			vuelve: 0.7,
+		},
+	},
+	cuerda: {
+		saltar: {
+			...gestoDe(BASE_CUERDA, {
+				...BASE_CUERDA.inicio, cadera: [50, 47],
+				pies: [[54, 80.5], [46, 80.5]], manos: [[68, 42], [32, 42]], cuerda: 49,
+			}, 2),
+			medio: {
+				...BASE_CUERDA.inicio, cadera: [50, 54.8],
+				manos: [[68, 45], [32, 45]], cuerda: -58,
+			},
+		},
+		'en-un-pie': {
+			...gestoDe(BASE_CUERDA, {
+				...BASE_CUERDA.inicio, cadera: [50, 47],
+				pies: [[56, 72], [46, 80.5]], manos: [[68, 42], [32, 42]], cuerda: 49,
+			}, 2),
+			medio: {
+				...BASE_CUERDA.inicio, cadera: [50, 54.8],
+				manos: [[68, 45], [32, 45]], cuerda: -58,
+			},
+		},
+		balancear: {
+			...gestoDe(BASE_CUERDA, {
+				...BASE_CUERDA.inicio, cadera: [53, 54.4], tronco: 94,
+				manos: [[70, 48], [36, 46]],
+			}),
+			medio: {
+				...BASE_CUERDA.inicio, cadera: [47, 54.4], tronco: 86,
+				manos: [[64, 46], [30, 48]],
+			},
+		},
+		hombros: gestoDe(BASE_CUERDA, {
+			...BASE_CUERDA.inicio, hombros: 4, manos: [[66, 44], [34, 44]], cuerda: 45,
+		}, 2),
+	},
 } satisfies Record<PosturaKin, Record<string, Figura>>;
 
-export type Gesto = keyof (typeof FICHAS)['pie'] | keyof (typeof FICHAS)['sentado'];
+export type Gesto = keyof (typeof FICHAS)['pie']
+	| keyof (typeof FICHAS)['sentado']
+	| keyof (typeof FICHAS)['lectura']
+	| keyof (typeof FICHAS)['baldosas']
+	| keyof (typeof FICHAS)['perdido']
+	| keyof (typeof FICHAS)['cuerda'];
 
 export function idDeGesto<P extends PosturaKin, G extends keyof (typeof FICHAS)[P] & string>(
 	postura: P,
@@ -176,22 +363,30 @@ type Entrada<G extends string> = { gesto: G; id: string; figura: Figura };
 
 export function entradasDe(postura: 'pie'): Entrada<keyof (typeof FICHAS)['pie'] & string>[];
 export function entradasDe(postura: 'sentado'): Entrada<keyof (typeof FICHAS)['sentado'] & string>[];
+export function entradasDe(postura: 'lectura'): Entrada<keyof (typeof FICHAS)['lectura'] & string>[];
+export function entradasDe(postura: 'baldosas'): Entrada<keyof (typeof FICHAS)['baldosas'] & string>[];
+export function entradasDe(postura: 'perdido'): Entrada<keyof (typeof FICHAS)['perdido'] & string>[];
+export function entradasDe(postura: 'cuerda'): Entrada<keyof (typeof FICHAS)['cuerda'] & string>[];
 export function entradasDe(postura: PosturaKin): Entrada<Gesto>[];
 export function entradasDe(postura: PosturaKin): Entrada<Gesto>[] {
-	return postura === 'pie'
-		? clavesDe(FICHAS.pie).map((gesto) => ({
-			gesto, id: idDeGesto('pie', gesto), figura: FICHAS.pie[gesto],
-		}))
-		: clavesDe(FICHAS.sentado).map((gesto) => ({
-			gesto, id: idDeGesto('sentado', gesto), figura: FICHAS.sentado[gesto],
-		}));
+	return clavesDe(FICHAS[postura]).map((gesto) => ({
+		gesto: gesto as Gesto,
+		id: idDeGesto(postura, gesto),
+		figura: FICHAS[postura][gesto],
+	}));
 }
 
 export const GESTOS_PIE = entradasDe('pie').map((entrada) => entrada.id);
 export const GESTOS_SENTADO = entradasDe('sentado').map((entrada) => entrada.id);
+export const GESTOS_LECTURA = entradasDe('lectura').map((entrada) => entrada.id);
+export const GESTOS_BALDOSAS = entradasDe('baldosas').map((entrada) => entrada.id);
+export const GESTOS_PERDIDO = entradasDe('perdido').map((entrada) => entrada.id);
+export const GESTOS_CUERDA = entradasDe('cuerda').map((entrada) => entrada.id);
 
 const POR_ID: Record<string, Gesto> = Object.fromEntries(
-	[...entradasDe('pie'), ...entradasDe('sentado')].map(({ id, gesto }) => [id, gesto]),
+	(['pie', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda'] as const)
+		.flatMap((postura) => entradasDe(postura))
+		.map(({ id, gesto }) => [id, gesto]),
 );
 
 export function gestoDeId(id: string): Gesto | null {

@@ -6,39 +6,50 @@ import type { EventoSonido } from './catalogo';
 export type EventoVozKin = Extract<EventoSonido, `kin-${string}`>;
 export type TomaKin = { ruta: string; duracion: number };
 
-const ULTIMAS = new Map<EventoVozKin, number>();
+const RESERVA: Partial<Record<EventoVozKin, readonly string[]>> = {
+	'kin-perfil': ['inicio'],
+	'kin-ejercicios': ['doble-toque-1', 'doble-toque-2'],
+	'kin-progreso': ['feliz'],
+	'kin-triste': ['inicio', 'descanso'],
+};
 
-function nombreDe(evento: EventoVozKin): string {
-	return evento.slice(4);
+let ultimaRuta = '';
+
+function clavesDe(evento: EventoVozKin): readonly string[] {
+	const nombre = evento.slice(4);
+	return (tomas as Record<string, number[]>)[nombre]
+		? [nombre]
+		: RESERVA[evento] ?? [nombre];
 }
 
-function duracionesDe(evento: EventoVozKin): readonly number[] {
-	return (tomas as Record<string, number[]>)[nombreDe(evento)] ?? [];
+function opcionesDe(evento: EventoVozKin): TomaKin[] {
+	return clavesDe(evento).flatMap((clave) =>
+		((tomas as Record<string, number[]>)[clave] ?? []).map((duracion, i) => ({
+			ruta: `kin/${clave}-${i + 1}.ogg`, duracion,
+		})));
 }
 
-/** Todas las grabaciones de un evento, para precargarlas sin sonar. */
+/** Todas las grabaciones que suenan para un evento, para precargarlas sin sonar. */
 export function rutasDe(evento: EventoVozKin): string[] {
-	return duracionesDe(evento).map((_, indice) => `kin/${nombreDe(evento)}-${indice + 1}.ogg`);
+	return opcionesDe(evento).map((toma) => toma.ruta);
 }
 
-/** Una toma distinta de la anterior del mismo evento. */
+/** Una toma distinta de la grabación que acaba de sonar. */
 export function elegirToma(
 	evento: EventoVozKin,
 	azar: () => number = Math.random,
 ): TomaKin {
-	const duraciones = duracionesDe(evento);
-	if (duraciones.length === 0) return { ruta: '', duracion: 0 };
-	const ultima = ULTIMAS.get(evento) ?? -1;
-	let indice = 0;
-	if (duraciones.length > 1) {
-		const elegido = Math.max(
-			0,
-			Math.min(Math.floor(azar() * duraciones.length), duraciones.length - 1),
-		);
-		indice = elegido === ultima ? (elegido + 1) % duraciones.length : elegido;
-	}
-	ULTIMAS.set(evento, indice);
-	return { ruta: `kin/${nombreDe(evento)}-${indice + 1}.ogg`, duracion: duraciones[indice]! };
+	const opciones = opcionesDe(evento);
+	if (opciones.length === 0) return { ruta: '', duracion: 0 };
+	const elegido = Math.max(
+		0,
+		Math.min(Math.floor(azar() * opciones.length), opciones.length - 1),
+	);
+	const indice = opciones.length > 1 && opciones[elegido]!.ruta === ultimaRuta
+		? (elegido + 1) % opciones.length
+		: elegido;
+	ultimaRuta = opciones[indice]!.ruta;
+	return opciones[indice]!;
 }
 
 let cuentaAmbiente = 0;

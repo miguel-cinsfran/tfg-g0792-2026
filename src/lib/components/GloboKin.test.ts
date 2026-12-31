@@ -10,7 +10,7 @@ const fuente = readFileSync('src/lib/components/GloboKin.svelte', 'utf-8');
 describe('GloboKin', () => {
 	let instancia: ReturnType<typeof mount> | undefined;
 
-	function montar(punta: 'izquierda' | 'arriba'): void {
+	function montar(punta: 'izquierda' | 'arriba' | 'abajo'): void {
 		instancia = mount(GloboKin, {
 			target: document.body,
 			props: {
@@ -47,6 +47,17 @@ describe('GloboKin', () => {
 		document.body.innerHTML = '';
 		montar('arriba');
 		expect(document.querySelector('.globo')?.className).toContain('arriba');
+		unmount(instancia!);
+
+		document.body.innerHTML = '';
+		montar('abajo');
+		expect(document.querySelector('.globo')?.className).toContain('abajo');
+	});
+
+	it('con la punta hacia abajo la cola cuelga del centro del borde inferior', () => {
+		const abajo = fuente.match(/\.globo\.abajo \.cola\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		expect(abajo).toMatch(/left:\s*calc\(50% - 7px\)/);
+		expect(abajo).toMatch(/bottom:\s*-7px/);
 	});
 
 	it('en alto contraste el globo lleva borde y la punta solo dos lados', () => {
@@ -60,6 +71,9 @@ describe('GloboKin', () => {
 		const arriba = estilo.match(
 			/:global\(:root\[data-tema="contraste"\]\) \.globo\.arriba \.cola\s*\{([\s\S]*?)\}/
 		)?.[1] ?? '';
+		const abajo = estilo.match(
+			/:global\(:root\[data-tema="contraste"\]\) \.globo\.abajo \.cola\s*\{([\s\S]*?)\}/
+		)?.[1] ?? '';
 
 		expect(globo).toMatch(/border:/);
 		expect(izquierda).toMatch(/border-left:/);
@@ -67,5 +81,7 @@ describe('GloboKin', () => {
 		expect(izquierda).not.toMatch(/(^|[^-])border:/);
 		expect(arriba).toMatch(/border-top:/);
 		expect(arriba).toMatch(/border-bottom:\s*0/);
+		expect(abajo).toMatch(/border-right:/);
+		expect(abajo).toMatch(/border-top:\s*0/);
 	});
 });

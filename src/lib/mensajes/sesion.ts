@@ -1,12 +1,17 @@
 // Textos de la sesión de entrenamiento.
 import { formatearCantidad, formatearSemanas, formatearTiempo } from './formato';
 import type { Unidad } from './formato';
+import type { Lado } from '$lib/sesion/cambio-de-lado';
 
 function despuesDe(serie: number, total: number, cantidad: string): string {
 	return `Después, serie ${serie} de ${total}, ${cantidad}.`;
 }
 
-function objetivoPartes(cantidad: number, unidad: Unidad, margen: number): {
+function ladoTexto(lado?: Lado): string {
+	return lado === 'primero' ? ', primer lado' : lado === 'segundo' ? ', segundo lado' : '';
+}
+
+function objetivoPartes(cantidad: number, unidad: Unidad, margen: number, porLado = false): {
 	rotulo: string;
 	valor: string;
 	resto: string;
@@ -14,11 +19,11 @@ function objetivoPartes(cantidad: number, unidad: Unidad, margen: number): {
 	// El margen RIR no aplica a segundos: en un sostener no se
 	// mide "reserva", se sostiene lo objetivo.
 	if (unidad === 'segundos') {
-		return { rotulo: 'Sostén', valor: `${formatearCantidad(cantidad, unidad)}.`, resto: '' };
+		return { rotulo: 'Sostén', valor: `${formatearCantidad(cantidad, unidad, porLado)}.`, resto: '' };
 	}
 	return {
 		rotulo: 'Objetivo:',
-		valor: `${formatearCantidad(cantidad, unidad)}.`,
+		valor: `${formatearCantidad(cantidad, unidad, porLado)}.`,
 		resto: `Finaliza la serie cuando creas que podrías hacer ${margen} más.`,
 	};
 }
@@ -34,6 +39,13 @@ export const sesion = {
 	// Solo "Iniciar": el final es automatico, no hay "Parar".
 	sostenerEmpezar: 'Iniciar',
 	sostenerEtiqueta: 'Sosteniendo',
+	lado: ladoTexto,
+	cambiaDeLado: '¡Cambia de lado!',
+	cambioEtiqueta: 'Cambia de lado',
+	avisoCambioDeLado: '¡Te aviso cuándo cambiar de lado!',
+	avisoExtensionCruzada: (segundos: number) =>
+		`¡Cada repetición son los dos lados, por eso dura ${formatearTiempo(segundos)}!`,
+	avisoExtensionCruzadaCorto: '¡Dos lados por repetición!',
 	// Piloto automático: pausa y reanudación de la cuenta, y los anuncios
 	// de preparación y repetición. La cuenta no se dice por la voz.
 	botonPausar: 'Pausar',
@@ -41,11 +53,12 @@ export const sesion = {
 	anuncioEnPausa: 'En pausa',
 	anuncioReanudado: 'Reanudado',
 	preparacionEtiqueta: 'Preparación',
-	anuncioPreparacion: (nombre: string, total: number, objetivo: string, segundos: number) =>
-		`${nombre}, ${total} ${total === 1 ? 'serie' : 'series'} de ${objetivo}. Se inicia en ${formatearTiempo(segundos)}.`,
+	anuncioPreparacion: (nombre: string, total: number, objetivo: string, segundos: number, porLado = false) =>
+		`${nombre}, ${total} ${total === 1 ? 'serie' : 'series'} de ${objetivo}${porLado ? ' por lado' : ''}. Se inicia en ${formatearTiempo(segundos)}.`,
 	anuncioPreparacionSerie: (frase: string, segundos: number) =>
 		`${frase}. Se inicia en ${formatearTiempo(segundos)}.`,
-	repeticionActual: (n: number, total: number) => `Repetición ${n} de ${total}`,
+	repeticionActual: (n: number, total: number, lado?: Lado) =>
+		`Repetición ${n} de ${total}${ladoTexto(lado)}`,
 	rotuloRepeticion: 'Repetición',
 	deTotal: (total: number) => `de ${total}`,
 	empieza: '¡Empieza!',
@@ -98,8 +111,8 @@ export const sesion = {
 	progresoSerie: (s: number, total: number, enLinea = false) =>
 		`${enLinea ? 'serie' : 'Serie'} ${s} de ${total}`,
 	objetivoPartes,
-	objetivo: (cantidad: number, unidad: Unidad, margen: number) => {
-		const p = objetivoPartes(cantidad, unidad, margen);
+	objetivo: (cantidad: number, unidad: Unidad, margen: number, porLado = false) => {
+		const p = objetivoPartes(cantidad, unidad, margen, porLado);
 		return [p.rotulo, p.valor, p.resto].filter((parte) => parte !== '').join(' ');
 	},
 

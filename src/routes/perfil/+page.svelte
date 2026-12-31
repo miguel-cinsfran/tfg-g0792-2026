@@ -13,8 +13,16 @@
 	import { M } from '$lib/mensajes/ui';
 	import Boton from '$lib/components/Boton.svelte';
 	import Card from '$lib/components/Card.svelte';
+	import Dato from '$lib/components/Dato.svelte';
 	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import ConsejoPrimeraVez from '$lib/components/ConsejoPrimeraVez.svelte';
+	import CirculoUsuario from '$lib/components/iconos/CirculoUsuario.svelte';
+	import Bandera from '$lib/components/iconos/Bandera.svelte';
+	import Calendario from '$lib/components/iconos/Calendario.svelte';
+	import Cronometro from '$lib/components/iconos/Cronometro.svelte';
+	import GraficoBarras from '$lib/components/iconos/GraficoBarras.svelte';
+	import BarraDominadas from '$lib/components/iconos/BarraDominadas.svelte';
+	import Botiquin from '$lib/components/iconos/Botiquin.svelte';
 	import Engranaje from '$lib/components/iconos/Engranaje.svelte';
 
 	let heading = $state<HTMLElement>();
@@ -99,22 +107,39 @@
 {:else}
 	<div class="flex flex-col gap-4">
 		<Card titulo={M.perfil.resumen.tuPlan}>
-			<p class="m-0">{M.perfil.resumen.nombre} {perfil.nombre || '—'}</p>
-			<p class="m-0">{M.perfil.resumen.objetivo} {etiquetaObjetivo(perfil.objetivo)}</p>
-			<p class="m-0 tabular-nums">{M.perfil.resumen.diasSemana(perfil.dias_semana)}</p>
-			<p class="m-0 tabular-nums">{M.perfil.resumen.duracion(perfil.duracion_sesion_min)}</p>
-			<p class="m-0">{M.perfil.resumen.nivel} {capitalizar(perfil.nivel_experiencia)}</p>
-			<p class="m-0">{M.perfil.resumen.equipo(perfil.tiene_anclaje)}</p>
-			<p class="m-0">
-				{perfil.zonas_dolor_preexistente.length > 0
-					? M.perfil.resumen.zonasDolor(
-							perfil.zonas_dolor_preexistente.map((z) => etiquetaZona(z).toLowerCase()).join(', ')
-						)
-					: M.perfil.resumen.zonasDolorNinguna}
-			</p>
-			{#each frasesFuera as frase (frase)}
-				<p class="m-0">{frase}</p>
-			{/each}
+			<Dato texto="{M.perfil.resumen.nombre} {perfil.nombre || '—'}" icono={CirculoUsuario} />
+			<div class="border-t border-border">
+				<Dato texto="{M.perfil.resumen.objetivo} {etiquetaObjetivo(perfil.objetivo)}" icono={Bandera} />
+			</div>
+			<div class="border-t border-border">
+				<Dato texto={M.perfil.resumen.diasSemana(perfil.dias_semana)} icono={Calendario} />
+			</div>
+			<div class="border-t border-border">
+				<Dato texto={M.perfil.resumen.duracion(perfil.duracion_sesion_min)} icono={Cronometro} />
+			</div>
+			<div class="border-t border-border">
+				<Dato texto="{M.perfil.resumen.nivel} {capitalizar(perfil.nivel_experiencia)}" icono={GraficoBarras} />
+			</div>
+			<div class="border-t border-border">
+				<Dato texto={M.perfil.resumen.equipo(perfil.tiene_anclaje)} icono={BarraDominadas} />
+			</div>
+			<div class="border-t border-border">
+				<Dato
+					texto={perfil.zonas_dolor_preexistente.length > 0
+						? M.perfil.resumen.zonasDolor(
+								perfil.zonas_dolor_preexistente.map((z) => etiquetaZona(z).toLowerCase()).join(', ')
+							)
+						: M.perfil.resumen.zonasDolorNinguna}
+					icono={Botiquin}
+				/>
+			</div>
+			{#if frasesFuera.length > 0}
+				<div class="border-t border-border space-y-2">
+					{#each frasesFuera as frase (frase)}
+						<Dato texto={frase} />
+					{/each}
+				</div>
+			{/if}
 		</Card>
 		{#if perfil.peso_kg != null && perfil.altura_cm != null}
 			{@const imc = calcularImc(perfil.peso_kg, perfil.altura_cm)}

@@ -199,6 +199,29 @@ describe('Progreso - el texto de la racha según el historial', () => {
 		);
 	}
 
+	function nodosDelLector(raiz: Element): string[] {
+		const nodos: string[] = [];
+		function visitar(nodo: Node): void {
+			if (
+				nodo.nodeType === Node.ELEMENT_NODE &&
+				(nodo as Element).getAttribute('aria-hidden') === 'true'
+			) return;
+			if (nodo.nodeType === Node.TEXT_NODE) {
+				const textoNodo = nodo.textContent ?? '';
+				if (textoNodo.trim() !== '') nodos.push(textoNodo);
+			}
+			for (const hijo of Array.from(nodo.childNodes)) visitar(hijo);
+		}
+		visitar(raiz);
+		return nodos;
+	}
+
+	function tarjetaDeDatos(): Element {
+		const tarjeta = document.body.querySelector('.space-y-4 > div');
+		if (!(tarjeta instanceof Element)) throw new Error('Falta la tarjeta de datos');
+		return tarjeta;
+	}
+
 	beforeEach(() => {
 		document.body.innerHTML = '';
 		popularCatalogo(catalogoRaw);
@@ -220,8 +243,12 @@ describe('Progreso - el texto de la racha según el historial', () => {
 		await vi.waitFor(() => {
 			expect(texto()).toContain('Racha actual: ninguna');
 		});
-		expect(texto()).toContain('Mejor racha: 1 semana');
-		expect(filaDeRacha()?.parentElement?.querySelector('svg')).not.toBeNull();
+		expect(nodosDelLector(tarjetaDeDatos())).toEqual([
+			'Racha actual: ninguna',
+			'Sesiones completadas: 1',
+			'Mejor racha: 1 semana',
+		]);
+		expect(filaDeRacha()?.querySelector('rect')?.getAttribute('fill')).toBe('none');
 	});
 
 	it('si nunca hubo racha dice lo mismo y no muestra la mejor', async () => {
@@ -233,10 +260,13 @@ describe('Progreso - el texto de la racha según el historial', () => {
 		await vi.waitFor(() => {
 			expect(texto()).toContain('Racha actual: ninguna');
 		});
-		expect(texto()).not.toContain('Mejor racha:');
+		expect(nodosDelLector(tarjetaDeDatos())).toEqual([
+			'Racha actual: ninguna',
+			'Sesiones completadas: 1',
+		]);
 	});
 
-	it('con racha de 3 dice el número una sola vez dentro del rótulo', async () => {
+	it('con racha de 3 el lector oye cada dato una sola vez y el número una sola vez', async () => {
 		estadoMock.perfil = perfilBase({ dias_semana: 3 });
 		const lunes = new Date(inicioSemana(Date.now()));
 		const fechas: number[] = [];
@@ -254,10 +284,11 @@ describe('Progreso - el texto de la racha según el historial', () => {
 		await vi.waitFor(() => {
 			expect(texto()).toContain('Racha actual: 3 semanas');
 		});
-		const fila = filaDeRacha();
-		expect(fila?.textContent?.trim()).toBe('Racha actual: 3 semanas');
-		expect(fila?.childNodes).toHaveLength(1);
-		expect(fila?.querySelector('[aria-hidden="true"]')).toBeNull();
-		expect((fila?.closest('.space-y-2')?.textContent ?? '').match(/3/g)).toHaveLength(1);
+		expect(nodosDelLector(tarjetaDeDatos())).toEqual([
+			'Racha actual: 3 semanas',
+			'Sesiones completadas: 9',
+		]);
+		expect(filaDeRacha()?.querySelector('rect')?.getAttribute('fill')).toBe('var(--color-logro)');
+		expect(tarjetaDeDatos().querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2);
 	});
 });

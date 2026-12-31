@@ -23,6 +23,7 @@
 	import { obtenerCatalogo } from '$lib/catalogo/estado';
 	import { etiquetaTipoSesion, etiquetaPatron } from '$lib/catalogo/etiquetas';
 	import { contarProgresoSemana } from '$lib/ui/progreso-semanal';
+	import { escenaDeInicio } from '$lib/kin/escena';
 	import { entrenoHoy, fraseDeKin, situacionDeKin } from '$lib/kin/situacion';
 	import { tocaMostrar } from '$lib/consejos-primera-vez/consejos';
 	import { M } from '$lib/mensajes/ui';
@@ -120,6 +121,9 @@
 		? situacionDeKin({ aMedias: sesionEnCurso, historial, diasSemana: perfil.dias_semana, ahora: Date.now() })
 		: 'primera');
 	let frase = $derived(fraseDeKin(situacion, { racha, ahora: Date.now() }));
+	let escenaKin = $derived(
+		escenaDeInicio(estadoKin, idKin, obtenerEjercicio(idKin)?.nombre ?? ''),
+	);
 
 	const montaje = performance.now();
 	let risaAgendada = false;
@@ -228,12 +232,7 @@
 			</Boton>
 			{#if vistaPrevia}
 				{@const minutos = redondearMinutos(vistaPrevia.duracionEstimadaSeg)}
-				<EscenarioKin
-					estado={estadoKin}
-					id={idKin}
-					nombreEjercicio={obtenerEjercicio(idKin)?.nombre}
-					texto={frase}
-				/>
+				<EscenarioKin escena={escenaKin} texto={frase} />
 				<section>
 					<h2 class="font-semibold text-text-primary mt-0 mb-2">{M.inicio.proximaSesionTitulo}</h2>
 					<p class="m-0">{M.inicio.proximaSesionResumen(etiquetaTipoSesion(vistaPrevia.tipo), vistaPrevia.plan.length, minutos)}</p>

@@ -41,6 +41,7 @@ let finalDescansoFuera = false;
 let avisoSustitutoOmitido = false;
 let ultimaClave: string | null = null;
 let textoPreparacionInicial: string | null = null;
+let anunciados: string[] = [];
 let ritmoTerminadoSolo = false;
 // Instante del último cambio que llegó solo, para ignorar el toque que
 // llega pegado a él. performance.now() mide aunque el reloj del sistema cambie.
@@ -159,6 +160,7 @@ function soltarPiloto(): void {
 // y arranca de nuevo la serie en curso con los ajustes guardados.
 function entrarALaPantalla(sesion: SesionEnCurso, textoPreparacion?: string): void {
 	soltarPiloto();
+	anunciados = [];
 	textoPreparacionInicial = textoPreparacion ?? null;
 	avisoSustitutoOmitido = false;
 	fase = 'EJERCICIO';
@@ -193,8 +195,12 @@ function entrarSiCorresponde(sesion: SesionEnCurso | null): void {
 	if (actual.enMarcha() && clave === ultimaClave && !desdeDescanso) return;
 	ultimaClave = clave;
 	entrandoOculto = desdeDescanso && typeof document !== 'undefined' && document.hidden;
+	const primeraVez = !anunciados.includes(slot.ejercicio_id);
+	anunciados.push(slot.ejercicio_id);
 	const entrada = armarEntrada(slot, ajustesLeidos, desdeDescanso, origen);
-	const opciones = opcionesDePreparacion(slot, ajustesLeidos, avisoSustitutoOmitido, textoPreparacionInicial);
+	const opciones = opcionesDePreparacion(
+		slot, ajustesLeidos, avisoSustitutoOmitido, textoPreparacionInicial, primeraVez,
+	);
 	avisoSustitutoOmitido = false;
 	textoPreparacionInicial = null;
 	acompanante.preparar(compasDe(slot, ajustesLeidos));

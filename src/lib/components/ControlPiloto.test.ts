@@ -173,4 +173,45 @@ describe('ControlPiloto', () => {
 		expect(anillo?.getAttribute('aria-hidden')).toBe('true');
 		expect(anillo?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Preparación 0:15');
 	});
+
+	it('el cambio de lado muestra y dice su rótulo sin mover el botón', () => {
+		piloto.estado = { accion: 'cambio', restantes: 5, duracion: 5, enPausa: false, ciclo: 2 };
+		instancia = mount(ControlPiloto, { target: document.body });
+		flushSync();
+
+		expect(document.getElementById('piloto-pausa')).not.toBeNull();
+		expect(document.querySelector('.anillo-tiempo')?.textContent?.replace(/\s+/g, ' ').trim())
+			.toBe('Cambia de lado 0:05');
+		expect(textoAccesible()).toBe(`${M.sesion.botonPausar} Cambia de lado: 5 segundos`);
+	});
+
+	it('en las planchas el rótulo dice en qué lado se sostiene', () => {
+		piloto.estado = {
+			accion: 'sostener', restantes: 15, duracion: 15, enPausa: false, ciclo: 2, lado: 'primero',
+		};
+		instancia = mount(ControlPiloto, { target: document.body });
+		flushSync();
+
+		expect(document.querySelector('.anillo-tiempo')?.textContent?.replace(/\s+/g, ' ').trim())
+			.toBe('Sosteniendo, primer lado 0:15');
+		expect(textoAccesible()).toBe(`${M.sesion.botonPausar} Sosteniendo, primer lado: 15 segundos`);
+	});
+
+	it('en el ritmo el lector y la vista dicen en qué lado va la repetición', () => {
+		piloto.estado = { accion: 'ritmo', repeticion: 3, total: 8, enPausa: true, ciclo: 2, lado: 'primero' };
+		instancia = mount(ControlPiloto, { target: document.body, props: { enPausa: true } });
+		flushSync();
+
+		expect(document.querySelector('.sr-only')?.textContent?.replace(/\s+/g, ' ').trim())
+			.toBe('Repetición 3 de 8, primer lado');
+		expect(textoAccesible()).toBe(`${M.sesion.botonReanudarPiloto} Repetición 3 de 8, primer lado`);
+		unmount(instancia);
+
+		document.body.innerHTML = '';
+		piloto.estado = { accion: 'ritmo', repeticion: 1, total: 8, enPausa: false, ciclo: 2, lado: 'segundo' };
+		instancia = mount(ControlPiloto, { target: document.body });
+		flushSync();
+		const visible = document.querySelector('.repeticion-numero')?.closest('[aria-hidden="true"]') as HTMLElement;
+		expect(visible.textContent?.replace(/\s+/g, ' ').trim()).toBe('Repetición 1 de 8, segundo lado');
+	});
 });

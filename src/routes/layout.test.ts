@@ -450,7 +450,7 @@ describe('Icono relleno de la pestaña activa (+layout.svelte)', () => {
 	const CASA_FILL = 'M224,120v96a8,8,0,0,1-8,8H160';
 	const PERSONA_BOLD = 'M128,84A36,36,0,1,0,92,48';
 	const PERSONA_FILL = 'M96,48a32,32,0,1,1,32,32A32,32,0,0,1,96,48Z';
-	const BARRAS = 'M224,200h-8V40';
+	const BARRAS = 'M224,196h-4V40';
 	const BARRAS_FILL = 'M232,208a8,8,0,0,1-8,8H32';
 
 	beforeEach(() => {

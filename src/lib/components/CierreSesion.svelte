@@ -202,7 +202,7 @@
 		{/if}
 	</h1>
 	{#if completadaLograda && recorrido !== null}
-		<Tarima>
+		<Tarima piso={false}>
 			{#if completo}
 				<div
 					class="kin-cierre"

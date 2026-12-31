@@ -6,6 +6,7 @@ import { db } from '$lib/db/db';
 import { validarExporte } from '$lib/importar/importar';
 import { generarSesion } from './generador';
 import { recortarAPresupuesto, duracionEstimada } from './presupuesto';
+import { medidaDeDe } from './trabajo';
 import type { ItemPlanConPrioridad } from './presupuesto';
 import { ordenarParaSeleccion } from './seleccion';
 import { parametrosDeObjetivo, limitarAlRango } from './reglas';
@@ -187,7 +188,7 @@ describe('P7: el tiempo estimado depende de lo que se hace en la serie', () => {
 			},
 		];
 		// 3 series de (10 reps x 3 s + 90 s de descanso), menos el último descanso = 270 s.
-		expect(duracionEstimada(items, 3, 0, () => false)).toBe(270);
+		expect(duracionEstimada(items, 3, 0, () => ({ unidad: 'repeticiones' }))).toBe(270);
 	});
 
 	it('una serie por tiempo cuesta sus segundos más el descanso', () => {
@@ -198,7 +199,7 @@ describe('P7: el tiempo estimado depende de lo que se hace en la serie', () => {
 			},
 		];
 		// 2 series de (40 s + 60 s de descanso), menos el último descanso = 140 s.
-		expect(duracionEstimada(items, 3, 0, () => true)).toBe(140);
+		expect(duracionEstimada(items, 3, 0, () => ({ unidad: 'segundos' }))).toBe(140);
 	});
 });
 
@@ -212,18 +213,18 @@ describe('P8: el recorte en fuerza protege la prioridad alta', () => {
 	}
 
 	it('con fuerza, la alta queda intacta mientras haya media o baja que recortar', () => {
-		const r = recortarAPresupuesto(itemsRecorte(), 1000, 3, 0, 2, () => false, 'fuerza');
+		const r = recortarAPresupuesto(itemsRecorte(), 1000, 3, 0, 2, () => ({ unidad: 'repeticiones' as const }), 'fuerza');
 		expect(r.find((i) => i.entry.ejercicio_id === 'a1')?.entry.series).toBe(4);
 		expect(r.map((i) => i.entry.ejercicio_id)).not.toContain('b1');
 	});
 
 	it('con hipertrofia, el mismo presupuesto sí baja la alta', () => {
-		const r = recortarAPresupuesto(itemsRecorte(), 1000, 3, 0, 2, () => false, 'hipertrofia');
+		const r = recortarAPresupuesto(itemsRecorte(), 1000, 3, 0, 2, () => ({ unidad: 'repeticiones' as const }), 'hipertrofia');
 		expect(r.find((i) => i.entry.ejercicio_id === 'a1')?.entry.series).toBeLessThan(4);
 	});
 
 	it('con fuerza y presupuesto cero, quita media y baja y deja la alta en el piso', () => {
-		const r = recortarAPresupuesto(itemsRecorte(), 0, 3, 0, 2, () => false, 'fuerza');
+		const r = recortarAPresupuesto(itemsRecorte(), 0, 3, 0, 2, () => ({ unidad: 'repeticiones' as const }), 'fuerza');
 		expect(r.map((i) => i.entry.ejercicio_id)).toEqual(['a1']);
 		expect(r[0].entry.series).toBe(2);
 	});
@@ -306,14 +307,8 @@ describe('cuenta por objetivo y duración (plantilla de cuerpo completo)', () =>
 					const perfil: Perfil = { ...construido.perfil, id: 1 };
 					const r = generarSesion('FULL_BODY', perfil, catalogo, []);
 					const params = parametrosDeObjetivo(objetivo);
-					const porId = new Map(catalogo.map((e) => [e.id, e]));
 					const items = r.plan.map((entry) => ({ entry, prioridad: 'alta' as const }));
-					const estimada = duracionEstimada(
-						items,
-						3,
-						0,
-						(id) => porId.get(id)?.medido_en === 'segundos',
-					);
+					const estimada = duracionEstimada(items, 3, 0, medidaDeDe(catalogo));
 					const detalle = r.plan.map((p) => `${p.ejercicio_id}x${p.series}`).join(' ');
 					console.log(
 						`CUENTA ${objetivo} ${minutos}min: ${r.plan.length} ejercicios, ` +

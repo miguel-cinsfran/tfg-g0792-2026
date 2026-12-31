@@ -15,9 +15,9 @@ import { decidirTipo } from './split.js';
 import { generarSesion } from './generador.js';
 import {
 	duracionEstimada,
-	type EsPorTiempo,
 	type ItemPlanConPrioridad,
 } from './presupuesto.js';
+import { medidaDeDe } from './trabajo.js';
 import { parametrosDeObjetivo, rules } from './reglas.js';
 
 // Mismo redondeo para Inicio y para la duración que se anuncia al elegir.
@@ -48,8 +48,6 @@ export function obtenerVistaPrevia(
 	const generacion = generarSesion(
 		tipo, perfil, catalogo, estados, { regla: division.regla }, segPorRepeticion,
 	);
-	const porId = new Map(catalogo.map((e) => [e.id, e]));
-	const esPorTiempo: EsPorTiempo = (id) => porId.get(id)?.medido_en === 'segundos';
 	const items: ItemPlanConPrioridad[] = generacion.plan.map((entry) => ({
 		entry, prioridad: 'alta',
 	}));
@@ -58,7 +56,7 @@ export function obtenerVistaPrevia(
 		items,
 		segPorRepeticion,
 		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
-		esPorTiempo,
+		medidaDeDe(catalogo),
 		parametrosDeObjetivo(perfil.objetivo).transicion_seg,
 	);
 	return {

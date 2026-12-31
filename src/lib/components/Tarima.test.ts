@@ -52,7 +52,7 @@ describe('Tarima', () => {
 		document.body.innerHTML = '';
 	});
 
-	it('sale del relleno lateral, sin esquinas, con borde solo en alto contraste', () => {
+	it('sale del relleno lateral, con pared, trapecio y canto, sin líneas de borde', () => {
 		instancia = mount(Tarima, {
 			target: document.body,
 			props: { children: createRawSnippet(() => ({ render: () => '<span>Contenido</span>' })) },
@@ -61,13 +61,54 @@ describe('Tarima', () => {
 
 		const tarima = document.body.firstElementChild as HTMLElement;
 		expect(tarima.textContent).toContain('Contenido');
-		for (const clase of ['bg-tarima', '-mx-4', 'px-4', 'py-5', 'mb-4', 'border-y-2', 'border-borde-bloque']) {
+		for (const clase of ['-mx-4', 'px-4', 'mb-4']) {
 			expect(tarima.classList.contains(clase), `falta ${clase}`).toBe(true);
 		}
-		expect(tarima.className).not.toMatch(/rounded/);
+		expect(tarima.className).not.toMatch(/rounded|border-y-2/);
+		expect(tarima.querySelector('.pared')?.classList.contains('bg-tarima')).toBe(true);
+		expect(tarima.querySelector('.plataforma')?.getAttribute('aria-hidden')).toBe('true');
+		expect(tarima.querySelector('.cara polygon')?.getAttribute('points')).toBe('34,0 378,0 402,36 10,36');
+		expect(tarima.querySelector('.canto')).not.toBeNull();
 		expect(tarima.getAttribute('style')).toContain('--figura-fondo: var(--color-tarima)');
 		expect(tarima.getAttribute('style')).toContain('--figura-apoyo: var(--color-surface-alt)');
 		expect(tarima.getAttribute('style')).toContain('--pista-anillo: var(--color-surface-alt)');
+	});
+
+	it('el pie va debajo del canto, fuera de la escena', () => {
+		instancia = mount(Tarima, {
+			target: document.body,
+			props: {
+				children: createRawSnippet(() => ({ render: () => '<span>Contenido</span>' })),
+				pie: createRawSnippet(() => ({ render: () => '<span>Al pie</span>' })),
+			},
+		});
+		flushSync();
+
+		const tarima = document.body.firstElementChild as HTMLElement;
+		const cuerpo = tarima.querySelector('.cuerpo') as HTMLElement;
+		const pie = tarima.querySelector('.pie') as HTMLElement;
+		expect(cuerpo.textContent).toContain('Contenido');
+		expect(cuerpo.textContent).not.toContain('Al pie');
+		expect(pie.textContent).toContain('Al pie');
+		expect(tarima.lastElementChild).toBe(pie);
+	});
+
+	it('con piso false queda la franja de hoy, sin trapecio ni canto', () => {
+		instancia = mount(Tarima, {
+			target: document.body,
+			props: {
+				piso: false,
+				children: createRawSnippet(() => ({ render: () => '<span>Contenido</span>' })),
+			},
+		});
+		flushSync();
+
+		const tarima = document.body.firstElementChild as HTMLElement;
+		for (const clase of ['bg-tarima', '-mx-4', 'px-4', 'py-5', 'mb-4', 'border-y-2', 'border-borde-bloque']) {
+			expect(tarima.classList.contains(clase), `falta ${clase}`).toBe(true);
+		}
+		expect(tarima.querySelector('.pared')).toBeNull();
+		expect(tarima.querySelector('.plataforma')).toBeNull();
 	});
 
 	it('no dice nada ni crea paradas para el lector', () => {
@@ -82,6 +123,19 @@ describe('Tarima', () => {
 		expect(tarima.getAttribute('role')).toBeNull();
 		expect(tarima.getAttribute('tabindex')).toBeNull();
 		expect(tarima.querySelector('a, button, input, select, textarea, [tabindex]')).toBeNull();
+		expect(tarima.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+	});
+
+	it('la pared y la plataforma quedan detrás de la escena, sin tapar a Kin', () => {
+		const css = readFileSync('src/lib/components/Tarima.svelte', 'utf-8');
+		const cuerpo = css.match(/\.cuerpo\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		const pared = css.match(/\.pared\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		const plataforma = css.match(/\.plataforma\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+
+		expect(cuerpo).toMatch(/isolation:\s*isolate/);
+		expect(pared).toMatch(/z-index:\s*-2/);
+		expect(plataforma).toMatch(/z-index:\s*-1/);
+		expect(css).not.toMatch(/\.cuerpo\s*>\s*\S+\s*\{[^}]*z-index/);
 	});
 
 	it('la pista del reloj toma el color de la tarima', () => {

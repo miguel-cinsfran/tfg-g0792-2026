@@ -1,13 +1,50 @@
 <script module lang="ts">
 	import { FIGURAS } from '$lib/figuras/figuras';
 	import type { Entorno, Figura, Punto } from '$lib/figuras/figuras';
-	import { esqueleto } from '$lib/figuras/esqueleto';
+	import { esqueleto, mezcla, tramoDe } from '$lib/figuras/esqueleto';
 	import { personaje } from '$lib/figuras/personaje';
 	import { ESTILO_PERSONAJE } from '$lib/figuras/estilo-personaje';
 
 	type Esqueleto = ReturnType<typeof esqueleto>;
 
-	function puntosEntorno(e: Entorno, z: Esqueleto): Punto[] {
+	const par = (p: Punto): string => p.map((v) => +v.toFixed(1)).join(' ');
+	const pts = (linea: Punto[]): string => 'M' + linea.map(par).join('L');
+	const poligono = (p: Punto[]): string => `${pts(p)}Z`;
+
+	const esquinasHoja = (mano: Punto): Punto[] => [
+		[mano[0] - 3, mano[1] + 2], [mano[0] + 11, mano[1] - 1], [mano[0] + 15, mano[1] - 20], [mano[0] + 1, mano[1] - 17],
+	];
+
+	function renglonesHoja([a, b, c, d]: Punto[]): string[] {
+		const ancho: Punto = [b![0] - a![0], b![1] - a![1]];
+		const largo = Math.hypot(...ancho) || 1;
+		const margen: Punto = [2.5 * ancho[0] / largo, 2.5 * ancho[1] / largo];
+		return [0.25, 0.45, 0.65, 0.85].map((frac) => {
+			const izq: Punto = [d![0] + (a![0] - d![0]) * frac, d![1] + (a![1] - d![1]) * frac];
+			const der: Punto = [c![0] + (b![0] - c![0]) * frac, c![1] + (b![1] - c![1]) * frac];
+			return pts([[izq[0] + margen[0], izq[1] + margen[1]], [der[0] - margen[0], der[1] - margen[1]]]);
+		});
+	}
+
+	const curvaCuerda = (z: Esqueleto, bajada: number): Punto[] => {
+		const p = z.brazos[0]![2]!, q = z.brazos[1]![2]!, control = bajada / 0.75;
+		return [p, [p[0] + 9, p[1] + control], [q[0] - 9, q[1] + control], q];
+	};
+	function puntoEnCurva(p: Punto[], t: number): Punto {
+		const u = 1 - t;
+		return [0, 1].map((i) => u ** 3 * p[0]![i]! + 3 * u ** 2 * t * p[1]![i]!
+			+ 3 * u * t ** 2 * p[2]![i]! + t ** 3 * p[3]![i]!) as Punto;
+	}
+	function valorDe(f: Figura, k: number, campo: 'cuerda' | 'giro'): number {
+		const { inicio, llegada, paso } = tramoDe(f, k);
+		return mezcla(inicio[campo] ?? 0, llegada[campo] ?? 0, paso);
+	}
+	const factorDeGiro = (f: Figura, k: number): number => {
+		const cos = Math.cos((valorDe(f, k, 'giro') * Math.PI) / 180);
+		return (cos < 0 ? -1 : 1) * (0.45 + 0.55 * Math.abs(cos));
+	};
+
+	function puntosEntorno(e: Entorno, z: Esqueleto, cuerda: number): Punto[] {
 		switch (e.tipo) {
 			case 'linea': return e.d;
 			case 'caja': return [
@@ -21,10 +58,13 @@
 			];
 			case 'pausa': return [[e.x, e.y], [e.x + 9, e.y + 14]];
 			case 'flecha': return e.d;
+			case 'hoja': return esquinasHoja(z.brazos[1]![2]!);
+			case 'cuerda': return [0, 0.25, 0.5, 0.75, 1]
+				.map((t) => puntoEnCurva(curvaCuerda(z, cuerda), t));
 		}
 	}
 
-	function puntosDe(f: Figura, z: Esqueleto): Punto[] {
+	function puntosDe(f: Figura, z: Esqueleto, cuerda: number): Punto[] {
 		const p = personaje(z, f);
 		const radio = ESTILO_PERSONAJE.radioCabeza;
 		const lente = p.lente;
@@ -41,22 +81,51 @@
 			...(lente.tipo === 'perfil'
 				? [...lente.contorno, ...lente.reflejo, ...lente.patilla]
 				: [...lente.contorno.flat(), ...lente.reflejos.flat(), ...lente.puente]),
-			...f.entorno.flatMap((e) => puntosEntorno(e, z)),
+			...f.entorno.flatMap((e) => puntosEntorno(e, z, cuerda)),
 		];
 	}
 
 	function puntosDeTodas(figuras: readonly Figura[]): Punto[] {
 		return figuras.flatMap((f) => [0, 0.25, 0.5, 0.75, 1].flatMap((paso) =>
-			puntosDe(f, esqueleto(f, paso))));
+			puntosDe(f, esqueleto(f, paso), valorDe(f, paso, 'cuerda'))));
 	}
 
-	export function cuadroDe(figuras: readonly Figura[], panel: boolean): string {
+	function pisoDe(f: Figura): number | null {
+		const alturas: number[] = [];
+		for (const e of f.entorno) {
+			if (e.tipo === 'linea' && e.d.length >= 2 && e.d[0]![1] === e.d[1]![1]) {
+				alturas.push(e.d[0]![1]);
+			}
+		}
+		return alturas.length === 0 ? null : Math.max(...alturas);
+	}
+
+	function recortarAlSuelo(cuadro: string, piso: number | null): string {
+		if (piso === null) return cuadro;
+		const [x, y, ancho, alto] = cuadro.split(/\s+/).map(Number);
+		const abajo = y! + alto!;
+		return abajo > piso ? `${x} ${y} ${ancho} ${piso - y!}` : cuadro;
+	}
+
+	function esSuelo(e: Entorno, piso: number | null): boolean {
+		return piso !== null
+			&& e.tipo === 'linea'
+			&& e.d.length >= 2
+			&& e.d[0]![1] === piso
+			&& e.d[1]![1] === piso;
+	}
+
+	export function cuadroDe(
+		figuras: readonly Figura[],
+		panel: boolean,
+		sobreTarima = false,
+	): string {
 		const [vx, vy, lado] = figuras[0]?.vista ?? [0, 0, 100];
 		if (figuras.length === 0) return `${vx} ${vy} ${lado} ${lado}`;
+		const k = figuras[0]!.icono === 'inicio' ? 0 : 1;
 		const puntos = panel
 			? puntosDeTodas(figuras)
-			: puntosDe(figuras[0]!, esqueleto(
-				figuras[0]!, figuras[0]!.icono === 'inicio' ? 0 : 1));
+			: puntosDe(figuras[0]!, esqueleto(figuras[0]!, k), valorDe(figuras[0]!, k, 'cuerda'));
 		const xs = puntos.map((p) => p[0]);
 		const alturas = puntos.map((p) => p[1]);
 		const izquierda = Math.min(vx, ...xs);
@@ -66,7 +135,7 @@
 			return `${izquierda} ${centro - ancho / 2} ${ancho} ${ancho}`;
 		}
 		const arriba = Math.max(Math.min(...alturas) - 10, vy);
-		const abajo = vy + lado;
+		const abajo = sobreTarima ? (pisoDe(figuras[0]!) ?? vy + lado) : vy + lado;
 		return `${izquierda} ${arriba} ${ancho} ${abajo - arriba}`;
 	}
 
@@ -90,7 +159,10 @@
 </script>
 
 <script lang="ts">
+	import { getContext } from 'svelte';
+	import { CONTEXTO_TARIMA } from './Tarima.svelte';
 	import { POSICIONES_KIN } from '$lib/figuras/poses-kin';
+	import { espejoLateral, intercambiarMiembros } from '$lib/figuras/segundo-lado';
 	import { nivelDetalle } from '$lib/figuras/personaje';
 	import { acompanante } from '$lib/sesion/acompanar';
 	import { sinImpacto, type CuadroRitmo, type TipoRitmoFigura } from '$lib/figuras/ritmo-figura';
@@ -112,6 +184,7 @@
 		segPorRep = 3,
 		encuadrar = false,
 		cuadroFijo,
+		segundoLado = false,
 	}: {
 		id: string;
 		tamano?: string;
@@ -122,6 +195,7 @@
 		segPorRep?: number;
 		encuadrar?: boolean;
 		cuadroFijo?: string;
+		segundoLado?: boolean;
 	} = $props();
 
 	let figura = $derived(FIGURAS[id] ?? POSICIONES_KIN[id]);
@@ -129,7 +203,7 @@
 	let ladoAnimado = $state(false);
 	let pasoRitmo = $state<CuadroRitmo | null>(null);
 	let k = $derived(pasoRitmo ? pasoRitmo.k : pasoAnimado ?? (figura?.icono === 'inicio' ? 0 : 1));
-	let otroLado = $derived(pasoRitmo ? pasoRitmo.otroLado : ladoAnimado);
+	let otroLado = $derived((pasoRitmo ? pasoRitmo.otroLado : ladoAnimado) || intercambiarMiembros(figura, segundoLado));
 	let esqueletoActual = $derived(figura ? esqueleto(figura, k, otroLado) : null);
 	let movimiento = $derived(hayMovimiento()
 		&& ((animada && pasoAnimado !== null) || (ritmo !== null && pasoRitmo !== null)));
@@ -148,16 +222,15 @@
 		return () => observador.disconnect();
 	});
 
-	let cuadro = $derived(figura ? cuadroDe([figura], panel) : cuadroDe([], panel));
+	let sobreTarima = getContext<boolean>(CONTEXTO_TARIMA) === true;
+	let pisoFigura = $derived(figura ? pisoDe(figura) : null);
+	let cuadro = $derived(figura ? cuadroDe([figura], panel, sobreTarima) : cuadroDe([], panel));
 
 	// Cuadro justo alrededor del cuerpo: la tarima no regala aire al dibujo.
 	let cuadroRecortado = $derived(figura ? cuadroRecortadoDe([figura]) : cuadro);
+	let cuadroVisto = $derived(encuadrar ? recortarAlSuelo(cuadroFijo ?? cuadroRecortado, sobreTarima ? pisoFigura : null) : cuadro);
 
-	function pts(linea: Punto[]): string {
-		return 'M' + linea.map((q) => q.map((v) => +v.toFixed(1)).join(' ')).join('L');
-	}
-
-	function trazoEntorno(e: Entorno, z: Esqueleto): string {
+	function trazoEntorno(e: Entorno, z: Esqueleto, cuerda: number): string {
 		switch (e.tipo) {
 			case 'linea': return pts(e.d);
 			case 'caja': return '';
@@ -175,6 +248,8 @@
 				];
 				return `${pts([p, q])}${pts([ala(0.7), q, ala(-0.7)])}`;
 			}
+			case 'hoja': return '';
+			case 'cuerda': return `M${par(curvaCuerda(z, cuerda)[0]!)} C${curvaCuerda(z, cuerda).slice(1).map(par).join(' ')}`;
 		}
 	}
 
@@ -227,40 +302,62 @@
 	let baseCuerpo = $derived(esqueletoActual
 		? Math.max(...esqueletoActual.piernas.flat().map((p) => p[1]))
 		: 0);
+	let factorGiro = $derived(figura ? factorDeGiro(figura, k) : 1);
+	let cuerdaActual = $derived(figura ? valorDe(figura, k, 'cuerda') : 0);
 	let transformCuerpo = $derived.by(() => {
+		if (!esqueletoActual) return undefined;
 		const aplastado = pasoRitmo?.aplastado ?? 0;
-		if (!esqueletoActual || aplastado <= 0) return undefined;
-		const x = esqueletoActual.cadera[0];
-		const ancho = (1 + 0.04 * aplastado).toFixed(4);
-		const alto = (1 - 0.04 * aplastado).toFixed(4);
-		return `translate(${x} ${baseCuerpo}) scale(${ancho} ${alto}) translate(${-x} ${-baseCuerpo})`;
+		const espejo = espejoLateral(figura, segundoLado, cuadroVisto);
+		if (aplastado <= 0 && factorGiro === 1) return espejo;
+		const partes: string[] = [];
+		if (espejo) partes.push(espejo);
+		if (factorGiro !== 1) {
+			const x = esqueletoActual.piernas[0]![2]![0];
+			partes.push(`translate(${x.toFixed(2)} 0) scale(${factorGiro.toFixed(4)} 1) translate(${(-x).toFixed(2)} 0)`);
+		}
+		if (aplastado > 0) {
+			const x = esqueletoActual.cadera[0];
+			partes.push(`translate(${x} ${baseCuerpo}) scale(${(1 + 0.04 * aplastado).toFixed(4)} ${(1 - 0.04 * aplastado).toFixed(4)}) translate(${-x} ${-baseCuerpo})`);
+		}
+		return partes.join(' ');
 	});
 </script>
 
 {#if figura && esqueletoActual}
 	{@const z = esqueletoActual}
+	{@const entorno = sobreTarima && pisoFigura !== null
+		? figura.entorno.filter((e) => !esSuelo(e, pisoFigura))
+		: figura.entorno}
 	<svg
 		bind:this={svgElement}
 		xmlns="http://www.w3.org/2000/svg"
 		width={panel ? '100%' : tamano}
 		height={tamano}
-		viewBox={encuadrar ? cuadroFijo ?? cuadroRecortado : cuadro}
-		preserveAspectRatio={panel ? 'xMidYMid meet' : undefined}
+		viewBox={cuadroVisto}
+		preserveAspectRatio={panel ? (sobreTarima ? 'xMidYMax meet' : 'xMidYMid meet') : undefined}
 		aria-hidden="true"
 		class={clase}
 		style:overflow={encuadrar ? 'hidden' : 'visible'}
 		style:--personaje-grosor-cinta={ESTILO_PERSONAJE.cintas.grosor}
 		style:--personaje-color-fondo={ESTILO_PERSONAJE.colores.fondo}
 	>
-		{#each figura.entorno as e, i (i)}
+		{#each entorno as e, i (i)}
 			{#if e.tipo === 'caja'}
 				<rect class="sol" x={e.x} y={e.y} width={e.w} height={e.h} rx="2" />
 			{:else if e.tipo === 'tubo'}
 				<circle class="tub" cx={e.x} cy={e.y} r="4" />
+			{:else if e.tipo === 'hoja'}
+				{@const esquinas = esquinasHoja(z.brazos[1]![2]!)}
+				<g class="hoja">
+					<path class="sol" d={poligono(esquinas)} />
+					{#each renglonesHoja(esquinas) as renglon, j (j)}
+						<path class="renglon" style:stroke-width={1.2} d={renglon} />
+					{/each}
+				</g>
 			{:else}
 				<path
 					class={e.tipo === 'silla' || e.tipo === 'barra' || e.tipo === 'pausa' ? 'ent g' : 'ent'}
-					d={trazoEntorno(e, z)}
+					d={trazoEntorno(e, z, cuerdaActual)}
 				/>
 			{/if}
 		{/each}
@@ -272,6 +369,9 @@
 {/if}
 
 <style>
+	svg {
+		display: block;
+	}
 	path,
 	rect,
 	circle {
@@ -290,6 +390,9 @@
 		fill: var(--figura-apoyo, var(--color-surface-raised));
 		stroke: var(--color-border-strong);
 		stroke-width: 2;
+	}
+	.renglon {
+		stroke: var(--color-border-strong);
 	}
 	.tub {
 		fill: var(--color-border-strong);

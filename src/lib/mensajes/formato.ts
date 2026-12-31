@@ -31,9 +31,11 @@ export function formatearReloj(segundos: number): string {
 }
 
 /** Cantidad con su unidad en español neutro. 'segundos' delega en formatearTiempo. */
-export function formatearCantidad(n: number, unidad: Unidad): string {
-	if (unidad === 'segundos') return formatearTiempo(n);
-	return `${n} ${n === 1 ? 'repetición' : 'repeticiones'}`;
+export function formatearCantidad(n: number, unidad: Unidad, porLado = false): string {
+	const texto = unidad === 'segundos'
+		? formatearTiempo(n)
+		: `${n} ${n === 1 ? 'repetición' : 'repeticiones'}`;
+	return porLado ? `${texto} por lado` : texto;
 }
 
 /** Plural de "semana" en español neutro. */

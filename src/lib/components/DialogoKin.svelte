@@ -52,7 +52,7 @@
 					<KinVivo {postura} gestoInicial={pagina.gesto} />
 				{/key}
 			</div>
-			<GloboKin punta="arriba">
+			<GloboKin punta="abajo">
 				<div class="celda" bind:this={celda}>
 					{#each paginas as paginaActual, i (i)}
 						<p
@@ -95,11 +95,16 @@
 		align-items: center;
 		gap: 0.75rem;
 	}
+	.escena > :global(.globo) {
+		order: -1;
+	}
 	.kin {
 		display: flex;
 		justify-content: center;
+		line-height: 0;
 	}
 	.kin :global(svg) {
+		display: block;
 		height: clamp(120px, calc(45vh - 8.6rem), 30vh);
 		width: auto;
 		max-width: 100%;

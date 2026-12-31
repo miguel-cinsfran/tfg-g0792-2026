@@ -20,6 +20,7 @@
 	import { formatearFechaHistorial } from '$lib/mensajes/formato';
 	import { etiquetaTipoSesion, etiquetaZona } from '$lib/catalogo/etiquetas';
 	import Card from '$lib/components/Card.svelte';
+	import Dato from '$lib/components/Dato.svelte';
 	import EstadoLectura from '$lib/components/EstadoLectura.svelte';
 	import Boton from '$lib/components/Boton.svelte';
 	import FilaEnlace from '$lib/components/FilaEnlace.svelte';
@@ -130,22 +131,24 @@
 			<Boton variante="primario" tamano="grande" onclick={() => goto(resolve('/sesion'))}>{M.progreso.botonIniciarPrimeraSesion}</Boton>
 		{:else}
 			<Card>
-				<div class="space-y-2">
-					<div class="flex items-center gap-2 tabular-nums">
-						<TramoGuia clase={racha > 0 ? 'text-text-primary' : 'text-text-secondary'} lleno={racha > 0} />
-						<p class="m-0 {racha > 0 ? 'font-semibold text-text-primary' : ''}">{racha > 0 ? M.progreso.llevasRacha(racha) : M.progreso.sinRacha}</p>
+				<div class="flex flex-wrap gap-4">
+					<div class="grow basis-40 min-w-0">
+						<Dato
+							texto={racha > 0 ? M.progreso.llevasRacha(racha) : M.progreso.sinRacha}
+							icono={TramoGuia}
+							lleno={racha > 0}
+							grande
+						/>
 					</div>
-					<div class="flex items-center gap-2 tabular-nums">
-						<CirculoCheque />
-						<p class="m-0">{M.progreso.completaste(totalCompletadas)}</p>
+					<div class="grow basis-40 min-w-0">
+						<Dato texto={M.progreso.completaste(totalCompletadas)} icono={CirculoCheque} grande />
 					</div>
-					{#if mejorRacha > racha}
-						<div class="flex items-center gap-2 tabular-nums">
-							<TramoGuia clase="text-text-primary" />
-							<p class="m-0">{M.progreso.mejorRacha(mejorRacha)}</p>
-						</div>
-					{/if}
 				</div>
+				{#if mejorRacha > racha}
+					<div class="border-t border-border mt-3">
+						<Dato texto={M.progreso.mejorRacha(mejorRacha)} icono={TramoGuia} />
+					</div>
+				{/if}
 			</Card>
 
 			<section aria-labelledby="progreso-historial-titulo">

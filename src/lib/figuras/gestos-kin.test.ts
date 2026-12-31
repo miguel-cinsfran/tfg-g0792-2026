@@ -3,20 +3,41 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-	entradasDe, FICHAS, GESTOS_PIE, GESTOS_SENTADO, gestoDeId,
+	entradasDe, FICHAS, GESTOS_BALDOSAS, GESTOS_CUERDA, GESTOS_LECTURA,
+	GESTOS_PIE, GESTOS_PERDIDO, GESTOS_SENTADO, gestoDeId,
 	type Gesto, type PosturaKin,
 } from './gestos-kin';
-import { KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_REPOSO_ID, POSICIONES_KIN } from './poses-kin';
+import {
+	KIN_CUERDA_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
+	KIN_PERDIDO_ID, KIN_REPOSO_ID, POSICIONES_KIN,
+} from './poses-kin';
 import { M } from '$lib/mensajes/ui';
+
+const POSTURAS: readonly PosturaKin[] = [
+	'pie', 'sentado', 'lectura', 'baldosas', 'perdido', 'cuerda',
+];
 
 const REPOSO: Record<PosturaKin, string> = {
 	pie: KIN_DE_PIE_ID,
 	sentado: KIN_REPOSO_ID,
+	lectura: KIN_LECTURA_ID,
+	baldosas: KIN_DE_PIE_ID,
+	perdido: KIN_PERDIDO_ID,
+	cuerda: KIN_CUERDA_ID,
+};
+
+const LISTAS: Record<PosturaKin, readonly string[]> = {
+	pie: GESTOS_PIE,
+	sentado: GESTOS_SENTADO,
+	lectura: GESTOS_LECTURA,
+	baldosas: GESTOS_BALDOSAS,
+	perdido: GESTOS_PERDIDO,
+	cuerda: GESTOS_CUERDA,
 };
 
 describe('las fichas de los gestos de Kin', () => {
 	it('cada gesto está en POSICIONES_KIN, arranca en el reposo de su postura y vuelve al mismo gesto', () => {
-		for (const postura of ['pie', 'sentado'] as const) {
+		for (const postura of POSTURAS) {
 			for (const { gesto, id, figura } of entradasDe(postura)) {
 				expect(POSICIONES_KIN[id], id).toBe(figura);
 				expect(gestoDeId(id), id).toBe(gesto);
@@ -27,7 +48,7 @@ describe('las fichas de los gestos de Kin', () => {
 	});
 
 	it('cada gesto tiene un texto y cada texto pertenece a un gesto', () => {
-		const gestos = (['pie', 'sentado'] as const).flatMap((postura) =>
+		const gestos = POSTURAS.flatMap((postura) =>
 			entradasDe(postura).map((entrada) => entrada.gesto),
 		);
 		expect([...Object.keys(M.kin.gestos)].sort()).toEqual([...new Set(gestos)].sort());
@@ -37,12 +58,23 @@ describe('las fichas de los gestos de Kin', () => {
 	});
 
 	it('las listas y POSICIONES_KIN salen de las fichas, sin otra lista de gestos', () => {
-		expect(GESTOS_PIE).toEqual(Object.keys(FICHAS.pie).map((g) => `kin-pie-${g}`));
-		expect(GESTOS_SENTADO).toEqual(
-			Object.keys(FICHAS.sentado).map((g) => `kin-sentado-${g}`),
-		);
+		for (const postura of POSTURAS) {
+			expect(LISTAS[postura]).toEqual(
+				Object.keys(FICHAS[postura]).map((g) => `kin-${postura}-${g}`),
+			);
+		}
 		expect([...Object.keys(POSICIONES_KIN)].sort()).toEqual([
-			KIN_REPOSO_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, ...GESTOS_PIE, ...GESTOS_SENTADO,
+			KIN_REPOSO_ID, KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_LECTURA_ID,
+			KIN_PERDIDO_ID, KIN_CUERDA_ID,
+			...POSTURAS.flatMap((postura) => LISTAS[postura]),
 		].sort());
+	});
+
+	it('los gestos nuevos no entran en las listas de Inicio ni del descanso', () => {
+		const nuevos = [...GESTOS_LECTURA, ...GESTOS_BALDOSAS, ...GESTOS_PERDIDO, ...GESTOS_CUERDA];
+		for (const id of nuevos) {
+			expect(GESTOS_PIE, id).not.toContain(id);
+			expect(GESTOS_SENTADO, id).not.toContain(id);
+		}
 	});
 });

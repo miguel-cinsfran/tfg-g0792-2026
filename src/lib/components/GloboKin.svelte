@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Punta = 'izquierda' | 'arriba';
+	type Punta = 'izquierda' | 'arriba' | 'abajo';
 
 	let {
 		punta,
@@ -12,7 +12,7 @@
 	} = $props();
 </script>
 
-<div class="globo" class:arriba={punta === 'arriba'}>
+<div class="globo" class:arriba={punta === 'arriba'} class:abajo={punta === 'abajo'}>
 	{@render children()}
 	<span class="cola" aria-hidden="true"></span>
 </div>
@@ -38,6 +38,11 @@
 		left: calc(50% - 7px);
 		top: -7px;
 	}
+	.globo.abajo .cola {
+		left: calc(50% - 7px);
+		top: auto;
+		bottom: -7px;
+	}
 	:global(:root[data-tema="contraste"]) .globo {
 		border: 2px solid var(--color-borde-bloque);
 	}
@@ -48,5 +53,9 @@
 	:global(:root[data-tema="contraste"]) .globo.arriba .cola {
 		border-top: 2px solid var(--color-borde-bloque);
 		border-bottom: 0;
+	}
+	:global(:root[data-tema="contraste"]) .globo.abajo .cola {
+		border-right: 2px solid var(--color-borde-bloque);
+		border-top: 0;
 	}
 </style>

@@ -5,6 +5,10 @@ import { M } from '$lib/mensajes/ui';
 import type { Compas } from '$lib/sonido/canciones';
 import { partituraDeRitmo, partituraDeTiempo, type Golpe } from '$lib/sonido/partitura';
 import { anuncioDeCuenta, fraseQueCabe, segundoDeMitad } from './cuenta-hablada';
+import {
+	cantidadDelLado, comenzarCambio, decisionDeSegundoLado, esCuenta,
+	publicarEstado, trasTerminarConteo, trasTerminarLado, type Lado,
+} from './cambio-de-lado';
 import { cantidadAlFinalizar, nuevoEstado, vaciar, type EstadoConductor } from './estado-piloto';
 import { decidirPiloto, type AccionPiloto, type EntradaPiloto } from './piloto';
 import { crearRelojPiloto, type RelojPiloto, type TemporizadorPiloto } from './reloj-piloto';
@@ -18,8 +22,8 @@ const MARGEN_ARRANQUE_LECTOR_MS = 800;
 const SEGUNDOS_ARRANQUE = 5;
 
 export type EstadoPiloto =
-	| { accion: 'preparar' | 'arranque' | 'sostener'; restantes: number; duracion: number; enPausa: boolean; ciclo: number }
-	| { accion: 'ritmo'; repeticion: number; total: number; enPausa: boolean; ciclo: number };
+	| { accion: 'preparar' | 'arranque' | 'cambio' | 'sostener'; restantes: number; duracion: number; enPausa: boolean; ciclo: number; lado?: Lado }
+	| { accion: 'ritmo'; repeticion: number; total: number; enPausa: boolean; ciclo: number; lado?: Lado };
 
 export type EfectosPiloto = {
 	musica: {
@@ -53,29 +57,7 @@ export type Piloto = {
 	omitirPreparacion: () => void;
 };
 
-function publicar(estado: EstadoConductor, efectos: EfectosPiloto): void {
-	if (estado.accion === null) {
-		efectos.alEstado(null);
-		return;
-	}
-	if (estado.accion === 'ritmo') {
-		efectos.alEstado({
-			accion: 'ritmo',
-			repeticion: estado.repeticion,
-			total: estado.total,
-			enPausa: estado.enPausa,
-			ciclo: estado.ciclo,
-		});
-	} else {
-		efectos.alEstado({
-			accion: estado.accion,
-			restantes: estado.restantes,
-			duracion: estado.duracion,
-			enPausa: estado.enPausa,
-			ciclo: estado.ciclo,
-		});
-	}
-}
+const publicar = publicarEstado;
 
 function limpiarAviso(estado: EstadoConductor): void {
 	if (estado.avisoPendiente !== null) {
@@ -133,6 +115,8 @@ function entrar(
 	}
 	estado.ciclo += 1;
 	estado.ultimaEntrada = entrada;
+	estado.lados = entrada.lados;
+	estado.lado = entrada.lados === 'por-serie' ? 'primero' : null;
 	iniciarDecision(estado, efectos, relojConteo, relojAccion, decision, anuncio);
 }
 
@@ -174,6 +158,7 @@ function iniciarAccion(
 	efectos: EfectosPiloto,
 	relojAccion: RelojPiloto,
 	decision: Extract<AccionPiloto, { tipo: 'sostener' | 'ritmo' }>,
+	nueva = true,
 ): void {
 	if (decision.tipo === 'sostener') {
 		estado.accion = 'sostener';
@@ -181,7 +166,7 @@ function iniciarAccion(
 		estado.duracion = decision.segundos;
 		comenzarAccion(
 			efectos, M.sesion.empieza, partituraDeTiempo(decision.segundos),
-			{ tipo: 'tiempo' }, true,
+			{ tipo: 'tiempo' }, nueva,
 			() => relojAccion.iniciar({ tipo: 'sostener', segundos: decision.segundos }),
 		);
 		return;
@@ -194,7 +179,7 @@ function iniciarAccion(
 	comenzarAccion(
 		efectos, M.sesion.empieza,
 		partituraDeRitmo(decision.repeticiones, decision.segundosPorRepeticion),
-		{ tipo: 'ritmo', segPorRep: decision.segundosPorRepeticion }, true,
+		{ tipo: 'ritmo', segPorRep: decision.segundosPorRepeticion }, nueva,
 		() => relojAccion.iniciar({
 			tipo: 'ritmo',
 			repeticiones: decision.repeticiones,
@@ -206,8 +191,10 @@ function iniciarAccion(
 // La preparación, el arranque y el ejercicio por tiempo dicen su cuenta.
 // El ritmo no: su número sale en alRepeticion. La mitad suena una vez.
 function anunciarCuenta(estado: EstadoConductor, efectos: EfectosPiloto, restantes: number): void {
-	if (estado.accion === 'preparar' || estado.accion === 'arranque') {
-		const texto = anuncioDeCuenta(estado.duracion, restantes, { soloFinal: true });
+	if (esCuenta(estado.accion)) {
+		const texto = estado.accion === 'cambio'
+			? (restantes >= 1 && restantes <= 3 ? String(restantes) : null)
+			: anuncioDeCuenta(estado.duracion, restantes, { soloFinal: true });
 		if (texto !== null) efectos.anunciar(texto);
 		if (restantes === 4) efectos.musica.anticipar(4000);
 	} else if (estado.accion === 'sostener') {
@@ -248,14 +235,33 @@ function terminarConteo(
 		});
 		publicar(estado, efectos);
 	} else if (estado.ultimaEntrada !== null) {
-		entrar(estado, efectos, relojConteo, relojAccion, { ...estado.ultimaEntrada, trasPreparar: true }, null);
+		if (trasTerminarConteo(estado.accion, estado.lado) === 'segundo' && estado.lados === 'por-serie') {
+			const decision = decisionDeSegundoLado(estado.ultimaEntrada);
+			if (decision !== null) {
+				estado.lado = 'segundo';
+				iniciarAccion(estado, efectos, relojAccion, decision, false);
+				publicar(estado, efectos);
+			}
+		} else {
+			entrar(estado, efectos, relojConteo, relojAccion, { ...estado.ultimaEntrada, trasPreparar: true }, null);
+		}
 	}
 }
 
-function terminarAccion(estado: EstadoConductor, efectos: EfectosPiloto): void {
+function terminarAccion(
+	estado: EstadoConductor,
+	efectos: EfectosPiloto,
+	relojConteo: RelojPiloto,
+): void {
 	const hecha = estado.accion;
+	const cantidad = cantidadDelLado(hecha, estado.ultimoNumero, estado.duracion, estado.restantes);
+	const siguiente = trasTerminarLado(estado.lados, estado.lado);
 	vaciar(estado);
 	efectos.alEstado(null);
+	if (siguiente.tipo === 'cambio') {
+		comenzarCambio(estado, efectos, relojConteo, siguiente.segundos, cantidad);
+		return;
+	}
 	if (hecha === 'sostener') efectos.alSostenerTerminado(estado.duracion);
 	else if (hecha === 'ritmo') efectos.alRitmoTerminado();
 }
@@ -283,7 +289,7 @@ function reanudar(
 	relojConteo: RelojPiloto,
 ): void {
 	if (estado.accion === null || !estado.enPausa) return;
-	if (estado.accion === 'preparar' || estado.accion === 'arranque') {
+	if (esCuenta(estado.accion)) {
 		relojConteo.reanudar();
 		estado.enPausa = false;
 		publicar(estado, efectos);
@@ -318,7 +324,7 @@ function omitirPreparacion(
 	relojConteo: RelojPiloto,
 	relojAccion: RelojPiloto,
 ): void {
-	if (estado.accion !== 'preparar' && estado.accion !== 'arranque') return;
+	if (estado.accion === null || !esCuenta(estado.accion)) return;
 	limpiarAviso(estado);
 	relojConteo.detener();
 	if (estado.restantes > SEGUNDOS_ARRANQUE) {
@@ -348,9 +354,13 @@ function alSegundoAccion(estado: EstadoConductor, efectos: EfectosPiloto, r: num
 function alRepeticion(estado: EstadoConductor, efectos: EfectosPiloto, n: number): void {
 	estado.ultimoNumero = n;
 	estado.repeticion = Math.min(n + 1, estado.total);
-	efectos.anunciar(n === estado.total - 1
+	// El último número del primer lado cede al aviso de cambio, que llega
+	// en el mismo instante y no puede pisar ni ser pisado.
+	const cedeAlCambio = estado.lados === 'por-serie' && estado.lado === 'primero' && n === estado.total;
+	const frase = cedeAlCambio ? null : n === estado.total - 1
 		? fraseQueCabe([M.sesion.repeticionFaltaUna(n), String(n)], estado.segPorRep * 1000)
-		: String(n));
+		: String(n);
+	if (frase !== null) efectos.anunciar(frase);
 	publicar(estado, efectos);
 }
 
@@ -371,7 +381,7 @@ export function crearPiloto(efectos: EfectosPiloto, temporizador?: TemporizadorP
 		{
 			alSegundo: (r) => alSegundoAccion(estado, efectos, r),
 			alRepeticion: (n) => alRepeticion(estado, efectos, n),
-			alTerminar: () => terminarAccion(estado, efectos),
+			alTerminar: () => terminarAccion(estado, efectos, relojConteo),
 		},
 		temporizador,
 	);

@@ -1,0 +1,63 @@
+// Qué hace Kin en Inicio en cada estado, sin tocar el DOM, el audio ni el reloj.
+
+import {
+	GESTOS_PIE, GESTOS_SENTADO, idDeGesto,
+} from '$lib/figuras/gestos-kin';
+import { KIN_DE_PIE_ID, KIN_REPOSO_ID } from '$lib/figuras/poses-kin';
+import { respuestasDeKin, type TemaRespuestaKin } from '$lib/mensajes/saludos-kin';
+
+export type MovimientoDeKin =
+	| { tipo: 'gesto'; id: string }
+	| { tipo: 'demostrar'; id: string };
+
+export type RespuestaEscenaKin = {
+	texto: string;
+	movimiento: MovimientoDeKin;
+};
+
+export type EscenaKin = {
+	clave: string;
+	espera: string;
+	gestos: readonly string[];
+	saludo: MovimientoDeKin;
+	respuestas: readonly RespuestaEscenaKin[];
+};
+
+type EstadoInicio = 'lista' | 'en_curso' | 'descansando';
+
+const GESTO_DE_PIE: Record<TemaRespuestaKin, string> = {
+	ejercicio: '',
+	vincha: idDeGesto('pie', 'vincha'),
+	lentes: idDeGesto('pie', 'anteojos'),
+	ropa: idDeGesto('pie', 'musculos'),
+};
+
+const GESTO_SENTADO: Record<TemaRespuestaKin, string> = {
+	ejercicio: idDeGesto('sentado', 'estirar'),
+	vincha: idDeGesto('sentado', 'vincha'),
+	lentes: idDeGesto('sentado', 'anteojos'),
+	ropa: idDeGesto('sentado', 'mover-pies'),
+};
+
+export function escenaDeInicio(
+	estado: EstadoInicio,
+	idEjercicio: string,
+	nombreEjercicio: string,
+): EscenaKin {
+	const sentado = estado === 'descansando';
+	const gestosDelTema = sentado ? GESTO_SENTADO : GESTO_DE_PIE;
+	return {
+		clave: estado,
+		espera: sentado ? KIN_REPOSO_ID : KIN_DE_PIE_ID,
+		// Las listas son constantes compartidas: una lista distinta en cada
+		// cálculo reiniciaría la espera de Kin.
+		gestos: sentado ? GESTOS_SENTADO : GESTOS_PIE,
+		saludo: { tipo: 'gesto', id: idDeGesto(sentado ? 'sentado' : 'pie', 'saludar') },
+		respuestas: respuestasDeKin(estado, nombreEjercicio).map((r) => ({
+			texto: r.texto,
+			movimiento: r.tema === 'ejercicio' && !sentado
+				? { tipo: 'demostrar', id: idEjercicio }
+				: { tipo: 'gesto', id: gestosDelTema[r.tema] },
+		})),
+	};
+}

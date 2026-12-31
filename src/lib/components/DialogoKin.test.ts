@@ -78,7 +78,10 @@ describe('DialogoKin', () => {
 		expect(indicador?.textContent).toContain('2');
 	});
 
-	it('el globo está en la tarima, bajo Kin, con cola hacia él y texto sin encabezado', () => {
+	it('el globo está en la tarima, arriba de Kin en la vista, con cola hacia abajo y el orden del DOM intacto', () => {
+		const escenaCss = fuente.match(/\.escena\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		expect(escenaCss).toMatch(/flex-direction:\s*column/);
+		expect(fuente).toMatch(/\.escena > :global\(\.globo\)\s*\{[^}]*order:\s*-1/);
 		montar();
 		const burbuja = document.querySelector('.globo')!;
 		const escena = tarima().querySelector('.escena')!;
@@ -87,6 +90,7 @@ describe('DialogoKin', () => {
 		expect(escena.querySelector('[data-figura]')).not.toBeNull();
 		expect(escena.firstElementChild?.classList.contains('kin')).toBe(true);
 		expect(escena.lastElementChild).toBe(burbuja);
+		expect(burbuja.classList.contains('abajo')).toBe(true);
 		expect(burbuja.querySelector('.cola')?.getAttribute('aria-hidden')).toBe('true');
 		expect(globo().tagName).toBe('P');
 		expect(document.querySelector('h2')).toBeNull();

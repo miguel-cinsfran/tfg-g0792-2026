@@ -100,8 +100,19 @@ describe('duración estimada de la vista previa', () => {
 		const perfil = perfilBase({ nivel_experiencia: 'intermedio', duracion_sesion_min: 45 });
 		const v = obtenerVistaPrevia(perfil, [], null, [...obtenerCatalogo()]);
 		expect(v.plan).toHaveLength(9);
-		expect(v.duracionEstimadaSeg).toBe(2268);
+		expect(v.duracionEstimadaSeg).toBe(2517);
 		expect(Math.max(5, Math.round(v.duracionEstimadaSeg / 300) * 5)).toBe(40);
+	});
+
+	it('la estimación y el recorte cuentan los dos lados del catálogo real', () => {
+		popularCatalogo(catalogoRaw);
+		const perfil = perfilBase({ nivel_experiencia: 'intermedio', duracion_sesion_min: 45 });
+		const real = [...obtenerCatalogo()];
+		const sinLados = real.map((e) => (e.lados === undefined ? e : { ...e, lados: undefined }));
+		const con = obtenerVistaPrevia(perfil, [], null, real);
+		const sin = obtenerVistaPrevia(perfil, [], null, sinLados);
+		expect(con.duracionEstimadaSeg).toBeGreaterThan(sin.duracionEstimadaSeg);
+		expect(con.duracionEstimadaSeg).toBeLessThanOrEqual(45 * 60);
 	});
 
 	it('otro plan con minutos elegidos distintos da otra estimación calculada sobre el plan', () => {

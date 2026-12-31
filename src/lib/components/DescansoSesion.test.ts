@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { mount, unmount, flushSync } from 'svelte';
 import type { SesionEnCurso } from '$lib/motor/schema';
 import { avisoDelDescanso, type DatosSiguiente } from '$lib/sesion/anuncios-de-serie';
@@ -268,5 +269,49 @@ describe('las voces del descanso', () => {
 		);
 		expect(linea).toBeDefined();
 		expect(linea?.classList.contains('text-balance')).toBe(true);
+	});
+
+	it('«Después» y la guía van debajo de la tarima, fuera de la escena', () => {
+		instancia = mount(DescansoSesion, {
+			target: document.body,
+			props: {
+				sesion: sesion(60),
+				onFinDescanso: vi.fn(),
+				onAbrirReporteDolor: vi.fn(),
+				onTerminarSesion: vi.fn(),
+			},
+		});
+		flushSync();
+		const tarima = document.querySelector('[style*="--figura-fondo"]') as HTMLElement;
+		const cuerpo = tarima.querySelector('.cuerpo') as HTMLElement;
+		const pie = tarima.querySelector('.pie') as HTMLElement;
+		expect(cuerpo.textContent).not.toContain(M.sesion.lineaDespues('Sentadilla', 2, 3));
+		expect(cuerpo.querySelector('[data-estado]')).toBeNull();
+		expect(pie.textContent).toContain(M.sesion.lineaDespues('Sentadilla', 2, 3));
+		expect(pie.querySelector('[data-estado]')).not.toBeNull();
+	});
+
+	it('el reloj sigue al lado de Kin y termina al menos 24 px por encima de la suela', () => {
+		const fuente = readFileSync('src/lib/components/DescansoSesion.svelte', 'utf-8');
+		const escena = fuente.match(/\.escena\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		const reloj = fuente.match(/\.escena \.text-center\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		const contenido = fuente.match(/\.contenido\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+		expect(escena).toMatch(/flex-wrap:\s*wrap-reverse/);
+		expect(escena).toMatch(/align-items:\s*flex-start/);
+		expect(reloj).toMatch(/margin-bottom:\s*1\.5rem/);
+		expect(contenido).toMatch(/z-index:\s*1/);
+		instancia = mount(DescansoSesion, {
+			target: document.body,
+			props: {
+				sesion: sesion(60),
+				onFinDescanso: vi.fn(),
+				onAbrirReporteDolor: vi.fn(),
+				onTerminarSesion: vi.fn(),
+			},
+		});
+		flushSync();
+		const fila = document.querySelector('.cuerpo .escena') as HTMLElement;
+		expect(fila.querySelector('.kin [data-figura]')).not.toBeNull();
+		expect(fila.querySelector('.anillo-tiempo')).not.toBeNull();
 	});
 });

@@ -2,10 +2,12 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, unmount, flushSync } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
 import EscenarioKin from './EscenarioKin.svelte';
 import FiguraEjercicio, { cuadroRecortadoDe } from './FiguraEjercicio.svelte';
 import { GESTOS_PIE, GESTOS_SENTADO, idDeGesto } from '$lib/figuras/gestos-kin';
-import { KIN_DE_PIE_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+import { KIN_DE_PIE_ID, KIN_FESTEJO_ID, KIN_REPOSO_ID, POSICIONES_KIN } from '$lib/figuras/poses-kin';
+import { escenaDeInicio, type EscenaKin } from '$lib/kin/escena';
 import { FIGURAS } from '$lib/figuras/figuras';
 import { anunciarAssertive, anunciarPolite } from '$lib/a11y/live-region';
 import { precargar, sonar } from '$lib/sonido/reproducir';
@@ -49,20 +51,24 @@ function dibujoReferencia(id: string): string {
 		props: { id, panel: true, encuadrar: true, clase: 'w-full h-auto' },
 	});
 	flushSync();
-	const dibujo = document.querySelector('svg')!.innerHTML;
+	const svg = document.querySelector('svg')!;
+	svg.querySelector('path.ent[d="M4 91L96 91"]')?.remove();
+	svg.firstChild?.remove();
+	const dibujo = svg.innerHTML;
 	unmount(referencia);
 	document.body.innerHTML = '';
 	return dibujo;
 }
 
-function cuadroEsperado(id: string, sentado: boolean): string {
+function cuadroEsperado(id: string, sentado: boolean, piso = 91): string {
 	const espera = sentado ? KIN_REPOSO_ID : KIN_DE_PIE_ID;
 	const gestos = sentado ? GESTOS_SENTADO : GESTOS_PIE;
-	return cuadroRecortadoDe([
+	const [x, y, ancho] = cuadroRecortadoDe([
 		POSICIONES_KIN[espera]!,
 		...gestos.map((g) => POSICIONES_KIN[g]!),
 		...(FIGURAS[id] ? [FIGURAS[id]!] : []),
-	]);
+	]).split(/\s+/).map(Number);
+	return `${x} ${y} ${ancho} ${piso - y!}`;
 }
 
 describe('EscenarioKin', () => {
@@ -96,7 +102,7 @@ describe('EscenarioKin', () => {
 	): void {
 		instancia = mount(EscenarioKin, {
 			target: document.body,
-			props: { estado, id, texto: TEXTO, nombreEjercicio },
+			props: { escena: escenaDeInicio(estado, id, nombreEjercicio), texto: TEXTO },
 		});
 		flushSync();
 	}
@@ -279,10 +285,13 @@ describe('EscenarioKin', () => {
 			document.body.innerHTML = '';
 			montar('lista', id, FIGURAS[id] ? NOMBRE : '');
 			const esperado = cuadroEsperado(id, false);
+			const durante = id === 'ej-032-pull-v-dominada-negativa'
+				? cuadroEsperado(id, false, 110)
+				: esperado;
 			expect(document.querySelector('svg')!.getAttribute('viewBox'), `${id} antes`).toBe(esperado);
 			boton().click();
 			flushSync();
-			expect(document.querySelector('svg')!.getAttribute('viewBox'), `${id} durante`).toBe(esperado);
+			expect(document.querySelector('svg')!.getAttribute('viewBox'), `${id} durante`).toBe(durante);
 			await vi.advanceTimersByTimeAsync(4400);
 			flushSync();
 			expect(document.querySelector('svg')!.getAttribute('viewBox'), `${id} después`).toBe(esperado);
@@ -455,5 +464,92 @@ describe('EscenarioKin', () => {
 		await vi.advanceTimersByTimeAsync(8000);
 		flushSync();
 		expect(anunciarPoliteMock).not.toHaveBeenCalled();
+	});
+
+	it('representa una escena ajena a Inicio con su reposo, sus dos gestos y sus dos frases', async () => {
+		const gestos = [idDeGesto('pie', 'anteojos'), idDeGesto('pie', 'vincha')];
+		const saludo = idDeGesto('pie', 'musculos');
+		const fraseUno = 'Primera frase de otra pantalla';
+		const fraseDos = 'Segunda frase de otra pantalla';
+		const escena: EscenaKin = {
+			clave: 'otra-pantalla',
+			espera: KIN_FESTEJO_ID,
+			gestos,
+			saludo: { tipo: 'gesto', id: saludo },
+			respuestas: [
+				{ texto: fraseUno, movimiento: { tipo: 'gesto', id: idDeGesto('pie', 'estirar') } },
+				{ texto: fraseDos, movimiento: { tipo: 'gesto', id: idDeGesto('pie', 'saludar') } },
+			],
+		};
+		instancia = mount(EscenarioKin, {
+			target: document.body,
+			props: { escena, texto: TEXTO },
+		});
+		flushSync();
+
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_FESTEJO_ID);
+		expect(document.querySelector('svg')?.getAttribute('viewBox')).toBe(cuadroRecortadoDe([
+			POSICIONES_KIN[KIN_FESTEJO_ID]!,
+			...gestos.map((g) => POSICIONES_KIN[g]!),
+		]));
+		expect(fraseGlobo()).toBe(TEXTO);
+
+		const b = boton();
+		const turnos: [string, string][] = [
+			[fraseUno, idDeGesto('pie', 'estirar')],
+			[fraseDos, idDeGesto('pie', 'saludar')],
+			[TEXTO, saludo],
+		];
+		for (const [frase, gesto] of turnos) {
+			b.click();
+			flushSync();
+			expect(fraseGlobo()).toBe(frase);
+			expect(b.getAttribute('aria-label')).toBe(`Kin: ${frase}`);
+			expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(gesto);
+			await vi.advanceTimersByTimeAsync(4500);
+			flushSync();
+		}
+		expect(document.querySelector('[data-figura]')?.getAttribute('data-figura')).toBe(KIN_FESTEJO_ID);
+
+		const vistos = new Set<string>();
+		for (let i = 0; i < 4; i += 1) {
+			let id = KIN_FESTEJO_ID;
+			for (let paso = 0; paso < 40 && id === KIN_FESTEJO_ID; paso += 1) {
+				await vi.advanceTimersByTimeAsync(500);
+				flushSync();
+				id = document.querySelector('[data-figura]')?.getAttribute('data-figura') ?? KIN_FESTEJO_ID;
+			}
+			expect(gestos).toContain(id);
+			vistos.add(id);
+			const vueltas = POSICIONES_KIN[id]!.gesto ?? 1;
+			await vi.advanceTimersByTimeAsync(1400 * vueltas);
+			flushSync();
+		}
+		expect(vistos).toEqual(new Set(gestos));
+	});
+
+	it('vuelve al saludo cuando cambia la clave de la escena sin cambiar el texto', async () => {
+		const propiedades = new SvelteMap<string, { escena: EscenaKin; texto: string }>([
+			['actual', { escena: escenaDeInicio('lista', EJERCICIO, NOMBRE), texto: TEXTO }],
+		]);
+		instancia = mount(EscenarioKin, {
+			target: document.body,
+			props: {
+				get escena() { return propiedades.get('actual')!.escena; },
+				get texto() { return propiedades.get('actual')!.texto; },
+			},
+		});
+		flushSync();
+		boton().click();
+		flushSync();
+		expect(fraseGlobo()).toBe(respuestasDeKin('lista', NOMBRE)[0]!.texto);
+
+		propiedades.set('actual', {
+			escena: escenaDeInicio('en_curso', EJERCICIO, NOMBRE),
+			texto: TEXTO,
+		});
+		flushSync();
+		expect(fraseGlobo()).toBe(TEXTO);
+		expect(boton().getAttribute('aria-label')).toBe(`Kin: ${TEXTO}`);
 	});
 });

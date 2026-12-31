@@ -42,4 +42,14 @@ describe('duracionEstimada por bloques', () => {
 		// 6 series de (10 repeticiones x 3 s + 90 s de descanso), menos el último = 630 s.
 		expect(duracionEstimada(items, 3, 0)).toBe(630);
 	});
+
+	it('el recorte y la estimación cuentan dos lados y el cambio', () => {
+		const items = [item('por-serie', undefined, 2)];
+		const medidaDe = (id: string) => ({
+			unidad: 'repeticiones' as const,
+			lados: id === 'por-serie' ? 'por-serie' as const : undefined,
+		});
+		// 2 series de (10 x 3 x 2 + 5 de cambio = 65 s), con 90 s de descanso entre ellas = 220 s.
+		expect(duracionEstimada(items, 3, 0, medidaDe)).toBe(220);
+	});
 });

@@ -20,6 +20,12 @@ describe('formatearCantidad', () => {
 		expect(formatearCantidad(1, 'segundos')).toBe('1 segundo');
 		expect(formatearCantidad(30, 'segundos')).toBe('30 segundos');
 	});
+
+	it('por lado añade el calificativo a la cantidad', () => {
+		expect(formatearCantidad(8, 'repeticiones', true)).toBe('8 repeticiones por lado');
+		expect(formatearCantidad(15, 'segundos', true)).toBe('15 segundos por lado');
+		expect(formatearCantidad(8, 'repeticiones', false)).toBe('8 repeticiones');
+	});
 });
 
 describe('formatearReloj', () => {

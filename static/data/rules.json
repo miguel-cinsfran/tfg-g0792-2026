@@ -70,7 +70,8 @@
 
   "sesion": {
     "RULE-SESION-PREPARACION-SEG": 15,
-    "_nota": "Tiempo para ponerse en posición antes de cada serie en el modo automático. Se ajusta de 5 en 5 entre 10 y 60."
+    "RULE-SESION-CAMBIO-LADO-SEG": 5,
+    "_nota": "Tiempo para ponerse en posición antes de cada serie en el modo automático. Se ajusta de 5 en 5 entre 10 y 60. En los ocho ejercicios por serie de dos lados, el cambio dura 5 segundos, también en las planchas laterales: una persona adulta se da vuelta en el piso en unos 2 segundos, así que alcanza para girar y apoyar el codo. Si a alguien no le alcanza, Pausar detiene la cuenta. Los tres últimos segundos se dicen y suenan como en la cuenta de arranque."
   },
 
   "registro": {

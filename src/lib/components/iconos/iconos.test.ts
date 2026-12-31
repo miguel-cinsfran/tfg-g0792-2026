@@ -5,6 +5,7 @@ import Cronometro from './Cronometro.svelte';
 import FlechaDerecha from './FlechaDerecha.svelte';
 import Equis from './Equis.svelte';
 import Bandera from './Bandera.svelte';
+import BarraDominadas from './BarraDominadas.svelte';
 import Casa from './Casa.svelte';
 import GraficoBarras from './GraficoBarras.svelte';
 import Alerta from './Alerta.svelte';
@@ -17,6 +18,7 @@ describe.each([
 	['FlechaDerecha', FlechaDerecha],
 	['Equis', Equis],
 	['Bandera', Bandera],
+	['BarraDominadas', BarraDominadas],
 	['TramoGuia', TramoGuia],
 ])('icono %s', (_nombre, Componente) => {
 	let instancia: ReturnType<typeof mount>;
@@ -65,7 +67,7 @@ const casosRelleno: Array<[string, typeof Casa, string, string]> = [
 	[
 		'GraficoBarras',
 		GraficoBarras,
-		'M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z',
+		'M224,196h-4V40a12,12,0,0,0-12-12H152a12,12,0,0,0-12,12V76H96A12,12,0,0,0,84,88v36H48a12,12,0,0,0-12,12v60H32a12,12,0,0,0,0,24H224a12,12,0,0,0,0-24ZM164,52h32V196H164Zm-56,48h32v96H108ZM60,148H84v48H60Z',
 		'M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1,0-16h8V136a8,8,0,0,1,8-8H72a8,8,0,0,1,8,8v64H96V88a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8V200h16V40a8,8,0,0,1,8-8h40a8,8,0,0,1,8,8V200h8A8,8,0,0,1,232,208Z',
 	],
 ];
@@ -185,6 +187,37 @@ describe('tramo de la guía', () => {
 		const huecos = izquierdas.slice(1).map((x, i) => x - (izquierdas[i] + anchos[i]));
 		expect(huecos).toEqual([20, 20]);
 		expect(izquierdas[0] + anchos[0] + huecos[0] + anchos[1] + huecos[1] + anchos[2]).toBe(256);
+	});
+});
+
+describe('íconos de la ficha de datos', () => {
+	let instancia: ReturnType<typeof mount>;
+
+	afterEach(() => {
+		if (instancia) unmount(instancia);
+		document.body.innerHTML = '';
+	});
+
+	it('Bandera usa el trazo bold conservando su mancha', () => {
+		instancia = mount(Bandera, { target: document.body });
+		flushSync();
+		const paths = [...document.body.querySelectorAll('svg path')];
+		expect(paths[0].getAttribute('d')).toBe(
+			'M224,56V176c-64,55.43-112-55.43-176,0V56C112,.57,160,111.43,224,56Z'
+		);
+		expect(paths[1].getAttribute('d')).toBe(
+			'M40.14,46.88A12,12,0,0,0,36,56V224a12,12,0,0,0,24,0V181.72c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2,14.72,0,30.28-4.94,46.38-18.88A12,12,0,0,0,236,176V56a12,12,0,0,0-19.86-9.07c-24.71,21.41-44.53,13.31-74.82-1.68C113.19,31.27,78.17,13.94,40.14,46.88ZM212,170.26c-22.84,17.13-42.1,9.11-70.68-5C118.16,153.76,90.33,140,60,153.87V61.69c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2A63,63,0,0,0,212,78.08Z'
+		);
+	});
+
+	it('BarraDominadas dibuja dos postes y una barra con el mismo grosor de trazo', () => {
+		instancia = mount(BarraDominadas, { target: document.body });
+		flushSync();
+		const paths = [...document.body.querySelectorAll('svg path')];
+		expect(paths[0].getAttribute('d')).toBe('M40,80H216V208H40Z');
+		expect(paths[1].getAttribute('d')).toBe(
+			'M40,36A12,12,0,0,1,52,48V68H204V48a12,12,0,0,1,24,0V208a12,12,0,0,1-24,0V92H52V208a12,12,0,0,1-24,0V48A12,12,0,0,1,40,36Z'
+		);
 	});
 });
 

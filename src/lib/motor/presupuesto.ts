@@ -3,6 +3,7 @@
 import type { EjercicioPlanificado, Nivel, Objetivo, Patron, Perfil } from './schema.js';
 import { rules } from './reglas.js';
 import type { PrioridadSeries } from './reglas.js';
+import { duracionSerie, porDefecto, type MedidaDe } from './trabajo.js';
 import { grupoDePatron } from './evaluacion.js';
 import type { GrupoEvaluable } from './evaluacion.js';
 
@@ -17,9 +18,7 @@ export interface ItemPlanConPrioridad {
 	opcional?: boolean;
 }
 
-export type EsPorTiempo = (ejercicio_id: string) => boolean;
-
-const esRepsSiempre: EsPorTiempo = () => false;
+export type { MedidaDe };
 
 // Suma un descanso del objetivo por vuelta de cada bloque, salvo después de
 // la última vuelta del último bloque: la sesión termina ahí. Dentro de una
@@ -30,7 +29,7 @@ export function duracionEstimada(
 	items: readonly ItemPlanConPrioridad[],
 	segPorRepeticion: number,
 	calentamientoSeg: number,
-	esPorTiempo: EsPorTiempo = esRepsSiempre,
+	medidaDe: MedidaDe = porDefecto,
 	transicionSeg = 0,
 ): number {
 	const porBloque = new Map<number, ItemPlanConPrioridad[]>();
@@ -46,10 +45,9 @@ export function duracionEstimada(
 		for (let vuelta = 0; vuelta < maximo; vuelta++) {
 			const activos = miembros.filter((item) => vuelta < item.entry.series);
 			for (const item of activos) {
-				const trabajo = esPorTiempo(item.entry.ejercicio_id)
-					? item.entry.reps_objetivo
-					: item.entry.reps_objetivo * segPorRepeticion;
-				total += trabajo;
+				total += duracionSerie(
+					medidaDe(item.entry.ejercicio_id), item.entry.reps_objetivo, segPorRepeticion,
+				);
 			}
 			total += Math.max(0, activos.length - 1) * transicionSeg;
 			const ultimaVuelta = indiceBloque === bloques.length - 1 && vuelta === maximo - 1;
@@ -94,13 +92,13 @@ interface PresupuestoRecorte {
 	segPorRepeticion: number;
 	calentamientoSeg: number;
 	minSeries: number;
-	esPorTiempo: EsPorTiempo;
+	medidaDe: MedidaDe;
 	transicionSeg: number;
 }
 
 function cabeEnPresupuesto(items: ItemPlanConPrioridad[], p: PresupuestoRecorte): boolean {
 	return (
-		duracionEstimada(items, p.segPorRepeticion, p.calentamientoSeg, p.esPorTiempo, p.transicionSeg) <=
+		duracionEstimada(items, p.segPorRepeticion, p.calentamientoSeg, p.medidaDe, p.transicionSeg) <=
 		p.presupuesto_seg
 	);
 }
@@ -114,7 +112,7 @@ export function sumarSeriesConExperiencia(
 	presupuesto_seg: number,
 	segPorRepeticion: number,
 	calentamientoSeg: number,
-	esPorTiempo: EsPorTiempo,
+	medidaDe: MedidaDe,
 	transicionSeg: number,
 ): ItemPlanConPrioridad[] {
 	const items = itemsEntrada.map((i) => ({ ...i, entry: { ...i.entry } }));
@@ -124,7 +122,7 @@ export function sumarSeriesConExperiencia(
 		segPorRepeticion,
 		calentamientoSeg,
 		minSeries: rules.presupuesto['RULE-PRESUPUESTO-MIN-SERIES'],
-		esPorTiempo,
+		medidaDe,
 		transicionSeg,
 	};
 	const evaluacion: Partial<Record<GrupoEvaluable, Nivel>> = perfil.evaluacion_por_patron;
@@ -180,13 +178,13 @@ export function recortarAPresupuesto(
 	segPorRepeticion: number,
 	calentamientoSeg: number,
 	minSeries: number,
-	esPorTiempo: EsPorTiempo = esRepsSiempre,
+	medidaDe: MedidaDe = porDefecto,
 	objetivo: Objetivo = 'hipertrofia',
 	transicionSeg = 0,
 ): ItemPlanConPrioridad[] {
 	const items = itemsEntrada.map((i) => ({ ...i, entry: { ...i.entry } }));
 	const p: PresupuestoRecorte = {
-		presupuesto_seg, segPorRepeticion, calentamientoSeg, minSeries, esPorTiempo, transicionSeg,
+		presupuesto_seg, segPorRepeticion, calentamientoSeg, minSeries, medidaDe, transicionSeg,
 	};
 	if (cabeEnPresupuesto(items, p)) return items;
 

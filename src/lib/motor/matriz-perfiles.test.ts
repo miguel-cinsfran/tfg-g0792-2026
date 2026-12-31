@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { construirPerfil } from '$lib/onboarding/finalizar';
 import { generarSesion } from '$lib/motor/generador';
 import { duracionEstimada } from '$lib/motor/presupuesto';
+import { medidaDeDe } from '$lib/motor/trabajo';
 import type { GeneracionResultado } from '$lib/motor/generador';
 import { determinarTipoSesion } from '$lib/motor/split';
 import { grupoDePatron } from '$lib/motor/evaluacion';
@@ -157,12 +158,11 @@ function comprobarMatriz(nombre: string, caso: () => CasoPerfil): void {
 			const { perfil, sesiones } = caso();
 			const segPorRep = rules.presupuesto['RULE-PRESUPUESTO-SEG-POR-REPETICION'];
 			const calentamiento = rules.presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'];
-			const esPorTiempo = (id: string): boolean => porId.get(id)?.medido_en === 'segundos';
 			sesiones.forEach((s, dia) => {
 				const donde = `${nombre} día ${dia + 1} (${s.tipo})`;
 				// La prioridad no entra en la suma: solo series y descanso.
 				const items = s.resultado.plan.map((entry) => ({ entry, prioridad: 'alta' as const }));
-				const estimada = duracionEstimada(items, segPorRep, calentamiento, esPorTiempo);
+				const estimada = duracionEstimada(items, segPorRep, calentamiento, medidaDeDe(catalogo));
 				const tope = perfil.duracion_sesion_min * 60;
 				expect(estimada, `${donde}: ${estimada}s pasa los ${tope}s`).toBeLessThanOrEqual(tope);
 			});

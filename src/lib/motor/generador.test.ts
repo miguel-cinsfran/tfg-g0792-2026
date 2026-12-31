@@ -476,7 +476,9 @@ describe('generarSesion + presupuesto (ALG-04 REQ-PRES-007..009)', () => {
 			entry: p,
 			prioridad: ['alta', 'alta', 'alta', 'media', 'media', 'baja'][i] as Prioridad,
 		}));
-		expect(duracionEstimada(items, 3, 0, (id) => id === 'ej-core')).toBeLessThanOrEqual(45 * 60);
+		expect(duracionEstimada(items, 3, 0, (id) => ({
+			unidad: id === 'ej-core' ? 'segundos' as const : 'repeticiones' as const,
+		}))).toBeLessThanOrEqual(45 * 60);
 	});
 
 	it('el recorte estima con parejas: con 30 min conserva las series y con 25 min gana', () => {
@@ -503,7 +505,9 @@ describe('generarSesion + presupuesto (ALG-04 REQ-PRES-007..009)', () => {
 			prioridad: (['alta', 'alta', 'alta', 'media', 'media', 'baja'] as const)[i],
 		}));
 		const recortado = recortarAPresupuesto(
-			sinParejas, 25 * 60, 3, 0, 2, (id) => id === 'ej-core', 'hipertrofia', 30,
+			sinParejas, 25 * 60, 3, 0, 2, (id) => ({
+				unidad: id === 'ej-core' ? 'segundos' as const : 'repeticiones' as const,
+			}), 'hipertrofia', 30,
 		);
 		expect(seriesConParejas).toBeGreaterThanOrEqual(
 			recortado.reduce((acc, i) => acc + i.entry.series, 0),

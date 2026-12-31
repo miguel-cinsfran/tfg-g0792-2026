@@ -1,6 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { establecerCatalogo } from '$lib/catalogo/estado';
+import { CatalogoSchema } from '$lib/catalogo/schema';
+import catalogoRaw from '$lib/../../static/data/catalogo.json' with { type: 'json' };
 import {
 	contarSeriesDeSesion,
+	datosSiguientesDe,
 	despuesDe,
 	avisoAlEntrarDescanso,
 	avisoDelDescanso,
@@ -259,5 +263,47 @@ describe('lo que sigue en el descanso entre ejercicios', () => {
 		expect(avisoDelDescanso(75, 20, 55, largo, true)).toBe(
 			`Faltan 20 segundos. Después, ${largo.nombre}.`,
 		);
+	});
+});
+
+describe('cantidad por lado en las frases de la sesión', () => {
+	const catalogo = CatalogoSchema.parse(catalogoRaw).ejercicios;
+
+	beforeEach(() => establecerCatalogo(catalogo));
+	afterEach(() => establecerCatalogo([]));
+
+	it('datosSiguientesDe marca por lado solo a los ocho ejercicios por serie', () => {
+		const s = sesion({
+			plan: [
+				{ ejercicio_id: 'ej-060-uni-zancada-estatica', series: 2, reps_objetivo: 8, rir_objetivo: 2, descanso_segundos: 90 },
+			],
+		});
+		expect(datosSiguientesDe(s)).toEqual(expect.objectContaining({ porLado: true }));
+		const plancha = sesion({
+			plan: [
+				{ ejercicio_id: 'ej-075-core-plancha-lateral', series: 2, reps_objetivo: 15, rir_objetivo: 2, descanso_segundos: 90 },
+			],
+		});
+		expect(datosSiguientesDe(plancha)).toEqual(expect.objectContaining({ porLado: true, unidad: 'segundos' }));
+		const cruzada = sesion({
+			plan: [
+				{ ejercicio_id: 'ej-073-core-extension-cruzada', series: 2, reps_objetivo: 8, rir_objetivo: 2, descanso_segundos: 90 },
+			],
+		});
+		expect(datosSiguientesDe(cruzada)?.porLado).toBe(false);
+	});
+
+	it('el descanso, el modo manual y lo que sigue dicen la cantidad por lado', () => {
+		const estocada = siguiente({ nombre: 'Estocada', cantidad: 8, porLado: true });
+		expect(textoEnSerie(siguiente({ serie: 1, total: 3, cantidad: 8, porLado: true })))
+			.toBe('Flexión estándar, 3 series de 8 repeticiones por lado');
+		expect(textoEnSerieSinNombre(siguiente({ serie: 2, total: 3, cantidad: 8, porLado: true })))
+			.toBe('Serie 2 de 3, 8 repeticiones por lado');
+		expect(avisoAlEntrarDescanso(1, 2, 20, estocada, { cantidad: 8, indicada: 8, unidad: 'repeticiones' }))
+			.toBe('Serie 1 de 2 completada. Descansa 20 segundos. Después, serie 2 de 2, 8 repeticiones por lado.');
+		expect(avisoDelDescanso(60, 20, 40, estocada))
+			.toBe('Faltan 20 segundos. Después, serie 2 de 2, 8 repeticiones por lado.');
+		const plancha = siguiente({ nombre: 'Plancha lateral', cantidad: 15, unidad: 'segundos', porLado: true });
+		expect(textoEnSerie(plancha)).toBe('Plancha lateral, serie 2 de 2, 15 segundos por lado');
 	});
 });

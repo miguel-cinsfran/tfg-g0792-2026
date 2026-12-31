@@ -294,10 +294,11 @@
   {
     "id": "R-TIE-01",
     "grupo": "tiempo",
-    "si": "El tiempo estimado, con {RULE-PRESUPUESTO-SEG-POR-REPETICION} segundos por repetición, o más si la velocidad elegida es lenta, supera el elegido, contando los descansos.",
+    "si": "El tiempo estimado, con {RULE-PRESUPUESTO-SEG-POR-REPETICION} segundos por repetición, o más si la velocidad elegida es lenta, supera el elegido, contando los descansos y los {RULE-SESION-CAMBIO-LADO-SEG} segundos de cambio en los ejercicios de dos lados.",
     "entonces": "Se quitan primero los lugares opcionales, del último al primero. Si todavía no entra, bajan las series, primero las de menor prioridad, hasta {RULE-PRESUPUESTO-MIN-SERIES} por ejercicio.",
     "parametros": [
       "RULE-PRESUPUESTO-SEG-POR-REPETICION",
+      "RULE-SESION-CAMBIO-LADO-SEG",
       "RULE-PRESUPUESTO-MIN-SERIES"
     ]
   },

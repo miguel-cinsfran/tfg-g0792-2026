@@ -19,6 +19,9 @@ export const EjercicioSchema = z.object({
 	reps_iniciales: z.number(),
 	// Ausente = 'repeticiones' (ver motor/schema.ts).
 	medido_en: z.enum(['repeticiones', 'segundos']).optional(),
+	// Ausente = un solo lado. 'por-serie' cambia al terminar el lado;
+	// 'por-repeticion' incluye los dos lados en cada repetición.
+	lados: z.enum(['por-serie', 'por-repeticion']).optional(),
 	progresion_id: z.string().nullable(),
 	regresion_id: z.string().nullable(),
 	// partialRecord: claves restringidas a ZONAS sin exigirlas todas,

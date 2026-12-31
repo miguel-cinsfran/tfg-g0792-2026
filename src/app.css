@@ -27,6 +27,8 @@
 
 	/* Tarima salvia, el lugar donde se entrena. */
 	--color-tarima: #cad7c5;
+	--color-tarima-piso: #e4ebe0;
+	--color-tarima-canto: #93a98b;
 
 	/* Anteojos del personaje: oscuros en los tres temas. */
 	--color-lente: #141414;
@@ -99,6 +101,8 @@
 	--color-accion-borde: #cad7c5;
 
 	--color-tarima: #2f3b2b;
+	--color-tarima-piso: #46563f;
+	--color-tarima-canto: #33422c;
 	--color-lente: #141414;
 
 	--color-logro: #f2b84b;
@@ -139,6 +143,8 @@
 	--color-accion-borde: #ffd60a;
 
 	--color-tarima: #1a1a1a;
+	--color-tarima-piso: #2b2b2b;
+	--color-tarima-canto: #000000;
 	--color-lente: #000000;
 
 	--color-logro: #f2f2f2;

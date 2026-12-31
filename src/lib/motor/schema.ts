@@ -1,7 +1,13 @@
 // Re-export desde motor/schema.ts (raíz) para que el código importe
 // desde $lib/motor/schema sin rutas relativas largas.
 
-import type { SesionEnCurso as SesionEnCursoBase } from '../../../motor/schema.js';
+import type { Ejercicio as EjercicioBase, SesionEnCurso as SesionEnCursoBase } from '../../../motor/schema.js';
+
+export type Lados = 'por-serie' | 'por-repeticion';
+
+export interface Ejercicio extends EjercicioBase {
+	lados?: Lados;
+}
 
 // La duración de la sesión descuenta los huecos largos sin avanzar. La marca
 // y el acumulado viven solo en memoria y en el respaldo, nunca en el historial.
@@ -20,7 +26,6 @@ export type {
 	Zona,
 	Perfil,
 	AjusteDesbalance,
-	Ejercicio,
 	DescripcionPropioceptiva,
 	EjercicioPlanificado,
 	EstadoEjercicio,

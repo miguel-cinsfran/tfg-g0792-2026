@@ -54,6 +54,7 @@ interface RulesShape {
 	};
 	sesion: {
 		'RULE-SESION-PREPARACION-SEG': number;
+		'RULE-SESION-CAMBIO-LADO-SEG': number;
 	};
 	registro: {
 		'RULE-AVISO-MEDICO-EDAD': number;

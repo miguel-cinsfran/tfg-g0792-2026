@@ -87,6 +87,12 @@ describe('datos de la ayuda cruzados con el código', () => {
 		expect(texto).toContain(`${SEGUNDOS_POR_VELOCIDAD.lento} en lento`);
 	});
 
+	it('el modo automático explica el cambio de lado', () => {
+		expect(textoDe('sesion')).toContain(
+			'En los ejercicios que se hacen de un lado y después del otro, la app cuenta los dos y te avisa cuándo cambiar.',
+		);
+	});
+
 	it('el respaldo de la sesión caduca a las 12 horas', () => {
 		const fuente = readFileSync('src/lib/db/sesion-en-curso.ts', 'utf8');
 		expect(fuente).toContain('12 * 60 * 60 * 1000');

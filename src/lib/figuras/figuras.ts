@@ -13,7 +13,9 @@ export type Entorno =
 	| { tipo: 'tubo'; x: number; y: number }
 	| { tipo: 'correa'; x: number; y: number }
 	| { tipo: 'pausa'; x: number; y: number }
-	| { tipo: 'flecha'; d: Punto[] };
+	| { tipo: 'flecha'; d: Punto[] }
+	| { tipo: 'hoja' }
+	| { tipo: 'cuerda' };
 
 export type Postura = {
 	cadera: Punto;
@@ -25,6 +27,10 @@ export type Postura = {
 	hombros?: number;
 	// Un brazo que viene hacia quien mira se ve más corto. 1 es entero.
 	brazo?: number | Punto;
+	// Grados de vuelta alrededor del eje vertical; dibuja el ancho en espejo pasados 90 grados.
+	giro?: number;
+	// Bajada del punto medio de la cuerda respecto de las manos; en negativo la levanta.
+	cuerda?: number;
 };
 
 export type Figura = {
@@ -34,6 +40,8 @@ export type Figura = {
 	gesto?: 1 | 2;
 	vista?: [number, number, number];
 	frente?: boolean;
+	// En las figuras de frente, dobla codos y rodillas hacia afuera.
+	afuera?: true;
 	lateral?: boolean;
 	cara?: 'adelante' | 'abajo' | 'arriba';
 	animo?: 'contento';

@@ -33,7 +33,7 @@
 		const globoActual = burbuja;
 		if (!kinActual || !globoActual || typeof ResizeObserver === 'undefined') return;
 		const medir = () => {
-			apilado = globoActual.getBoundingClientRect().top >= kinActual.getBoundingClientRect().bottom - 2;
+			apilado = globoActual.getBoundingClientRect().bottom <= kinActual.getBoundingClientRect().top + 2;
 		};
 		const observador = new ResizeObserver(medir);
 		observador.observe(kinActual);
@@ -52,7 +52,7 @@
 		{/if}
 	</div>
 	<div class="burbuja" aria-hidden={boton ? 'true' : undefined} bind:this={burbuja}>
-		<GloboKin punta={apilado ? 'arriba' : 'izquierda'}>
+		<GloboKin punta={apilado ? 'abajo' : 'izquierda'}>
 			{#if boton}
 				{#key textoVez}
 					<span
@@ -69,7 +69,7 @@
 		</GloboKin>
 		{#each reserva as frase, i (i)}
 			<div class="reserva" aria-hidden="true" style:visibility="hidden">
-				<GloboKin punta={apilado ? 'arriba' : 'izquierda'}>
+				<GloboKin punta={apilado ? 'abajo' : 'izquierda'}>
 					<span class="tabular-nums m-0 block font-semibold text-text-primary break-words">{frase}</span>
 				</GloboKin>
 			</div>
@@ -95,7 +95,7 @@
 <style>
 	.escena {
 		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: wrap-reverse;
 		align-items: flex-start;
 		justify-content: center;
 		gap: 0.75rem;
@@ -107,6 +107,7 @@
 		flex: 0 1 50%;
 		min-width: 3rem;
 		min-height: 3rem;
+		line-height: 0;
 	}
 	.figura :global(svg) {
 		width: 100%;
@@ -119,6 +120,7 @@
 		flex: 1 1 calc(50% - 0.75rem);
 		min-width: 12ch;
 		max-width: 100%;
+		margin-bottom: 1.75rem;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		align-items: start;

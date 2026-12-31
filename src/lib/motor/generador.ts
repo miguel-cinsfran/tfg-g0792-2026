@@ -28,15 +28,10 @@ import {
 import {
 	recortarAPresupuesto,
 	sumarSeriesConExperiencia,
-	type EsPorTiempo,
 	type ItemPlanConPrioridad,
 } from './presupuesto.js';
+import { medidaDeDe } from './trabajo.js';
 import { formarBloques } from './bloques.js';
-
-function esPorTiempoDe(catalogo: Ejercicio[]): EsPorTiempo {
-	const porId = new Map(catalogo.map((e) => [e.id, e]));
-	return (id) => porId.get(id)?.medido_en === 'segundos';
-}
 
 export function calcularRepsPlanificadas(
 	estado: EstadoEjercicio | undefined,
@@ -213,7 +208,7 @@ function recortarSegunPerfil(
 		segPorRepeticion,
 		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
 		presupuesto['RULE-PRESUPUESTO-MIN-SERIES'],
-		esPorTiempoDe(catalogo),
+		medidaDeDe(catalogo),
 		perfil.objetivo,
 		transicionSeg,
 	);
@@ -276,7 +271,7 @@ function planRecortadoPorBloques(
 		perfil.duracion_sesion_min * 60,
 		segsParaPlan,
 		presupuesto['RULE-PRESUPUESTO-CALENTAMIENTO-SEG'],
-		esPorTiempoDe(catalogo),
+		medidaDeDe(catalogo),
 		transicionSeg,
 	);
 	const { plan: recortadoFinal, quitados } = planRecortado(
